@@ -63,7 +63,7 @@ func (b *transferBook) takeRelayout() bool {
 }
 
 // transferFlow is a transfer's trees in the flow's plan, kept beside it in
-// the visiting order (durabilityState.flows): the one-step tree of its read
+// the visiting order (transferBook.flows): the one-step tree of its read
 // class at the source and of its write class at the target (−1 for a rate
 // cap, unqueued), each described once, when the transfer enters the
 // visiting order and when a save is read; and its asked rate this tick, in

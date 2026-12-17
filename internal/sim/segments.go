@@ -12,6 +12,7 @@ package sim
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/detmath"
@@ -142,19 +143,26 @@ func (s *segment) minuteInputs() customers.MinuteInputs {
 // shocks.
 func (g *Game) segmentsMinute(t int64) error {
 	var shocks [][]float64
-	if len(g.dur.shocks) > 0 {
+	if g.front.losses.anyShock() {
 		shocks = make([][]float64, len(g.market.segments))
 		for i := range g.market.segments {
 			if s := &g.market.segments[i]; s.active {
-				shocks[i] = g.shocksFor(s)
+				shocks[i] = g.front.losses.shocksFor(s.callsBox)
 			}
 		}
 	}
 	if err := g.market.segmentsMinute(t, shocks); err != nil {
 		return err
 	}
-	g.dur.shocks = g.dur.shocks[:0]
+	g.front.losses.clearShocks()
 	return nil
+}
+
+// callsBox tells whether a step of one of segment s's journeys calls box.
+func (s *segment) callsBox(box int) bool {
+	return slices.ContainsFunc(s.journeys, func(j journey) bool {
+		return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.Box == box })
+	})
 }
 
 // segmentsMinute recovers the company's reputation by a minute, then runs
@@ -264,7 +272,7 @@ func (s *segment) treesOn(tr *traffic.Traffic) {
 // or off, or a transfer started or ended (takeRelayout, which a transfer
 // without a tree asks for too), since the last.
 func (g *Game) layoutStep() {
-	if g.traffic.NeedsLayout() || g.dur.book.takeRelayout() {
+	if g.traffic.NeedsLayout() || g.front.records.book.takeRelayout() {
 		g.layoutFlow()
 	}
 }
@@ -285,7 +293,7 @@ func (g *Game) layoutFlow() {
 	g.traffic.Reach(reached)
 	g.traffic.Layout(reached)
 	g.traffic.Index()
-	g.dur.book.takeRelayout()
+	g.front.records.book.takeRelayout()
 }
 
 // buildJourneys reads a segment's journeys, their call trees and what each

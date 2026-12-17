@@ -8,6 +8,7 @@ package sim
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"slices"
 
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
@@ -150,3 +151,7 @@ func (g *Game) encode() {
 		sec.encode(g, e)
 	}
 }
+
+// HasDurability tells whether the game has the durability section: the
+// scenario uses backups.
+func (g *Game) HasDurability() bool { return slices.Contains(g.optional, durabilitySection) }

@@ -44,7 +44,7 @@ var routes = [site.FactKinds]route{
 		return g.boxlife.Settle(f.At, f.Unpowered, f.Swap, g.tick)
 	}},
 	site.FactPowerBack:      {toBoxlife, func(g *Game, f site.Fact) settled { g.boxlife.PowerBack(f.At, g.tick); return settledNothing }},
-	site.FactDataLost:       {toDurability, func(g *Game, f site.Fact) settled { g.arrayLostData(f.At); return settledNothing }},
+	site.FactDataLost:       {toDurability, func(g *Game, f site.Fact) settled { g.front.losses.arrayLost(f.At); return settledNothing }},
 	site.FactReinstallEnded: {toBoxlife, func(g *Game, f site.Fact) settled { g.boxlife.ReinstallEnded(f.At, g.tick); return settledNothing }},
 	site.FactNotice:         {toOutbox, handNotice},
 	site.FactArrived:        {toCoordinator, applyOnArrival},
@@ -60,7 +60,7 @@ type returnRoute struct {
 
 // returns is the table of what boxlife returns, by its result.
 var returns = [settledKinds]returnRoute{
-	settledRestoringChanged: {toDurability, func(g *Game, at int) { g.settleRestoring(at) }},
+	settledRestoringChanged: {toDurability, func(g *Game, at int) { g.front.recovery.settle(at) }},
 	settledSwapBooted:       {toSite, func(g *Game, at int) { g.hardware.MarkPlayerBoot(at) }},
 }
 

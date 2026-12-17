@@ -31,7 +31,7 @@ func runBackup(t *testing.T, g *Game, id string) int64 {
 	}
 	g.Queue(Action{Kind: "backup", Target: id})
 	var n int64
-	for step(t, g, 1); g.dur.transfers.running(id); step(t, g, 1) {
+	for step(t, g, 1); g.front.records.transfers.running(id); step(t, g, 1) {
 		if n++; n > 100_000 {
 			t.Fatalf("the run of %s never ends", id)
 		}
@@ -85,12 +85,12 @@ func TestTwoTransfersOnOneLineEachGetHalf(t *testing.T) {
 		g.Queue(Action{Kind: "backup", Target: id})
 	}
 	step(t, g, 2)
-	if len(g.dur.book.flows) != 2 || g.dur.book.flows[0].asked != 62.5 || g.dur.book.flows[1].asked != 62.5 {
-		t.Fatalf("the asked rates %+v; want half of 125 MB/s each", g.dur.book.flows)
+	if len(g.front.records.book.flows) != 2 || g.front.records.book.flows[0].asked != 62.5 || g.front.records.book.flows[1].asked != 62.5 {
+		t.Fatalf("the asked rates %+v; want half of 125 MB/s each", g.front.records.book.flows)
 	}
 	g.Queue(Action{Kind: "backup", Target: "main-slow"})
 	step(t, g, 2)
-	if got := []float64{g.dur.book.flows[0].asked, g.dur.book.flows[1].asked, g.dur.book.flows[2].asked}; !slices.Equal(got,
+	if got := []float64{g.front.records.book.flows[0].asked, g.front.records.book.flows[1].asked, g.front.records.book.flows[2].asked}; !slices.Equal(got,
 		[]float64{125.0 / 3, 125.0 / 3, 10}) {
 		t.Errorf("with a throttled third, the asked rates %v; want a third of the line each, the third at its 10 MB/s", got)
 	}
@@ -135,7 +135,7 @@ func TestTransfersLaidOutInVisitingOrder(t *testing.T) {
 	step(t, g, 1)
 	order := func() string {
 		var b []byte
-		for _, x := range g.dur.transfers {
+		for _, x := range g.front.records.transfers {
 			b = append(b, x.policy...)
 			b = strconv.AppendInt(append(b, '/'), int64(x.leg), 10)
 			b = append(b, ' ')
@@ -145,7 +145,7 @@ func TestTransfersLaidOutInVisitingOrder(t *testing.T) {
 	if got := order(); got != "a-main/0 b-main/0 c-auth/0 " {
 		t.Fatalf("visited %q; want a-main, b-main, c-auth", got)
 	}
-	for n := 0; g.dur.transfers[2].kb > 0; n++ {
+	for n := 0; g.front.records.transfers[2].kb > 0; n++ {
 		if n > 3600 {
 			t.Fatal("c-auth's first leg never moves whole")
 		}
@@ -159,7 +159,7 @@ func TestTransfersLaidOutInVisitingOrder(t *testing.T) {
 		t.Fatalf("visited %q; want c-auth's second leg ahead of d-auth's run", got)
 	}
 	var trees []handle
-	for _, f := range g.dur.book.flows {
+	for _, f := range g.front.records.book.flows {
 		trees = append(trees, f.src, f.dst)
 	}
 	if got := g.traffic.GroupTrees(g.groups.transfers); !slices.Equal(got, trees) {
@@ -171,11 +171,11 @@ func TestTransfersLaidOutInVisitingOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	shared := 0 // ticks compared with two transfers or more
-	for n := 0; len(g.dur.transfers) > 0; n++ {
+	for n := 0; len(g.front.records.transfers) > 0; n++ {
 		if n > 7200 {
 			t.Fatal("the runs never end")
 		}
-		if len(g.dur.transfers) > 1 {
+		if len(g.front.records.transfers) > 1 {
 			shared++
 		}
 		step(t, g, 1)
@@ -199,8 +199,8 @@ func TestSaveMidTransferResumesIdentically(t *testing.T) {
 	g := backupGame(t, mainToCloud)
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 100)
-	if len(g.dur.transfers) != 1 {
-		t.Fatalf("transfers %+v; want the run under way", g.dur.transfers)
+	if len(g.front.records.transfers) != 1 {
+		t.Fatalf("transfers %+v; want the run under way", g.front.records.transfers)
 	}
 	back, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
 	if err != nil {
@@ -269,8 +269,8 @@ func TestBackupFailsAndRefusals(t *testing.T) {
 	if i < 0 || !reflect.DeepEqual(ns[i].Fields, []Field{{Name: "policy", Value: "main-to-auth"}, {Name: "target", Value: "db-auth-1"}, {Name: "reason", Value: "target_full"}}) {
 		t.Errorf("notices %+v; want backup_failed, target full", ns)
 	}
-	if len(g.dur.transfers) != 0 || len(g.Copies()) != 0 {
-		t.Errorf("a failed run left %+v, %+v", g.dur.transfers, g.Copies())
+	if len(g.front.records.transfers) != 0 || len(g.Copies()) != 0 {
+		t.Errorf("a failed run left %+v, %+v", g.front.records.transfers, g.Copies())
 	}
 	for _, id := range []string{"none"} {
 		if r := g.CheckPolicyAction("backup", id, nil, nil); r == nil || r.Code != registry.RefusalInvalidParams || r.Path != "target" {
@@ -286,11 +286,11 @@ func TestBackupFailsAndRefusals(t *testing.T) {
 // @test-link [[rule_run_fails_loudly_or_silently]]
 func TestBrokenBackupFailsSilently(t *testing.T) {
 	g := backupGame(t, mainToCloud)
-	g.dur.broken = []brokenState{{event: 0, target: "data.main", state: brokenActive}}
+	g.front.records.broken = []brokenState{{event: 0, target: "data.main", state: brokenActive}}
 	runBackup(t, g, "main-full")
-	if len(g.dur.copies) != 1 || g.dur.copies[0].usable || g.dur.copies[0].gb != 50 ||
+	if len(g.front.records.copies) != 1 || g.front.records.copies[0].usable || g.front.records.copies[0].gb != 50 ||
 		g.usedGB(boxIndex(t, g, "backups-1")) != 50 {
-		t.Errorf("copies %+v; want one unusable copy of 50 GB, kept", g.dur.copies)
+		t.Errorf("copies %+v; want one unusable copy of 50 GB, kept", g.front.records.copies)
 	}
 }
 
@@ -311,8 +311,8 @@ customers:
 `)
 	app := boxIndex(t, g, "app")
 	g.forceAddRemovable("r1", app)
-	g.front.handOn(g.front.transfers.startRun(g.dur.policies.index("orders"), g.Tick()))
-	for n := 0; g.dur.transfers.running("orders"); n++ {
+	g.front.handOn(g.front.transfers.startRun(g.front.records.policies.index("orders"), g.Tick()))
+	for n := 0; g.front.records.transfers.running("orders"); n++ {
 		if n > 100_000 {
 			t.Fatal("the run never ends")
 		}
@@ -324,8 +324,8 @@ customers:
 			egress = append(egress, e)
 		}
 	}
-	if len(egress) != 1 || egress[0].Amount != -money.Amount(30*90_000) || egress[0].Subject != "db" || g.dur.book.egressUsed != 100 {
-		t.Errorf("egress entries %+v, free used %v; want 30 GB charged, $2.70, 100 GB free used", egress, g.dur.book.egressUsed)
+	if len(egress) != 1 || egress[0].Amount != -money.Amount(30*90_000) || egress[0].Subject != "db" || g.front.records.book.egressUsed != 100 {
+		t.Errorf("egress entries %+v, free used %v; want 30 GB charged, $2.70, 100 GB free used", egress, g.front.records.book.egressUsed)
 	}
 }
 
@@ -338,16 +338,16 @@ customers:
 func TestTransferDecodeRefuses(t *testing.T) {
 	for _, c := range []struct {
 		name  string
-		spoil func(d *durabilityState)
+		spoil func(d *records)
 	}{
-		{"a sequence number past the counter", func(d *durabilityState) { d.transfers[0].seq = d.book.next }},
-		{"a transfer twice", func(d *durabilityState) { d.transfers = append(d.transfers, d.transfers[0]) }},
-		{"no policy", func(d *durabilityState) { d.transfers[0].policy = "nope" }},
-		{"another target", func(d *durabilityState) { d.transfers[0].to = "db-auth-1" }},
-		{"KB not finite", func(d *durabilityState) { d.transfers[0].kb = math.NaN() }},
-		{"a negative reservation", func(d *durabilityState) { d.transfers[0].reserved = -1 }},
-		{"free egress negative", func(d *durabilityState) { d.book.egressUsed = -1 }},
-		{"too many transfers", func(d *durabilityState) {
+		{"a sequence number past the counter", func(d *records) { d.transfers[0].seq = d.book.next }},
+		{"a transfer twice", func(d *records) { d.transfers = append(d.transfers, d.transfers[0]) }},
+		{"no policy", func(d *records) { d.transfers[0].policy = "nope" }},
+		{"another target", func(d *records) { d.transfers[0].to = "db-auth-1" }},
+		{"KB not finite", func(d *records) { d.transfers[0].kb = math.NaN() }},
+		{"a negative reservation", func(d *records) { d.transfers[0].reserved = -1 }},
+		{"free egress negative", func(d *records) { d.book.egressUsed = -1 }},
+		{"too many transfers", func(d *records) {
 			for range registry.MaxPolicies * registry.MaxPolicyTargets {
 				d.transfers = append(d.transfers, d.transfers[0])
 			}
@@ -357,7 +357,7 @@ func TestTransferDecodeRefuses(t *testing.T) {
 			g := backupGame(t, mainToCloud)
 			g.Queue(Action{Kind: "backup", Target: "main-full"})
 			step(t, g, 3)
-			c.spoil(&g.dur)
+			c.spoil(&g.front.records)
 			e := &encoder{}
 			durabilitySection.encode(g, e)
 			d := codec.NewDecoder(e.Bytes())
@@ -388,8 +388,8 @@ func TestRunStopsAndFails(t *testing.T) {
 	g.Queue(Action{Kind: "set_policy", Target: "main-full", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 		"delete": {Kind: registry.RawBool, Text: "true"}})})
 	step(t, g, 1)
-	if len(g.dur.transfers) != 0 || g.usedGB(backups) != 0 {
-		t.Errorf("after the delete: transfers %+v, backups at %v GB", g.dur.transfers, g.usedGB(backups))
+	if len(g.front.records.transfers) != 0 || g.usedGB(backups) != 0 {
+		t.Errorf("after the delete: transfers %+v, backups at %v GB", g.front.records.transfers, g.usedGB(backups))
 	}
 
 	g = backupGame(t, mainToCloud)
@@ -415,16 +415,16 @@ func TestScheduledIncrementalAndExpiry(t *testing.T) {
   - {id: hourly, what: data.accounts, kind: full, every: 1h, at: "00:30", where: [backups-1], retention: 1d}
 `)
 	runTo(t, g, tickOf(t, g, "2027-01-04T00:29:00Z"))
-	if len(g.dur.transfers) != 0 {
+	if len(g.front.records.transfers) != 0 {
 		t.Fatal("a run before its time")
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T00:31:00Z"))
-	if len(g.dur.transfers) != 1 || !g.dur.transfers.running("inc") {
-		t.Fatalf("no run at 00:30: %+v", g.dur.transfers)
+	if len(g.front.records.transfers) != 1 || !g.front.records.transfers.running("inc") {
+		t.Fatalf("no run at 00:30: %+v", g.front.records.transfers)
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T01:35:00Z"))
 	var inc []copyState
-	for _, c := range g.dur.copies {
+	for _, c := range g.front.records.copies {
 		if c.policy == "inc" {
 			inc = append(inc, c)
 		}
@@ -434,8 +434,8 @@ func TestScheduledIncrementalAndExpiry(t *testing.T) {
 	}
 	first := tickOf(t, g, "2027-01-04T00:30:00Z")
 	runTo(t, g, tickOf(t, g, "2027-01-05T01:00:00Z"))
-	hourly := slices.IndexFunc(g.dur.copies, func(c copyState) bool { return c.policy == "hourly" && c.point == first })
-	chain := slices.IndexFunc(g.dur.copies, func(c copyState) bool { return c.policy == "inc" && c.point == first })
+	hourly := slices.IndexFunc(g.front.records.copies, func(c copyState) bool { return c.policy == "hourly" && c.point == first })
+	chain := slices.IndexFunc(g.front.records.copies, func(c copyState) bool { return c.policy == "inc" && c.point == first })
 	if hourly >= 0 || chain < 0 {
 		t.Errorf("the hourly copy of 00:30 kept %v, the incremental chain's full kept %v; want gone, kept", hourly >= 0, chain >= 0)
 	}
@@ -449,11 +449,11 @@ func TestEgressAtTheMonthsStart(t *testing.T) {
 	g := backupGame(t, mainToCloud)
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
-	g.dur.transfers[0].egressKB = 150 * kbPerGB
-	g.dur.book.egressUsed = 20
+	g.front.records.transfers[0].egressKB = 150 * kbPerGB
+	g.front.records.book.egressUsed = 20
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
-	if g.dur.book.egressUsed != 0 || g.dur.transfers[0].egressKB != 0 {
-		t.Errorf("free used %v, egress left %v; want both 0", g.dur.book.egressUsed, g.dur.transfers[0].egressKB)
+	if g.front.records.book.egressUsed != 0 || g.front.records.transfers[0].egressKB != 0 {
+		t.Errorf("free used %v, egress left %v; want both 0", g.front.records.book.egressUsed, g.front.records.transfers[0].egressKB)
 	}
 	es := g.books.Ledger().Journal().Entries(0)
 	if e := es[len(es)-1]; e.Kind != ledger.KindEgress || e.Amount != -money.Amount(70*90_000) {
@@ -542,7 +542,7 @@ func TestCarriedDiskReachesItsSite(t *testing.T) {
 	}
 	step(t, g, diskInfo(t, g, "r1").Arrives-g.tick+1)
 	runBackup(t, g, "app-img")
-	if d := diskInfo(t, g, "r1"); d.Point != g.dur.copies[len(g.dur.copies)-1].point || len(g.Copies()) != 2 {
+	if d := diskInfo(t, g, "r1"); d.Point != g.front.records.copies[len(g.front.records.copies)-1].point || len(g.Copies()) != 2 {
 		t.Errorf("r1 %+v, copies %+v; want r1 rewritten, one copy per disk", d, g.Copies())
 	}
 	back, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
@@ -677,7 +677,7 @@ func TestRunReports(t *testing.T) {
 	}
 
 	for range 40 {
-		g.dur.policies.report("main-slow", runReport{outcome: runSkipped})
+		g.front.records.policies.report("main-slow", runReport{outcome: runSkipped})
 	}
 	if n := len(g.RunReports("main-slow")); n != maxRunReports {
 		t.Errorf("%d reports kept; want %d", n, maxRunReports)
@@ -688,7 +688,7 @@ func TestRunReports(t *testing.T) {
 	params["create"] = registry.Raw{Kind: registry.RawBool, Text: "true"}
 	g.Queue(Action{Kind: "set_policy", Target: "main-slow", Params: setPolicyBlock(t, g, params)})
 	step(t, g, 1)
-	if rs := g.RunReports("main-slow"); g.dur.policies.index("main-slow") < 0 || len(rs) != 0 {
+	if rs := g.RunReports("main-slow"); g.front.records.policies.index("main-slow") < 0 || len(rs) != 0 {
 		t.Errorf("a policy made again on a deleted one's id reports %+v; want none", rs)
 	}
 }

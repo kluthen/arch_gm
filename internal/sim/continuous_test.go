@@ -17,11 +17,11 @@ const mainPITR = mainToCloud + `  - {id: main-pitr, what: data.main, kind: conti
 // shipOf is the continuous policy's log.
 func shipOf(t *testing.T, g *Game, id string) *shipState {
 	t.Helper()
-	k := g.dur.ships.index(id)
+	k := g.front.records.ships.index(id)
 	if k < 0 {
 		t.Fatalf("no log for %s", id)
 	}
-	return &g.dur.ships[k]
+	return &g.front.records.ships[k]
 }
 
 // noticed tells whether a notice of that kind was given since the last
@@ -133,7 +133,7 @@ func TestSaveWithAContinuousBacklogResumesIdentically(t *testing.T) {
 		x.forceBoxState(boxIndex(t, x, "backups-1"), registry.BoxUp)
 		step(t, x, 20*secondsPerMinute)
 	}
-	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.dur.ships, g.dur.ships) {
+	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.front.records.ships, g.front.records.ships) {
 		t.Error("after catching up, the restored game differs")
 	}
 }
@@ -171,8 +171,8 @@ func TestContinuousChangedAndDeleted(t *testing.T) {
 	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 		"delete": {Kind: registry.RawBool, Text: "true"}})})
 	step(t, g, 1)
-	if len(g.dur.ships) != 0 || slices.ContainsFunc(g.dur.transfers, func(x transfer) bool { return x.phase == transferShipping }) {
-		t.Errorf("after a delete: logs %+v, transfers %+v", g.dur.ships, g.dur.transfers)
+	if len(g.front.records.ships) != 0 || slices.ContainsFunc(g.front.records.transfers, func(x transfer) bool { return x.phase == transferShipping }) {
+		t.Errorf("after a delete: logs %+v, transfers %+v", g.front.records.ships, g.front.records.transfers)
 	}
 }
 
@@ -198,8 +198,8 @@ func pitrGame(t *testing.T, policies string, events string) *Game {
 // instant is found: the refusal the request meets, nil when none.
 func pointInTimeAt(t *testing.T, g *Game, at string) *registry.Refusal {
 	t.Helper()
-	req := restoreReq{policy: "main-pitr", from: "backups-1", at: tickOf(t, g, at)}
-	return g.front.choices.findPointInTime(&req, g.dur.policies[g.dur.policies.index("main-pitr")].set, "data.main")
+	req := restoreReq{Policy: "main-pitr", From: "backups-1", At: tickOf(t, g, at)}
+	return g.front.choices.findPointInTime(&req, g.front.records.policies[g.front.records.policies.index("main-pitr")].set, "data.main")
 }
 
 // After ransomware a continuous policy with no object lock has no window

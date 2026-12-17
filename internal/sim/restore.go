@@ -153,13 +153,14 @@ type RestoreOutcome struct {
 }
 
 // restoreAsks are what the restores and the restore choices ask of what they
-// do not hold, answered by the coordinator until the losses and the
-// recovery are types of their own (MS v0.5.2 §8): the recovery's reads
-// (whether a box has an image, is down for a lost array or encryption,
-// needs a disk swapped, and a reinstall's view) and a site box's console;
-// and the writes: an action failed, a reinstall begun, a box entering and
-// leaving restoring and booting after its recovery; the losses a restore
-// covers, uncovers and settles, and a broken backup revealed.
+// do not hold, answered by the front (frontAsks, MS v0.5.2 §8): the
+// recovery's reads (whether a box has an image, is down for a lost array or
+// encryption, needs a disk swapped, and a reinstall's view) and a site box's
+// console (the coordinator's); and the writes: an action failed (the
+// coordinator's), a reinstall begun, a box entering and leaving restoring
+// and booting after its recovery; the losses a restore covers, uncovers and
+// settles, and a broken backup revealed, each handed the restore's
+// description (lossCover), never its record.
 type restoreAsks interface {
 	hasImage(i int) bool
 	downForRecovery(i int) bool
@@ -171,15 +172,15 @@ type restoreAsks interface {
 	enterRestoring(i int)
 	leaveRestoring(i int, to registry.BoxState)
 	bootAfterRecovery(i int)
-	cover(r *restoreState)
-	uncover(r *restoreState)
-	coverLosses(r *restoreState, o restoreOutcome, t int64)
+	cover(c lossCover)
+	uncover(c lossCover)
+	coverLosses(c lossCover, rpo, rto int64)
 	revealBroken(what string)
 }
 
 // restores run a restore from start to outcome (MS v0.5.2 §8): the restores
 // and tests in progress and the outcomes, their records; the policies',
-// copies' and transfers' records they read and the transfers' book; the
+// copies', logs' and transfers' records they read and the transfers' book; the
 // restore choices, the transfers, the estimates and the media they call;
 // the stored totals' holders; their asks; and the clock, the tick, the
 // boxes, the disks, the site hardware, the boxes' life and the outbox.
@@ -188,6 +189,7 @@ type restores struct {
 	outcomes  *[]restoreOutcome
 	policies  *policyList
 	copies    *copyList
+	ships     *shipList
 	moving    *transferList
 	book      *transferBook
 	choices   *restoreChoices
@@ -207,10 +209,10 @@ type restores struct {
 
 // bind hands the restores their records and those they read in dur, the
 // types they call, the holders, their asks and the lower things they read.
-func (rs *restores) bind(lo lower, dur *durabilityState, cs *restoreChoices, ts *transfers, es *estimates, m *media, h *holders,
+func (rs *restores) bind(lo lower, dur *records, cs *restoreChoices, ts *transfers, es *estimates, m *media, h *holders,
 	asks restoreAsks) {
-	*rs = restores{list: &dur.restores, outcomes: &dur.outcomes, policies: &dur.policies, copies: &dur.copies, moving: &dur.transfers,
-		book: &dur.book, choices: cs, transfers: ts, estimates: es, media: m, holders: h, asks: asks, clock: lo.clock, tick: lo.tick,
+	*rs = restores{list: &dur.restores, outcomes: &dur.outcomes, policies: &dur.policies, copies: &dur.copies, ships: &dur.ships,
+		moving: &dur.transfers, book: &dur.book, choices: cs, transfers: ts, estimates: es, media: m, holders: h, asks: asks, clock: lo.clock, tick: lo.tick,
 		fleet: lo.fleet, disk: lo.disk, hardware: lo.hardware, boxlife: lo.boxlife, outbox: lo.outbox}
 }
 
@@ -279,11 +281,17 @@ func (r *restoreState) imageFits() bool {
 // restore into it, not a test.
 func (r *restoreState) restoring() bool { return !r.test && r.mode != restorePartial }
 
+// lossCover is restore r as the losses read it: its data, its copy's point,
+// whether it is partial, and none for a test or an image restore.
+func (r *restoreState) lossCover() lossCover {
+	return lossCover{Data: r.data, At: r.at, Partial: r.mode == restorePartial, None: r.test || r.image}
+}
+
 // describe is restore r as planning reads it (restorePlan), its current
 // phase's transfer left out.
 func (r *restoreState) describe() restorePlan {
-	return restorePlan{box: r.box, phase: r.phase, end: r.end, disk: r.disk, proved: r.proved, dump: r.dump, mode: r.mode,
-		from: r.from, logFrom: r.logFrom, copyGB: r.copyGB, logGB: r.logGB}
+	return restorePlan{Box: r.box, Phase: r.phase, End: r.end, Disk: r.disk, Proved: r.proved, Dump: r.dump, Mode: r.mode,
+		From: r.from, LogFrom: r.logFrom, CopyGB: r.copyGB, LogGB: r.logGB}
 }
 
 // fitsTransfer tells whether restore r, whose box is dest, is in the phase
@@ -357,7 +365,7 @@ func (rs *restores) transferAt(i int) int {
 func (rs *restores) expectedEnd(r *restoreState) int64 {
 	p := r.describe()
 	if x := rs.transferAt(r.box); x >= 0 {
-		p.left, p.moving = (*rs.moving)[x].KB()/kbPerGB, true
+		p.Left, p.Moving = (*rs.moving)[x].KB()/kbPerGB, true
 	}
 	return rs.choices.expectedEnd(p)
 }
@@ -371,10 +379,10 @@ func (rs *restores) check(i int, p registry.Block) *registry.Refusal {
 		return refuse
 	}
 	busy := rs.running(req.dest(i))
-	if req.reinstall {
+	if req.Reinstall {
 		return rs.choices.refusal(i, req, 0, busy)
 	}
-	_, refuse = rs.choices.plan(i, req, *rs.tick, busy)
+	_, refuse = rs.plan(i, req, *rs.tick, busy)
 	return refuse
 }
 
@@ -386,34 +394,81 @@ func (rs *restores) start(kind string, i int, p registry.Block) {
 	var r restoreState
 	switch {
 	case refuse != nil:
-	case req.reinstall:
+	case req.Reinstall:
 		refuse = rs.choices.refusal(i, req, 0, rs.running(req.dest(i)))
 	default:
-		r, refuse = rs.choices.plan(i, req, *rs.tick, rs.running(req.dest(i)))
+		r, refuse = rs.plan(i, req, *rs.tick, rs.running(req.dest(i)))
 	}
 	switch {
-	case refuse == nil && (req.image || req.reinstall) && rs.hardware.SiteBox(i) && !rs.asks.consoleAnswers(i):
+	case refuse == nil && (req.Image || req.Reinstall) && rs.hardware.SiteBox(i) && !rs.asks.consoleAnswers(i):
 		// From afar a site box's recovery needs its console, as rebuild_array
 		// does (MS v0.5 §15.4); a cloud box needs none.
 		rs.asks.actionFailed(kind, i, registry.ReasonUnreachable)
-	case refuse == nil && req.image && rs.asks.needsSwap(i):
+	case refuse == nil && req.Image && rs.asks.needsSwap(i):
 		// What a lost array needs is hidden state: the outcome, as for
 		// rebuild_array, never the precondition.
 		rs.asks.actionFailed(kind, i, registry.ReasonNoReplacement)
-	case refuse == nil && req.reinstall:
+	case refuse == nil && req.Reinstall:
 		rs.asks.beginReinstall(i, *rs.tick)
 	case refuse == nil:
 		rs.begin(r)
 	default:
 		reason := refuse.Code
 		switch {
-		case reason == registry.RefusalInvalidParams && req.image && refuse.Param == registry.RestoreWhat:
+		case reason == registry.RefusalInvalidParams && req.Image && refuse.Param == registry.RestoreWhat:
 			reason = registry.ReasonArrayOK
 		case reason == registry.RefusalInvalidParams:
 			reason = registry.ReasonCopyGone
 		}
 		rs.asks.actionFailed(kind, i, reason)
 	}
+}
+
+// plan makes the record of the restore of the request on box i, started at
+// tick t, from what the restore choices find and size, or their refusal; busy tells that a restore, a test or a reinstall runs on the box
+// it restores into.
+func (rs *restores) plan(i int, req restoreReq, t int64, busy bool) (restoreState, *registry.Refusal) {
+	c := (*rs.copies)[req.Copy]
+	set := (*rs.policies)[rs.policies.index(c.Policy())].Set()
+	r := restoreState{box: i, src: i, test: req.Into >= 0, image: req.Image, data: req.Data, mode: req.Mode, policy: c.Policy(), from: c.Target(),
+		point: c.Point(), at: c.Point(), share: 1, proved: c.Test() == copyProved, usable: c.Usable(), dump: set.Method == registry.MethodDump,
+		disk: -1, started: t, lossAt: t, phase: restoreStarting}
+	if r.image {
+		r.sizeGB = rs.estimates.imageGB(i)
+	} else {
+		r.sizeGB = rs.disk.DataGB(req.Data)
+	}
+	if r.test {
+		r.box = req.Into
+	}
+	r.copyGB = rs.choices.chainGB(c)
+	r.usable = rs.choices.chainUsable(c)
+	switch req.Mode {
+	case restorePartial:
+		at, share, ok := rs.choices.toldLoss(req.Data, c.Point())
+		if !ok {
+			return r, invalidRestore(registry.RestoreMode, "partial offers only a data with a lost share you were told of, which the copy predates")
+		}
+		r.lossAt, r.share = at, share
+		r.copyGB *= share
+	case restorePointInTime:
+		s := &(*rs.ships)[req.Continuous]
+		r.at, r.logFrom = req.At, (*rs.policies)[rs.policies.index(req.Policy)].Set().Where[0]
+		r.copyGB = c.GB()
+		r.logGB = rs.choices.logKBBetween(s, c.Point(), req.At) / kbPerGB
+		r.usable = r.usable && c.Usable() && !slices.ContainsFunc(s.Broken(), func(b [2]int64) bool { return b[0] <= req.At && b[1] >= c.Point() })
+	}
+	if refuse := rs.choices.refusal(i, req, r.copyGB+r.logGB, busy); refuse != nil {
+		return r, refuse
+	}
+	r.end = t + restoreStartProved
+	if !r.proved {
+		r.end = t + restoreStartUntested
+	}
+	if _, _, removable := registry.SplitRef(r.from, registry.WhereRemovable); removable {
+		r.disk = rs.choices.copyDisk(c)
+	}
+	return r, nil
 }
 
 // begin starts restore r: the box restoring, unless a partial restore or a
@@ -427,7 +482,7 @@ func (rs *restores) begin(r restoreState) {
 	if r.restoring() {
 		rs.asks.enterRestoring(r.box)
 	}
-	rs.asks.cover(&(*rs.list)[k])
+	rs.asks.cover((*rs.list)[k].lossCover())
 	rs.holders.ask()
 	end := rs.expectedEnd(&(*rs.list)[k])
 	what := rs.what(&r)
@@ -625,13 +680,13 @@ func (rs *restores) finish(i int, t int64) {
 	rs.settleCopy(r)
 	if !r.usable {
 		rs.asks.revealBroken(rs.protects(r.policy)) // a test or a restore met an unusable copy
-		rs.asks.uncover(&r)
+		rs.asks.uncover(r.lossCover())
 	}
 	if r.usable && !r.test && r.mode != restorePartial {
 		rs.disk.SetDataGB(r.data, r.copyGB+r.logGB) // the copy's size, plus the log replayed for a point in time
 	}
 	if r.usable {
-		rs.asks.coverLosses(&r, o, t)
+		rs.asks.coverLosses(r.lossCover(), o.rpo, o.rto)
 	}
 	rs.addOutcome(o)
 	rs.note(r, o, t)
@@ -721,7 +776,7 @@ func (rs *restores) abort(i int, reason string) {
 		rs.transfers.end(x)
 	}
 	*rs.list = slices.Delete(*rs.list, k, k+1)
-	rs.asks.uncover(&r)
+	rs.asks.uncover(r.lossCover())
 	rs.holders.ask()
 	tick := *rs.tick
 	box, what := rs.fleet.ID(i), rs.what(&r)
@@ -796,8 +851,8 @@ func (rs *restores) tests(t int64) {
 			continue
 		}
 		c := copies[latest]
-		req := restoreReq{data: d, mode: restoreFull, policy: p.ID(), from: c.Target(), at: c.Point(), copy: latest, into: into, continuous: -1}
-		if r, refuse := rs.choices.plan(rs.disk.DataBox(d), req, t, rs.running(into)); refuse == nil {
+		req := restoreReq{Data: d, Mode: restoreFull, Policy: p.ID(), From: c.Target(), At: c.Point(), Copy: latest, Into: into, Continuous: -1}
+		if r, refuse := rs.plan(rs.disk.DataBox(d), req, t, rs.running(into)); refuse == nil {
 			rs.begin(r)
 		}
 	}

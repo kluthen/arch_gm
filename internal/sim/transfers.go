@@ -113,8 +113,6 @@ type transferAsks interface {
 	restoreAsked(x *transfer, to int, crossing map[lineKey]int) float64
 	restoreRead(x *transfer) (pathStep, bool)
 	shipAsked(x *transfer, asked float64) float64
-	ship(x *transfer, kb float64, t int64)
-	shipped()
 	broken(policy string) bool
 }
 
@@ -539,15 +537,22 @@ func (ts *transfers) move(t int64) error {
 		if ts.leavesCloud(x) {
 			x.egressKB += moved * transferIOKB
 		}
-		if x.phase == transferShipping {
-			ts.asks.ship(x, moved*transferIOKB, t)
-		}
 		if !detmath.IsFinite(x.kb) {
 			return detmath.CheckFinite(t, flow.Layer, fmt.Sprintf("transfer %d KB to move", x.seq), x.kb)
 		}
 	}
-	ts.asks.shipped()
 	return nil
+}
+
+// shippedKB is what standing transfer k shipped this tick, in KB, for the
+// front to hand to the shipping; ok is false for a transfer that is not a
+// standing one.
+func (ts *transfers) shippedKB(k int) (x *transfer, kb float64, ok bool) {
+	x = &(*ts.list)[k]
+	if x.phase != transferShipping {
+		return nil, 0, false
+	}
+	return x, ts.book.flows[k].moved * transferIOKB, true
 }
 
 // takeMoved ends, at t, the first transfer in the visiting order moved

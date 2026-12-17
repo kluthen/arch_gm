@@ -3,7 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's policies, copies, estimates, transfers, media and shipping are split (chunk 18); the others are not yet split.
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's policies, copies, estimates, transfers, media and shipping are split (chunk 18), its losses, restore choices and restores (chunk 19c); the others are not yet split.
 
 # The coordinator's types (spec D622): no declaration in the files of an owner
 # marked split or done names or reaches a value of them.
@@ -73,11 +73,15 @@ type  market internal/sim market account contract offer push
 # (policies, copies, estimates, transfers, media, shipping), bound to its
 # records (the ...List types) and the lower things it reads. From chunk 19b
 # the restore choices and the restores are their logic's types too
-# (restoreChoices, restores), bound by the front beside the six; they and
-# the losses are listed, not yet split (chunk 19c); durabilityState, which
-# holds the nine's records side by side, and front, which binds the types
-# and hands a run's outcomes on, are the front's, the coordinator's until
-# then.
+# (restoreChoices, restores), bound by the front beside the six. From chunk
+# 19c the losses are their logic's type too (losses), and the three are
+# split; the recovery (recovery.go: the restore button's image restore and
+# reinstall, and what fails them) is the restores'. The front (records, the
+# nine's records side by side; front, which binds the types, holds the
+# phases' order and the routines and hands a run's outcomes on; frontAsks,
+# which answers the types' asks) and the view (durabilityView) are left to
+# the coordinator, their files (durability.go, durability_view.go) listed
+# by no owner: they hold no game and reach the types through their methods.
 owner policies
 type  policies internal/sim policies policyList policyState runReport
 files policies internal/sim/policies.go
@@ -109,13 +113,19 @@ files shipping internal/sim/continuous.go
 split shipping
 
 owner losses
-type  losses internal/sim lossState dataLoss brokenState shock
+type  losses internal/sim losses lossState dataLoss brokenState shock lossCover
+files losses internal/sim/losses.go
+split losses
 
 owner restorechoices
 type  restorechoices internal/sim restoreChoices restoreReq restorePlan
+files restorechoices internal/sim/restore_choices.go
+split restorechoices
 
 owner restores
-type  restores internal/sim restores restoreState restoreOutcome
+type  restores internal/sim restores restoreState restoreOutcome recovery
+files restores internal/sim/restore.go internal/sim/recovery.go
+split restores
 
 owner monitoring
 type  monitoring internal/sim monitoring observable alertRule

@@ -113,7 +113,7 @@ func TestEstimateRevealsNothingHidden(t *testing.T) {
 	if got := busy.Estimate(p.ID, p.Settings); !reflect.DeepEqual(got, before) {
 		t.Errorf("a higher write rate shows in the estimate:\n%+v\n%+v", got, before)
 	}
-	calm.dur.copies[0].usable = false
+	calm.front.records.copies[0].usable = false
 	if got := calm.Estimate(p.ID, p.Settings); !reflect.DeepEqual(got, before) {
 		t.Errorf("a copy's usability shows in the estimate:\n%+v\n%+v", got, before)
 	}
