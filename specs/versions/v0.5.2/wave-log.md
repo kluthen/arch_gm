@@ -2239,3 +2239,86 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   `sim/effects.go`, `durability/presence.go`): export it from
   `scenario`, a line in chunk 21 or 25. F2, F3 go to spec-writer once
   the owner rules G6.
+- **Wave sync** (documentalist, 897466a4, fece1fc2): chunk 20's
+  Revisions applied (`module_simulation`, `module_internal_packages`:
+  three leaves and eight packages under `sim`, durability among them);
+  the four captures brought to the code (`_sim_durability_receivers`,
+  `_sim_restore_description`, `_sim_durability_front`,
+  `_durability_api` from the exported API); `_sim_disk_holder`
+  (`held*` gone) and `_package_dependencies` brought to the code; nine
+  more atoms' TECHNICAL INTERFACE paths to `internal/sim/durability`
+  (no meaning changed; group 10's pointer now `restore.go`, checked by
+  the driver: `parts.go` keys "restores, group 10", encoded there).
+  Tags moved with the files; none dangling. `atd lint` passes; no
+  status changed. Drift: `_sim_durability_front` said restores before
+  losses, corrected to the code (losses first, as main ran it; DRAFT,
+  for the owner's review); `front_seam.go`'s comment says "nine types"
+  (ten: recovery too), a later cleanup; four atoms name sim files
+  gone before this wave (`reach.go`, `recovery.go`, `traffic.go`),
+  left as they were. No dependency changed: no security-advisor check.
+- **`doc-ids compare main v0.5.2-w8`:** 0 collisions.
+- **Open for the owner:** G6 (go on to cuts 4–6, or close v0.5.2
+  here); F1 (`restoreState`'s exception line); the driver's calls D623,
+  D624 for the end review. F2, F3 go to spec-writer once G6 is ruled.
+  Branches left: `v0.5.2-w8` (worktree kept until the merge); chunk
+  branches `v0.5.2-c19a-receivers`, `-c19b-restores`, `-c19c-front`,
+  `-c20a-reads`, `-c20b-move` (merged, removed at the wave's merge).
+
+#### Wave 8 figures (`agent-stats wave 8 --md`)
+
+### v0.5.2 wave 8
+
+- Time: 2026-12-17 11:28 → 2026-12-17 15:34 (4h05)
+- Agents: 12 · tool calls: 743 · model turns: 737
+- Tokens in: 97.0M (fresh 1k, cache write 2.2M, cache read 94.9M) · out: 659k
+- Max context: 287k (senior-executor: Build chunk 19a)
+- Cost: $37.15 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 7ca7ca9c
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 3 | 270 | 48.0M | 351k | $21.56 | 58% | 287k |
+| chunk-builder | 2 | 219 | 26.4M | 155k | $5.11 | 14% | 225k |
+| driver (top level) | 1 | 57 | 8.6M | 49k | $4.57 | 12% | 187k |
+| architect | 2 | 96 | 8.2M | 49k | $3.57 | 10% | 139k |
+| spec-writer | 1 | 18 | 1.1M | 16k | $0.91 | 2% | 79k |
+| documentalist | 2 | 42 | 2.5M | 24k | $0.86 | 2% | 95k |
+| coding-executor | 1 | 41 | 2.2M | 15k | $0.56 | 1% | 77k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 19a | 1 | 100 | 20.0M | 144k | $9.61 | 26% | 287k |
+| 19b | 1 | 69 | 10.5M | 82k | $4.78 | 13% | 212k |
+| 19c | 1 | 101 | 17.5M | 124k | $7.18 | 19% | 259k |
+| 20a | 1 | 119 | 16.6M | 95k | $3.15 | 8% | 225k |
+| 20b | 1 | 100 | 9.8M | 59k | $1.96 | 5% | 166k |
+| outside chunks |  |  |  |  | $10.47 | 28% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 12 | 2% |  | 12k |
+| doc-get | 7 | 1% |  | 28k |
+| plan | 52 | 7% | 9 | 145k |
+| spec | 58 | 8% | 14 | 133k |
+| intent | 17 | 2% |  | 80k |
+| other docs | 17 | 2% | 4 | 107k |
+| source | 18 | 2% | 7 | 30k |
+| checks | 4 | 1% |  | 3k |
+| git | 47 | 6% |  | 84k |
+| shell other | 471 | 63% | 122 | 859k |
+| skills | 5 | 1% |  | 174 |
+| other files | 22 | 3% | 2 | 293k |
+| other tools | 13 | 2% |  | 885 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | Build chunk 19a | 100 | 287k | $9.61 |
+| senior-executor | Build chunk 19c | 101 | 259k | $7.18 |
+| chunk-builder | Build chunk 20a | 119 | 225k | $3.15 |
+| senior-executor | Build chunk 19b | 69 | 212k | $4.78 |
+| driver (top level) | driver session 623fcfa0 | 57 | 187k | $4.57 |
