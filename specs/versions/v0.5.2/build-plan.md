@@ -1210,7 +1210,8 @@ Architecture doc: §3.3, §3.6, §4
 
 ### Chunk 17 — `traffic` and `workloads` become packages
 
-Status: planned
+Status: merged (w7, 62f46e3f)
+Record: 17a 0fe772eb (merge 9c74fe1d), 17b 577d4174 (merge 62f46e3f). `MarkFrom` called after `buildReach`, not inside `Build` (the reach exists only after it; architecture §3.6); the `workloads` API's names the owner's, not the capture's (for the sync); wave log.
 Wave: 7
 Owner: builder
 Depends on: chunk 16
