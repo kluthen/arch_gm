@@ -290,20 +290,48 @@ into a `disks.Stored`; `disks.AskHolders`, a free function (no method on
 which fixes each sum to the last digit (v0.5.2 MS §7.4). The coordinator
 asks them whenever one changes (`askHolders`, `holders.go`), in the
 fixed order copies, transfers, tests, logs, each a one-pointer holder
-over the game (`heldCopies`, `heldTransfers`, `heldTests`, `heldLogs`)
-until its durability type implements `Hold` itself; the tests (restore
-tests) stay asked through the coordinator until the restores are a type
-of their own. The disks import nothing of durability.
+(no allocation per ask) declared in its owner's file: `heldCopies`
+(`copies.go`), `heldTransfers` (`transfers.go`), `heldLogs`
+(`continuous.go`, the shipping's; it reads the policies' settings and
+the estimates' source box); the tests (restore tests, `heldTests`) stay
+the coordinator's in `holders.go` until the restores are a type of their
+own. The disks import nothing of durability.
 The data's losses and whether their RPO and RTO failed are durability's
 (`dataLoss`, one per data in `durabilityState.loss`, written by
 `losses.go` and `restore.go`). The
 ownership table marks `disks` done, with the package's files.
 
-Durability owns the backups' state (`durabilityState`,
-`durability.go`: policies, copies, transfers, couriers and media, losses,
-shocks, restores), with continuous shipping (`continuous.go`),
-transfers, restores, recovery and losses in their own files. It
-describes each transfer to the flow's plan as one-step trees in
+Durability owns the backups' state (`durabilityState`, `durability.go`),
+nine types side by side (v0.5.2 MS §8), each an owner of the ownership
+table, which alone holds them apart inside `sim`. Six are split (chunk
+18), each its state's types and the files of its functions, its records'
+fields touched by nobody else: the **policies** (`policies`, a list of
+`policyState` with its `runReport`s; `policies.go`: the settings, the
+schedule, the run reports, `set_policy` and `backup`'s checks), the
+**copies** (`copies`, a list of `copyState`; `copies.go`: the copies
+kept, their retention, lock and test outcome, a run's chain), the
+**estimates** (no state, its results `Estimate` and `TargetEstimate`;
+`estimate.go`: the sizes and durations of a run and a restore, the
+source and target boxes and their rates), the **transfers** (`transfers`,
+a list of `transfer`, and `transferBook`, the sequence number, the free
+egress used, the trees in the flow's plan and the relayout flag;
+`transfers.go`, `transfer_trees.go`, `transfer_codec.go`), the **media**
+(`media`, a list of `medium`; `media.go`, `couriers.go`: the removable
+disks, their rotation and the couriers) and the **shipping** (`shipping`,
+a list of `shipState` with its `logDay`s; `continuous.go`: a continuous
+policy's log, waiting and shipped, and what ransomware and the region's
+outage do to it). The others reach a record through its read methods
+(`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's file)
+and change it through its owner's commands (`copies.retain`,
+`copies.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
+on). The losses, the restore choices (`restoreReq`) and the restores
+are listed, not split (chunk 19); the front (the phases' order:
+`durabilityPhase`, `settleWays`, the build and the section's parts,
+`durability.go`) and the view (`durability_view.go`) are the
+coordinator's until then. The front, the losses and the restores read
+the transfers, copies, policies, logs and disks through those methods.
+The restores, the recovery and the losses are in their own files.
+Durability describes each transfer to the flow's plan as one-step trees in
 `traffic`'s transfers group (`transfer_trees.go`): its read class at the
 source and its write class at the target, each once, when the transfer
 enters the visiting order (`insertTransfer`, from a run's leg, a
@@ -311,13 +339,15 @@ restore's leg and a continuous policy's shipping) and when the
 `durability` section has been read, after its last part (`transferTrees`, the trees
 inserted after those of the transfers before it, so the group is the
 visiting order, spec D606); it keeps the handles beside the transfers
-(`durabilityState.flows`, one per transfer in the same order, with the
+(`transferBook.flows`, one per transfer in the same order, with the
 rate asked and moved), asks each tree its rate (`Ask`), reads what was
 admitted (`Result`) and removes the trees, once, when the transfer ends
 (`endTransfer`). The trees are never marked: a transfer settles its way
-itself (`wayFails`). A transfer's start or end still sets
-`dur.relayout`, which the layout step reads beside `NeedsLayout` (a
-transfer without a tree sets it too). The boxes'
+itself (`wayFails`). A transfer's start or end sets the transfers'
+relayout flag, which only the transfers name: the layout step reads and
+clears it through `takeRelayout`, beside `NeedsLayout` (a transfer
+without a tree sets it too), the layout clears it the same way, and the
+durability phase's has-work test reads it through `layoutPending`. The boxes'
 recovery records and the region's outage are `boxlife`'s (§3.1), which
 durability's restores, recovery and losses call at the same points as
 before (a restore's start and end, a recovery's failure, ransomware, a
@@ -594,11 +624,12 @@ records last, after the free egress used. `durability`'s parts are a list
 (`durabilityParts`, `durability.go`), each written and read by the type
 that owns what it holds, in today's byte order: the policies'
 (`policies.go`), the copies' (`copies.go`), the transfers' next sequence
-number, the restores' and outcomes (the coordinator's, `restore.go`), the
+number (`transferBook`'s, `transfer_codec.go`), the restores' and outcomes (the coordinator's, `restore.go`), the
 transfers in progress (`transfer_codec.go`), the losses and shocks
 (`losses.go`), the logs (`continuous.go`), the removable disks and trips
 (`couriers.go`), the broken backups (`losses.go`), `boxlife`'s region
-outage, the transfers' free egress used, `boxlife`'s recovery records.
+outage, the transfers' free egress used (`transferBook`'s,
+`transfer_codec.go`), `boxlife`'s recovery records.
 Its reader empties the built game's durability first and, after the last
 part, describes the transfers' trees and asks the stored totals' holders
 once. `gates` is `traffic`'s

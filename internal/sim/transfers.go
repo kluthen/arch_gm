@@ -18,16 +18,14 @@ package sim
 import (
 	"cmp"
 	"fmt"
-	"math"
 	"slices"
 	"time"
-
-	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/disks"
 )
 
 // The run's costs (MS v0.5 §14.1): its reads and writes are of 1 MB, and
@@ -61,6 +59,70 @@ const (
 
 // NoticeBackupFailed is the notice of a run failed and said so.
 const NoticeBackupFailed NoticeKind = "backup_failed"
+
+// transfers are the transfers in progress, in their visiting order (MS
+// v0.5.2 §8: moves bytes between boxes).
+type transfers []transfer
+
+// transferBook is the rest of the transfers' state: the next sequence
+// number; the month's free egress used, in GB; and the transfers' trees in
+// the flow's plan, one per transfer in the same order, with relayout, which
+// tells that a transfer started or ended since the flow was laid out
+// (takeRelayout). The trees and relayout are not state: described again
+// from the transfers when a save is read.
+type transferBook struct {
+	next       int64
+	egressUsed float64
+	flows      []transferFlow
+	relayout   bool
+}
+
+// standingTransfer is continuous policy id's standing transfer started at
+// t, from its source box src to its first target; numbered by number.
+func standingTransfer(id string, src int, set registry.PolicySettings, t int64) transfer {
+	return transfer{policy: id, from: src, to: set.Where[0], start: t, phase: transferShipping,
+		what: set.What, point: t, usable: true}
+}
+
+// restoreLeg is a restore's transfer of that phase started at t: gb to
+// move from box from into the restored box to, the copy of what at point,
+// usable or not; numbered by number.
+func restoreLeg(from int, to string, phase transferPhase, gb float64, what string, point int64, usable bool, t int64) transfer {
+	return transfer{from: from, to: to, start: t, phase: phase, kb: gb * kbPerGB,
+		what: what, point: point, gb: gb, usable: usable}
+}
+
+// number gives transfer x the next sequence number.
+func (b *transferBook) number(x *transfer) {
+	x.seq = b.next
+	b.next++
+}
+
+// setWaiting sets what a continuous policy's standing transfer has left to
+// move: the log waiting at its source, in KB.
+func (x *transfer) setWaiting(kb float64) { x.kb = kb }
+
+// resetEgress starts a month's free egress again, once what the transfers
+// moved out of the cloud before it is charged.
+func (b *transferBook) resetEgress() { b.egressUsed = 0 }
+
+// rates are transfer k's asked rate this tick and the rate it moved last
+// tick, in MB/s.
+func (b *transferBook) rates(k int) (asked, moved float64) {
+	return b.flows[k].asked, b.flows[k].moved
+}
+
+// layoutPending tells whether a transfer started or ended since the flow
+// was last laid out.
+func (b *transferBook) layoutPending() bool { return b.relayout }
+
+// takeRelayout tells whether a transfer started or ended since the flow was
+// last laid out, and forgets it: the layout follows.
+func (b *transferBook) takeRelayout() bool {
+	r := b.relayout
+	b.relayout = false
+	return r
+}
 
 // transfer is one leg of a run in progress (specification_sim_transfers):
 // its sequence number; its policy and its target order (the leg); its
@@ -125,85 +187,8 @@ func (g *Game) Runs() []RunInfo {
 }
 
 // running tells whether a run of the policy is in progress.
-func (g *Game) running(policy string) bool {
-	return slices.ContainsFunc(g.dur.transfers, func(x transfer) bool { return x.policy == policy && x.phase != transferShipping })
-}
-
-// CheckBackup checks a backup of the policy id (MS v0.5 §14.4): a policy
-// that exists, not continuous, with no run in progress. It gives the
-// refusal, or nil.
-func (g *Game) CheckBackup(id string) *PolicyRefusal {
-	k := g.policyIndex(id)
-	switch {
-	case k < 0:
-		return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "target", Message: fmt.Sprintf("no policy %q to run", id)}
-	case g.dur.policies[k].set.Kind == registry.PolicyContinuous:
-		return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "target",
-			Message: fmt.Sprintf("policy %q is continuous: it ships its writes as they happen and has no run", id)}
-	case g.running(id):
-		return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "target",
-			Message: fmt.Sprintf("a run of policy %q is in progress", id)}
-	}
-	return nil
-}
-
-// durabilityPhase starts the runs due at t and settles what the state
-// changes of the queue phase did to the transfers, before the flow: at a
-// month's start, the egress moved before it is charged and the free GB
-// start again; the couriers due arrive; each policy due at t starts a run,
-// the ones whose run is still in progress skipped and reported so; a
-// transfer whose source, way or target fails fails and says so, a
-// continuous policy's standing transfer stopping its shipping instead. The
-// run phase's layout follows (runPhase).
-func (g *Game) durabilityPhase(t int64) {
-	g.lossPhase(t)
-	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.boxlife.AnyReinstall() {
-		return
-	}
-	if t > 0 && g.startsMonth(t) {
-		for k := range g.dur.transfers {
-			g.chargeEgress(&g.dur.transfers[k])
-		}
-		g.dur.egressUsed = 0
-	}
-	g.finishTransfers(t)
-	g.arrivals(t)
-	g.restorePhase(t)
-	g.recoveryPhase(t)
-	for k := range g.dur.policies {
-		p := &g.dur.policies[k]
-		switch {
-		case !g.runDue(p.set, t):
-		case g.running(p.id):
-			g.report(p.id, runReport{start: t, end: t, outcome: runSkipped})
-		default:
-			g.startRun(k, t)
-		}
-	}
-	g.policyTests(t)
-	g.settleWays()
-}
-
-// settleWays settles each transfer's way: a standing transfer's shipping, a
-// restore's pause or resume, a run's failure, which may start the run's next
-// leg anywhere in the order: the scan starts again, each check reading the
-// same state.
-func (g *Game) settleWays() {
-	for k := 0; k < len(g.dur.transfers); {
-		x := &g.dur.transfers[k]
-		reason := g.wayFails(x)
-		switch {
-		case x.phase == transferShipping:
-			g.shipWay(x, reason)
-		case x.phase == transferRestoring || x.phase == transferReplaying:
-			g.restoreWay(x, reason)
-		case reason != "":
-			g.failTransfer(k, reason)
-			k = 0
-			continue
-		}
-		k++
-	}
+func (xs transfers) running(policy string) bool {
+	return slices.ContainsFunc(xs, func(x transfer) bool { return x.policy == policy && x.phase != transferShipping })
 }
 
 // startsMonth tells whether tick t is 00:00 UTC on a 1st.
@@ -212,71 +197,25 @@ func (g *Game) startsMonth(t int64) bool {
 	return at.Day() == 1 && (g.clock.Start()+t)%secondsPerDay == 0
 }
 
-// runDue tells whether a policy's schedule starts a run at t: a full or an
-// incremental one, at its time of day and every so often after it, counted
-// from 00:00 UTC on 1 January 1970.
-func (g *Game) runDue(set registry.PolicySettings, t int64) bool {
-	every := clk.Seconds(set.Every)
-	if set.Kind == registry.PolicyContinuous || every <= 0 {
-		return false
-	}
-	return ((g.clock.Start()+t-set.At)%every+every)%every == 0
-}
-
-// BackupNow runs policy id now, as the backup action does in the queue
-// phase: a policy deleted or running since the action was checked is not
-// run.
-func (g *Game) backupNow(id string) {
-	if k := g.policyIndex(id); k >= 0 && g.dur.policies[k].set.Kind != registry.PolicyContinuous {
-		g.startRun(k, g.tick)
-	}
-}
-
 // startRun starts a run of policy k at t, unless one is in progress: a
 // full copy, or for an incremental policy whose full copy is younger than
 // full_every, the writes since its last copy, its first leg from the
 // source to the first target.
 func (g *Game) startRun(k int, t int64) {
 	p := &g.dur.policies[k]
-	src := g.sourceBox(p.set.What, 0)
-	if src < 0 || g.running(p.id) {
+	src := g.sourceBox(p.Set().What, 0)
+	if src < 0 || g.dur.transfers.running(p.ID()) {
 		return
 	}
-	seq := g.dur.nextTransfer
-	x := transfer{policy: p.id, from: src, what: p.set.What, point: t, chain: seq, gb: g.protectedGB(p.set.What),
-		usable: !g.backupBroken(p.id)}
-	if p.set.Kind == registry.PolicyIncremental {
-		if chain, sum, ok := g.extends(p, t); ok {
+	seq := g.dur.book.next
+	x := transfer{policy: p.ID(), from: src, what: p.Set().What, point: t, chain: seq, gb: g.protectedGB(p.Set().What),
+		usable: !g.backupBroken(p.ID())}
+	if p.Set().Kind == registry.PolicyIncremental {
+		if chain, sum, ok := g.dur.copies.extends(p, t); ok {
 			x.chain, x.gb = chain, max(x.gb-sum, 0)
 		}
 	}
 	g.startLeg(x, 0, t)
-}
-
-// extends finds the chain an incremental run of policy p at t extends: the
-// chain of its latest copy at its first target, while that chain's full
-// copy is younger than full_every; with the GB of that chain's copies
-// there.
-func (g *Game) extends(p *policyState, t int64) (chain int64, sum float64, ok bool) {
-	target := p.set.Where[0]
-	last := -1
-	for n, c := range g.dur.copies {
-		if c.policy == p.id && c.target == target && (last < 0 || c.point >= g.dur.copies[last].point) {
-			last = n
-		}
-	}
-	if last < 0 {
-		return 0, 0, false
-	}
-	chain = g.dur.copies[last].chain
-	full := int64(math.MaxInt64)
-	for _, c := range g.dur.copies {
-		if c.chain == chain && c.target == target {
-			full = min(full, c.point)
-			sum += c.gb
-		}
-	}
-	return chain, sum, t-full < clk.Seconds(p.set.FullEvery)
 }
 
 // startLeg starts leg k of run x at t, a transfer with the next sequence
@@ -285,17 +224,17 @@ func (g *Game) extends(p *policyState, t int64) (chain int64, sum float64, ok bo
 // the room fails the leg at once, target full; removable disks with none
 // in the box, unreachable. Past its last target the run ends.
 func (g *Game) startLeg(x transfer, k int, t int64) {
-	p := g.policyIndex(x.policy)
+	p := g.dur.policies.index(x.policy)
 	if p < 0 {
 		return
 	}
-	where := g.dur.policies[p].set.Where
+	where := g.dur.policies[p].Set().Where
 	if k >= len(where) {
 		g.endRun(x, t)
 		return
 	}
-	x.seq, x.leg, x.to, x.start, x.phase = g.dur.nextTransfer, k, where[k], t, transferMoving
-	g.dur.nextTransfer++
+	x.seq, x.leg, x.to, x.start, x.phase = g.dur.book.next, k, where[k], t, transferMoving
+	g.dur.book.next++
 	if k > 0 {
 		x.from = g.targetBox(where[0])
 	}
@@ -370,10 +309,10 @@ func failedAt(x transfer, reason string) transfer {
 // of the flow's plan and its reservation freed.
 func (g *Game) endTransfer(k int) {
 	g.chargeEgress(&g.dur.transfers[k])
-	g.dur.flows[k].remove(&g.traffic)
+	g.dur.book.flows[k].remove(&g.traffic)
 	g.dur.transfers = slices.Delete(g.dur.transfers, k, k+1)
-	g.dur.flows = slices.Delete(g.dur.flows, k, k+1)
-	g.dur.relayout = true
+	g.dur.book.flows = slices.Delete(g.dur.book.flows, k, k+1)
+	g.dur.book.relayout = true
 	g.askHolders()
 }
 
@@ -410,12 +349,12 @@ func (g *Game) chargeEgress(x *transfer) {
 	}
 	gb := x.egressKB / kbPerGB
 	x.egressKB = 0
-	if _, charged, after := ledger.EgressCharge(gb, g.dur.egressUsed); charged == 0 {
-		g.dur.egressUsed = after
+	if _, charged, after := ledger.EgressCharge(gb, g.dur.book.egressUsed); charged == 0 {
+		g.dur.book.egressUsed = after
 		return
 	}
-	_, after, failures := g.books.Ledger().Egress(g.tick, g.fleet.ID(x.from), gb, g.dur.egressUsed)
-	g.dur.egressUsed = after
+	_, after, failures := g.books.Ledger().Egress(g.tick, g.fleet.ID(x.from), gb, g.dur.book.egressUsed)
+	g.dur.book.egressUsed = after
 	g.books.AddCash(failures)
 }
 
@@ -472,7 +411,7 @@ func (g *Game) ioStep(i int) (pathStep, bool) {
 
 // policyWhere is the targets of transfer x's policy.
 func (g *Game) policyWhere(x *transfer) []string {
-	return g.dur.policies[g.policyIndex(x.policy)].set.Where
+	return g.dur.policies[g.dur.policies.index(x.policy)].Set().Where
 }
 
 // lineKey names a line a transfer crosses: a site's switch, a site's
@@ -555,7 +494,7 @@ func (g *Game) askTransfers() {
 		case x.kb <= 0:
 			asked = 0 // moved whole, it ends in the next tick's run phase
 		}
-		f := &g.dur.flows[k]
+		f := &g.dur.book.flows[k]
 		f.asked = max(asked, 0)
 		for _, h := range [...]handle{f.src, f.dst} {
 			if h >= 0 {
@@ -573,7 +512,7 @@ func (g *Game) readMBs(x *transfer) float64 {
 		w := g.policyWhere(x)[0]
 		return g.writeMBs(w, g.targetBox(w))
 	}
-	return askedMBs(g.dur.policies[g.policyIndex(x.policy)].set, g.boxMBs(x.from))
+	return askedMBs(g.dur.policies[g.dur.policies.index(x.policy)].Set(), g.boxMBs(x.from))
 }
 
 // moveTransfers moves each transfer, after the flow, by the lower of what
@@ -585,7 +524,7 @@ func (g *Game) readMBs(x *transfer) float64 {
 func (g *Game) moveTransfers(t int64) error {
 	for k := range g.dur.transfers {
 		x := &g.dur.transfers[k]
-		f := g.dur.flows[k]
+		f := g.dur.book.flows[k]
 		moved := f.asked
 		for _, h := range [...]handle{f.src, f.dst} {
 			if h >= 0 {
@@ -593,7 +532,7 @@ func (g *Game) moveTransfers(t int64) error {
 			}
 		}
 		moved = min(moved, x.kb/transferIOKB)
-		g.dur.flows[k].moved = moved
+		g.dur.book.flows[k].moved = moved
 		x.kb -= moved * transferIOKB
 		if g.leavesCloud(x) {
 			x.egressKB += moved * transferIOKB
@@ -630,54 +569,68 @@ func (g *Game) finishTransfers(t int64) {
 	}
 }
 
-// makeCopy keeps the copy transfer x made at its target at t, its expiry
-// and lock from its policy's settings: on removable disks, on the disk the
-// rotation takes, which then goes with the courier when the policy carries
-// it. It gives why no disk takes it, or "".
-func (g *Game) makeCopy(x transfer, t int64) string {
-	set := g.dur.policies[g.policyIndex(x.policy)].set
-	c := copyState{policy: x.policy, what: x.what, target: x.to, point: x.point, gb: x.gb,
-		chain: x.chain, lockEnd: g.lockEnd(set, x.to, x.point), expires: x.point + clk.Seconds(set.Retention), usable: x.usable}
-	if _, _, removable := registry.SplitRef(x.to, registry.WhereRemovable); removable {
-		part, reason := g.chooseDisk(g.targetBox(x.to), x.gb)
-		if reason != "" {
-			return reason
-		}
-		g.writeDisk(part, c, t)
-		return ""
-	}
-	g.dur.copies = append(g.dur.copies, c)
-	g.askHolders()
-	return ""
-}
+// heldTransfers is the transfers as a holder: each run's reservation at its
+// target box.
+type heldTransfers struct{ g *Game }
 
-// endRun ends run x at t and reports it: failed, naming its first
-// failure, or succeeded (a broken backup's run too).
-func (g *Game) endRun(x transfer, t int64) {
-	g.carryRun(x.policy, x.point, t)
-	r := runReport{start: x.point, end: t, gb: x.gb, outcome: runSucceeded}
-	if x.failReason != "" {
-		r.outcome, r.reason, r.target = runFailed, x.failReason, x.failTarget
-	}
-	g.report(x.policy, r)
-}
-
-// expireCopies deletes, at t, the chains whose every copy has expired and
-// is no longer locked.
-func (g *Game) expireCopies(t int64) {
-	if !slices.ContainsFunc(g.dur.copies, func(c copyState) bool { return c.expires <= t }) {
-		return
-	}
-	keep := map[int64]bool{} // lookup only, never iterated
-	for _, c := range g.dur.copies {
-		if c.expires > t || c.lockEnd > t {
-			keep[c.chain] = true
+// Hold adds each transfer's reservation at its target box.
+func (h heldTransfers) Hold(s disks.Stored) {
+	for _, x := range h.g.dur.transfers {
+		if i, ok := h.g.fleet.Index(x.to); ok {
+			s.Add(i, x.reserved)
 		}
 	}
-	n := len(g.dur.copies)
-	g.dur.copies = slices.DeleteFunc(g.dur.copies, func(c copyState) bool { return !keep[c.chain] })
-	if len(g.dur.copies) != n {
-		g.tidyMedia()
-		g.askHolders()
-	}
 }
+
+// The read methods of the records, for the other owners (MS v0.5.2 §13.2).
+
+// Chain is the transfer's chain.
+func (x *transfer) Chain() int64 { return x.chain }
+
+// EgressKB is the transfer's egressKB.
+func (x *transfer) EgressKB() float64 { return x.egressKB }
+
+// FailReason is the transfer's failReason.
+func (x *transfer) FailReason() string { return x.failReason }
+
+// FailTarget is the transfer's failTarget.
+func (x *transfer) FailTarget() string { return x.failTarget }
+
+// From is the transfer's from.
+func (x *transfer) From() int { return x.from }
+
+// GB is the transfer's gb.
+func (x *transfer) GB() float64 { return x.gb }
+
+// KB is the transfer's kb.
+func (x *transfer) KB() float64 { return x.kb }
+
+// Phase is the transfer's phase.
+func (x *transfer) Phase() transferPhase { return x.phase }
+
+// Point is the transfer's point.
+func (x *transfer) Point() int64 { return x.point }
+
+// Policy is the transfer's policy.
+func (x *transfer) Policy() string { return x.policy }
+
+// Reserved is the transfer's reserved.
+func (x *transfer) Reserved() float64 { return x.reserved }
+
+// Seq is the transfer's seq.
+func (x *transfer) Seq() int64 { return x.seq }
+
+// To is the transfer's to.
+func (x *transfer) To() string { return x.to }
+
+// Usable is the transfer's usable.
+func (x *transfer) Usable() bool { return x.usable }
+
+// What is the transfer's what.
+func (x *transfer) What() string { return x.what }
+
+// EgressUsed is the transfers's egressUsed.
+func (b *transferBook) EgressUsed() float64 { return b.egressUsed }
+
+// Next is the transfers's next.
+func (b *transferBook) Next() int64 { return b.next }

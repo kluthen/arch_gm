@@ -153,8 +153,8 @@ func (g *Game) sourceBox(what string, depth int) int {
 			return i
 		}
 	case registry.WhatCopies:
-		if k := g.policyIndex(ref); k >= 0 && depth < registry.MaxPolicies {
-			return g.targetBox(g.dur.policies[k].set.Where[0])
+		if k := g.dur.policies.index(ref); k >= 0 && depth < registry.MaxPolicies {
+			return g.targetBox(g.dur.policies[k].Set().Where[0])
 		}
 	}
 	return -1
@@ -168,8 +168,8 @@ func (g *Game) fullGB(what string, depth int) float64 {
 	if prefix == "" {
 		return g.protectedGB(what)
 	}
-	if k := g.policyIndex(ref); k >= 0 && depth < registry.MaxPolicies {
-		return g.fullGB(g.dur.policies[k].set.What, depth+1)
+	if k := g.dur.policies.index(ref); k >= 0 && depth < registry.MaxPolicies {
+		return g.fullGB(g.dur.policies[k].Set().What, depth+1)
 	}
 	return 0
 }
@@ -181,8 +181,8 @@ func (g *Game) incrementalGB(id string, set registry.PolicySettings, full float6
 	var sum float64
 	var n int
 	for k, c := range g.dur.copies {
-		if c.policy == id && slices.ContainsFunc(g.dur.copies[:k], func(o copyState) bool { return o.chain == c.chain }) {
-			sum += c.gb
+		if c.Policy() == id && slices.ContainsFunc(g.dur.copies[:k], func(o copyState) bool { return o.Chain() == c.Chain() }) {
+			sum += c.GB()
 			n++
 		}
 	}
@@ -360,4 +360,33 @@ func (g *Game) restoreSeconds(set registry.PolicySettings, src int, full, inc fl
 		total += transferSeconds(full*incrementalShareADay, replayMBs/untestedSlowdown)
 	}
 	return total
+}
+
+// protectedGB is the size of what a policy protects now: a data's size,
+// a box's image, or the latest copy of the policy whose copies it copies
+// (0 with none).
+func (g *Game) protectedGB(what string) float64 {
+	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage, registry.WhatCopies)
+	switch prefix {
+	case registry.WhatData:
+		if k := g.disk.DataIndex(ref); k >= 0 {
+			return g.disk.DataGB(k)
+		}
+	case registry.WhatImage:
+		if i, ok := g.fleet.Index(ref); ok {
+			return g.imageGB(i)
+		}
+	case registry.WhatCopies:
+		for k := len(g.dur.copies) - 1; k >= 0; k-- {
+			if g.dur.copies[k].Policy() == ref {
+				return g.dur.copies[k].GB()
+			}
+		}
+	}
+	return 0
+}
+
+// imageGB is box i's image size, 0 for a kind without one.
+func (g *Game) imageGB(i int) float64 {
+	return g.sc.Architecture.Boxes[i].Params[registry.ImageGB].Decimal
 }

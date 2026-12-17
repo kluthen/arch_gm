@@ -17,14 +17,17 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
-// decodeNextTransfer reads the next transfer sequence number, refusing a
-// negative one.
-func decodeNextTransfer(d *decoder) int64 {
+// encodeNext writes the next transfer sequence number.
+func (b *transferBook) encodeNext(e *encoder) { e.Int(b.next) }
+
+// decodeNext reads the next transfer sequence number, refusing a negative
+// one.
+func (b *transferBook) decodeNext(d *decoder) {
 	n := d.Int()
 	if d.Err() == nil && n < 0 {
 		d.Fail("durability: transfer sequence number %d negative", n)
 	}
-	return n
+	b.next = n
 }
 
 // encodeTransfers writes the transfers in progress, in their visiting
@@ -115,18 +118,18 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 // checkPolicyTransfer refuses a run's transfer whose policy, leg, box or
 // phase the section does not hold, or with a figure negative or not finite.
 func (g *Game) checkPolicyTransfer(d *decoder, x transfer, leg int64, from string, fromOK bool) {
-	k := g.policyIndex(x.policy)
+	k := g.dur.policies.index(x.policy)
 	switch {
-	case x.seq < 0 || x.seq >= g.dur.nextTransfer ||
+	case x.seq < 0 || x.seq >= g.dur.book.next ||
 		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.seq == x.seq }):
 		d.Fail("durability: transfer %d out of sequence or twice", x.seq)
 	case k < 0:
 		d.Fail("durability: transfer %d of policy %q, which the section does not hold", x.seq, x.policy)
-	case leg < 0 || leg >= int64(len(g.dur.policies[k].set.Where)) || g.dur.policies[k].set.Where[leg] != x.to:
+	case leg < 0 || leg >= int64(len(g.dur.policies[k].Set().Where)) || g.dur.policies[k].Set().Where[leg] != x.to:
 		d.Fail("durability: transfer %d to %q, not its policy's target %d", x.seq, x.to, leg+1)
 	case !fromOK:
 		d.Fail("durability: transfer %d from %q, which the scenario does not hold", x.seq, from)
-	case (x.phase == transferShipping) != (g.dur.policies[k].set.Kind == registry.PolicyContinuous):
+	case (x.phase == transferShipping) != (g.dur.policies[k].Set().Kind == registry.PolicyContinuous):
 		d.Fail("durability: transfer %d's phase does not fit policy %q's kind", x.seq, x.policy)
 	case x.failReason != "" && !slices.Contains([]string{reasonTargetFull, reasonUnreachable, reasonSourceDown, reasonLineDown}, x.failReason):
 		d.Fail("durability: transfer %d failed for %q, no reason a run fails for", x.seq, x.failReason)
@@ -135,12 +138,15 @@ func (g *Game) checkPolicyTransfer(d *decoder, x transfer, leg int64, from strin
 	}
 }
 
+// encodeEgress writes the month's free egress used.
+func (b *transferBook) encodeEgress(e *encoder) { e.Float(b.egressUsed) }
+
 // decodeEgress reads the month's free egress used, refusing a figure
 // negative or not finite.
-func decodeEgress(d *decoder) float64 {
+func (b *transferBook) decodeEgress(d *decoder) {
 	v := d.Float()
 	if d.Err() == nil && (!detmath.IsFinite(v) || v < 0) {
 		d.Fail("durability: free egress used %v negative or not finite", v)
 	}
-	return v
+	b.egressUsed = v
 }

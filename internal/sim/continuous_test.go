@@ -17,7 +17,7 @@ const mainPITR = mainToCloud + `  - {id: main-pitr, what: data.main, kind: conti
 // shipOf is the continuous policy's log.
 func shipOf(t *testing.T, g *Game, id string) *shipState {
 	t.Helper()
-	k := g.shipIndex(id)
+	k := g.dur.ships.index(id)
 	if k < 0 {
 		t.Fatalf("no log for %s", id)
 	}
@@ -199,7 +199,7 @@ func pitrGame(t *testing.T, policies string, events string) *Game {
 func pointInTimeAt(t *testing.T, g *Game, at string) *registry.Refusal {
 	t.Helper()
 	req := restoreReq{policy: "main-pitr", from: "backups-1", at: tickOf(t, g, at)}
-	return g.findPointInTime(&req, g.dur.policies[g.policyIndex("main-pitr")].set, "data.main")
+	return g.findPointInTime(&req, g.dur.policies[g.dur.policies.index("main-pitr")].set, "data.main")
 }
 
 // After ransomware a continuous policy with no object lock has no window

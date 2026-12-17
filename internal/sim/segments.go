@@ -261,10 +261,10 @@ func (s *segment) treesOn(tr *traffic.Traffic) {
 
 // layoutStep is the tick's one layout, once the run phase has run: the
 // flow's input laid out again when a tree was added, removed or switched on
-// or off, or a transfer started or ended (dur.relayout, which a transfer
-// without a tree sets too), since the last.
+// or off, or a transfer started or ended (takeRelayout, which a transfer
+// without a tree asks for too), since the last.
 func (g *Game) layoutStep() {
-	if g.traffic.NeedsLayout() || g.dur.relayout {
+	if g.traffic.NeedsLayout() || g.dur.book.takeRelayout() {
 		g.layoutFlow()
 	}
 }
@@ -285,7 +285,7 @@ func (g *Game) layoutFlow() {
 	g.traffic.Reach(reached)
 	g.traffic.Layout(reached)
 	g.traffic.Index()
-	g.dur.relayout = false
+	g.dur.book.takeRelayout()
 }
 
 // buildJourneys reads a segment's journeys, their call trees and what each
