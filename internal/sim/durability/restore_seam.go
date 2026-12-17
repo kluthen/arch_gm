@@ -8,6 +8,7 @@ package durability
 // @spec-link [[specification_durability_api]]
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -34,17 +35,22 @@ func restoreRec(r restoreState) RestoreRec {
 }
 
 // state is the record: the hidden state with what the fields say laid over
-// it, a mode or a phase named "" left as it is.
+// it. A mode or a phase the names do not hold, "" among them, panics naming
+// the field: a test says the mode and the phase it means.
 func (r RestoreRec) state() restoreState {
 	s := r.rest
 	s.box, s.test, s.policy, s.from, s.at, s.lossAt = r.Box, r.Test, r.Policy, r.From, r.At, r.LossAt
 	s.share, s.copyGB, s.logGB, s.paused = r.Share, r.CopyGB, r.LogGB, r.Paused
-	if k := slices.Index(restoreModeNames, r.Mode); k >= 0 {
-		s.mode = restoreMode(k)
+	k := slices.Index(restoreModeNames, r.Mode)
+	if k < 0 {
+		panic(fmt.Sprintf("RestoreRec.Mode %q is not a restore mode", r.Mode))
 	}
-	if k := slices.Index(restorePhaseNames, r.Phase); k >= 0 {
-		s.phase = restorePhase(k)
+	s.mode = restoreMode(k)
+	k = slices.Index(restorePhaseNames, r.Phase)
+	if k < 0 {
+		panic(fmt.Sprintf("RestoreRec.Phase %q is not a restore phase", r.Phase))
 	}
+	s.phase = restorePhase(k)
 	return s
 }
 

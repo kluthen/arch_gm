@@ -347,7 +347,7 @@ func TestStoredTotalsAskHoldersInOrder(t *testing.T) {
 		t.Fatalf("transfers %+v, want main-pitr's standing one to backups-1", ts)
 	}
 	g.front.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.Reserved = held[1] })
-	g.front.Restores().ForceSet(durability.RestoreRec{Box: backups, Test: true, CopyGB: held[2]})
+	g.front.Restores().ForceSet(durability.RestoreRec{Box: backups, Test: true, Mode: registry.ModeFull, Phase: "start", CopyGB: held[2]})
 	g.front.Shipping().ForceEdit(g.front.Shipping().Index("main-pitr"), func(s *durability.ShipRec) {
 		s.Waiting, s.Log = nil, []durability.LogDayRec{{KB: held[3] * kbPerGB}}
 	})
