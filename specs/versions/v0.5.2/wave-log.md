@@ -1851,3 +1851,29 @@ calls; chunk 16's first owner at 272k, stopped on the bench).
   ~+9 % to first-server's tick over `main` at wave 5, all in the flow
   layer; the margin to 5 % is small for cut 3.
   Figures: 1 agents, 77 tool calls, 8.3M tokens in / 54k out, max context 154k, $1.72 at API prices
+- **Chunk 18a merged** (senior-executor; 603dae44, merge b4a95573).
+  Done when (18a): `restock` gone (20 call sites call `askHolders`);
+  `disks.Holder` (`Hold(disks.Stored)`), `Stored`, free
+  `disks.AskHolders` in `disks/holder.go`; `ResetStored`/`AddStored`
+  gone (`Disks` 34 → 32 methods); holders asked copies, transfers,
+  tests, logs, pinned by `TestStoredTotalsAskHoldersInOrder` (shown
+  failing on tests/logs swapped); no allocation. Save parts:
+  `durabilityParts` in today's byte order (policies `policies.go`,
+  copies `copies.go`, transfers `transfer_codec.go` (new, outside
+  Creates: `transfers.go` at 683), the rest unchanged); the trees and
+  stored totals derived once after the last part (D592 proof in the
+  commit). Save bytes unchanged; no golden, report or generated file
+  moved. `decodeDurability` gone (the complexity flag with it);
+  `Game` ceiling 444 → 442; the `group` alias (unused, chunk 17)
+  removed. Chunk checks pass (1007 + 79 tests), except
+  **quality-chunk: `go.coverage.internal/sim` 88.0 vs baseline 88.6**,
+  already on the wave tip before 18a (88.043 there, 88.045 after): from
+  chunk 17b's move of covered code out of `sim`; for the gate.
+  Bench interleaved vs wave tip: 337.4 vs 357.1 (layout noise;
+  first-server has no durability). Dependencies: `sim` →
+  `disks.AskHolders`; `disks.Holder` implemented in `sim`; no cycle.
+  **For the sync:** `specification_sim_disks_api` (names
+  `ResetStored`/`AddStored`, "Holder not yet declared"; files +
+  `holder.go`). Pre-existing jscpd clone moved (`restore.go` ↔
+  `transfer_codec.go`).
+  Figures: 1 agents, 119 tool calls, 15.2M tokens in / 70k out, max context 192k, $5.76 at API prices
