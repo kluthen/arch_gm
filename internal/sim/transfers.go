@@ -467,6 +467,9 @@ func (ts *transfers) policyWhere(x *transfer) []string {
 // sources say. A line's rate is split equally among the transfers crossing
 // it; a share one cannot use is not handed on.
 func (ts *transfers) ask() {
+	if len(*ts.list) == 0 {
+		return
+	}
 	crossing := ts.book.crossingLines()
 	for k := range *ts.list {
 		x := &(*ts.list)[k]
