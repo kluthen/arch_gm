@@ -1,3 +1,4 @@
+// @spec-link [[specification_sim_flow_marks]]
 package traffic
 
 import (

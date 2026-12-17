@@ -1,3 +1,4 @@
+// @spec-link [[rule_removable_media_and_courier]]
 package sim
 
 // The removable disks (MS v0.5.2 §8: media, removable disks and who carries
