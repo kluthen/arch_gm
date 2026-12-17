@@ -20,12 +20,11 @@ import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
-// policies are the game's backup policies, in creation order (MS v0.5.2
-// §8: when backups run and what they keep).
-type policies []policyState
+// policyList is the policies' records, in creation order.
+type policyList []policyState
 
 // add appends policy id with its settings, saved at tick savedAt.
-func (ps *policies) add(id string, set registry.PolicySettings, savedAt int64) {
+func (ps *policyList) add(id string, set registry.PolicySettings, savedAt int64) {
 	*ps = append(*ps, policyState{id: id, set: set, savedAt: savedAt})
 }
 
@@ -174,24 +173,49 @@ func checkPolicies(d *decoder, ps []policyState, sc *scenario.Scenario, set *reg
 	}
 }
 
-// RunReports are policy id's last runs' reports, oldest first.
+// policies are the game's backup policies (MS v0.5.2 §8: when backups run
+// and what they keep): their records; the continuous policies' logs and the
+// transfers they read; the transfers, the shipping and the media a change
+// stops and starts, and the copies whose retention follows it.
+type policies struct {
+	list      *policyList
+	ships     *shipList
+	xs        *transferList
+	copies    *copyList
+	transfers *transfers
+	shipping  *shipping
+	media     *media
+	clock     *clock
+	tick      *int64
+	sc        *scenario.Scenario
+	set       *registry.Set
+}
+
+// bind hands the policies their records, the records they read, the types
+// they call down to and the lower things they read.
+func (ps *policies) bind(lo lower, list *policyList, ships *shipList, xs *transferList, cs *copyList, tr *transfers, sh *shipping, m *media) {
+	*ps = policies{list: list, ships: ships, xs: xs, copies: cs, transfers: tr, shipping: sh, media: m,
+		clock: lo.clock, tick: lo.tick, sc: lo.sc, set: lo.set}
+}
+
+// reports are policy id's last runs' reports, oldest first.
 //
 // @spec-link [[rule_backup_run]]
-func (g *Game) RunReports(id string) []RunReport {
-	k := g.dur.policies.index(id)
+func (ps *policies) reports(id string) []RunReport {
+	k := ps.list.index(id)
 	if k < 0 {
 		return nil
 	}
 	var out []RunReport
-	for _, r := range g.dur.policies[k].reports {
-		out = append(out, RunReport{Start: g.clock.Instant(r.start), End: g.clock.Instant(r.end), GB: r.gb,
+	for _, r := range (*ps.list)[k].reports {
+		out = append(out, RunReport{Start: ps.clock.Instant(r.start), End: ps.clock.Instant(r.end), GB: r.gb,
 			Outcome: runOutcomeNames[r.outcome], Reason: r.reason, Target: r.target})
 	}
 	return out
 }
 
 // report keeps a run's report on its policy, its oldest dropped past 32.
-func (ps policies) report(policy string, r runReport) {
+func (ps policyList) report(policy string, r runReport) {
 	k := ps.index(policy)
 	if k < 0 {
 		return
@@ -203,15 +227,16 @@ func (ps policies) report(policy string, r runReport) {
 	}
 }
 
-// Policies are the game's policies, in creation order.
-func (g *Game) Policies() []PolicyInfo {
-	out := make([]PolicyInfo, len(g.dur.policies))
-	for k, p := range g.dur.policies {
-		out[k] = PolicyInfo{ID: p.id, Settings: p.set, SavedAt: g.clock.Instant(p.savedAt), Broken: g.revealedBroken(p.set.What)}
+// infos are the game's policies, in creation order; revealed tells whether
+// a broken backup on what a policy protects is revealed (the losses').
+func (ps *policies) infos(revealed func(what string) bool) []PolicyInfo {
+	out := make([]PolicyInfo, len(*ps.list))
+	for k, p := range *ps.list {
+		out[k] = PolicyInfo{ID: p.id, Settings: p.set, SavedAt: ps.clock.Instant(p.savedAt), Broken: revealed(p.set.What)}
 		out[k].Settings.Where = slices.Clone(p.set.Where)
 		if p.set.Kind == registry.PolicyContinuous {
 			out[k].Shipping = ShippingOn
-			if s := g.dur.ships.index(p.id); s >= 0 && g.dur.ships[s].Stopped() {
+			if s := ps.ships.index(p.id); s >= 0 && (*ps.ships)[s].Stopped() {
 				out[k].Shipping = ShippingStopped
 			}
 		}
@@ -220,20 +245,20 @@ func (g *Game) Policies() []PolicyInfo {
 }
 
 // policyIndex is the index of the policy with that id, −1 for none.
-func (ps policies) index(id string) int {
+func (ps policyList) index(id string) int {
 	return slices.IndexFunc(ps, func(p policyState) bool { return p.id == id })
 }
 
-// CheckPolicyAction checks a policy action of that kind on the policy id
-// with the checked parameters b, given the names the player sent: a backup
-// as CheckBackup does; a set_policy (MS v0.5 §21.3, D508, D510): a delete
+// checkAction checks a policy action of that kind on the policy id with the
+// checked parameters b, given the names the player sent: a backup as
+// checkBackup does; a set_policy (MS v0.5 §21.3, D508, D510): a delete
 // alone; the settings as stage 3 checks a file's; a creation on an id with
 // no policy, under the cap; a change or a delete on one that has one. It
 // gives the refusal, or nil.
-func (g *Game) CheckPolicyAction(kind, id string, b registry.Block, given []string) *PolicyRefusal {
-	if e, err := g.set.Actions.Lookup(kind); err == nil {
+func (ps *policies) checkAction(kind, id string, b registry.Block, given []string) *PolicyRefusal {
+	if e, err := ps.set.Actions.Lookup(kind); err == nil {
 		if _, run := e.Impl.(registry.PolicyRun); run {
-			return g.CheckBackup(id)
+			return ps.checkBackup(id)
 		}
 	}
 	create, del := b[policyCreate].Bool, b[policyDelete].Bool
@@ -242,16 +267,16 @@ func (g *Game) CheckPolicyAction(kind, id string, b registry.Block, given []stri
 			Message: "parameter delete is sent alone: a delete takes no setting and no create"}
 	}
 	if !del {
-		if r := g.checkSettings(id, b); r != nil {
+		if r := ps.checkSettings(id, b); r != nil {
 			return r
 		}
 	}
-	k := g.dur.policies.index(id)
+	k := ps.list.index(id)
 	switch {
 	case create && k >= 0:
 		return &PolicyRefusal{Code: registry.RefusalPolicyExists, Path: "target",
 			Message: fmt.Sprintf("a policy %q already exists", id)}
-	case create && len(g.dur.policies) >= registry.MaxPolicies:
+	case create && len(*ps.list) >= registry.MaxPolicies:
 		return &PolicyRefusal{Code: registry.RefusalTooManyPolicies, Path: "target",
 			Message: fmt.Sprintf("the game already has %d policies, the most it holds", registry.MaxPolicies)}
 	case !create && k < 0:
@@ -263,7 +288,7 @@ func (g *Game) CheckPolicyAction(kind, id string, b registry.Block, given []stri
 
 // checkSettings checks a policy's settings: those a policy requires sent,
 // then the scenario's checks against the other policies.
-func (g *Game) checkSettings(id string, b registry.Block) *PolicyRefusal {
+func (ps *policies) checkSettings(id string, b registry.Block) *PolicyRefusal {
 	for _, p := range registry.PolicyFields() {
 		if _, ok := b[p.Name]; p.Required && !ok {
 			return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "params." + p.Name,
@@ -271,80 +296,86 @@ func (g *Game) checkSettings(id string, b registry.Block) *PolicyRefusal {
 		}
 	}
 	others := map[string]registry.PolicySettings{}
-	for _, p := range g.dur.policies {
+	for _, p := range *ps.list {
 		if p.id != id {
 			others[p.id] = p.set
 		}
 	}
-	if pr := g.sc.CheckPolicy(g.set, id, registry.ReadPolicy(b), others); pr != nil {
+	if pr := ps.sc.CheckPolicy(ps.set, id, registry.ReadPolicy(b), others); pr != nil {
 		return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "params." + pr.Field,
 			Message: fmt.Sprintf("parameter %s: %s", pr.Field, pr.Msg)}
 	}
 	return nil
 }
 
-// applyPolicy applies a checked set_policy in the queue phase: a delete
-// removes the policy, its run stopped, its copies kept to their retention
-// and any lock; a creation appends it; a change replaces its settings
-// whole, its run stopped, its copies' retention following the new one.
-func (g *Game) applyPolicy(id string, b registry.Block) {
-	k := g.dur.policies.index(id)
+// apply applies a checked set_policy in the queue phase: a delete removes
+// the policy, its run stopped, its copies kept to their retention and any
+// lock; a creation appends it; a change replaces its settings whole, its run
+// stopped, its copies' retention following the new one. A change gives what
+// the policy protects, whose revealed broken backups the re-save ends (the
+// losses'), "" otherwise.
+func (ps *policies) apply(id string, b registry.Block) (resaved string) {
+	k := ps.list.index(id)
 	if b[policyDelete].Bool {
 		if k >= 0 {
-			g.dropTransfers(id)
-			g.stopShipping(id)
-			g.dur.policies = slices.Delete(g.dur.policies, k, k+1)
+			ps.dropRun(id)
+			ps.shipping.stop(id)
+			*ps.list = slices.Delete(*ps.list, k, k+1)
 		}
-		return
+		return ""
 	}
 	set := registry.ReadPolicy(b)
 	if k < 0 {
-		g.dur.policies = append(g.dur.policies, policyState{id: id, set: set, savedAt: g.tick})
-		g.startContinuous(id, set)
-		return
+		*ps.list = append(*ps.list, policyState{id: id, set: set, savedAt: *ps.tick})
+		ps.shipping.startContinuous(id, set)
+		return ""
 	}
 	// A change stops the run in progress, which ran under the settings
 	// replaced, as a delete does, and reports it stopped; a continuous
 	// policy keeps its log, waiting and shipped, under the new retention,
 	// unless the change is to what it protects or to its target (MS v0.5
 	// §14.2): a re-save unchanged keeps its restorable window.
-	old := g.dur.policies[k].set
+	old := (*ps.list)[k].set
 	keepsLog := old.Kind == registry.PolicyContinuous && set.Kind == registry.PolicyContinuous &&
 		old.What == set.What && old.Where[0] == set.Where[0]
 	if !keepsLog {
-		if x := g.dropTransfers(id); x != nil {
-			g.dur.policies.report(id, runReport{start: x.Point(), end: g.tick, gb: x.GB(), outcome: runStopped})
+		if x, ok := ps.dropRun(id); ok {
+			ps.list.report(id, runReport{start: x.Point(), end: *ps.tick, gb: x.GB(), outcome: runStopped})
 		}
-		g.stopShipping(id)
+		ps.shipping.stop(id)
 	}
-	g.dur.policies[k] = policyState{id: id, set: set, savedAt: g.tick, reports: g.dur.policies[k].reports}
-	g.endBroken(set.What) // a re-save ends a broken backup revealed on its target
-	g.dur.copies.retain(id, set.Retention)
+	(*ps.list)[k] = policyState{id: id, set: set, savedAt: *ps.tick, reports: (*ps.list)[k].reports}
+	ps.copies.retain(id, set.Retention)
 	if !keepsLog {
-		g.startContinuous(id, set)
+		ps.shipping.startContinuous(id, set)
 	}
+	return set.What
 }
 
-// startContinuous starts a continuous policy's shipping, saved now: its
-// log starts now.
-func (g *Game) startContinuous(id string, set registry.PolicySettings) {
-	if set.Kind == registry.PolicyContinuous {
-		g.startShipping(id, g.tick, g.tick)
+// dropRun stops the run of a changed or deleted policy and a continuous
+// policy's shipping (the transfers'), then sends the couriers of the disks
+// the stopped run wrote (the media's); it gives the run stopped, if one was
+// under way.
+func (ps *policies) dropRun(id string) (transfer, bool) {
+	x, ok := ps.transfers.drop(id)
+	if ok {
+		ps.media.carryRun(id, x.Point(), *ps.tick)
 	}
+	return x, ok
 }
 
-// CheckBackup checks a backup of the policy id (MS v0.5 §14.4): a policy
+// checkBackup checks a backup of the policy id (MS v0.5 §14.4): a policy
 // that exists, not continuous, with no run in progress. It gives the
 // refusal, or nil.
-func (g *Game) CheckBackup(id string) *PolicyRefusal {
-	k := g.dur.policies.index(id)
+func (ps *policies) checkBackup(id string) *PolicyRefusal {
+	k := ps.list.index(id)
 	switch {
 	case k < 0:
 		return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "target", Message: fmt.Sprintf("no policy %q to run", id)}
-	case g.dur.policies[k].set.Kind == registry.PolicyContinuous:
+	case (*ps.list)[k].set.Kind == registry.PolicyContinuous:
 		return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "target",
 			Message: fmt.Sprintf("policy %q is continuous: it ships its writes as they happen and has no run", id)}
-	case g.dur.transfers.running(id):
+	case ps.xs.running(id):
 		return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "target",
 			Message: fmt.Sprintf("a run of policy %q is in progress", id)}
 	}
@@ -354,32 +385,29 @@ func (g *Game) CheckBackup(id string) *PolicyRefusal {
 // runDue tells whether a policy's schedule starts a run at t: a full or an
 // incremental one, at its time of day and every so often after it, counted
 // from 00:00 UTC on 1 January 1970.
-func (g *Game) runDue(set registry.PolicySettings, t int64) bool {
+func (ps *policies) runDue(set registry.PolicySettings, t int64) bool {
 	every := clk.Seconds(set.Every)
 	if set.Kind == registry.PolicyContinuous || every <= 0 {
 		return false
 	}
-	return ((g.clock.Start()+t-set.At)%every+every)%every == 0
+	return ((ps.clock.Start()+t-set.At)%every+every)%every == 0
 }
 
-// BackupNow runs policy id now, as the backup action does in the queue
-// phase: a policy deleted or running since the action was checked is not
-// run.
-func (g *Game) backupNow(id string) {
-	if k := g.dur.policies.index(id); k >= 0 && g.dur.policies[k].set.Kind != registry.PolicyContinuous {
-		g.startRun(k, g.tick)
-	}
+// runnable is the index of policy id when a backup action may run it: it
+// exists and is not continuous.
+func (ps *policies) runnable(id string) (int, bool) {
+	k := ps.list.index(id)
+	return k, k >= 0 && (*ps.list)[k].set.Kind != registry.PolicyContinuous
 }
 
-// endRun ends run x at t and reports it: failed, naming its first
-// failure, or succeeded (a broken backup's run too).
-func (g *Game) endRun(x transfer, t int64) {
-	g.carryRun(x.Policy(), x.Point(), t)
+// endRun reports run x, ended at t: failed, naming its first failure, or
+// succeeded (a broken backup's run too).
+func (ps *policies) endRun(x transfer, t int64) {
 	r := runReport{start: x.Point(), end: t, gb: x.GB(), outcome: runSucceeded}
 	if x.FailReason() != "" {
 		r.outcome, r.reason, r.target = runFailed, x.FailReason(), x.FailTarget()
 	}
-	g.dur.policies.report(x.Policy(), r)
+	ps.list.report(x.Policy(), r)
 }
 
 // The read methods of the records, for the other owners (MS v0.5.2 §13.2).

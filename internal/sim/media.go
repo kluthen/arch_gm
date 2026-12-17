@@ -5,11 +5,39 @@ package sim
 // them): the disks away from their plain state and their records' reads;
 // the couriers' trips and the disks' rotation are in couriers.go.
 
-import "cmp"
+import (
+	"cmp"
 
-// media are the removable disks away from their plain state, in the part
-// list's order.
-type media []medium
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/books"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/site"
+)
+
+// mediumList is the removable disks away from their plain state, in the
+// part list's order.
+type mediumList []medium
+
+// media are the removable disks and who carries them (MS v0.5.2 §8): their
+// records; the policies' and copies' records they read; and the scenario's
+// sites, the boxes, the site hardware, the books the couriers are charged
+// to and the tick.
+type media struct {
+	list     *mediumList
+	policies *policyList
+	copies   *copyList
+	sc       *scenario.Scenario
+	fleet    *boxes.Fleet
+	hardware *site.Hardware
+	books    *books.Books
+	tick     *int64
+}
+
+// bind hands the media their records, the records they read and the lower
+// things they read.
+func (ms *media) bind(lo lower, list *mediumList, ps *policyList, cs *copyList) {
+	*ms = media{list: list, policies: ps, copies: cs, sc: lo.sc, fleet: lo.fleet, hardware: lo.hardware, books: lo.books, tick: lo.tick}
+}
 
 // plain tells whether the disk is in its box, blank, and not carried.
 func (m medium) plain() bool { return m.at == -1 && m.policy == "" && m.to == noTrip }

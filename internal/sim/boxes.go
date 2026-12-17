@@ -167,10 +167,15 @@ func (g *Game) apply(i int) {
 		return
 	case routePolicy:
 		if _, run := a.impl.(registry.PolicyRun); run {
-			g.backupNow(a.Target)
+			g.front.backupNow(a.Target, g.tick)
 			return
 		}
-		g.applyPolicy(a.Target, a.Params)
+		// A re-save ends the revealed broken backups on what the policy
+		// protects (the losses'), once the policies applied it: the two
+		// touch no state in common.
+		if what := g.front.policies.apply(a.Target, a.Params); what != "" {
+			g.endBroken(what)
+		}
 		return
 	}
 	if _, ok := a.impl.(registry.RecoveryExcluded); ok {
@@ -333,9 +338,6 @@ func (g *Game) targetID(e *event) string {
 	}
 	return g.fleet.ID(e.target)
 }
-
-// stores tells whether box i holds copies rather than data of its own.
-func (g *Game) stores(i int) bool { return g.fleet.Stores(i) }
 
 // BoxID is box i's id.
 func (g *Game) BoxID(i int) string { return g.fleet.ID(i) }

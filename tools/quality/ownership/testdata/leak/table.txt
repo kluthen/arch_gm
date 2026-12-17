@@ -3,3 +3,4 @@ type first leak alpha
 owner second
 type second leak beta
 files second leak/leak.go
+coordinator leak game

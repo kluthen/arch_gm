@@ -12,6 +12,12 @@
 // or the owner of its file's free functions; a function with neither is the
 // coordinator's and has no owner.
 //
+// The split guard (spec D622): in the files of an owner marked split or done,
+// no declaration names or reaches a value of the coordinator's types (a
+// method on them, a parameter, a field, a variable, any expression of one):
+// an owner's logic is on its own types, handed concrete pointers, never the
+// coordinator.
+//
 // The table's format, one record per line, "#" starts a comment:
 //
 //	owner NAME
@@ -19,6 +25,7 @@
 //	files NAME FILE...          the files whose free functions NAME owns
 //	split NAME                  NAME is held to the rule
 //	done  NAME                  NAME's package passes; held, and never goes back
+//	coordinator PKGDIR TYPE...  the coordinator's types, which no held owner's file reaches
 package ownership
 
 import (
@@ -54,7 +61,13 @@ type Table struct {
 	Owners    map[string]*Owner
 	typeOwner map[string]string // "pkgdir TypeName" to owner
 	fileOwner map[string]string
+	// Coordinator are the coordinator's types, "pkgdir TypeName".
+	Coordinator []string
 }
+
+// coordinatorHolder is a violation's Holder when it reaches the
+// coordinator's types.
+const coordinatorHolder = "coordinator"
 
 // ParseTable reads a table, failing on an unknown record, an unknown owner,
 // or a type or file two owners claim.
@@ -77,6 +90,15 @@ func ParseTable(r io.Reader) (*Table, error) {
 func (t *Table) record(f []string) error {
 	if len(f) < 2 {
 		return fmt.Errorf("%q needs an owner", f[0])
+	}
+	if f[0] == "coordinator" {
+		if len(f) < 3 {
+			return fmt.Errorf("coordinator needs a package directory and a type")
+		}
+		for _, name := range f[2:] {
+			t.Coordinator = append(t.Coordinator, f[1]+" "+name)
+		}
+		return nil
 	}
 	if f[0] == "owner" {
 		if t.Owners[f[1]] != nil {
@@ -130,11 +152,13 @@ func LoadTable(path string) (*Table, error) {
 	return ParseTable(strings.NewReader(string(src)))
 }
 
-// Violation is one function touching another owner's private field.
+// Violation is one function touching another owner's private field, or one
+// declaration of a held owner's file reaching the coordinator's types (Holder
+// "coordinator", Field the type).
 type Violation struct {
 	Pos      string // file:line
 	Function string
-	Field    string // pkgdir Type.field
+	Field    string // pkgdir Type.field, or pkgdir Type for the coordinator's
 	Owner    string // the function's owner, "" for the coordinator's
 	Holder   string // the field's type's owner
 	Write    bool
@@ -146,7 +170,10 @@ func (v Violation) String() string {
 		who = "no owner"
 	}
 	verb := "reads"
-	if v.Write {
+	switch {
+	case v.Holder == coordinatorHolder:
+		verb = "reaches"
+	case v.Write:
 		verb = "writes"
 	}
 	return fmt.Sprintf("%s: %s (%s) %s %s of %s", v.Pos, v.Function, who, verb, v.Field, v.Holder)
@@ -231,7 +258,8 @@ func (c *checker) pkg(dir string) error {
 	if len(files) == 0 {
 		return nil
 	}
-	info := &types.Info{Selections: map[*ast.SelectorExpr]*types.Selection{}, Types: map[ast.Expr]types.TypeAndValue{}, Uses: map[*ast.Ident]types.Object{}}
+	info := &types.Info{Selections: map[*ast.SelectorExpr]*types.Selection{}, Types: map[ast.Expr]types.TypeAndValue{},
+		Uses: map[*ast.Ident]types.Object{}, Defs: map[*ast.Ident]types.Object{}}
 	conf := types.Config{Importer: c.imp}
 	p, err := conf.Check(dir, c.fset, files, info)
 	if err != nil {
@@ -250,6 +278,11 @@ func (c *checker) pkg(dir string) error {
 
 func (c *checker) tableHolds(dirs []string) error {
 	var missing []string
+	for _, k := range c.t.Coordinator {
+		if !c.declared[k] {
+			missing = append(missing, fmt.Sprintf("coordinator: type %s", k))
+		}
+	}
 	for _, o := range c.t.Owners {
 		for _, k := range o.Types {
 			if !c.declared[k] {
@@ -287,7 +320,70 @@ func (c *checker) file(dir string, f *ast.File, info *types.Info) {
 			}
 		}
 		c.decl(d, owner, name, info)
+		if o := c.t.Owners[c.t.fileOwner[rel]]; o != nil && o.Held() {
+			c.guard(d, o.Name, name, info)
+		}
 	}
+}
+
+// guard refuses a declaration of a held owner's file that names or reaches a
+// value of the coordinator's types: every expression and every name it
+// declares whose type is one of them, or a pointer to one, once per type.
+func (c *checker) guard(d ast.Decl, owner, name string, info *types.Info) {
+	seen := map[string]bool{}
+	ast.Inspect(d, func(n ast.Node) bool {
+		var t types.Type
+		switch n := n.(type) {
+		case *ast.Ident:
+			if obj := info.Defs[n]; obj != nil {
+				t = obj.Type()
+			} else {
+				t = info.TypeOf(n)
+			}
+		case ast.Expr:
+			t = info.TypeOf(n)
+		}
+		if k := c.coordinatorType(t); k != "" && !seen[k] {
+			seen[k] = true
+			p := c.fset.Position(d.Pos())
+			rel, _ := filepath.Rel(c.root, p.Filename)
+			v := Violation{Pos: fmt.Sprintf("%s:%d", filepath.ToSlash(rel), p.Line), Function: name,
+				Field: k, Owner: owner, Holder: coordinatorHolder}
+			c.add(v, v.Pos+" "+v.Function+" "+v.Field)
+		}
+		return true
+	})
+}
+
+// add keeps violation v once by its key: a package directory may be walked
+// more than once.
+func (c *checker) add(v Violation, key string) {
+	if c.seen == nil {
+		c.seen = map[string]bool{}
+	}
+	if !c.seen[key] {
+		c.seen[key] = true
+		c.out = append(c.out, v)
+	}
+}
+
+// coordinatorType is "pkgdir TypeName" when t is one of the coordinator's
+// types or a pointer to one, "" otherwise.
+func (c *checker) coordinatorType(t types.Type) string {
+	if t == nil {
+		return ""
+	}
+	named, _ := deref(t).(*types.Named)
+	if named == nil || named.Obj().Pkg() == nil {
+		return ""
+	}
+	k := pkgDir(c.root, c.fset, named.Obj()) + " " + named.Obj().Name()
+	for _, ct := range c.t.Coordinator {
+		if ct == k {
+			return k
+		}
+	}
+	return ""
 }
 
 func (c *checker) decl(d ast.Decl, owner, name string, info *types.Info) {

@@ -8,7 +8,9 @@ package sim
 import (
 	"bytes"
 	"fmt"
+	"slices"
 
+	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
@@ -297,4 +299,40 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 	}
 	workloads.DecodeOutputs(&g.workloads, d)
 	return d.Done()
+}
+
+// checkTransferSource refuses a saved transfer its source's records do not
+// hold, where the decoder holds both (MS v0.5.2 §8): a restore's leg by the
+// restores, a run's by its policy.
+func checkTransferSource(g *Game, d *decoder, x *transfer, leg int64, from string, box int, fromOK bool) {
+	if x.Phase() == transferRestoring || x.Phase() == transferReplaying {
+		g.checkRestoreTransfer(d, *x, leg, box, fromOK)
+		return
+	}
+	checkPolicyTransfer(d, &g.dur, x, leg, from, fromOK)
+}
+
+// checkPolicyTransfer refuses a run's transfer whose sequence number the
+// transfers' book or the transfers read before it refuse, or whose policy,
+// leg, box or phase the policies do not hold, or with a figure negative or
+// not finite.
+func checkPolicyTransfer(d *decoder, dur *durabilityState, x *transfer, leg int64, from string, fromOK bool) {
+	k := dur.policies.index(x.Policy())
+	switch {
+	case x.Seq() < 0 || x.Seq() >= dur.book.Next() ||
+		slices.ContainsFunc(dur.transfers, func(o transfer) bool { return o.Seq() == x.Seq() }):
+		d.Fail("durability: transfer %d out of sequence or twice", x.Seq())
+	case k < 0:
+		d.Fail("durability: transfer %d of policy %q, which the section does not hold", x.Seq(), x.Policy())
+	case leg < 0 || leg >= int64(len(dur.policies[k].Set().Where)) || dur.policies[k].Set().Where[leg] != x.To():
+		d.Fail("durability: transfer %d to %q, not its policy's target %d", x.Seq(), x.To(), leg+1)
+	case !fromOK:
+		d.Fail("durability: transfer %d from %q, which the scenario does not hold", x.Seq(), from)
+	case (x.Phase() == transferShipping) != (dur.policies[k].Set().Kind == registry.PolicyContinuous):
+		d.Fail("durability: transfer %d's phase does not fit policy %q's kind", x.Seq(), x.Policy())
+	case x.FailReason() != "" && !slices.Contains([]string{reasonTargetFull, reasonUnreachable, reasonSourceDown, reasonLineDown}, x.FailReason()):
+		d.Fail("durability: transfer %d failed for %q, no reason a run fails for", x.Seq(), x.FailReason())
+	case slices.ContainsFunc([]float64{x.KB(), x.Reserved(), x.EgressKB(), x.GB()}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
+		d.Fail("durability: transfer %d has a figure negative or not finite", x.Seq())
+	}
 }

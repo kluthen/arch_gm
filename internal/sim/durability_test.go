@@ -284,7 +284,7 @@ customers:
 	if orders.EgressPerRun != money.Amount(900_000) || orders.LineSeconds != 103 {
 		t.Errorf("the orders to the removable disks: %+v", orders)
 	}
-	if got := g.lineMBs(app, app); got != 125 {
+	if got := g.front.estimates.lineMBs(app, app); got != 125 {
 		t.Errorf("a line within the office at %v MB/s; want its switch's 1,000 Mbit/s", got)
 	}
 }
@@ -341,7 +341,7 @@ func TestStoredTotalsAskHoldersInOrder(t *testing.T) {
 	s.waiting, s.log = nil, []logDay{{kb: held[3] * kbPerGB}}
 	g.forceStored(other, 5)
 
-	g.askHolders()
+	g.front.holders.ask()
 
 	var want float64
 	for _, v := range held {

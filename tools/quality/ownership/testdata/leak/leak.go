@@ -20,3 +20,11 @@ func (b *beta) fine() int { return b.a.Open }
 func poke(a *alpha) { a.secret = 1 }
 
 func build() *alpha { return &alpha{secret: 2} }
+
+// The split guard's planted fault: in second's file, a method on the
+// coordinator's type and a struct holding a pointer to it.
+func (g *game) step() int { return g.now() + 1 }
+
+type gameHolder struct {
+	g *game
+}

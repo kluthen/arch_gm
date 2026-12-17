@@ -8,12 +8,13 @@ import (
 
 func TestParseTableRejectsWhatIsWrong(t *testing.T) {
 	for name, src := range map[string]string{
-		"unknown owner":   "type x pkg T\n",
-		"unknown record":  "owner x\nfrob x\n",
-		"twice declared":  "owner x\nowner x\n",
-		"a type twice":    "owner x\nowner y\ntype x p T\ntype y p T\n",
-		"a file twice":    "owner x\nowner y\nfiles x p/a.go\nfiles y p/a.go\n",
-		"a type no names": "owner x\ntype x p\n",
+		"unknown owner":         "type x pkg T\n",
+		"unknown record":        "owner x\nfrob x\n",
+		"twice declared":        "owner x\nowner x\n",
+		"a type twice":          "owner x\nowner y\ntype x p T\ntype y p T\n",
+		"a file twice":          "owner x\nowner y\nfiles x p/a.go\nfiles y p/a.go\n",
+		"a type no names":       "owner x\ntype x p\n",
+		"a coordinator no type": "coordinator p\n",
 	} {
 		if _, err := ParseTable(strings.NewReader(src)); err == nil {
 			t.Errorf("%s: no error", name)
@@ -45,7 +46,8 @@ func TestAForeignFieldInASplitOwnerFails(t *testing.T) {
 	for i, x := range v {
 		got[i] = x.Function + " " + x.Field
 	}
-	want := []string{"beta.peek leak alpha.secret", "poke leak alpha.secret", "build leak alpha.secret"}
+	want := []string{"beta.peek leak alpha.secret", "poke leak alpha.secret", "build leak alpha.secret",
+		"game.step leak game", "package level leak game"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("violations = %q, want %q", got, want)
 	}
@@ -74,17 +76,45 @@ func TestNoOwnerSplitMeansNoViolation(t *testing.T) {
 }
 
 func TestADoneOwnerIsHeld(t *testing.T) {
-	if v := fixture(t, "done second\n"); len(v) != 3 {
+	if v := fixture(t, "done second\n"); len(v) != 5 {
 		t.Fatalf("violations = %v", v)
 	}
 }
 
+// The split guard's planted fault (spec D622): in a held owner's file, a
+// method on the coordinator's type and a struct holding a pointer to it each
+// fail; in a file whose owner is not held, nothing does.
+func TestTheSplitGuardRefusesTheCoordinatorInAHeldOwnersFiles(t *testing.T) {
+	reaching := func(v []Violation) []string {
+		var out []string
+		for _, x := range v {
+			if x.Holder == coordinatorHolder {
+				out = append(out, x.Function+" "+x.Field+" "+x.Owner)
+			}
+		}
+		return out
+	}
+	want := "game.step leak game second|package level leak game second"
+	if got := strings.Join(reaching(fixture(t, "split second\n")), "|"); got != want {
+		t.Fatalf("split second: reaching = %q, want %q", got, want)
+	}
+	if got := reaching(fixture(t, "split first\n")); len(got) != 0 {
+		t.Fatalf("split first: reaching = %q, want none", got)
+	}
+	for _, x := range fixture(t, "split second\n") {
+		if x.Holder == coordinatorHolder && !strings.Contains(x.String(), "reaches leak game of coordinator") {
+			t.Errorf("guard violation said as %q", x)
+		}
+	}
+}
+
 func TestATableNamingWhatIsGoneFails(t *testing.T) {
-	tab, err := ParseTable(strings.NewReader("owner x\ntype x leak gone\nfiles x leak/none.go\n"))
+	tab, err := ParseTable(strings.NewReader("owner x\ntype x leak gone\nfiles x leak/none.go\ncoordinator leak lost\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Check("testdata", tab, []string{"leak"}); err == nil || !strings.Contains(err.Error(), "type leak gone") || !strings.Contains(err.Error(), "file leak/none.go") {
+	if _, err := Check("testdata", tab, []string{"leak"}); err == nil || !strings.Contains(err.Error(), "type leak gone") ||
+		!strings.Contains(err.Error(), "file leak/none.go") || !strings.Contains(err.Error(), "coordinator: type leak lost") {
 		t.Fatalf("err = %v", err)
 	}
 }

@@ -545,7 +545,7 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 		point: c.Point(), at: c.Point(), share: 1, proved: c.Test() == copyProved, usable: c.Usable(), dump: set.Method == registry.MethodDump,
 		disk: -1, started: t, lossAt: t, phase: restoreStarting}
 	if r.image {
-		r.sizeGB = g.imageGB(i)
+		r.sizeGB = g.front.estimates.imageGB(i)
 	} else {
 		r.sizeGB = g.disk.DataGB(req.data)
 	}
@@ -657,7 +657,7 @@ func (g *Game) beginRestore(r restoreState) {
 		g.enterRestoring(r.box)
 	}
 	g.cover(&g.dur.restores[k])
-	g.askHolders()
+	g.front.holders.ask()
 	end := g.expectedEnd(&g.dur.restores[k])
 	what := g.what(&r)
 	endText, endField := "its end is not known yet", "none"
@@ -690,7 +690,7 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 	}
 	slow := g.slowdown(r)
 	if r.phase <= restoreFetching && r.disk >= 0 {
-		m := g.medium(r.disk)
+		m := g.front.media.at(r.disk)
 		switch {
 		case m.To() != noTrip:
 			end += max(m.Arrives()-g.tick, 0)
@@ -740,14 +740,14 @@ func (g *Game) slowdown(r *restoreState) float64 {
 // the lowest of the target's read rate (a removable disk's own), the box's
 // disk and the line, a dump's at most 15 GB/h.
 func (g *Game) restoreNominalMBs(r *restoreState, from string, dest int) float64 {
-	src := g.targetBox(from)
-	rate := g.writeMBs(from, src)
+	src := g.front.estimates.targetBox(from)
+	rate := g.front.estimates.writeMBs(from, src)
 	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable && r.disk >= 0 && from == r.from {
 		rate = g.hardware.Reads().RemovableMBs(r.disk)
 	}
-	rate = min(rate, g.boxMBs(dest))
+	rate = min(rate, g.front.estimates.boxMBs(dest))
 	if src != dest {
-		rate = min(rate, g.lineMBs(src, dest))
+		rate = min(rate, g.front.estimates.lineMBs(src, dest))
 	}
 	if r.dump {
 		rate = min(rate, dumpRestoreMBs)
@@ -772,7 +772,7 @@ func (g *Game) restorePhase(t int64) {
 			g.fetching(r, t)
 		default:
 			if x := g.restoreTransfer(r.box); x >= 0 && g.dur.transfers[x].KB() <= 0 {
-				g.endTransfer(x)
+				g.front.transfers.end(x)
 				g.nextPhase(r, t)
 			}
 		}
@@ -795,10 +795,10 @@ func (g *Game) enterFetch(r *restoreState, t int64) {
 // and moves it to its copy when the disk is in its box.
 func (g *Game) fetching(r *restoreState, t int64) {
 	if r.disk >= 0 {
-		m := g.medium(r.disk)
+		m := g.front.media.at(r.disk)
 		switch {
 		case !m.home() && m.To() == noTrip:
-			g.sendCourier(r.disk, -1, t)
+			g.front.media.sendCourier(r.disk, -1, t)
 			return
 		case !m.home():
 			return
@@ -816,10 +816,10 @@ func (g *Game) nextPhase(r *restoreState, t int64) {
 		r.phase++
 		switch {
 		case r.phase == restoreCopying && r.copyGB > 0:
-			g.startRestoreLeg(r, g.targetBox(r.from), transferRestoring, r.copyGB, t)
+			g.startRestoreLeg(r, g.front.estimates.targetBox(r.from), transferRestoring, r.copyGB, t)
 			return
 		case r.phase == restoreLogging && r.mode == restorePointInTime && r.logGB > 0:
-			g.startRestoreLeg(r, g.targetBox(r.logFrom), transferRestoring, r.logGB, t)
+			g.startRestoreLeg(r, g.front.estimates.targetBox(r.logFrom), transferRestoring, r.logGB, t)
 			return
 		case r.phase == restoreReplaying && r.mode == restorePointInTime && r.logGB > 0:
 			g.startRestoreLeg(r, r.box, transferReplaying, r.logGB, t)
@@ -836,8 +836,8 @@ func (g *Game) nextPhase(r *restoreState, t int64) {
 func (g *Game) startRestoreLeg(r *restoreState, from int, phase transferPhase, gb float64, t int64) {
 	x := restoreLeg(from, g.fleet.ID(r.box), phase, gb, g.what(r), r.point, r.usable, t)
 	g.dur.book.number(&x)
-	g.insertTransfer(x)
-	g.askHolders()
+	g.front.transfers.insert(x)
+	g.front.holders.ask()
 }
 
 // restoreWay settles a restore's copy this tick: paused, said once, while
@@ -878,9 +878,9 @@ func (g *Game) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float
 			from = r.logFrom
 		}
 		asked = g.restoreNominalMBs(r, from, to)
-		src := g.targetBox(from)
-		for _, l := range g.lines(src, to) {
-			asked = min(asked, g.lineRate(l)/float64(crossing[l]))
+		src := g.front.estimates.targetBox(from)
+		for _, l := range g.front.transfers.lines(src, to) {
+			asked = min(asked, g.front.transfers.lineRate(l)/float64(crossing[l]))
 		}
 	}
 	if r.paused || x.KB() <= 0 {
@@ -894,7 +894,7 @@ func (g *Game) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float
 // removable disk's unqueued.
 func (g *Game) restoreRead(x *transfer) (pathStep, bool) {
 	if x.Phase() == transferReplaying {
-		return g.ioStep(x.From())
+		return g.front.transfers.ioStep(x.From())
 	}
 	r := &g.dur.restores[g.restoreAt(indexOfBox(&g.fleet, x.To()))]
 	from := r.from
@@ -904,7 +904,7 @@ func (g *Game) restoreRead(x *transfer) (pathStep, bool) {
 	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable {
 		return pathStep{}, false
 	}
-	return g.ioStep(x.From())
+	return g.front.transfers.ioStep(x.From())
 }
 
 // finishRestore ends the restore into box i at t: its outcome made and
@@ -914,7 +914,7 @@ func (g *Game) finishRestore(i int, t int64) {
 	k := g.restoreAt(i)
 	r := g.dur.restores[k]
 	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
-	g.askHolders()
+	g.front.holders.ask()
 	if r.image {
 		g.finishImage(r, t)
 		return
@@ -1026,11 +1026,11 @@ func (g *Game) abortRestore(i int, reason string) {
 	}
 	r := g.dur.restores[k]
 	if x := g.restoreTransfer(i); x >= 0 {
-		g.endTransfer(x)
+		g.front.transfers.end(x)
 	}
 	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
 	g.uncover(&r)
-	g.askHolders()
+	g.front.holders.ask()
 	box, what := g.fleet.ID(i), g.what(&r)
 	g.addOutcome(restoreOutcome{tick: g.tick, data: g.subject(&r), mode: r.mode, test: r.test, rto: g.tick - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy, from: r.from, at: r.at})

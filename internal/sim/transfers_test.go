@@ -311,7 +311,7 @@ customers:
 `)
 	app := boxIndex(t, g, "app")
 	g.forceAddRemovable("r1", app)
-	g.startRun(g.dur.policies.index("orders"), g.Tick())
+	g.front.handOn(g.front.transfers.startRun(g.dur.policies.index("orders"), g.Tick()))
 	for n := 0; g.dur.transfers.running("orders"); n++ {
 		if n > 100_000 {
 			t.Fatal("the run never ends")
@@ -606,7 +606,7 @@ func TestNinthOrCloudRemovableDiskRefused(t *testing.T) {
 	if g.Free(registry.TargetBox, app, kindRemovable) != 0 || offers() {
 		t.Error("a ninth removable disk is offered")
 	}
-	if got := len(g.removableDisks(app)); got != 8 {
+	if got := len(g.front.media.removable(app)); got != 8 {
 		t.Errorf("%d removable disks in the app server; want 8", got)
 	}
 }

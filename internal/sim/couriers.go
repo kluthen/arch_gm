@@ -30,69 +30,72 @@ type DiskInfo struct {
 	Carried, Offline bool
 }
 
-// Disks are the game's removable disks, in the part list's order.
-func (g *Game) Disks() []DiskInfo {
+// infos are the game's removable disks, in the part list's order.
+func (ms *media) infos() []DiskInfo {
 	var out []DiskInfo
-	if !g.hardware.Reads().HasHardware() {
+	if !ms.hardware.Reads().HasHardware() {
 		return nil
 	}
-	for i := range g.hardware.Reads().PartCount() {
-		if g.hardware.Reads().PartKind(i) != kindRemovable {
+	for i := range ms.hardware.Reads().PartCount() {
+		if ms.hardware.Reads().PartKind(i) != kindRemovable {
 			continue
 		}
-		m := g.medium(i)
-		id, at := g.hardware.Reads().PartID(i), g.hardware.Reads().PartAt(i)
-		d := DiskInfo{Part: id, Box: g.fleet.ID(at), Policy: m.policy, Point: m.point, Arrives: m.arrives,
+		m := ms.at(i)
+		id, at := ms.hardware.Reads().PartID(i), ms.hardware.Reads().PartAt(i)
+		d := DiskInfo{Part: id, Box: ms.fleet.ID(at), Policy: m.policy, Point: m.point, Arrives: m.arrives,
 			Carried: m.to != noTrip, Offline: !m.home()}
 		if m.at >= 0 {
-			d.At = g.sc.Hardware.Sites[m.at].ID
+			d.At = ms.sc.Hardware.Sites[m.at].ID
 		}
 		switch {
 		case m.to >= 0:
-			d.CarriedTo = g.sc.Hardware.Sites[m.to].ID
+			d.CarriedTo = ms.sc.Hardware.Sites[m.to].ID
 		case m.to == -1:
-			d.CarriedTo = g.sc.Hardware.Sites[g.hardware.Place(at)].ID
+			d.CarriedTo = ms.sc.Hardware.Sites[ms.hardware.Place(at)].ID
 		}
 		out = append(out, d)
 	}
 	return out
 }
 
-// medium is part i's state: its entry, or the plain state.
-func (g *Game) medium(part int) medium {
-	if k, ok := slices.BinarySearchFunc(g.dur.media, part, byPart); ok {
-		return g.dur.media[k]
+// at is part's state: its entry, or the plain state.
+func (ms *media) at(part int) medium {
+	if k, ok := slices.BinarySearchFunc(*ms.list, part, byPart); ok {
+		return (*ms.list)[k]
 	}
 	return medium{part: part, at: -1, to: noTrip}
 }
 
-// setMedium keeps part m.part's state, dropping it when plain.
-func (g *Game) setMedium(m medium) {
-	k, ok := slices.BinarySearchFunc(g.dur.media, m.part, byPart)
+// set keeps part m.part's state, dropping it when plain.
+func (ms *media) set(m medium) {
+	k, ok := slices.BinarySearchFunc(*ms.list, m.part, byPart)
 	switch {
 	case ok && m.plain():
-		g.dur.media = slices.Delete(g.dur.media, k, k+1)
+		*ms.list = slices.Delete(*ms.list, k, k+1)
 	case ok:
-		g.dur.media[k] = m
+		(*ms.list)[k] = m
 	case !m.plain():
-		g.dur.media = slices.Insert(g.dur.media, k, m)
+		*ms.list = slices.Insert(*ms.list, k, m)
 	}
 }
 
-// chooseDisk is the disk in box i a copy of gb is written to: of the disks
-// in their box, with the room for it, a blank one first, else the one
-// holding the oldest copy, the part list's order breaking ties. With no
-// disk in the box, the target is unreachable; with none large enough, full.
-func (g *Game) chooseDisk(i int, gb float64) (int, string) {
+// removable are the removable disks in box i, by index in the part list.
+func (ms *media) removable(i int) []int { return ms.hardware.Reads().RemovableIn(i) }
+
+// choose is the disk in box i a copy of gb is written to: of the disks in
+// their box, with the room for it, a blank one first, else the one holding
+// the oldest copy, the part list's order breaking ties. With no disk in the
+// box, the target is unreachable; with none large enough, full.
+func (ms *media) choose(i int, gb float64) (int, string) {
 	best, home := -1, false
 	var bestPoint int64
-	for _, p := range g.removableDisks(i) {
-		m := g.medium(p)
+	for _, p := range ms.removable(i) {
+		m := ms.at(p)
 		if !m.home() {
 			continue
 		}
 		home = true
-		if g.hardware.Reads().RemovableGB(p) < gb {
+		if ms.hardware.Reads().RemovableGB(p) < gb {
 			continue
 		}
 		if m.policy == "" {
@@ -111,45 +114,37 @@ func (g *Game) chooseDisk(i int, gb float64) (int, string) {
 	return -1, reasonUnreachable
 }
 
-// writeDisk writes copy c on removable disk part at t, the copy it held
-// before gone; the courier of a policy that carries leaves when the run
-// ends (carryRun), so that a later target still reads the copy from the
-// disk in its box.
-func (g *Game) writeDisk(part int, c copyState, t int64) {
-	m := g.medium(part)
-	if m.policy != "" {
-		g.dur.copies = slices.DeleteFunc(g.dur.copies, func(o copyState) bool {
-			return o.Policy() == m.policy && o.Point() == m.point && o.Target() == c.Target()
-		})
-	}
-	g.dur.copies = append(g.dur.copies, c)
-	m.policy, m.point = c.Policy(), c.Point()
-	g.setMedium(m)
-	g.askHolders()
+// write has removable disk part hold the copy of policy at point, the copy
+// it held before gone (the copies'); the courier of a policy that carries
+// leaves when the run ends (carryRun).
+func (ms *media) write(part int, policy string, point int64) {
+	m := ms.at(part)
+	m.policy, m.point = policy, point
+	ms.set(m)
 }
 
 // carryRun sends, at t, the courier of each disk the run of policy made at
 // point wrote, when the policy carries to a site (MS v0.5 §14.3): at the
 // run's end, so that no later target reads a disk on its way.
-func (g *Game) carryRun(policy string, point, t int64) {
-	k := g.dur.policies.index(policy)
+func (ms *media) carryRun(policy string, point, t int64) {
+	k := ms.policies.index(policy)
 	if k < 0 {
 		return
 	}
-	site := g.siteAt(g.dur.policies[k].Set().CarryTo)
+	site := ms.siteAt((*ms.policies)[k].Set().CarryTo)
 	if site < 0 {
 		return
 	}
-	for _, m := range slices.Clone(g.dur.media) { // sendCourier changes the list
+	for _, m := range slices.Clone(*ms.list) { // sendCourier changes the list
 		if m.policy == policy && m.point == point && m.home() {
-			g.sendCourier(m.part, site, t)
+			ms.sendCourier(m.part, site, t)
 		}
 	}
 }
 
 // siteAt is the index of the site with that id, −1 for none.
-func (g *Game) siteAt(id string) int {
-	if k, ok := g.hardware.SiteIndex(id); ok {
+func (ms *media) siteAt(id string) int {
+	if k, ok := ms.hardware.SiteIndex(id); ok {
 		return k
 	}
 	return -1
@@ -158,17 +153,17 @@ func (g *Game) siteAt(id string) int {
 // sendCourier sends a courier at t carrying removable disk part to site to,
 // or back to its box's site for −1: it arrives after that site's travel
 // time, and its trip costs that site's travel cost, booked at once.
-func (g *Game) sendCourier(part, to int, t int64) {
-	m := g.medium(part)
+func (ms *media) sendCourier(part, to int, t int64) {
+	m := ms.at(part)
 	dest := to
 	if to < 0 {
-		dest = g.hardware.Place(g.hardware.Reads().PartAt(part))
+		dest = ms.hardware.Place(ms.hardware.Reads().PartAt(part))
 	}
-	st := g.sc.Hardware.Sites[dest]
+	st := ms.sc.Hardware.Sites[dest]
 	m.to, m.arrives = to, t+clk.Seconds(st.Travel.Time)
-	g.setMedium(m)
-	_, failures := g.books.Ledger().Courier(t, st.ID, st.Label, g.hardware.Reads().PartID(part), st.Travel.Cost)
-	g.books.AddCash(failures)
+	ms.set(m)
+	_, failures := ms.books.Ledger().Courier(t, st.ID, st.Label, ms.hardware.Reads().PartID(part), st.Travel.Cost)
+	ms.books.AddCash(failures)
 }
 
 // arrivals lands, at t, the couriers due, in the part list's order: a disk
@@ -176,16 +171,16 @@ func (g *Game) sendCourier(part, to int, t int64) {
 // When a disk lands at a site and its box then has none left in it nor on
 // its way back, the courier brings back the disk of that box resting there
 // with the oldest copy, so that the rotation goes on.
-func (g *Game) arrivals(t int64) {
-	for k := 0; k < len(g.dur.media); k++ {
-		m := g.dur.media[k]
+func (ms *media) arrivals(t int64) {
+	for k := 0; k < len(*ms.list); k++ {
+		m := (*ms.list)[k]
 		if m.to == noTrip || m.arrives > t {
 			continue
 		}
 		m.at, m.to, m.arrives = m.to, noTrip, 0
-		g.setMedium(m)
+		ms.set(m)
 		if m.at >= 0 {
-			g.rotateBack(m, t)
+			ms.rotateBack(m, t)
 		}
 		k = -1 // the list may have changed: scan again
 	}
@@ -194,12 +189,12 @@ func (g *Game) arrivals(t int64) {
 // rotateBack brings back to its box, at t, the disk with the oldest copy
 // (a blank one first) resting at the site disk m just reached, other than
 // m, when m's box has no disk in it nor coming back.
-func (g *Game) rotateBack(m medium, t int64) {
-	box := g.hardware.Reads().PartAt(m.part)
+func (ms *media) rotateBack(m medium, t int64) {
+	box := ms.hardware.Reads().PartAt(m.part)
 	back := -1
 	var backMedium medium
-	for _, p := range g.removableDisks(box) {
-		o := g.medium(p)
+	for _, p := range ms.removable(box) {
+		o := ms.at(p)
 		if o.home() || o.to == -1 {
 			return
 		}
@@ -212,93 +207,93 @@ func (g *Game) rotateBack(m medium, t int64) {
 		}
 	}
 	if back >= 0 {
-		g.sendCourier(back, -1, t)
+		ms.sendCourier(back, -1, t)
 	}
 }
 
-// tidyMedia clears the copy of each disk whose copy has gone (expired).
-func (g *Game) tidyMedia() {
-	for k := len(g.dur.media) - 1; k >= 0; k-- {
-		m := g.dur.media[k]
-		if m.policy == "" || g.diskCopy(m) >= 0 {
+// tidy clears the copy of each disk whose copy has gone (expired).
+func (ms *media) tidy() {
+	for k := len(*ms.list) - 1; k >= 0; k-- {
+		m := (*ms.list)[k]
+		if m.policy == "" || ms.diskCopy(m) >= 0 {
 			continue
 		}
 		m.policy, m.point = "", 0
-		g.setMedium(m)
+		ms.set(m)
 	}
 }
 
 // diskCopy is the index of the copy disk m holds, −1 for none.
-func (g *Game) diskCopy(m medium) int {
-	target := registry.WhereRemovable + g.fleet.ID(g.hardware.Reads().PartAt(m.part))
-	return slices.IndexFunc(g.dur.copies, func(c copyState) bool {
+func (ms *media) diskCopy(m medium) int {
+	target := registry.WhereRemovable + ms.fleet.ID(ms.hardware.Reads().PartAt(m.part))
+	return slices.IndexFunc(*ms.copies, func(c copyState) bool {
 		return c.Policy() == m.policy && c.Point() == m.point && c.Target() == target
 	})
 }
 
-func (g *Game) encodeMedia(e *encoder) {
+func (ms *media) encode(e *encoder) {
 	site := func(k int) string {
 		if k < 0 {
 			return ""
 		}
-		return g.sc.Hardware.Sites[k].ID
+		return ms.sc.Hardware.Sites[k].ID
 	}
-	e.Int(int64(len(g.dur.media)))
-	for _, m := range g.dur.media {
-		e.String(g.hardware.Reads().PartID(m.part))
+	e.Int(int64(len(*ms.list)))
+	for _, m := range *ms.list {
+		e.String(ms.hardware.Reads().PartID(m.part))
 		e.String(site(m.at))
 		e.String(m.policy)
 		e.Int(m.point)
 	}
 	var trips []medium
-	for _, m := range g.dur.media {
+	for _, m := range *ms.list {
 		if m.to != noTrip {
 			trips = append(trips, m)
 		}
 	}
 	e.Int(int64(len(trips)))
 	for _, m := range trips {
-		e.String(g.hardware.Reads().PartID(m.part))
+		e.String(ms.hardware.Reads().PartID(m.part))
 		e.String(site(m.to))
 		e.Int(m.arrives)
 	}
 }
 
-// decodeMedia reads what encodeMedia writes, refusing a part that is no
-// removable disk or given twice, a site the scenario does not hold, a copy
-// the section does not hold, and a trip landed before now.
-func (g *Game) decodeMedia(d *decoder) {
+// decode reads what encode writes, refusing a part that is no removable
+// disk or given twice, a site the scenario does not hold, a copy the section
+// does not hold, and a trip landed before now.
+func (ms *media) decode(d *decoder) {
 	n := d.Count(8)
 	for range n {
-		m := medium{part: g.decodeDisk(d), at: g.decodeSite(d), to: noTrip}
+		m := medium{part: ms.decodeDisk(d), at: ms.decodeSite(d), to: noTrip}
 		m.policy, m.point = d.String(), d.Int()
 		if d.Err() != nil {
 			return
 		}
-		if k := len(g.dur.media); k > 0 && g.dur.media[k-1].part >= m.part {
-			d.Fail("durability: disk %s out of order or twice", g.hardware.Reads().PartID(m.part))
+		if k := len(*ms.list); k > 0 && (*ms.list)[k-1].part >= m.part {
+			d.Fail("durability: disk %s out of order or twice", ms.hardware.Reads().PartID(m.part))
 			return
 		}
-		if m.policy != "" && g.diskCopy(m) < 0 {
-			d.Fail("durability: disk %s holds a copy the section does not hold", g.hardware.Reads().PartID(m.part))
+		if m.policy != "" && ms.diskCopy(m) < 0 {
+			d.Fail("durability: disk %s holds a copy the section does not hold", ms.hardware.Reads().PartID(m.part))
 			return
 		}
-		g.dur.media = append(g.dur.media, m)
+		*ms.list = append(*ms.list, m)
 	}
-	g.decodeTrips(d)
+	ms.decodeTrips(d)
 }
 
 // decodeDisk reads a removable disk's part id, refusing one that is not.
-func (g *Game) decodeDisk(d *decoder) int {
+func (ms *media) decodeDisk(d *decoder) int {
 	id := d.String()
 	if d.Err() != nil {
 		return -1
 	}
 	i, ok := -1, false
-	if g.hardware.Reads().HasHardware() {
-		i, ok = g.hardware.Reads().PartIndex(id)
+	if ms.hardware.Reads().HasHardware() {
+		i, ok = ms.hardware.Reads().PartIndex(id)
 	}
-	if !ok || g.hardware.Reads().PartKind(i) != kindRemovable {
+	if !ok || ms.hardware.Reads().PartKind(i) != kindRemovable {
 		d.Fail("durability: %q is no removable disk", id)
 		return -1
 	}
@@ -307,12 +302,12 @@ func (g *Game) decodeDisk(d *decoder) int {
 
 // decodeSite reads a site's id, −1 for "" (a disk's box), refusing a site
 // the scenario does not hold.
-func (g *Game) decodeSite(d *decoder) int {
+func (ms *media) decodeSite(d *decoder) int {
 	id := d.String()
 	if d.Err() != nil || id == "" {
 		return -1
 	}
-	k := g.siteAt(id)
+	k := ms.siteAt(id)
 	if k < 0 {
 		d.Fail("durability: a disk at %q, which the scenario does not hold", id)
 	}
@@ -320,19 +315,19 @@ func (g *Game) decodeSite(d *decoder) int {
 }
 
 // decodeTrips reads the courier trips, refusing one given twice or landed.
-func (g *Game) decodeTrips(d *decoder) {
+func (ms *media) decodeTrips(d *decoder) {
 	n := d.Count(8)
 	for range n {
-		p, to, arrives := g.decodeDisk(d), g.decodeSite(d), d.Int()
+		p, to, arrives := ms.decodeDisk(d), ms.decodeSite(d), d.Int()
 		if d.Err() != nil {
 			return
 		}
-		m := g.medium(p)
-		if m.to != noTrip || arrives < g.tick {
-			d.Fail("durability: disk %s's trip twice or landed", g.hardware.Reads().PartID(p))
+		m := ms.at(p)
+		if m.to != noTrip || arrives < *ms.tick {
+			d.Fail("durability: disk %s's trip twice or landed", ms.hardware.Reads().PartID(p))
 			return
 		}
 		m.to, m.arrives = to, arrives
-		g.setMedium(m)
+		ms.set(m)
 	}
 }

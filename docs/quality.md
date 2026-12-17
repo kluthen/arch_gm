@@ -106,9 +106,13 @@ reads the engine's packages (`internal/sim` and under) with `go/types`
 and fails on a function that reads or writes an unexported field of a
 type owned by another owner, when either owner is marked split or done in
 `tools/quality/ownership/owners.txt`, whose format is in the package's
-comment. The table is a shared list: the owners, the state types each
-owns, the files of free functions each owns, and the split and done
-marks. A table that names a type or file the code no longer holds fails. `tools/quality/report.test.mjs` tests the ratchet on a
+comment; and, the split guard (spec D622), on any declaration in a split
+or done owner's files that names or reaches a value of the coordinator's
+types (the table's `coordinator` record: a method on them, a parameter,
+a field, a variable). The table is a shared list: the owners, the state
+types each owns, the files of free functions each owns, the split and
+done marks, and the coordinator's types. A table that names a type or
+file the code no longer holds fails. `tools/quality/report.test.mjs` tests the ratchet on a
 fixture (`make test-web`).
 
 ## The ratchet

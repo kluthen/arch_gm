@@ -30,60 +30,59 @@ func (b *transferBook) decodeNext(d *decoder) {
 	b.next = n
 }
 
-// encodeTransfers writes the transfers in progress, in their visiting
-// order.
-func (g *Game) encodeTransfers(e *encoder) {
-	e.Int(int64(len(g.dur.transfers)))
-	for _, x := range g.dur.transfers {
-		encodeTransfer(e, g, x)
+// encode writes the transfers in progress, in their visiting order, each
+// one's source box by id.
+func (ts *transfers) encode(e *encoder) {
+	e.Int(int64(len(*ts.list)))
+	for _, x := range *ts.list {
+		e.Int(x.seq)
+		e.String(x.policy)
+		e.Int(int64(x.leg))
+		e.String(ts.fleet.ID(x.from))
+		e.String(x.to)
+		e.Int(x.start)
+		e.Byte(uint8(x.phase))
+		e.Float(x.kb)
+		e.Float(x.reserved)
+		e.Float(x.egressKB)
+		e.String(x.what)
+		e.Int(x.point)
+		e.Int(x.chain)
+		e.Float(x.gb)
+		e.Bool(x.usable)
+		e.String(x.failReason)
+		e.String(x.failTarget)
 	}
 }
 
-// encodeTransfer writes one transfer, its source box by id.
-func encodeTransfer(e *encoder, g *Game, x transfer) {
-	e.Int(x.seq)
-	e.String(x.policy)
-	e.Int(int64(x.leg))
-	e.String(g.fleet.ID(x.from))
-	e.String(x.to)
-	e.Int(x.start)
-	e.Byte(uint8(x.phase))
-	e.Float(x.kb)
-	e.Float(x.reserved)
-	e.Float(x.egressKB)
-	e.String(x.what)
-	e.Int(x.point)
-	e.Int(x.chain)
-	e.Float(x.gb)
-	e.Bool(x.usable)
-	e.String(x.failReason)
-	e.String(x.failTarget)
-}
+// sourceCheck refuses a saved transfer its source's records do not hold,
+// given its saved leg, its source box's id and the box it names (ok false
+// for none): run where the decoder holds both records.
+type sourceCheck func(x *transfer, leg int64, from string, box int, fromOK bool)
 
-// decodeTransfers reads what encodeTransfers writes, refusing more
-// transfers than the policies' targets and the boxes' restores make, and
-// puts them in their visiting order. Their trees are described once the
-// section is read.
-func (g *Game) decodeTransfers(d *decoder) {
+// decode reads what encode writes, refusing more transfers than the
+// policies' targets and the boxes' restores make, each checked against its
+// source's records by check, and puts them in their visiting order. Their
+// trees are described once the section is read.
+func (ts *transfers) decode(d *decoder, check sourceCheck) {
 	n := d.Count(8)
-	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + g.fleet.Count(); n > bound {
+	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + ts.fleet.Count(); n > bound {
 		d.Fail("durability: %d transfers, more than %d", n, bound)
 		return
 	}
 	for range n {
-		x := g.decodeTransfer(d)
+		x := ts.decodeOne(d, check)
 		if d.Err() != nil {
 			return
 		}
-		g.dur.transfers = append(g.dur.transfers, x)
+		*ts.list = append(*ts.list, x)
 	}
-	slices.SortFunc(g.dur.transfers, visitOrder)
+	slices.SortFunc(*ts.list, visitOrder)
 }
 
-// decodeTransfer reads one transfer, refusing a sequence number not below
-// the counter or used twice, a policy, box or target the section or the
-// scenario does not hold, and a figure negative or not finite.
-func (g *Game) decodeTransfer(d *decoder) transfer {
+// decodeOne reads one transfer, refusing a phase out of range and what
+// check refuses: a restore's leg at leg 0, a run's at its target order.
+func (ts *transfers) decodeOne(d *decoder, check sourceCheck) transfer {
 	var x transfer
 	x.seq = d.Int()
 	x.policy = d.String()
@@ -104,38 +103,14 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 	if d.Err() != nil {
 		return x
 	}
-	i, ok := g.fleet.Index(from)
+	i, ok := ts.fleet.Index(from)
+	check(&x, leg, from, i, ok)
 	if x.phase == transferRestoring || x.phase == transferReplaying {
-		g.checkRestoreTransfer(d, x, leg, i, ok)
 		x.leg, x.from = 0, i
 		return x
 	}
-	g.checkPolicyTransfer(d, x, leg, from, ok)
 	x.leg, x.from = int(leg), i
 	return x
-}
-
-// checkPolicyTransfer refuses a run's transfer whose policy, leg, box or
-// phase the section does not hold, or with a figure negative or not finite.
-func (g *Game) checkPolicyTransfer(d *decoder, x transfer, leg int64, from string, fromOK bool) {
-	k := g.dur.policies.index(x.policy)
-	switch {
-	case x.seq < 0 || x.seq >= g.dur.book.next ||
-		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.seq == x.seq }):
-		d.Fail("durability: transfer %d out of sequence or twice", x.seq)
-	case k < 0:
-		d.Fail("durability: transfer %d of policy %q, which the section does not hold", x.seq, x.policy)
-	case leg < 0 || leg >= int64(len(g.dur.policies[k].Set().Where)) || g.dur.policies[k].Set().Where[leg] != x.to:
-		d.Fail("durability: transfer %d to %q, not its policy's target %d", x.seq, x.to, leg+1)
-	case !fromOK:
-		d.Fail("durability: transfer %d from %q, which the scenario does not hold", x.seq, from)
-	case (x.phase == transferShipping) != (g.dur.policies[k].Set().Kind == registry.PolicyContinuous):
-		d.Fail("durability: transfer %d's phase does not fit policy %q's kind", x.seq, x.policy)
-	case x.failReason != "" && !slices.Contains([]string{reasonTargetFull, reasonUnreachable, reasonSourceDown, reasonLineDown}, x.failReason):
-		d.Fail("durability: transfer %d failed for %q, no reason a run fails for", x.seq, x.failReason)
-	case slices.ContainsFunc([]float64{x.kb, x.reserved, x.egressKB, x.gb}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
-		d.Fail("durability: transfer %d has a figure negative or not finite", x.seq)
-	}
 }
 
 // encodeEgress writes the month's free egress used.
@@ -150,3 +125,56 @@ func (b *transferBook) decodeEgress(d *decoder) {
 	}
 	b.egressUsed = v
 }
+
+// The read methods of the records, for the other owners (MS v0.5.2 §13.2).
+
+// Chain is the transfer's chain.
+func (x *transfer) Chain() int64 { return x.chain }
+
+// EgressKB is the transfer's egressKB.
+func (x *transfer) EgressKB() float64 { return x.egressKB }
+
+// FailReason is the transfer's failReason.
+func (x *transfer) FailReason() string { return x.failReason }
+
+// FailTarget is the transfer's failTarget.
+func (x *transfer) FailTarget() string { return x.failTarget }
+
+// From is the transfer's from.
+func (x *transfer) From() int { return x.from }
+
+// GB is the transfer's gb.
+func (x *transfer) GB() float64 { return x.gb }
+
+// KB is the transfer's kb.
+func (x *transfer) KB() float64 { return x.kb }
+
+// Phase is the transfer's phase.
+func (x *transfer) Phase() transferPhase { return x.phase }
+
+// Point is the transfer's point.
+func (x *transfer) Point() int64 { return x.point }
+
+// Policy is the transfer's policy.
+func (x *transfer) Policy() string { return x.policy }
+
+// Reserved is the transfer's reserved.
+func (x *transfer) Reserved() float64 { return x.reserved }
+
+// Seq is the transfer's seq.
+func (x *transfer) Seq() int64 { return x.seq }
+
+// To is the transfer's to.
+func (x *transfer) To() string { return x.to }
+
+// Usable is the transfer's usable.
+func (x *transfer) Usable() bool { return x.usable }
+
+// What is the transfer's what.
+func (x *transfer) What() string { return x.what }
+
+// EgressUsed is the transfers's egressUsed.
+func (b *transferBook) EgressUsed() float64 { return b.egressUsed }
+
+// Next is the transfers's next.
+func (b *transferBook) Next() int64 { return b.next }

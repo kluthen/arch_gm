@@ -9,10 +9,18 @@ package sim
 
 import "github.com/kluthen/arch_gm/internal/sim/disks"
 
-// askHolders has the disks recompute the stored totals from the holders, in
-// their fixed order, whenever one of them changes (MS v0.5 §11.3, §14.1).
-func (g *Game) askHolders() {
-	disks.AskHolders(&g.disk, heldCopies{g}, heldTransfers{g}, heldTests{g}, heldLogs{g})
+// holders are the stored totals' holders in their fixed order: the copies,
+// the transfers, the restore tests and the continuous policies' logs, each
+// the type itself; the disks they are asked for.
+type holders struct {
+	disk                           *disks.Disks
+	copies, transfers, tests, logs disks.Holder
+}
+
+// ask has the disks recompute the stored totals from the holders, in their
+// fixed order, whenever one of them changes (MS v0.5 §11.3, §14.1).
+func (h *holders) ask() {
+	disks.AskHolders(h.disk, h.copies, h.transfers, h.tests, h.logs)
 }
 
 // heldTests is the restore tests as a holder, asked through the coordinator

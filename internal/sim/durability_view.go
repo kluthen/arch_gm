@@ -47,7 +47,7 @@ func (g *Game) NextRun(id string) (time.Time, bool) {
 // set_policy refuses them (invalid_params), nil when the estimate can be
 // given.
 func (g *Game) CheckEstimate(id string, b registry.Block) *PolicyRefusal {
-	return g.checkSettings(id, b)
+	return g.front.policies.checkSettings(id, b)
 }
 
 // CopyPlace is where a copy on a removable disk rests: the disk's part id
@@ -121,7 +121,7 @@ var transferKinds = [...]string{transferMoving: "run", transferShipping: "shippi
 func (g *Game) Transfers() []TransferInfo {
 	crossing := map[lineKey]int{} // lookup only, never iterated
 	for _, x := range g.dur.transfers {
-		for _, l := range g.lines(x.From(), g.targetBox(x.To())) {
+		for _, l := range g.front.transfers.lines(x.From(), g.front.estimates.targetBox(x.To())) {
 			crossing[l]++
 		}
 	}
@@ -130,7 +130,7 @@ func (g *Game) Transfers() []TransferInfo {
 		asked, moved := g.dur.book.rates(k)
 		t := TransferInfo{Kind: transferKinds[x.Phase()], Policy: x.Policy(), From: g.fleet.ID(x.From()), To: x.To(),
 			AskedMBs: asked, MovedMBs: moved}
-		for _, l := range g.lines(x.From(), g.targetBox(x.To())) {
+		for _, l := range g.front.transfers.lines(x.From(), g.front.estimates.targetBox(x.To())) {
 			t.Lines = append(t.Lines, LineShare{Line: g.lineName(l), Share: 1 / float64(crossing[l])})
 		}
 		out = append(out, t)
@@ -317,11 +317,11 @@ func (g *Game) PolicyChoices() []scenario.PolicyChoice {
 // PolicySourceMBs is the source disk's rate of a policy on what, the figure
 // the estimate shows as its source_mb_s; false for no source.
 func (g *Game) PolicySourceMBs(what string) (float64, bool) {
-	src := g.sourceBox(what, 0)
+	src := g.front.estimates.sourceBox(what, 0)
 	if src < 0 {
 		return 0, false
 	}
-	return g.boxMBs(src), true
+	return g.front.estimates.boxMBs(src), true
 }
 
 // The disks' reads, as the game's (specification_sim_disks).

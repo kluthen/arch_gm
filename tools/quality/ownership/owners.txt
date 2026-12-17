@@ -5,6 +5,10 @@
 #
 # clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's policies, copies, estimates, transfers, media and shipping are split (chunk 18); the others are not yet split.
 
+# The coordinator's types (spec D622): no declaration in the files of an owner
+# marked split or done names or reaches a value of them.
+coordinator internal/sim Game entryGame effectGame
+
 owner clock
 type  clock internal/sim/clock Clock
 files clock internal/sim/clock/clock.go
@@ -65,36 +69,40 @@ type  market internal/sim market account contract offer push
 # Durability is one package of nine types (§8); each is held apart by this
 # check alone. Six are split (chunk 18): each its state's types and the files
 # of its free functions; the coordinator and the others reach their records
-# through their methods. The losses, the restore choices and the restores
-# are listed, not yet split (chunk 19); durabilityState, which holds the
-# nine's state side by side, is the front's, the coordinator's until then.
+# through their methods. From chunk 19a each of the six is its logic's type
+# (policies, copies, estimates, transfers, media, shipping), bound to its
+# records (the ...List types) and the lower things it reads. The losses,
+# the restore choices and the restores are listed, not yet split (chunk 19);
+# durabilityState, which holds the nine's records side by side, and front,
+# which binds the six and hands a run's outcomes on, are the front's, the
+# coordinator's until then.
 owner policies
-type  policies internal/sim policies policyState runReport
+type  policies internal/sim policies policyList policyState runReport
 files policies internal/sim/policies.go
 split policies
 
 owner copies
-type  copies internal/sim copies copyState
+type  copies internal/sim copies copyList copyState
 files copies internal/sim/copies.go
 split copies
 
 owner estimates
-type  estimates internal/sim Estimate TargetEstimate
+type  estimates internal/sim estimates Estimate TargetEstimate
 files estimates internal/sim/estimate.go
 split estimates
 
 owner transfers
-type  transfers internal/sim transfers transferBook transfer transferFlow
+type  transfers internal/sim transfers transferList transferBook transfer transferFlow
 files transfers internal/sim/transfers.go internal/sim/transfer_trees.go internal/sim/transfer_codec.go
 split transfers
 
 owner media
-type  media internal/sim media medium
+type  media internal/sim media mediumList medium
 files media internal/sim/media.go internal/sim/couriers.go
 split media
 
 owner shipping
-type  shipping internal/sim shipping shipState logDay
+type  shipping internal/sim shipping shipList shipState logDay
 files shipping internal/sim/continuous.go
 split shipping
 
