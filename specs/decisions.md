@@ -2455,3 +2455,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   (MS §10.3). The driver's call under the owner's hand-over, for the
   owner's end review. Now in: [build plan](versions/v0.5.2/build-plan.md)
   v28, workflow deltas, chunks 19–24, 26, 27.
+- **D623 (2026-12-17): chunk 19's last two thirds follow the code after 19a; the coordinator may answer durability's declared asks.**
+  The architect's mid-wave check (ON COURSE): 19c keeps today's phase
+  order (losses before the has-work test), folds `durabilityState`
+  into the front and ends `durAsks` and the restores' interim adapter;
+  transfers returns what it shipped (option (a)); 19b gives the
+  restores the tests' holder and one asks interface. Site joins left
+  as asks stay the coordinator's answer at chunk 20, keeping 20 a move.
+  The driver's call under the owner's hand-over, for the owner's end
+  review. Now in: [build plan](versions/v0.5.2/build-plan.md) v29,
+  chunks 19, 20.

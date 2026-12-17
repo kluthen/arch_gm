@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v28 (2026-12-17): the split guard (spec D622): 19a tightens the ownership check (a split owner's files name none of the coordinator's types); chunks 19–27's Done whens state the end state in the code, not the checks alone.
+Status: v29 (2026-12-17): the architect's mid-wave check after 19a (spec D623): 19b's scope and files widened (the restores answer the tests' holder, one asks interface), 19c keeps today's phase order, folds the records into the front and ends the interim adapters, chunk 20 allows the coordinator's answer to durability's declared asks.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -1351,9 +1351,9 @@ Architecture doc: §3.3, §6
 Status: in progress (19a merged (w8, b1b8902e); 19b next)
 Record: 19a b1b8902e (a7985e73, 7c07cf6a, 8c9de33e): the six types on their own receivers under a `front`; `Game` 439 → 354 (85: the 84 and a dead `stores` adapter); goldens unchanged; one order moved under D592 (`endBroken` after `policies.apply` on a re-save, proof in a7985e73); `transferAsks` answered by the coordinator's `durAsks` until 19b/19c (wave log).
 Wave: 8
-Owner: senior, each third (19a: the order of a transfer's end and failure effects once transfers returns an outcome, and the saved-state checks; 19b: the orders of a restore's start and end; 19c: the knot of a loss aborting a restore and a restore settling losses, the front's phase order)
+Owner: senior, each third (19a: the order of a transfer's end and failure effects once transfers returns an outcome, and the saved-state checks; 19b: the orders of a restore's start and end; 19c: the knot of a loss aborting a restore and a restore settling losses, the front keeping today's phase order, and the order of a continuous policy's shipping once transfers returns what it shipped)
 Depends on: chunk 18
-Architecture capture: 19a: each of the six types' receivers and the concrete pointers it is handed; a transfer's end or failure outcome and who hands it on. 19b: the restore's description handed to planning. 19c: the front's phase order
+Architecture capture: 19a: each of the six types' receivers and the concrete pointers it is handed; a transfer's end or failure outcome and who hands it on. 19b: the restore's description handed to planning; the restores' asks interface and who answers it. 19c: the front as a type holding durability's records, its phase order (today's); what transfers hands shipping; the asks left to the coordinator, if any
 Architecture doc: §3.3, §4
 
 - Goal: [MS §8](master-spec.md#8-durability-cut-3) completed inside
@@ -1406,13 +1406,50 @@ Architecture doc: §3.3, §4
   - **19b, restore choices and restores.** Their types and receivers,
     on the same terms; `restore.go` (1304 lines) split, the restore
     choices into `restore_choices.go`; planning receives a description
-    of a restore, not the running record.
+    of a restore, not the running record. As 19a did for the copies,
+    transfers and shipping, the restores type answers `disks.Holder`
+    for the tests: `front.bind` takes the restores type in place of
+    its `tests` parameter, the holder order copies, transfers, tests,
+    logs; `heldTests` gone. `restoreAsked`, `restoreRead` and
+    `restoreWay` become the restores type's methods, `durAsks`
+    delegating to them. `restore.go`'s calls to `Game` methods outside
+    its file (about 22: the losses' `cover`, `uncover`, `coverLosses`,
+    `revealBroken`; recovery's, about 10, `enterRestoring`,
+    `leaveRestoring`, `beginReinstall`, `bootAfterRecovery`,
+    `arrayLost` among them; the view's `usedGB`, `capacityGB`; the
+    coordinator's site joins `SiteBox`, `OwnWorkInProgress`,
+    `consoleAnswers`, `actionFailed`, `notify`) go through one asks
+    interface the restores type declares, answered until 19c by an
+    interim adapter in a coordinator file holding `*Game`; the commit
+    lists which of its methods write. A site join is reached through
+    `lower`'s concrete pointers where it can be (`notify` through the
+    outbox); any left as a coordinator ask is said in the commit. The
+    restores' starts and ends stay in today's order inside
+    `durabilityPhase` and `settleWays` (the coordinator's until 19c).
   - **19c, losses, the front, the view, the two routines.** The losses
-    type; the front runs the phases in today's order (restores, then
-    losses), `durabilityPhase`'s has-work test (`durability.go`) its
-    own; the view; ransomware and the region's outage as routines of
-    durability (taken from the registry's port, the outage's state
-    changed through `boxlife`); nothing of durability left on `Game`.
+    type; the front a type of its own, `durabilityState` folded into
+    it (`g.dur`'s records the front's: the embedded `durability`
+    struct holds `disk`, the front and `boxlife`). The front runs
+    today's order, no reorder: the due losses settled (before the
+    has-work test, so every tick), then `durabilityPhase`'s has-work
+    test (its own), the month's charge, the transfers' ends, the
+    couriers, the restores, recovery, the runs due, the tests, the
+    ways. The interim adapters end: `durAsks` and the restores' adapter
+    gone, their asks answered by the front or its types. Transfers'
+    two write-asks (`ship`, which writes shipping's log and reads
+    `backupBroken`, and `shipped`) go as 19a's outcomes did:
+    transfers returns what it shipped and the front hands it to
+    shipping, as `handOn` does with `legOutcome`, the bench within
+    M1. The re-save's hand-on moves into the front (`front.resave`,
+    as `backupNow`): the policies apply it and the losses end the
+    revealed broken backups, `boxes.go`'s `if what != ""` gone from
+    the coordinator. The view; ransomware and the region's outage as
+    routines of durability (taken from the registry's port, the
+    outage's state changed through `boxlife`); nothing of durability
+    left on `Game`. The coordinator's site joins 19b left as asks, if
+    any, stay asks: one interface the front declares, answered by one
+    coordinator adapter with no durability rule in it (chunk 20 keeps
+    it).
   Out: the package (chunk 20); one `Durability` receiver for all of it
   (MS §8's god object; spec D621).
 - Creates: `internal/sim/durability_reads.go` (19a), `internal/sim/restore_choices.go` (19b).
@@ -1430,13 +1467,29 @@ Architecture doc: §3.3, §4
   `internal/sim/transfers_test.go`, `internal/sim/continuous_test.go`,
   `internal/sim/order_durability_test.go`. 19b:
   `internal/sim/restore.go`, `internal/sim/durability_reads.go`,
-  `internal/sim/holders.go`, `internal/sim/restore_test.go`. 19c:
+  `internal/sim/holders.go`, `internal/sim/durability.go`
+  (`durAsks.restoreAsked`, `restoreRead`, `bind`'s `tests` parameter,
+  the calls to `restorePhase`, `policyTests`, `restoreWay`),
+  `internal/sim/decode.go` (`checkRestoreTransfer`),
+  `internal/sim/boxes.go` (`restoreStart`), `internal/sim/losses.go`
+  and `internal/sim/recovery.go` (their calls to `abortRestore`,
+  `restoreAt`), `internal/sim/durability_view.go` (`copyDisk`,
+  `fullCopy`, `toldLoss`), `internal/sim/result.go`
+  (`RestoreOutcomes`, one of the five exported reads),
+  `internal/sim/restore_test.go`. 19c:
   `internal/sim/losses.go`, `internal/sim/recovery.go`,
   `internal/sim/durability_reads.go`, `internal/sim/effects.go` (the
   four adapter methods the losses' file holds today),
   `internal/sim/durability.go`, `internal/sim/durability_view.go`,
+  `internal/sim/restore.go`, `internal/sim/transfers.go`,
+  `internal/sim/continuous.go`, `internal/sim/transfer_trees.go`,
+  `internal/sim/holders.go`, `internal/sim/decode.go`,
+  `internal/sim/segments.go`, `internal/sim/boxes.go` (the re-save),
   `internal/sim/losses_test.go`, `internal/sim/recovery_test.go`,
-  `internal/sim/durability_view_test.go`.
+  `internal/sim/durability_view_test.go`,
+  `internal/sim/durability_test.go`, `internal/sim/restore_test.go`,
+  `internal/sim/transfers_test.go`, `internal/sim/continuous_test.go`,
+  `internal/sim/order_flow_test.go` (`g.dur` read through the front).
 - Shared: `internal/sim/subsystems.go`, `internal/sim/state.go`,
   `internal/sim/export_test.go`, `specs/architecture.md`, the ownership
   table, the exceptions list.
@@ -1465,11 +1518,24 @@ Architecture doc: §3.3, §4
   receivers on the same terms; no `Game` method in `restore.go` or
   `restore_choices.go`, their five exported reads one line each in
   `durability_reads.go`; `Game`'s count lower by 47; the restore
-  tests' holder the restores type (`heldTests` and its `*Game` gone);
-  planning takes a description of the restore,
+  tests' holder the restores type (`heldTests` and its `*Game` gone,
+  `bind` taking the restores type); `restoreAsked`, `restoreRead`,
+  `restoreWay` the restores type's methods; `restore.go`'s reach
+  outside its file one asks interface the restores type declares,
+  its interim adapter in a coordinator file the only holder of
+  `*Game`; planning takes a description of the restore,
   not `*restoreState`; `restore.go` split. 19c: the losses' logic on the losses type; the front a type
-  of its own, running the restores then the losses and holding
-  `durabilityPhase`'s has-work test; the view a type with no state of
+  of its own holding durability's records (`durabilityState` folded
+  into it, `g.dur` gone), running today's phase order (the due
+  losses before the has-work test, then the transfers, the restores,
+  recovery, the runs and the ways) and holding the has-work test;
+  `durAsks` and the restores' interim adapter gone, transfers' and
+  the restores' asks answered by the front or its types, none by
+  `*Game`; transfers returning what it shipped, the front handing it
+  to shipping (no `ship` or `shipped` ask); the re-save handed on by
+  the front (`front.resave`), `boxes.go` only calling it; any site
+  join left an ask answered by one coordinator adapter, named in the
+  commit; the view a type with no state of
   its own; ransomware and the region's outage durability's routines,
   the adapters (`effects.go`) only calling them; no `Game` method in
   `losses.go`, `recovery.go`, `durability.go`, `durability_view.go`,
@@ -1507,8 +1573,9 @@ Architecture doc: §2, §3.3
   its reads calling the package (chunk 26 moves them); the nine
   owners' records pointed at the package, each
   marked done; `disks`' and `boxlife`'s fields stay in one embedded
-  struct of `Game` holding nothing of durability's (spec D608; `Game`
-  at most 25 fields). Out: the market.
+  struct of `Game` beside durability's one field, the package's front
+  (folded with its records at 19c; spec D608; `Game` at most 25
+  fields). Out: the market.
 - Creates: `internal/sim/durability/` and its tests.
 - Changes: `internal/sim/durability.go`, `internal/sim/durability_view.go`,
   `internal/sim/estimate.go`, `internal/sim/transfers.go`,
@@ -1532,7 +1599,10 @@ Architecture doc: §2, §3.3
   nine types, front and view are in `internal/sim/durability`; `sim`
   holds of durability only `Game`'s field for it, the coordinator's
   calls into its front, the encoder's and decoder's calls of its save
-  parts, and `durability_reads.go`'s one-line exported reads (spec
+  parts, the coordinator's answer to durability's declared asks (the
+  site joins 19b and 19c left as asks, if any: one adapter, no
+  durability rule in it), and `durability_reads.go`'s one-line
+  exported reads (spec
   D622: cut 3's "nothing on `Game`" read with MS §10.3, which keeps
   `Game`'s exported reads until the views); no other file of `sim`
   declares a durability type or function; durability's nine owners
