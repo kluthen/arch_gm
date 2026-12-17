@@ -2061,3 +2061,18 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   Figures: 1 agent, 100 tool calls, 20.0M tokens in / 144k out, max
   context 287k, $9.61. Sent to the architect (19a against 19b, 19c,
   20) before 19b.
+- **Architect, mid-wave** (19a against 19b, 19c, 20): ON COURSE;
+  five plan lines to match the code. **Spec D623, plan v29**
+  (spec-writer, 509f6855; the driver's call under the owner's
+  hand-over, for the owner's end review): 19c's front keeps today's
+  order (losses before the has-work test, then charge, transfers'
+  ends, couriers, restores, recovery, runs, tests, ways); 19b's
+  Changes widened (7 files) and Scope gains the tests holder, the
+  restores' asks interface answered by an interim coordinator adapter
+  (writes listed in the commit), site joins via `lower`; 19c ends
+  `durAsks` and that adapter, folds `durabilityState` into the front,
+  transfers returns what it shipped (the architect's option (a),
+  chosen by the driver), `front.resave`; chunk 20 allows the
+  coordinator's answer to durability's declared asks (site joins).
+  Captures widened by the plan (19b's asks, 19c's front holding the
+  records): the documentalist brings them to the code at the sync.
