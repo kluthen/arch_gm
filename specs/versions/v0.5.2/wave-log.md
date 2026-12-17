@@ -2017,3 +2017,17 @@ each, until chunk 26. The Done whens of chunks 19–24, 26 and 27 now
 state the code's end state (whose receivers hold what, what `Game`
 loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
 248k, lane 19 → 20 at 343k.
+
+## Wave 8 — chunks 19 (19a, 19b, 19c), 20 (started 2026-12-17)
+
+- **Branch:** `v0.5.2-w8` from `main` 26e76008, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w8`. κ = 1 (the owner set
+  none): 19a, 19b, 19c, then 20, a chain.
+- **Preflight** (documentalist, 3af801ed): 19a, 19b, 19c, 20 all
+  PROCEED; no owner decision, no plan correction. Captures (DRAFT):
+  `specification_sim_durability_receivers` (19a),
+  `specification_sim_restore_description` (19b),
+  `specification_sim_durability_front` (19c),
+  `specification_durability_api` (20). 19a's split guard is tooling:
+  no atom (business-only rule). Chunk 20's Revisions
+  (`module_simulation`, `module_internal_packages`) at the wave sync.

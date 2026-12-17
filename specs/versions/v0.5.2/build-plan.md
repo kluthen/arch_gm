@@ -1348,7 +1348,7 @@ Architecture doc: §3.3, §6
 
 ### Chunk 19 — Durability's logic off `Game`: the six types' receivers, restores, losses, the front, the view
 
-Status: planned
+Status: in progress (19a)
 Wave: 8
 Owner: senior, each third (19a: the order of a transfer's end and failure effects once transfers returns an outcome, and the saved-state checks; 19b: the orders of a restore's start and end; 19c: the knot of a loss aborting a restore and a restore settling losses, the front's phase order)
 Depends on: chunk 18
