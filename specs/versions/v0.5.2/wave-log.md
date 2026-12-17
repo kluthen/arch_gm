@@ -2162,3 +2162,32 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   default, test-only: a fix commit at the gate, fail loud); the
   baseline re-key for `(*restores).start` (did not trip
   `quality-chunk`). Figures: 1 agents, 119 tool calls, 16.6M tokens in / 95k out, max context 225k, $3.15 at API prices.
+- **20b merged** (97f40370; 05bb59ed), the move, written not fresh;
+  tests by the compiler only (`transfers_visit_test.go` moved
+  unchanged). `internal/sim/durability` (7534 lines): `Front` (40
+  methods, at the limit), `View` (~39, the reads), `Lower` (`sc` →
+  `Scenario`, `groups` → `TransferGroup`). `sim` holds: `Game`'s one
+  field in the embedded struct (renamed `durabilityState`, the package
+  name colliding), `durabilitySection` (registration, calling
+  `EncodeParts`/`DecodeParts`), `durability_reads.go` (via
+  `g.front.Reads()`), `durability_aliases.go` (aliases, constants,
+  `EgressFreeGB`), `durabilitySite` (`site_joins.go`), `HasDurability`,
+  six disk/boxlife joins, the coordinator's calls. Moved beyond the
+  plan's file list: the decoder's three source checks, the presence
+  tests (`Present`, `PolicyActionReachable`), the save parts,
+  `vocab.go`; `indexOfBox` deleted from `sim` (dead). Nine owners
+  done; the front's and view's files the package's, no owner;
+  `restoreState fields 24` exception repointed, ceiling unchanged.
+  `deps_test.go`: `sim/durability` + `flow`, `ledger`, `scenario`
+  (siblings: boxes, books, boxlife, clock, codec, disks, notice, site,
+  traffic; also calendar, detmath, money, registry); no `rng`, no
+  cycle to `sim`. **G5 cut 3: met** (the owner's report; to confirm
+  at the gate). Duplicated literal `effectUnlockActions` in
+  `durability/presence.go`. Architecture §2, §3.3 updated. Bench (M1
+  method): first-server +0.3 % vs M0 interleaved; `BenchmarkTick`
+  365.9/366.5 vs 366.3/385.1. **Merged with `quality-chunk` failing**
+  (the owner's call, against the brief's done rule; logged): four
+  path-key moves (`(*restores).start`, `(*Table).record`, file
+  lines of `durability/losses.go`, `durability/restore.go`) and
+  `go.coverage.internal/sim` 86.3 vs 88.6 (covered code left `sim`;
+  attribution, as 17b's 88.0): for the gate. Figures: 1 agents, 100 tool calls, 9.8M tokens in / 59k out, max context 166k, $1.96 at API prices.

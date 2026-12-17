@@ -1558,7 +1558,8 @@ Architecture doc: §3.3, §4
 
 ### Chunk 20 — `durability` becomes a package
 
-Status: in progress (20a merged (w8, a9b01a10); 20b next)
+Status: merged (w8, 97f40370; 20a a9b01a10, 20b 97f40370)
+Record: 20a a9b01a10 (39e60745): the tests' reads through a seam (accessors on the front, per-owner read and `Force…` methods, record mirrors); 789 uses converted to 38 by design. 20b 97f40370 (05bb59ed): `internal/sim/durability` (`Front`, `View`, `Lower`); `sim` keeps `Game`'s one field, the registration, `durability_reads.go`, `durability_aliases.go`, the `durabilitySite` adapter, `HasDurability`; the decoder's source checks, presence and `vocab.go` moved to the package; nine owners done; G5 cut 3 met (wave log). quality-chunk left failing at merge (re-keys, `sim` coverage 86.3 vs 88.6): for the gate.
 Wave: 8
 Owner: builder
 Depends on: chunk 19
