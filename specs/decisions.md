@@ -2488,3 +2488,16 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   at their committed values; none other worse). For the
   owner's end review. Now in: v0.5.2 wave 8 gate,
   [quality](../docs/quality.md).
+- **D625 (2026-12-17): G6: cuts 4–6 are built in v0.5.2.** The owner's
+  ruling after wave 8's report: go on to chunks 21–27 in this release;
+  the release gate follows wave 11. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v30, G6, the release gate.
+- **D626 (2026-12-17): the architect's wave 8 findings are fixed in this
+  release.** The owner's ruling on F1 ("fix it"): chunk 28, in wave 9,
+  splits a restore's phase, leg and way state off `restoreState` (24
+  fields, its exception line said "removed by cut 3" with no chunk to
+  do it). F2, `Front` at 40 methods, goes in the same chunk (same package;
+  one seam type, as 20a's); F3, `"unlock_actions"` declared three times,
+  in chunk 25, which already changes `sim/effects.go`. Chunk 23 changes
+  the site's calls in 28's files, so it follows 28 in the wave. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v30, chunks 23, 25, 28.
