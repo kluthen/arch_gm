@@ -1877,3 +1877,29 @@ calls; chunk 16's first owner at 272k, stopped on the bench).
   `holder.go`). Pre-existing jscpd clone moved (`restore.go` ↔
   `transfer_codec.go`).
   Figures: 1 agents, 119 tool calls, 15.2M tokens in / 70k out, max context 192k, $5.76 at API prices
+- **Chunk 18b merged** (senior-executor; 83343925, merge a08f8201).
+  Done when: `restock` gone; `relayout` is `transferBook.relayout`,
+  named only in `transfers.go`/`transfer_trees.go` (`takeRelayout()`
+  read-and-clear in `layoutStep`/`layoutFlow`, `layoutPending()` in
+  `durabilityPhase`; set and cleared at the same points; goldens
+  unchanged); the table's nine durability owners (policies, copies,
+  estimates, transfers, media, shipping split with `files` records;
+  losses, `restorechoices`, restores listed); `durabilityState` the
+  front's, the coordinator's until chunk 19; ownership and per-type
+  checks pass; `Game` 442 → 439 (ceiling lowered). Chunk checks pass;
+  quality-chunk passes (coverage `sim` 88.2 vs 88.6, within
+  tolerance; dupl 0.62 → 0.54, complexity 49 → 48, Go file excess
+  6151 → 5405). Bench interleaved vs wave tip ×7: new 3–5 % above,
+  best 349.5 vs 331.6; M0 +1.6 % on the best; no durability code in
+  first-server's tick (pprof diff: spread over `flow`, `ledger`,
+  `traffic`). **Choices for review:** logic stays `Game` methods
+  sorted into owner files (chunk 9's mechanism) with 41 one-line read
+  methods; the list types are named slices (indexed by the
+  coordinator); holders keep `*Game` (no allocation); chunk 20's move
+  will need real receivers or design §8's concrete pointers. Calls-only
+  cycles inside `sim` (policies ↔ transfers, copies ↔ media,
+  shipping ↔ transfers; MS §8 accepts). **For the sync:** `media.go`
+  has no `@spec-link`; `specification_sim_durability_save_parts`
+  (groups 3, 9 are `transferBook` methods). For the gate:
+  `restore.go` 1304 lines, `transfers.go` 636.
+  Figures: 1 agents, 110 tool calls, 16.3M tokens in / 96k out, max context 218k, $6.19 at API prices

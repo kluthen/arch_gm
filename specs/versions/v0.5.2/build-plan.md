@@ -1274,7 +1274,8 @@ Architecture doc: §2, §3.6
 
 ### Chunk 18 — Durability's types, first half: holders, save parts, policies to shipping
 
-Status: planned
+Status: merged (w7, a08f8201)
+Record: 18a 603dae44 (merge b4a95573), 18b 83343925 (merge a08f8201). New files outside Creates: `transfer_codec.go`, `holders.go`, `disks/holder.go`; the six types' logic stays `Game` methods sorted into owner files, with read methods (chunk 9's mechanism), the list types named slices; the restore choices owner named `restorechoices`; wave log.
 Wave: 7
 Owner: senior (the stored totals' summation order through `disks.Holder`; durability's save round trip per type)
 Depends on: chunk 17
