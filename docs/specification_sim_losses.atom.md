@@ -33,7 +33,7 @@ A data loss is settled exactly once, at a tick every replay agrees on, and reach
 - Saved in the durability section: the unsettled losses and the shares a restore in progress covers per data (group 5), and each backup_broken event's state (group 8).
 
 ## TECHNICAL INTERFACE
-internal/sim/losses.go (the loss record dataLoss, its settling, the broken backup's states), internal/sim/durability.go (durabilityState.loss), internal/sim/segments.go (the minute's loss into the segment's inputs), internal/customers/segment.go (the field Losses) and satisfaction.go (its place after the fades), internal/content/asymmetric_stock.go and peak_end.go (the models' use), internal/content/data_loss_events.go (the four events), rpo_met.go (the rpo_met and rto_met objective kinds), internal/sim/reach.go (a region outage as reach), internal/sim/objectives.go, internal/sim/encode.go and decode.go (groups 5 and 8).
+internal/sim/durability/losses.go (the loss record dataLoss, its settling, the broken backup's states), internal/sim/durability/front.go (the front's records, the field loss), internal/sim/segments.go (the minute's loss into the segment's inputs), internal/customers/segment.go (the field Losses) and satisfaction.go (its place after the fades), internal/content/asymmetric_stock.go and peak_end.go (the models' use), internal/content/data_loss_events.go (the four events), rpo_met.go (the rpo_met and rto_met objective kinds), internal/sim/reach.go (a region outage as reach), internal/sim/objectives.go, internal/sim/durability/parts.go (groups 5 and 8) with internal/sim/encode.go and decode.go.
 
 ## EXPECTATION
 - A deletion restored from a nightly copy settles with its RPO's shock; an RPO of 0 changes nothing.

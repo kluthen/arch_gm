@@ -26,7 +26,7 @@ What a box's disk holds, how full it is and how its queue stands are written by 
 - The recomputation of the stored totals stays with durability; the question of who stores bytes on a box is asked of the holders by durability for now and by disks once the holders implement an interface of disks' own.
 
 ## TECHNICAL INTERFACE
-internal/sim/disks/disks.go (the disks type, its commands and reads) and internal/sim/disks/codec.go (its two parts' encoder and decoder, its section presence condition), with internal/sim/disk.go registering the two sections; called by internal/sim/durability.go, transfers.go, restore.go, recovery.go, losses.go, segments.go, calls.go, continuous.go, estimate.go, tick.go and boxlife (DropIO, downward). The ownership table marks disks split, with its files records.
+internal/sim/disks/disks.go (the disks type, its commands and reads) and internal/sim/disks/codec.go (its two parts' encoder and decoder, its section presence condition), with internal/sim/disk.go registering the two sections; called by internal/sim/durability/ (transfers.go, restore.go, recovery.go, losses.go, continuous.go, estimate.go, holders.go), internal/sim segments.go, calls.go and tick.go, and boxlife (DropIO, downward). The ownership table marks disks split, with its files records.
 
 ## EXPECTATION
 - No function outside disks touches its fields: the ownership check passes with disks marked split.
