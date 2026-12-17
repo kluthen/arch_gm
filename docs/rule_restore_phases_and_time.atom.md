@@ -12,6 +12,7 @@ human_name: A restore's phases and time
 dependents:
   - [[specification_restore_expected_end]]
   - [[specification_sim_restore]]
+  - [[specification_sim_restore_description]]
 ---
 
 # A restore's phases and time

@@ -5,6 +5,7 @@ tags: [v0.5,durability,customers]
 parents:
   - [[req_data_durability]]
 dependents:
+  - [[specification_sim_durability_front]]
   - [[specification_sim_losses]]
 priority: 2
 human_name: A loss settles once

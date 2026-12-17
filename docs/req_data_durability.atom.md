@@ -57,6 +57,7 @@ dependents:
   - [[rule_validator_durability_warnings]]
   - [[rule_what_a_backup_holds]]
   - [[rule_zero_loss_changes_nothing]]
+  - [[specification_durability_api]]
   - [[specification_sim_disks]]
   - [[specification_sim_disks_api]]
   - [[specification_ui_v05_durability_slices]]
