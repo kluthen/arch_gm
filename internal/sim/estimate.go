@@ -21,7 +21,29 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/disks"
+	"github.com/kluthen/arch_gm/internal/sim/site"
 )
+
+// estimates project a policy's backups and restores from what the player
+// can see (MS v0.5.2 §8: how long and how large a backup or restore would
+// be), reading the policies' and copies' records and the disks, the boxes,
+// the site hardware and the scenario.
+type estimates struct {
+	sc       *scenario.Scenario
+	disk     *disks.Disks
+	fleet    *boxes.Fleet
+	hardware *site.Hardware
+	policies *policyList
+	copies   *copyList
+}
+
+// bind hands the estimates the records and the lower things they read.
+func (es *estimates) bind(lo lower, ps *policyList, cs *copyList) {
+	*es = estimates{sc: lo.sc, disk: lo.disk, fleet: lo.fleet, hardware: lo.hardware, policies: ps, copies: cs}
+}
 
 // The estimate's tuning (MS v0.5 §13–§15, §20).
 const (
@@ -86,12 +108,12 @@ type TargetEstimate struct {
 	LineSeconds    int64
 }
 
-// Estimate is the estimate of a policy with these checked settings, saved
+// estimate is the estimate of a policy with these checked settings, saved
 // under id: from the game as it is now.
-func (g *Game) Estimate(id string, set registry.PolicySettings) Estimate {
-	src := g.sourceBox(set.What, 0)
-	full := g.fullGB(set.What, 0)
-	inc := g.incrementalGB(id, set, full)
+func (es *estimates) estimate(id string, set registry.PolicySettings) Estimate {
+	src := es.sourceBox(set.What, 0)
+	full := es.fullGB(set.What, 0)
+	inc := es.incrementalGB(id, set, full)
 	run := full
 	if set.Kind == registry.PolicyIncremental {
 		run = inc
@@ -100,13 +122,13 @@ func (g *Game) Estimate(id string, set registry.PolicySettings) Estimate {
 	if set.Kind == registry.PolicyContinuous {
 		e.RunGB, e.WorstRPOSeconds = 0, segmentSeconds
 	}
-	e.SourceMBs = g.boxMBs(src)
+	e.SourceMBs = es.boxMBs(src)
 	e.AskedMBs = askedMBs(set, e.SourceMBs)
 	e.DiskSeconds = transferSeconds(e.RunGB, e.AskedMBs)
 	for k, t := range set.Where {
-		e.Targets = append(e.Targets, g.targetEstimate(set, k, t, src, full, inc, e))
+		e.Targets = append(e.Targets, es.targetEstimate(set, k, t, src, full, inc, e))
 	}
-	e.RestoreSeconds = g.restoreSeconds(set, src, full, inc)
+	e.RestoreSeconds = es.restoreSeconds(set, src, full, inc)
 	return e
 }
 
@@ -141,20 +163,20 @@ func transferSeconds(gb, mbs float64) int64 {
 
 // sourceBox is the box a policy reads from: a data's box, an image's box,
 // or the first target of the policy whose copies it copies; −1 for none.
-func (g *Game) sourceBox(what string, depth int) int {
+func (es *estimates) sourceBox(what string, depth int) int {
 	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage, registry.WhatCopies)
 	switch prefix {
 	case registry.WhatData:
-		if k := g.disk.DataIndex(ref); k >= 0 {
-			return g.disk.DataBox(k)
+		if k := es.disk.DataIndex(ref); k >= 0 {
+			return es.disk.DataBox(k)
 		}
 	case registry.WhatImage:
-		if i, ok := g.fleet.Index(ref); ok {
+		if i, ok := es.fleet.Index(ref); ok {
 			return i
 		}
 	case registry.WhatCopies:
-		if k := g.dur.policies.index(ref); k >= 0 && depth < registry.MaxPolicies {
-			return g.targetBox(g.dur.policies[k].Set().Where[0])
+		if k := es.policies.index(ref); k >= 0 && depth < registry.MaxPolicies {
+			return es.targetBox((*es.policies)[k].Set().Where[0])
 		}
 	}
 	return -1
@@ -163,13 +185,13 @@ func (g *Game) sourceBox(what string, depth int) int {
 // fullGB is the size of a full copy of what a policy protects: a data's
 // size now, an image's size, or a full copy of what the copied policy
 // protects.
-func (g *Game) fullGB(what string, depth int) float64 {
+func (es *estimates) fullGB(what string, depth int) float64 {
 	prefix, ref, _ := registry.SplitRef(what, registry.WhatCopies)
 	if prefix == "" {
-		return g.protectedGB(what)
+		return es.protectedGB(what)
 	}
-	if k := g.dur.policies.index(ref); k >= 0 && depth < registry.MaxPolicies {
-		return g.fullGB(g.dur.policies[k].Set().What, depth+1)
+	if k := es.policies.index(ref); k >= 0 && depth < registry.MaxPolicies {
+		return es.fullGB((*es.policies)[k].Set().What, depth+1)
 	}
 	return 0
 }
@@ -177,11 +199,11 @@ func (g *Game) fullGB(what string, depth int) float64 {
 // incrementalGB is an incremental run's size: the mean of the policy's
 // past incrementals (a copy after the first of its chain), or 5% of the
 // data a day between runs until it has some.
-func (g *Game) incrementalGB(id string, set registry.PolicySettings, full float64) float64 {
+func (es *estimates) incrementalGB(id string, set registry.PolicySettings, full float64) float64 {
 	var sum float64
 	var n int
-	for k, c := range g.dur.copies {
-		if c.Policy() == id && slices.ContainsFunc(g.dur.copies[:k], func(o copyState) bool { return o.Chain() == c.Chain() }) {
+	for k, c := range *es.copies {
+		if c.Policy() == id && slices.ContainsFunc((*es.copies)[:k], func(o copyState) bool { return o.Chain() == c.Chain() }) {
 			sum += c.GB()
 			n++
 		}
@@ -215,24 +237,24 @@ func ceilDiv(a, b time.Duration) int64 {
 
 // targetBox is the box a target is on: a box's id, or removable.<box>'s
 // box; −1 for none.
-func (g *Game) targetBox(t string) int {
+func (es *estimates) targetBox(t string) int {
 	if _, b, ok := registry.SplitRef(t, registry.WhereRemovable); ok {
 		t = b
 	}
-	if i, ok := g.fleet.Index(t); ok {
+	if i, ok := es.fleet.Index(t); ok {
 		return i
 	}
 	return -1
 }
 
 // targetEstimate is target k's lines.
-func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src int, full, inc float64, e Estimate) TargetEstimate {
+func (es *estimates) targetEstimate(set registry.PolicySettings, k int, t string, src int, full, inc float64, e Estimate) TargetEstimate {
 	te := TargetEstimate{Target: t}
 	fulls, incs := keptCopies(set)
-	box := g.targetBox(t)
+	box := es.targetBox(t)
 	_, _, removable := registry.SplitRef(t, registry.WhereRemovable)
 	if removable {
-		disks := int64(len(g.removableDisks(box)))
+		disks := int64(len(es.removableDisks(box)))
 		fulls, incs = min(fulls, disks), min(incs, max(disks-fulls, 0))
 	}
 	te.Copies = fulls + incs
@@ -240,22 +262,22 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 	if set.Kind == registry.PolicyContinuous {
 		te.GB = full * incrementalShareADay * set.Retention.Hours() / 24
 	}
-	te.FreeGB, te.Bounded = g.freeGB(box, removable)
-	if !removable && g.stores(box) && !g.SiteBox(box) {
-		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.fleet.CurrentSize(box).PriceGBMonth)))
+	te.FreeGB, te.Bounded = es.freeGB(box, removable)
+	if !removable && es.fleet.Stores(box) && !es.hardware.SiteBox(box) {
+		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(es.fleet.CurrentSize(box).PriceGBMonth)))
 	}
 	from, asked := src, e.AskedMBs
 	if k > 0 {
-		from = g.targetBox(set.Where[0])
-		asked = g.writeMBs(set.Where[0], from)
+		from = es.targetBox(set.Where[0])
+		asked = es.writeMBs(set.Where[0], from)
 	}
-	if g.hardware.Place(from) == outside && g.hardware.Place(box) != outside {
+	if es.hardware.Place(from) == outside && es.hardware.Place(box) != outside {
 		te.EgressGB = e.RunGB
 		te.EgressPerRun = money.Amount(math.Floor(e.RunGB * float64(ledger.EgressPerGB)))
 	}
-	rate := min(asked, g.writeMBs(t, box))
+	rate := min(asked, es.writeMBs(t, box))
 	if from != box {
-		te.LineMBs = g.lineMBs(from, box)
+		te.LineMBs = es.lineMBs(from, box)
 		rate = min(rate, te.LineMBs)
 	}
 	te.LineSeconds = transferSeconds(e.RunGB, rate)
@@ -265,63 +287,63 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 // freeGB is a target's free space now: its disk's capacity less what it
 // holds, unbounded for cloud object storage; removable disks' their
 // capacity summed.
-func (g *Game) freeGB(box int, removable bool) (float64, bool) {
+func (es *estimates) freeGB(box int, removable bool) (float64, bool) {
 	if removable {
 		var gb float64
-		for _, p := range g.removableDisks(box) {
-			gb += g.hardware.Reads().RemovableGB(p)
+		for _, p := range es.removableDisks(box) {
+			gb += es.hardware.Reads().RemovableGB(p)
 		}
 		return gb, true
 	}
-	c, bounded := g.capacityGB(box)
+	c, bounded := es.disk.CapacityGB(box)
 	if !bounded {
 		return 0, false
 	}
-	return max(c-g.usedGB(box), 0), true
+	return max(c-es.disk.UsedGB(box), 0), true
 }
 
 // removableDisks are the removable disks in box i, by index in the part
 // list.
-func (g *Game) removableDisks(i int) []int { return g.hardware.Reads().RemovableIn(i) }
+func (es *estimates) removableDisks(i int) []int { return es.hardware.Reads().RemovableIn(i) }
 
 // boxMBs is box i's disk rate: a cloud size's mb_s, a site array's.
-func (g *Game) boxMBs(i int) float64 {
+func (es *estimates) boxMBs(i int) float64 {
 	if i < 0 {
 		return 0
 	}
-	_, mbs := g.ioRates(i)
+	_, mbs := es.disk.IoRates(i)
 	return mbs
 }
 
 // writeMBs is the rate a target takes: a removable disk's mb_s, else its
 // box's disk.
-func (g *Game) writeMBs(t string, box int) float64 {
+func (es *estimates) writeMBs(t string, box int) float64 {
 	if _, _, ok := registry.SplitRef(t, registry.WhereRemovable); ok {
 		var best float64
-		for _, p := range g.removableDisks(box) {
-			best = max(best, g.hardware.Reads().RemovableMBs(p))
+		for _, p := range es.removableDisks(box) {
+			best = max(best, es.hardware.Reads().RemovableMBs(p))
 		}
 		return best
 	}
-	return g.boxMBs(box)
+	return es.boxMBs(box)
 }
 
 // lineMBs is the slowest line's rate on the way between two boxes, in
 // MB/s: between two boxes of a site, its switch's; leaving a site, its
 // internet line's, at each end on a site; between two cloud boxes, a
 // cloud line's.
-func (g *Game) lineMBs(a, b int) float64 {
-	pa, pb := g.hardware.Place(a), g.hardware.Place(b)
+func (es *estimates) lineMBs(a, b int) float64 {
+	pa, pb := es.hardware.Place(a), es.hardware.Place(b)
 	switch {
 	case pa == outside && pb == outside:
 		return cloudLineMbps / 8.0
 	case pa == pb:
-		return g.siteLineMbps(pa, kindSwitch, defaultSwitchMbps) / 8
+		return es.siteLineMbps(pa, kindSwitch, defaultSwitchMbps) / 8
 	}
 	rate := math.Inf(1)
 	for _, s := range []int{pa, pb} {
 		if s != outside {
-			rate = min(rate, g.siteLineMbps(s, kindLine, 0)/8)
+			rate = min(rate, es.siteLineMbps(s, kindLine, 0)/8)
 		}
 	}
 	return rate
@@ -329,8 +351,8 @@ func (g *Game) lineMBs(a, b int) float64 {
 
 // siteLineMbps is the fastest rate of the site's parts of that kind, or
 // def with none.
-func (g *Game) siteLineMbps(site int, kind string, def float64) float64 {
-	return g.hardware.Reads().LineMbps(site, kind, def)
+func (es *estimates) siteLineMbps(site int, kind string, def float64) float64 {
+	return es.hardware.Reads().LineMbps(site, kind, def)
 }
 
 // restoreSeconds is the restore from the latest copy at the first target
@@ -338,15 +360,15 @@ func (g *Game) siteLineMbps(site int, kind string, def float64) float64 {
 // chain for an incremental), read at the target, over the line, written
 // at the box, a dump at most 15 GB/h, every rate divided by 1.5; a
 // continuous policy's base copy, then a day's writes replayed.
-func (g *Game) restoreSeconds(set registry.PolicySettings, src int, full, inc float64) int64 {
-	from := g.targetBox(set.Where[0])
+func (es *estimates) restoreSeconds(set registry.PolicySettings, src int, full, inc float64) int64 {
+	from := es.targetBox(set.Where[0])
 	gb := full
 	if set.Kind == registry.PolicyIncremental {
 		gb += float64(max(ceilDiv(set.FullEvery, set.Every)-1, 0)) * inc
 	}
-	rate := min(g.writeMBs(set.Where[0], from), g.boxMBs(src))
+	rate := min(es.writeMBs(set.Where[0], from), es.boxMBs(src))
 	if from != src {
-		rate = min(rate, g.lineMBs(from, src))
+		rate = min(rate, es.lineMBs(from, src))
 	}
 	if set.Method == registry.MethodDump && isData(set.What) {
 		rate = min(rate, dumpRestoreMBs)
@@ -365,21 +387,21 @@ func (g *Game) restoreSeconds(set registry.PolicySettings, src int, full, inc fl
 // protectedGB is the size of what a policy protects now: a data's size,
 // a box's image, or the latest copy of the policy whose copies it copies
 // (0 with none).
-func (g *Game) protectedGB(what string) float64 {
+func (es *estimates) protectedGB(what string) float64 {
 	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage, registry.WhatCopies)
 	switch prefix {
 	case registry.WhatData:
-		if k := g.disk.DataIndex(ref); k >= 0 {
-			return g.disk.DataGB(k)
+		if k := es.disk.DataIndex(ref); k >= 0 {
+			return es.disk.DataGB(k)
 		}
 	case registry.WhatImage:
-		if i, ok := g.fleet.Index(ref); ok {
-			return g.imageGB(i)
+		if i, ok := es.fleet.Index(ref); ok {
+			return es.imageGB(i)
 		}
 	case registry.WhatCopies:
-		for k := len(g.dur.copies) - 1; k >= 0; k-- {
-			if g.dur.copies[k].Policy() == ref {
-				return g.dur.copies[k].GB()
+		for k := len(*es.copies) - 1; k >= 0; k-- {
+			if (*es.copies)[k].Policy() == ref {
+				return (*es.copies)[k].GB()
 			}
 		}
 	}
@@ -387,6 +409,6 @@ func (g *Game) protectedGB(what string) float64 {
 }
 
 // imageGB is box i's image size, 0 for a kind without one.
-func (g *Game) imageGB(i int) float64 {
-	return g.sc.Architecture.Boxes[i].Params[registry.ImageGB].Decimal
+func (es *estimates) imageGB(i int) float64 {
+	return es.sc.Architecture.Boxes[i].Params[registry.ImageGB].Decimal
 }

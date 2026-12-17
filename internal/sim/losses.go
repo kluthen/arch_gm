@@ -295,7 +295,7 @@ func (e *entryGame) Ransomware() bool {
 		}
 	}
 	g.dur.copies = kept
-	if g.ransomLogs() {
+	if g.front.shipping.ransom() {
 		effect = true
 	}
 	for i := range g.fleet.Count() {
@@ -321,7 +321,7 @@ func (e *entryGame) Ransomware() bool {
 		g.loseData(k, 1, true, causeRansomware)
 		effect = true
 	}
-	g.askHolders()
+	g.front.holders.ask()
 	return effect
 }
 
@@ -333,7 +333,7 @@ func (g *Game) spared(c copyState) bool {
 	}
 	if _, _, removable := registry.SplitRef(c.Target(), registry.WhereRemovable); removable {
 		d := g.copyDisk(c)
-		return d >= 0 && !g.medium(d).home()
+		return d >= 0 && !g.front.media.at(d).home()
 	}
 	return false
 }
@@ -367,17 +367,17 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		}
 		kept := g.dur.copies[:0:0]
 		for _, c := range g.dur.copies {
-			if _, _, removable := registry.SplitRef(c.Target(), registry.WhereRemovable); removable || !g.cloudBox(g.targetBox(c.Target())) {
+			if _, _, removable := registry.SplitRef(c.Target(), registry.WhereRemovable); removable || !g.cloudBox(g.front.estimates.targetBox(c.Target())) {
 				kept = append(kept, c)
 			} else {
 				effect = true
 			}
 		}
 		g.dur.copies = kept
-		if g.regionLogs() {
+		if g.front.shipping.region() {
 			effect = true
 		}
-		g.askHolders()
+		g.front.holders.ask()
 	}
 	return effect
 }

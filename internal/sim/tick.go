@@ -379,7 +379,7 @@ func (g *Game) flowPhase(t int64) error {
 		}
 	}
 	g.workloads.Arrivals(now, &g.traffic, gameSegments{g})
-	g.askTransfers()
+	g.front.transfers.ask()
 	if err := g.traffic.Run(); err != nil {
 		return err
 	}
@@ -396,7 +396,7 @@ func (g *Game) flowPhase(t int64) error {
 		}
 	}
 	g.traffic.Written()
-	if err := g.moveTransfers(t); err != nil {
+	if err := g.front.transfers.move(t); err != nil {
 		return err
 	}
 	g.monitoring.flowRan = true
@@ -494,8 +494,8 @@ func (g *Game) minutePhase(t int64) error {
 	if err := g.segmentsMinute(t); err != nil {
 		return err
 	}
-	g.expireCopies(t)
-	if err := g.closeSegments(t); err != nil {
+	g.front.copies.expire(t)
+	if err := g.front.shipping.closeSegments(t); err != nil {
 		return err
 	}
 	if err := g.disk.GrowData(t); err != nil {

@@ -261,7 +261,7 @@ func TestOrderEgressBeforeFinish(t *testing.T) {
 	done.seq, done.kb, done.egressKB = g.dur.book.next, 0, 50*kbPerGB
 	g.dur.book.next++
 	g.dur.transfers[0] = moving
-	g.insertTransfer(done) // after moving in the visiting order: its sequence number is later
+	g.front.transfers.insert(done) // after moving in the visiting order: its sequence number is later
 	g.dur.book.egressUsed = 20
 	before := len(g.books.Ledger().Journal().Entries(0))
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
@@ -291,13 +291,13 @@ func TestOrderFinishBeforeArrivals(t *testing.T) {
 	step(t, g, 2)
 	db := boxIndex(t, g, "db")
 	arrive := g.Tick() + 1
-	for _, p := range g.removableDisks(db) {
-		g.setMedium(medium{part: p, at: 0, to: -1, arrives: arrive})
+	for _, p := range g.front.media.removable(db) {
+		g.front.media.set(medium{part: p, at: 0, to: -1, arrives: arrive})
 	}
 	g.dur.transfers[0].kb = 0
 	g.TakeNotices()
 	g.runPhase(arrive)
-	home := slices.ContainsFunc(g.removableDisks(db), func(p int) bool { return g.medium(p).home() })
+	home := slices.ContainsFunc(g.front.media.removable(db), func(p int) bool { return g.front.media.at(p).home() })
 	if ns := kindsOf(g.TakeNotices()); ns != "backup_failed" || len(g.Copies()) != 0 || !home {
 		t.Errorf("notices %q, %d copies, a disk home %v; want backup_failed, none, true", ns, len(g.Copies()), home)
 	}

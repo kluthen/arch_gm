@@ -287,62 +287,100 @@ The stored totals are recomputed by the disks from their holders
 method, `Hold`, through which a holder adds what it keeps on each box
 into a `disks.Stored`; `disks.AskHolders`, a free function (no method on
 `Disks`), clears every total and asks the holders in the order given,
-which fixes each sum to the last digit (v0.5.2 MS §7.4). The coordinator
-asks them whenever one changes (`askHolders`, `holders.go`), in the
-fixed order copies, transfers, tests, logs, each a one-pointer holder
-(no allocation per ask) declared in its owner's file: `heldCopies`
-(`copies.go`), `heldTransfers` (`transfers.go`), `heldLogs`
-(`continuous.go`, the shipping's; it reads the policies' settings and
-the estimates' source box); the tests (restore tests, `heldTests`) stay
-the coordinator's in `holders.go` until the restores are a type of their
+which fixes each sum to the last digit (v0.5.2 MS §7.4). Whichever
+holder changes asks them (`holders.ask`, `holders.go`, a struct of the
+front's holding the disks and the four holders as interface values set
+once at build, so no allocation per ask), in the fixed order copies,
+transfers, tests, logs; the copies, the transfers and the shipping are
+holders themselves (`copies.Hold`, `transfers.Hold`, `shipping.Hold`,
+the last reading the policies' settings and the estimates' source box);
+the tests (restore tests, `heldTests`, holding the game) stay the
+coordinator's in `holders.go` until the restores are a type of their
 own. The disks import nothing of durability.
 The data's losses and whether their RPO and RTO failed are durability's
 (`dataLoss`, one per data in `durabilityState.loss`, written by
 `losses.go` and `restore.go`). The
 ownership table marks `disks` done, with the package's files.
 
-Durability owns the backups' state (`durabilityState`, `durability.go`),
-nine types side by side (v0.5.2 MS §8), each an owner of the ownership
-table, which alone holds them apart inside `sim`. Six are split (chunk
-18), each its state's types and the files of its functions, its records'
-fields touched by nobody else: the **policies** (`policies`, a list of
-`policyState` with its `runReport`s; `policies.go`: the settings, the
-schedule, the run reports, `set_policy` and `backup`'s checks), the
-**copies** (`copies`, a list of `copyState`; `copies.go`: the copies
-kept, their retention, lock and test outcome, a run's chain), the
-**estimates** (no state, its results `Estimate` and `TargetEstimate`;
-`estimate.go`: the sizes and durations of a run and a restore, the
-source and target boxes and their rates), the **transfers** (`transfers`,
-a list of `transfer`, and `transferBook`, the sequence number, the free
-egress used, the trees in the flow's plan and the relayout flag;
-`transfers.go`, `transfer_trees.go`, `transfer_codec.go`), the **media**
-(`media`, a list of `medium`; `media.go`, `couriers.go`: the removable
-disks, their rotation and the couriers) and the **shipping** (`shipping`,
-a list of `shipState` with its `logDay`s; `continuous.go`: a continuous
-policy's log, waiting and shipped, and what ransomware and the region's
-outage do to it). The others reach a record through its read methods
-(`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's file)
-and change it through its owner's commands (`copies.retain`,
-`copies.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
-on). The losses, the restore choices (`restoreReq`) and the restores
-are listed, not split (chunk 19); the front (the phases' order:
-`durabilityPhase`, `settleWays`, the build and the section's parts,
-`durability.go`) and the view (`durability_view.go`) are the
-coordinator's until then. The front, the losses and the restores read
-the transfers, copies, policies, logs and disks through those methods.
+Durability owns the backups' records (`durabilityState`, `durability.go`),
+nine types' side by side (v0.5.2 MS §8), each an owner of the ownership
+table, which alone holds them apart inside `sim`. Six are split (chunks
+18, 19a), each its logic's type, its records' types and the files of its
+functions, its records' fields touched by nobody else. Each of the six
+is a struct of the front's (`front`, `durability.go`, held in the
+embedded `durability` struct beside `dur`), bound once at build
+(`front.bind`, each type's own `bind`) to a pointer to its records in
+`durabilityState`, the records of the others it reads, the types it calls
+down to, and concrete pointers to the lower things it reads (`lower`:
+the clock and tick, the scenario and registry, `disks.Disks`,
+`boxes.Fleet`, `site.Hardware`, `books.Books`, `traffic.Traffic` and its
+groups, `boxlife.Boxlife`, the outbox), never the game: the
+**policies** (`policies`, over `policyList`, a list of `policyState`
+with its `runReport`s; `policies.go`: the settings, the schedule, the
+run reports, `set_policy` applied and `backup`'s checks; it calls down
+to the transfers, the shipping and the media when a change stops a run),
+the **copies** (`copies`, over `copyList`, a list of `copyState`;
+`copies.go`: the copies kept, their retention, lock and test outcome, a
+run's chain, a removable disk's copy through the media's choice), the
+**estimates** (`estimates`, no records, reading the policies' and
+copies'; its results `Estimate` and `TargetEstimate`; `estimate.go`: the
+sizes and durations of a run and a restore, the source and target boxes
+and their rates), the **transfers** (`transfers`, over `transferList`, a
+list of `transfer`, and `transferBook`, the sequence number, the free
+egress used, the trees in the flow's plan, the relayout flag and the
+tick's line crossings; `transfers.go`, `transfer_trees.go`,
+`transfer_codec.go`), the **media** (`media`, over `mediumList`, a list
+of `medium`; `media.go`, `couriers.go`: the removable disks, their
+rotation and the couriers) and the **shipping** (`shipping`, over
+`shipList`, a list of `shipState` with its `logDay`s; `continuous.go`: a
+continuous policy's log, waiting and shipped, and what ransomware and the
+region's outage do to it; it starts its standing transfer through the
+transfers). The calls among them run one way: the policies call the
+transfers, the shipping, the media and the copies' records; the copies
+call the media and the estimates; the shipping calls the transfers and
+the estimates; the transfers ask the media (which disk takes a copy) and
+the estimates, read-only, and nothing above them. A run's leg that ends
+or fails is not handed on by the transfers: they return it as a
+`legOutcome` (moved whole, failed, or the run ended past its last
+target), and the front's `handOn` hands it on in today's order: a leg
+moved whole to the copies (`copies.make`), then to the transfers' next
+leg or, when no disk takes the copy, the leg failed; a failed leg to the
+transfers' `legFailed` (the next target from the first, or the run
+ended); an ended run to the media (`carryRun`), then the policies
+(`endRun`, its report). What the transfers ask of what they do not hold
+goes through an interface they declare (`transferAsks`): a restore leg's
+asked rate and read class (the restores'), a standing transfer's asked
+rate and the KB it shipped (the shipping's), and whether a broken backup
+is on what a policy protects (the losses'); the coordinator answers it
+(`durAsks`, `durability.go`) until the restores and the losses are types
+of their own. The saved transfers' checks against their source's records
+run where the decoder holds both (`checkTransferSource`, `decode.go`,
+handed to `transfers.decode`). The game keeps the nine reads `view`,
+`session`, `avail` and `validate` make of the six (`RunReports`,
+`Policies`, `CheckPolicyAction`, `CheckBackup`, `Copies`, `Estimate`,
+`Runs`, `Disks`, `Window`) as one-line delegations in
+`durability_reads.go`. The others reach a record through its read
+methods (`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's
+file) and change it through its owner's commands (`copyList.retain`,
+`copyList.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
+on). The losses, the restore choices (`restoreReq`) and the restores are
+listed, not split (chunk 19); the front's phases (`durabilityPhase`,
+`settleWays`, the build and the section's parts, `durability.go`) and
+the view (`durability_view.go`) are the coordinator's until then. The
+front, the losses and the restores call the six through their methods.
 The restores, the recovery and the losses are in their own files.
 Durability describes each transfer to the flow's plan as one-step trees in
 `traffic`'s transfers group (`transfer_trees.go`): its read class at the
 source and its write class at the target, each once, when the transfer
-enters the visiting order (`insertTransfer`, from a run's leg, a
+enters the visiting order (`transfers.insert`, from a run's leg, a
 restore's leg and a continuous policy's shipping) and when the
-`durability` section has been read, after its last part (`transferTrees`, the trees
+`durability` section has been read, after its last part (`transfers.trees`, the trees
 inserted after those of the transfers before it, so the group is the
 visiting order, spec D606); it keeps the handles beside the transfers
 (`transferBook.flows`, one per transfer in the same order, with the
 rate asked and moved), asks each tree its rate (`Ask`), reads what was
 admitted (`Result`) and removes the trees, once, when the transfer ends
-(`endTransfer`). The trees are never marked: a transfer settles its way
+(`transfers.end`). The trees are never marked: a transfer settles its way
 itself (`wayFails`). A transfer's start or end sets the transfers'
 relayout flag, which only the transfers name: the layout step reads and
 clears it through `takeRelayout`, beside `NeedsLayout` (a transfer
@@ -532,8 +570,10 @@ State: section 10, written by the coordinator's `encode`.
    forgotten; counting objectives' counts taken; object storage's day.
 2. **Queue:** the entries due at `t` applied in queue order, the actions
    cleared, offers lapsed; then the run phase (`runPhase`): durability's
-   (losses, egress at a month's start, transfers finished, couriers
-   arrived, restores, recovery, policy runs and tests), the pushes no
+   (losses, egress at a month's start, transfers finished, each handed on
+   by the front as it ends, couriers arrived, restores, recovery, policy
+   runs, their outcomes handed on the same way, and tests; then each
+   transfer's way settled, a failed leg handed on), the pushes no
    visitor is left of ended, then the tick's one layout (`layoutStep`),
    when a tree was added, removed or switched on or off or a transfer
    started or ended since the last.
@@ -601,8 +641,9 @@ coordinator's `applyHardwareAction` (the site hardware, the books, the
 entry's `ApplyOn`; each command of the site hardware's followed by its
 facts handed on, §4; `rebuild_array`'s console checked before the site
 hardware is called, which returns its own reason for an action that
-fails); a policy action to durability's `backupNow` or
-`applyPolicy`, on the game; a box action to its entry's `Apply` through
+fails); a policy action to durability's front (`front.backupNow`) or
+policies (`policies.apply`, the re-save's end of the revealed broken
+backups then the losses', `endBroken`, on the game); a box action to its entry's `Apply` through
 `entryGame`.
 
 ## 6. State
