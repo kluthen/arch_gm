@@ -19,16 +19,18 @@ human_name: Durability front: phase order
 Durability's step in a tick is one front that runs its phases in a fixed order, so a loss that aborts a restore and a restore that settles losses resolve the same way each tick.
 
 ## THE RULE / LOGIC
-- The front is a type of its own. It runs the restores' phase, then the losses' phase, each tick, and holds the test of whether durability has any work this tick.
-- The losses type owns the losses' logic. A loss aborting a restore and a restore settling losses are one knot kept in this order, a loss settling once.
+- The front (Front) is a type of its own. It holds its types' records side by side and each type bound to them and to the lower things it reads (Build, Lower), and holds the test of whether durability has any work this tick (hasWork).
+- Each tick the front's Phase ends the region's outage whose time has passed, settles the losses due, and then, when durability has work, runs the transfers moved whole ended, the couriers, the restores' phase, the recovery's phase, the policies' runs due, the restore tests and each transfer's way; its Move moves the transfers, then hands each standing transfer's KB shipped (front.move reads shippedKB) to the shipping, in the visiting order, a broken backup on what its policy protects breaking its segments. A loss aborting a restore and a restore settling losses are one knot kept in this order, a loss settling once.
+- The losses type owns the losses' logic; the recovery type owns a box's recovery.
+- The front answers what its types ask of what they hold not themselves (frontAsks); what it asks of the coordinator, whether a site box's console answers and an action failed, goes through siteAsks (SiteAsks), answered in sim by durabilitySite, which holds no durability rule.
 - The view is a type with no state of its own, reading the durability types.
-- Ransomware and the region's outage are durability's routines, taken from the registry's port; the outage changes box state through boxlife. The effects' adapters only call them.
+- Ransomware and the region's outage are the front's routines (Ransomware, RegionOutage), taken from the registry's port; the outage changes box state through boxlife. The effects' adapters in sim only call them.
 - The only durability methods left on the game are one-line exported reads, each one call to the view or to a type's read.
 
 ## TECHNICAL INTERFACE
-internal/sim durability.go (the front), losses.go, recovery.go, durability_view.go, effects.go (the adapters), durability_reads.go.
+internal/sim/durability: front.go (the front, Lower, SiteAsks, Build, Move, Phase, Ransomware, RegionOutage, frontAsks), coordinator.go (what the coordinator calls), losses.go, recovery.go, durability_view.go (the view); internal/sim site_joins.go (durabilitySite), effects.go (the adapters), durability_reads.go (the one-line reads).
 
 ## EXPECTATION
-- A tick with no durability work runs no phase.
-- A tick's restores come before its losses, as before; the goldens are unchanged or moved by the golden procedure.
+- A tick with no durability work runs no phase beyond the region's outage ending and the losses due settling.
+- The phases run in the order they ran before the front; the goldens are unchanged or moved by the golden procedure.
 - No durability logic is a method of the game apart from the one-line reads.
