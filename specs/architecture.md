@@ -363,7 +363,10 @@ handed to `transfers.decode`). The game keeps the nine reads `view`,
 methods (`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's
 file) and change it through its owner's commands (`copyList.retain`,
 `copyList.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
-on). The losses, the restore choices (`restoreReq`) and the restores are
+on). The ownership check refuses, in a split or done owner's files, any
+declaration that names or reaches the coordinator's types (`Game`,
+`entryGame`, `effectGame`; the table's `coordinator` record, spec D622).
+The losses, the restore choices (`restoreReq`) and the restores are
 listed, not split (chunk 19); the front's phases (`durabilityPhase`,
 `settleWays`, the build and the section's parts, `durability.go`) and
 the view (`durability_view.go`) are the coordinator's until then. The
@@ -735,6 +738,8 @@ per-type limits (40 methods, 20 fields) in `tools/quality/shape`, with
 the exceptions in `tools/quality/type-exceptions.txt`, and the ownership
 check in `tools/quality/ownership`, with its table
 `tools/quality/ownership/owners.txt`: no function touches an unexported
-field of a type another owner holds, for the owners marked split or done.
+field of a type another owner holds, for the owners marked split or done,
+and no declaration in a split or done owner's files names or reaches the
+coordinator's types (its `coordinator` record, spec D622).
 Both lists are shared: a chunk that cuts a type or an owner edits them in
 its own commit.

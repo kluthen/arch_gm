@@ -5,6 +5,10 @@
 #
 # clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's policies, copies, estimates, transfers, media and shipping are split (chunk 18); the others are not yet split.
 
+# The coordinator's types (spec D622): no declaration in the files of an owner
+# marked split or done names or reaches a value of them.
+coordinator internal/sim Game entryGame effectGame
+
 owner clock
 type  clock internal/sim/clock Clock
 files clock internal/sim/clock/clock.go
