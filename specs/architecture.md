@@ -452,10 +452,12 @@ share its box's. They read the site (`*site.Hardware`: `Reads().Rev()`, `CallRea
 nil without callers to check) and the boxes' life (`*boxlife.Boxlife`:
 `Rev`, `Restoring`; nil without hardware or backups) through the
 concrete pointers handed once at build (`MarkFrom`, the coordinator's
-`markFrom`): the interfaces `siteMarks` and `lifeMarks`, which pointed
-downward against design §2.4, and the coordinator's `siteReach` adapter
-are gone (spec D620). and each box's lost
-share, which durability tells it (`SetLost`). `Run` marks only when a
+`markFrom`, called by `New` after the site's reach, the disks and
+durability are built, not inside `traffic.Build`: whether a pointer is
+nil depends on all three), and each box's lost share, which durability
+tells it (`SetLost`). The interfaces `siteMarks` and `lifeMarks`, which
+pointed downward against design §2.4, and the coordinator's `siteReach`
+adapter are gone (spec D620). `Run` marks only when a
 layout made new classes, a lost share moved, or either revision moved
 since it last marked; a quiet tick compares two numbers. No other code
 writes a class `Classes` returns.
