@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 )
 
 // withBackups are the edits giving the six-box fixture cloud object
@@ -81,8 +82,8 @@ func TestEstimateMethodsAndKinds(t *testing.T) {
 `)...)
 	ps := g.Policies()
 	dump := g.Estimate(ps[0].ID, ps[0].Settings)
-	if dump.AskedMBs != DumpReadMBs || dump.DiskSeconds != TransferSeconds(50, DumpReadMBs) ||
-		dump.RestoreSeconds != 2700+TransferSeconds(50, DumpRestoreMBs/1.5) {
+	if dump.AskedMBs != durability.DumpReadMBs || dump.DiskSeconds != durability.TransferSeconds(50, durability.DumpReadMBs) ||
+		dump.RestoreSeconds != 2700+durability.TransferSeconds(50, durability.DumpRestoreMBs/1.5) {
 		t.Errorf("a dump: asked %v MB/s for %d s, restored in %d s", dump.AskedMBs, dump.DiskSeconds, dump.RestoreSeconds)
 	}
 	if dump.RestoreSeconds < 3*3600+20*60 {
@@ -113,7 +114,7 @@ func TestEstimateRevealsNothingHidden(t *testing.T) {
 	if got := busy.Estimate(p.ID, p.Settings); !reflect.DeepEqual(got, before) {
 		t.Errorf("a higher write rate shows in the estimate:\n%+v\n%+v", got, before)
 	}
-	calm.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Usable = false })
+	calm.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Usable = false })
 	if got := calm.Estimate(p.ID, p.Settings); !reflect.DeepEqual(got, before) {
 		t.Errorf("a copy's usability shows in the estimate:\n%+v\n%+v", got, before)
 	}

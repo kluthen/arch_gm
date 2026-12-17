@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // What the view, the listing and the result read of the durability state
 // (MS v0.5 §21): reads only, nothing here changes the game.
@@ -19,13 +19,13 @@ import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
-// durabilityView is durability's reads, a type with no state of its own:
+// View is durability's reads, a type with no state of its own:
 // it reads the front's records, types and lower things.
-type durabilityView struct{ f *front }
+type View struct{ f *Front }
 
-// nextRun is the instant policy id's next scheduled run starts, ok false
+// NextRun is the instant policy id's next scheduled run starts, ok false
 // for a continuous policy, which has none, and for an unknown id.
-func (v durabilityView) nextRun(id string) (time.Time, bool) {
+func (v View) NextRun(id string) (time.Time, bool) {
 	f := v.f
 	k := f.records.policies.index(id)
 	if k < 0 {
@@ -36,19 +36,19 @@ func (v durabilityView) nextRun(id string) (time.Time, bool) {
 	if set.Kind == registry.PolicyContinuous || every <= 0 {
 		return time.Time{}, false
 	}
-	tick := *f.lo.tick
-	wait := ((set.At-(f.lo.clock.Start()+tick))%every + every) % every
+	tick := *f.lo.Tick
+	wait := ((set.At-(f.lo.Clock.Start()+tick))%every + every) % every
 	if wait == 0 {
 		wait = every // a run due now has started at this tick
 	}
-	return f.lo.clock.Instant(tick + wait), true
+	return f.lo.Clock.Instant(tick + wait), true
 }
 
-// checkEstimate is the refusal of the checked settings b of an unsaved
+// CheckEstimate is the refusal of the checked settings b of an unsaved
 // policy under id (the policy it would replace, "" for none), the way
 // set_policy refuses them (invalid_params), nil when the estimate can be
 // given.
-func (v durabilityView) checkEstimate(id string, b registry.Block) *PolicyRefusal {
+func (v View) CheckEstimate(id string, b registry.Block) *PolicyRefusal {
 	return v.f.policies.checkSettings(id, b)
 }
 
@@ -63,11 +63,11 @@ type CopyPlace struct {
 	Carried   bool
 }
 
-// copyPlaces are the copies' places, in Copies' order.
-func (v durabilityView) copyPlaces() []CopyPlace {
+// CopyPlaces are the copies' places, in Copies' order.
+func (v View) CopyPlaces() []CopyPlace {
 	f := v.f
 	out := make([]CopyPlace, len(f.records.copies))
-	if !f.lo.hardware.Reads().HasHardware() {
+	if !f.lo.Hardware.Reads().HasHardware() {
 		return out
 	}
 	disks := f.media.infos()
@@ -76,7 +76,7 @@ func (v durabilityView) copyPlaces() []CopyPlace {
 		if p < 0 {
 			continue
 		}
-		id := f.lo.hardware.Reads().PartID(p)
+		id := f.lo.Hardware.Reads().PartID(p)
 		if n := slices.IndexFunc(disks, func(d DiskInfo) bool { return d.Part == id }); n >= 0 {
 			out[k] = CopyPlace{Disk: id, At: disks[n].At, CarriedTo: disks[n].CarriedTo, Carried: disks[n].Carried}
 		}
@@ -84,9 +84,9 @@ func (v durabilityView) copyPlaces() []CopyPlace {
 	return out
 }
 
-// copyUsable tells, for each copy in Copies' order, whether it is usable:
+// CopyUsable tells, for each copy in Copies' order, whether it is usable:
 // the omniscient view's figure, never the player's.
-func (v durabilityView) copyUsable() []bool {
+func (v View) CopyUsable() []bool {
 	out := make([]bool, len(v.f.records.copies))
 	for k, c := range v.f.records.copies {
 		out[k] = c.Usable()
@@ -94,8 +94,8 @@ func (v durabilityView) copyUsable() []bool {
 	return out
 }
 
-// egressUsed is the free egress this month has used, in GB.
-func (v durabilityView) egressUsed() float64 { return v.f.book.EgressUsed() }
+// EgressUsed is the free egress this month has used, in GB.
+func (v View) EgressUsed() float64 { return v.f.book.EgressUsed() }
 
 // EgressFreeGB is the free egress a calendar month gives, in GB.
 func EgressFreeGB() float64 { return ledger.EgressFreeGB }
@@ -120,8 +120,8 @@ type LineShare struct {
 
 var transferKinds = [...]string{transferMoving: "run", transferShipping: "shipping", transferRestoring: "restore", transferReplaying: "replay"}
 
-// transfers are the transfers in progress, in the order they are visited.
-func (v durabilityView) transfers() []TransferInfo {
+// Transfers are the Transfers in progress, in the order they are visited.
+func (v View) Transfers() []TransferInfo {
 	f := v.f
 	crossing := map[lineKey]int{} // lookup only, never iterated
 	for _, x := range f.records.transfers {
@@ -132,7 +132,7 @@ func (v durabilityView) transfers() []TransferInfo {
 	out := make([]TransferInfo, 0, len(f.records.transfers))
 	for k, x := range f.records.transfers {
 		asked, moved := f.book.rates(k)
-		t := TransferInfo{Kind: transferKinds[x.Phase()], Policy: x.Policy(), From: f.lo.fleet.ID(x.From()), To: x.To(),
+		t := TransferInfo{Kind: transferKinds[x.Phase()], Policy: x.Policy(), From: f.lo.Fleet.ID(x.From()), To: x.To(),
 			AskedMBs: asked, MovedMBs: moved}
 		for _, l := range f.transfers.lines(x.From(), f.estimates.targetBox(x.To())) {
 			t.Lines = append(t.Lines, LineShare{Line: v.lineName(l), Share: 1 / float64(crossing[l])})
@@ -144,15 +144,15 @@ func (v durabilityView) transfers() []TransferInfo {
 
 // lineName is a line's name: switch:<site>, internet:<site> or
 // cloud:<box>:<box>.
-func (v durabilityView) lineName(l lineKey) string {
+func (v View) lineName(l lineKey) string {
 	lo := v.f.lo
 	switch l.kind {
 	case lineSwitch:
-		return "switch:" + lo.sc.Hardware.Sites[l.a].ID
+		return "switch:" + lo.Scenario.Hardware.Sites[l.a].ID
 	case lineInternet:
-		return "internet:" + lo.sc.Hardware.Sites[l.a].ID
+		return "internet:" + lo.Scenario.Hardware.Sites[l.a].ID
 	}
-	return fmt.Sprintf("cloud:%s:%s", lo.fleet.ID(l.a), lo.fleet.ID(l.b))
+	return fmt.Sprintf("cloud:%s:%s", lo.Fleet.ID(l.a), lo.Fleet.ID(l.b))
 }
 
 // RestoreCopy is a copy a restore may read, as the offer lists it: its
@@ -199,13 +199,13 @@ type RestoreChoices struct {
 	ReinstallSeconds int64
 }
 
-// restoreChoices are box i's restore choices, empty for a box with neither
+// RestoreChoices are box i's restore choices, empty for a box with neither
 // data nor recovery to offer.
-func (v durabilityView) restoreChoices(i int) RestoreChoices {
+func (v View) RestoreChoices(i int) RestoreChoices {
 	f := v.f
 	var c RestoreChoices
-	if k := f.lo.disk.DataOn(i); k >= 0 {
-		w := RestoreWhat{What: registry.WhatData + f.lo.disk.DataID(k), Modes: []string{registry.ModeFull}}
+	if k := f.lo.Disk.DataOn(i); k >= 0 {
+		w := RestoreWhat{What: registry.WhatData + f.lo.Disk.DataID(k), Modes: []string{registry.ModeFull}}
 		w.Copies = v.offeredCopies(w.What, false)
 		w.Windows = v.offeredWindows(w.What)
 		if _, _, ok := f.choices.toldLoss(k, minTick); ok {
@@ -214,12 +214,12 @@ func (v durabilityView) restoreChoices(i int) RestoreChoices {
 		if len(w.Windows) > 0 {
 			w.Modes = append(w.Modes, registry.ModePointInTime)
 		}
-		w.Tests = v.testBoxes(i, f.lo.disk.DataGB(k))
+		w.Tests = v.testBoxes(i, f.lo.Disk.DataGB(k))
 		c.Whats = append(c.Whats, w)
 	}
 	if f.recovery.recoverable(i) {
 		c.Reinstall, c.ReinstallSeconds = true, f.recovery.reinstallSeconds(i)
-		what := registry.WhatImage + f.lo.fleet.ID(i)
+		what := registry.WhatImage + f.lo.Fleet.ID(i)
 		if copies := v.offeredCopies(what, true); len(copies) > 0 {
 			c.Whats = append(c.Whats, RestoreWhat{What: what, Modes: []string{registry.ModeFull}, Copies: copies})
 		}
@@ -233,18 +233,18 @@ const minTick = -1 << 62
 // offeredCopies are the copies of what whose policy still exists, in the
 // order they were made; an image offer leaves out a copy whose test failed,
 // the copies that look usable.
-func (v durabilityView) offeredCopies(what string, image bool) []RestoreCopy {
+func (v View) offeredCopies(what string, image bool) []RestoreCopy {
 	f := v.f
-	places := v.copyPlaces()
+	places := v.CopyPlaces()
 	var out []RestoreCopy
 	for n, c := range f.records.copies {
 		if c.What() != what || f.records.policies.index(c.Policy()) < 0 || image && c.Test() == copyFailed {
 			continue
 		}
-		oc := RestoreCopy{Policy: c.Policy(), From: c.Target(), At: f.lo.clock.Instant(c.Point()), GB: c.GB(),
+		oc := RestoreCopy{Policy: c.Policy(), From: c.Target(), At: f.lo.Clock.Instant(c.Point()), GB: c.GB(),
 			Proved: c.Test() == copyProved, Failed: c.Test() == copyFailed, Place: places[n]}
 		if c.LockEnd() >= 0 {
-			oc.LockedUntil = f.lo.clock.Instant(c.LockEnd())
+			oc.LockedUntil = f.lo.Clock.Instant(c.LockEnd())
 		}
 		out = append(out, oc)
 	}
@@ -253,7 +253,7 @@ func (v durabilityView) offeredCopies(what string, image bool) []RestoreCopy {
 
 // offeredWindows are the restorable windows of the continuous policies of
 // what, in the policies' order.
-func (v durabilityView) offeredWindows(what string) []RestoreWindow {
+func (v View) offeredWindows(what string) []RestoreWindow {
 	f := v.f
 	var out []RestoreWindow
 	for _, p := range f.records.policies {
@@ -279,18 +279,18 @@ func (v durabilityView) offeredWindows(what string) []RestoreWindow {
 // testBoxes are the boxes that can take a test of data of gb GB held by box
 // i: of its kind, up, with nothing restoring on them and the room, never
 // the source.
-func (v durabilityView) testBoxes(i int, gb float64) []string {
+func (v View) testBoxes(i int, gb float64) []string {
 	lo := v.f.lo
 	var out []string
-	for k := range lo.fleet.Count() {
-		if k == i || lo.sc.Architecture.Boxes[k].Kind != lo.sc.Architecture.Boxes[i].Kind ||
-			lo.fleet.State(k) != registry.BoxUp || v.f.restores.running(k) || lo.hardware.OwnWorkInProgress(k) {
+	for k := range lo.Fleet.Count() {
+		if k == i || lo.Scenario.Architecture.Boxes[k].Kind != lo.Scenario.Architecture.Boxes[i].Kind ||
+			lo.Fleet.State(k) != registry.BoxUp || v.f.restores.running(k) || lo.Hardware.OwnWorkInProgress(k) {
 			continue
 		}
-		if c, bounded := lo.disk.CapacityGB(k); bounded && lo.disk.UsedGB(k)+gb > c {
+		if c, bounded := lo.Disk.CapacityGB(k); bounded && lo.Disk.UsedGB(k)+gb > c {
 			continue
 		}
-		out = append(out, lo.fleet.ID(k))
+		out = append(out, lo.Fleet.ID(k))
 	}
 	return out
 }
@@ -303,31 +303,31 @@ type DataInfo struct {
 	Lost    float64
 }
 
-// data are the game's data, in the boxes' order.
-func (v durabilityView) data() []DataInfo {
+// Data are the game's Data, in the boxes' order.
+func (v View) Data() []DataInfo {
 	lo := v.f.lo
-	out := make([]DataInfo, lo.disk.DataCount())
+	out := make([]DataInfo, lo.Disk.DataCount())
 	for k := range out {
-		out[k] = DataInfo{ID: lo.disk.DataID(k), Box: lo.fleet.ID(lo.disk.DataBox(k)), GB: lo.disk.DataGB(k), Lost: v.f.losses.lostShare(k)}
+		out[k] = DataInfo{ID: lo.Disk.DataID(k), Box: lo.Fleet.ID(lo.Disk.DataBox(k)), GB: lo.Disk.DataGB(k), Lost: v.f.losses.lostShare(k)}
 	}
 	return out
 }
 
-// policyChoices are what set_policy accepts now (MS v0.5 §21.3, D542): per
+// PolicyChoices are what set_policy accepts now (MS v0.5 §21.3, D542): per
 // what the player may protect, its kinds, methods, targets and test boxes,
 // from the scenario's own checks and the policies the game holds.
-func (v durabilityView) policyChoices() []scenario.PolicyChoice {
+func (v View) PolicyChoices() []scenario.PolicyChoice {
 	f := v.f
 	refs := make([]scenario.PolicyRef, len(f.records.policies))
 	for k, p := range f.records.policies {
 		refs[k] = scenario.PolicyRef{ID: p.ID(), What: p.Set().What, Kind: p.Set().Kind}
 	}
-	return f.lo.sc.PolicyChoices(f.lo.set, refs)
+	return f.lo.Scenario.PolicyChoices(f.lo.Set, refs)
 }
 
-// policySourceMBs is the source disk's rate of a policy on what, the figure
+// PolicySourceMBs is the source disk's rate of a policy on what, the figure
 // the estimate shows as its source_mb_s; false for no source.
-func (v durabilityView) policySourceMBs(what string) (float64, bool) {
+func (v View) PolicySourceMBs(what string) (float64, bool) {
 	src := v.f.estimates.sourceBox(what, 0)
 	if src < 0 {
 		return 0, false

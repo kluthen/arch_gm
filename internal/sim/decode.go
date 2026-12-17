@@ -8,12 +8,9 @@ package sim
 import (
 	"bytes"
 	"fmt"
-	"slices"
 
-	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
-	"github.com/kluthen/arch_gm/internal/sim/boxes"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
 	"github.com/kluthen/arch_gm/internal/sim/workloads"
 )
@@ -237,7 +234,7 @@ func (g *Game) decodeState(state []byte) error {
 		g.consistency(d)
 	}
 	if d.Err() == nil {
-		g.front.recovery.check(d)
+		g.front.Reads().CheckRecovery(d)
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.
@@ -300,66 +297,4 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 	}
 	workloads.DecodeOutputs(&g.workloads, d)
 	return d.Done()
-}
-
-// checkTransferSource refuses a saved transfer its source's records do not
-// hold, where the decoder holds both (MS v0.5.2 §8): a restore's leg by the
-// restores, a run's by its policy.
-func checkTransferSource(g *Game, d *decoder, x *transfer, leg int64, from string, box int, fromOK bool) {
-	if x.Phase() == transferRestoring || x.Phase() == transferReplaying {
-		checkRestoreTransfer(d, &g.front.records, &g.front.restores, &g.fleet, *x, leg, box, fromOK)
-		return
-	}
-	checkPolicyTransfer(d, &g.front.records, x, leg, from, fromOK)
-}
-
-// checkRestoreTransfer refuses a restore's transfer that its restore does
-// not hold: a policy or a leg of its own, a box that is not the restored
-// one, a phase the restore is not in, a second one for the same restore, or
-// a figure negative or not finite. The restores read before it answer for
-// their records.
-func checkRestoreTransfer(d *decoder, dur *records, rs *restores, fleet *boxes.Fleet, x transfer, leg int64, from int, fromOK bool) {
-	dest, destOK := fleet.Index(x.To())
-	k := -1
-	if destOK {
-		k = rs.at(dest)
-	}
-	switch {
-	case x.Seq() < 0 || x.Seq() >= dur.book.Next() ||
-		slices.ContainsFunc(dur.transfers, func(o transfer) bool { return o.Seq() == x.Seq() }):
-		d.Fail("durability: transfer %d out of sequence or twice", x.Seq())
-	case x.Policy() != "" || leg != 0 || x.FailReason() != "" || x.FailTarget() != "" || !fromOK || k < 0:
-		d.Fail("durability: transfer %d is a restore's, with no policy, leg or failure, from and into boxes the scenario holds", x.Seq())
-	case !rs.fits(k, x, from, dest):
-		d.Fail("durability: transfer %d does not fit the phase of the restore into box %s", x.Seq(), x.To())
-	case rs.transferAt(dest) >= 0:
-		d.Fail("durability: two transfers for the restore into box %s", x.To())
-	case slices.ContainsFunc([]float64{x.KB(), x.Reserved(), x.EgressKB(), x.GB()}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
-		d.Fail("durability: transfer %d has a figure negative or not finite", x.Seq())
-	}
-}
-
-// checkPolicyTransfer refuses a run's transfer whose sequence number the
-// transfers' book or the transfers read before it refuse, or whose policy,
-// leg, box or phase the policies do not hold, or with a figure negative or
-// not finite.
-func checkPolicyTransfer(d *decoder, dur *records, x *transfer, leg int64, from string, fromOK bool) {
-	k := dur.policies.index(x.Policy())
-	switch {
-	case x.Seq() < 0 || x.Seq() >= dur.book.Next() ||
-		slices.ContainsFunc(dur.transfers, func(o transfer) bool { return o.Seq() == x.Seq() }):
-		d.Fail("durability: transfer %d out of sequence or twice", x.Seq())
-	case k < 0:
-		d.Fail("durability: transfer %d of policy %q, which the section does not hold", x.Seq(), x.Policy())
-	case leg < 0 || leg >= int64(len(dur.policies[k].Set().Where)) || dur.policies[k].Set().Where[leg] != x.To():
-		d.Fail("durability: transfer %d to %q, not its policy's target %d", x.Seq(), x.To(), leg+1)
-	case !fromOK:
-		d.Fail("durability: transfer %d from %q, which the scenario does not hold", x.Seq(), from)
-	case (x.Phase() == transferShipping) != (dur.policies[k].Set().Kind == registry.PolicyContinuous):
-		d.Fail("durability: transfer %d's phase does not fit policy %q's kind", x.Seq(), x.Policy())
-	case x.FailReason() != "" && !slices.Contains([]string{ReasonTargetFull, ReasonUnreachable, ReasonSourceDown, reasonLineDown}, x.FailReason()):
-		d.Fail("durability: transfer %d failed for %q, no reason a run fails for", x.Seq(), x.FailReason())
-	case slices.ContainsFunc([]float64{x.KB(), x.Reserved(), x.EgressKB(), x.GB()}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
-		d.Fail("durability: transfer %d has a figure negative or not finite", x.Seq())
-	}
 }

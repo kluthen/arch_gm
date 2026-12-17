@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // Removable disks and their couriers (MS v0.5 §14.3, §20): a policy
 // writing removable.<box> rotates the box's disks, one copy each; with

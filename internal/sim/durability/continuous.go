@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // Continuous backup (MS v0.5 §14.2): a continuous policy ships its data's
 // writes to its target as they happen, closing a log segment every
@@ -20,6 +20,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/sim/notice"
+
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 	"github.com/kluthen/arch_gm/internal/sim/disks"
@@ -31,8 +33,8 @@ import (
 
 // The shipping notices (MS v0.5 §21.4).
 const (
-	NoticeShippingStopped  NoticeKind = "shipping_stopped"
-	NoticeShippingCaughtUp NoticeKind = "shipping_caught_up"
+	NoticeShippingStopped  notice.Kind = "shipping_stopped"
+	NoticeShippingCaughtUp notice.Kind = "shipping_caught_up"
 )
 
 // sinceStart is the log's start of a continuous policy of the starting
@@ -107,9 +109,9 @@ type shipping struct {
 
 // bind hands the shipping its records, the records it reads, the types it
 // calls down to and the lower things it reads.
-func (ss *shipping) bind(lo lower, list *shipList, ps *policyList, cs *copyList, xs *transferList, tr *transfers, es *estimates, h *holders) {
-	*ss = shipping{list: list, policies: ps, copies: cs, xs: xs, transfers: tr, est: es, disk: lo.disk, fleet: lo.fleet,
-		hardware: lo.hardware, clock: lo.clock, tick: lo.tick, outbox: lo.outbox, holders: h}
+func (ss *shipping) bind(lo Lower, list *shipList, ps *policyList, cs *copyList, xs *transferList, tr *transfers, es *estimates, h *holders) {
+	*ss = shipping{list: list, policies: ps, copies: cs, xs: xs, transfers: tr, est: es, disk: lo.Disk, fleet: lo.Fleet,
+		hardware: lo.Hardware, clock: lo.Clock, tick: lo.Tick, outbox: lo.Outbox, holders: h}
 }
 
 // policy is the settings of the policy whose log s is.
@@ -179,8 +181,8 @@ func (ss *shipping) way(x *transfer, reason string) {
 	s.blocked = reason != ""
 	if s.blocked && !s.stopped {
 		s.stopped = true
-		ss.outbox.Notify(*ss.tick, NoticeShippingStopped, Warning, fmt.Sprintf("Shipping of %s to %s stopped: its log piles up at the source.", x.Policy(), x.To()),
-			Field{Name: "policy", Value: x.Policy()}, Field{Name: "target", Value: x.To()})
+		ss.outbox.Notify(*ss.tick, NoticeShippingStopped, notice.Warning, fmt.Sprintf("Shipping of %s to %s stopped: its log piles up at the source.", x.Policy(), x.To()),
+			notice.Field{Name: "policy", Value: x.Policy()}, notice.Field{Name: "target", Value: x.To()})
 	}
 }
 
@@ -249,8 +251,8 @@ func (ss *shipping) shipped() {
 		s := &(*ss.list)[k]
 		if s.stopped && !s.blocked && len(s.waiting) == 0 {
 			s.stopped = false
-			ss.outbox.Notify(*ss.tick, NoticeShippingCaughtUp, Info, fmt.Sprintf("Shipping of %s has caught up.", s.policy),
-				Field{Name: "policy", Value: s.policy})
+			ss.outbox.Notify(*ss.tick, NoticeShippingCaughtUp, notice.Info, fmt.Sprintf("Shipping of %s has caught up.", s.policy),
+				notice.Field{Name: "policy", Value: s.policy})
 		}
 	}
 	ss.holders.ask()

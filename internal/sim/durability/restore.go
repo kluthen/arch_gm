@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The restore button's data restores and restore tests (MS v0.5 §15, §16),
 // the restores (MS v0.5.2 §8: runs a restore from start to outcome): one
@@ -26,6 +26,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/sim/notice"
+
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 
 	"github.com/kluthen/arch_gm/internal/calendar"
@@ -39,12 +41,12 @@ import (
 
 // The restore notices (MS v0.5 §21.4).
 const (
-	NoticeTestFinished    NoticeKind = "test_finished"
-	NoticeRestoreStarted  NoticeKind = "restore_started"
-	NoticeRestorePaused   NoticeKind = "restore_paused"
-	NoticeRestoreResumed  NoticeKind = "restore_resumed"
-	NoticeRestoreFinished NoticeKind = "restore_finished"
-	NoticeRestoreFailed   NoticeKind = "restore_failed"
+	NoticeTestFinished    notice.Kind = "test_finished"
+	NoticeRestoreStarted  notice.Kind = "restore_started"
+	NoticeRestorePaused   notice.Kind = "restore_paused"
+	NoticeRestoreResumed  notice.Kind = "restore_resumed"
+	NoticeRestoreFinished notice.Kind = "restore_finished"
+	NoticeRestoreFailed   notice.Kind = "restore_failed"
 )
 
 // The reasons a restore fails (MS v0.5 §21.4).
@@ -165,9 +167,9 @@ type restoreAsks interface {
 	hasImage(i int) bool
 	downForRecovery(i int) bool
 	needsSwap(i int) bool
-	consoleAnswers(i int) bool
+	ConsoleAnswers(i int) bool
 	reinstallView(i int) RestoreView
-	actionFailed(kind string, i int, reason string)
+	ActionFailed(kind string, i int, reason string)
 	beginReinstall(i int, t int64)
 	enterRestoring(i int)
 	leaveRestoring(i int, to registry.BoxState)
@@ -209,11 +211,11 @@ type restores struct {
 
 // bind hands the restores their records and those they read in dur, the
 // types they call, the holders, their asks and the lower things they read.
-func (rs *restores) bind(lo lower, dur *records, cs *restoreChoices, ts *transfers, es *estimates, m *media, h *holders,
+func (rs *restores) bind(lo Lower, dur *records, cs *restoreChoices, ts *transfers, es *estimates, m *media, h *holders,
 	asks restoreAsks) {
 	*rs = restores{list: &dur.restores, outcomes: &dur.outcomes, policies: &dur.policies, copies: &dur.copies, ships: &dur.ships,
-		moving: &dur.transfers, book: &dur.book, choices: cs, transfers: ts, estimates: es, media: m, holders: h, asks: asks, clock: lo.clock, tick: lo.tick,
-		fleet: lo.fleet, disk: lo.disk, hardware: lo.hardware, boxlife: lo.boxlife, outbox: lo.outbox}
+		moving: &dur.transfers, book: &dur.book, choices: cs, transfers: ts, estimates: es, media: m, holders: h, asks: asks, clock: lo.Clock, tick: lo.Tick,
+		fleet: lo.Fleet, disk: lo.Disk, hardware: lo.Hardware, boxlife: lo.Boxlife, outbox: lo.Outbox}
 }
 
 // results are the outcomes of the restores and tests that ended, the last
@@ -400,14 +402,14 @@ func (rs *restores) start(kind string, i int, p registry.Block) {
 		r, refuse = rs.plan(i, req, *rs.tick, rs.running(req.dest(i)))
 	}
 	switch {
-	case refuse == nil && (req.Image || req.Reinstall) && rs.hardware.SiteBox(i) && !rs.asks.consoleAnswers(i):
+	case refuse == nil && (req.Image || req.Reinstall) && rs.hardware.SiteBox(i) && !rs.asks.ConsoleAnswers(i):
 		// From afar a site box's recovery needs its console, as rebuild_array
 		// does (MS v0.5 §15.4); a cloud box needs none.
-		rs.asks.actionFailed(kind, i, registry.ReasonUnreachable)
+		rs.asks.ActionFailed(kind, i, registry.ReasonUnreachable)
 	case refuse == nil && req.Image && rs.asks.needsSwap(i):
 		// What a lost array needs is hidden state: the outcome, as for
 		// rebuild_array, never the precondition.
-		rs.asks.actionFailed(kind, i, registry.ReasonNoReplacement)
+		rs.asks.ActionFailed(kind, i, registry.ReasonNoReplacement)
 	case refuse == nil && req.Reinstall:
 		rs.asks.beginReinstall(i, *rs.tick)
 	case refuse == nil:
@@ -420,7 +422,7 @@ func (rs *restores) start(kind string, i int, p registry.Block) {
 		case reason == registry.RefusalInvalidParams:
 			reason = registry.ReasonCopyGone
 		}
-		rs.asks.actionFailed(kind, i, reason)
+		rs.asks.ActionFailed(kind, i, reason)
 	}
 }
 
@@ -495,10 +497,10 @@ func (rs *restores) begin(r restoreState) {
 	if r.test {
 		text = fmt.Sprintf("Restore test of %s into %s started; %s.", what, rs.fleet.ID(r.box), endText)
 	}
-	fields := []Field{{Name: "box", Value: rs.fleet.ID(r.box)}, {Name: "what", Value: what}, {Name: "mode", Value: restoreModeNames[r.mode]}, {Name: "policy", Value: r.policy},
+	fields := []notice.Field{{Name: "box", Value: rs.fleet.ID(r.box)}, {Name: "what", Value: what}, {Name: "mode", Value: restoreModeNames[r.mode]}, {Name: "policy", Value: r.policy},
 		{Name: "from", Value: r.from}, {Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))}, {Name: "test", Value: strconv.FormatBool(r.test)},
 		{Name: "expected_end", Value: endField}}
-	rs.outbox.Notify(*rs.tick, NoticeRestoreStarted, Info, text, fields...)
+	rs.outbox.Notify(*rs.tick, NoticeRestoreStarted, notice.Info, text, fields...)
 }
 
 // phase advances, at t, each restore whose phase has ended: the start into
@@ -601,11 +603,11 @@ func (rs *restores) way(x *transfer, reason string) {
 	switch {
 	case reason != "" && !r.paused:
 		r.paused = true
-		rs.outbox.Notify(*rs.tick, NoticeRestorePaused, Warning, fmt.Sprintf("The restore into %s is paused: %s.", box, reason),
-			Field{Name: "box", Value: box}, Field{Name: "reason", Value: reason})
+		rs.outbox.Notify(*rs.tick, NoticeRestorePaused, notice.Warning, fmt.Sprintf("The restore into %s is paused: %s.", box, reason),
+			notice.Field{Name: "box", Value: box}, notice.Field{Name: "reason", Value: reason})
 	case reason == "" && r.paused:
 		r.paused = false
-		rs.outbox.Notify(*rs.tick, NoticeRestoreResumed, Info, fmt.Sprintf("The restore into %s carries on.", box), Field{Name: "box", Value: box})
+		rs.outbox.Notify(*rs.tick, NoticeRestoreResumed, notice.Info, fmt.Sprintf("The restore into %s carries on.", box), notice.Field{Name: "box", Value: box})
 	}
 }
 
@@ -722,23 +724,23 @@ func (rs *restores) note(r restoreState, o restoreOutcome, t int64) {
 	secs := t - r.started
 	switch {
 	case r.test:
-		sev := Info
+		sev := notice.Info
 		if !r.usable {
-			sev = Critical // a broken backup revealed must be told at once (D539)
+			sev = notice.Critical // a broken backup revealed must be told at once (D539)
 		}
 		rs.outbox.Notify(*rs.tick, NoticeTestFinished, sev, fmt.Sprintf("The restore test of %s into %s took %s: the copy is %s.", what, box,
 			(timeSecs(secs)), map[bool]string{true: "usable", false: "unusable"}[r.usable]),
-			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))},
-			Field{Name: "box", Value: box}, Field{Name: "usable", Value: strconv.FormatBool(r.usable)}, Field{Name: "duration", Value: intText(secs)})
+			notice.Field{Name: "policy", Value: r.policy}, notice.Field{Name: "from", Value: r.from}, notice.Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))},
+			notice.Field{Name: "box", Value: box}, notice.Field{Name: "usable", Value: strconv.FormatBool(r.usable)}, notice.Field{Name: "duration", Value: intText(secs)})
 	case !r.usable:
-		rs.outbox.Notify(*rs.tick, NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: the copy is unusable.", what, box),
-			Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reasonCopyUnusable},
-			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
+		rs.outbox.Notify(*rs.tick, NoticeRestoreFailed, notice.Critical, fmt.Sprintf("The restore of %s into %s failed at its end: the copy is unusable.", what, box),
+			notice.Field{Name: "box", Value: box}, notice.Field{Name: "what", Value: what}, notice.Field{Name: "reason", Value: reasonCopyUnusable},
+			notice.Field{Name: "policy", Value: r.policy}, notice.Field{Name: "from", Value: r.from}, notice.Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
 	default:
-		rs.outbox.Notify(*rs.tick, NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
+		rs.outbox.Notify(*rs.tick, NoticeRestoreFinished, notice.Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
 			hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
-			Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: restoreModeNames[r.mode]},
-			Field{Name: "rpo_hours", Value: hoursText(o.rpo)}, Field{Name: "rpo_gb", Value: gbRound(o.rpoGB)}, Field{Name: "rto", Value: intText(o.rto)})
+			notice.Field{Name: "box", Value: box}, notice.Field{Name: "what", Value: what}, notice.Field{Name: "mode", Value: restoreModeNames[r.mode]},
+			notice.Field{Name: "rpo_hours", Value: hoursText(o.rpo)}, notice.Field{Name: "rpo_gb", Value: gbRound(o.rpoGB)}, notice.Field{Name: "rto", Value: intText(o.rto)})
 	}
 }
 
@@ -782,9 +784,9 @@ func (rs *restores) abort(i int, reason string) {
 	box, what := rs.fleet.ID(i), rs.what(&r)
 	rs.addOutcome(restoreOutcome{tick: tick, data: rs.subject(&r), mode: r.mode, test: r.test, rto: tick - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy, from: r.from, at: r.at})
-	rs.outbox.Notify(tick, NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
-		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason},
-		Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
+	rs.outbox.Notify(tick, NoticeRestoreFailed, notice.Critical, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
+		notice.Field{Name: "box", Value: box}, notice.Field{Name: "what", Value: what}, notice.Field{Name: "reason", Value: reason},
+		notice.Field{Name: "policy", Value: r.policy}, notice.Field{Name: "from", Value: r.from}, notice.Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
 }
 
 // finishImage ends the image restore into box r.box at t, its restore record
@@ -811,16 +813,16 @@ func (rs *restores) finishImage(r restoreState, t int64) {
 	rs.addOutcome(o)
 	if reason != "" {
 		rs.asks.leaveRestoring(i, rs.boxlife.Abandon(i))
-		rs.outbox.Notify(*rs.tick, NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
-			Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason},
-			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
+		rs.outbox.Notify(*rs.tick, NoticeRestoreFailed, notice.Critical, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
+			notice.Field{Name: "box", Value: box}, notice.Field{Name: "what", Value: what}, notice.Field{Name: "reason", Value: reason},
+			notice.Field{Name: "policy", Value: r.policy}, notice.Field{Name: "from", Value: r.from}, notice.Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
 		return
 	}
 	rs.boxlife.Recovered(i)
-	rs.outbox.Notify(*rs.tick, NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
+	rs.outbox.Notify(*rs.tick, NoticeRestoreFinished, notice.Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
 		hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
-		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: restoreModeNames[r.mode]},
-		Field{Name: "rpo_hours", Value: hoursText(o.rpo)}, Field{Name: "rpo_gb", Value: gbRound(o.rpoGB)}, Field{Name: "rto", Value: intText(o.rto)})
+		notice.Field{Name: "box", Value: box}, notice.Field{Name: "what", Value: what}, notice.Field{Name: "mode", Value: restoreModeNames[r.mode]},
+		notice.Field{Name: "rpo_hours", Value: hoursText(o.rpo)}, notice.Field{Name: "rpo_gb", Value: gbRound(o.rpoGB)}, notice.Field{Name: "rto", Value: intText(o.rto)})
 	rs.asks.bootAfterRecovery(i)
 }
 

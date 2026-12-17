@@ -6,6 +6,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 )
 
 // lossesGame is the restore game with its starting copy, set_policy
@@ -106,9 +107,9 @@ func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 
 	// A loss before the copy's point is not covered by it.
 	h := lossesGame(t, "  []")
-	h.front.Losses().ForceStates(0, LossStateRec{Tick: h.tick - 3600, Share: 0.4, Noticed: true})
+	h.front.Losses().ForceStates(0, durability.LossStateRec{Tick: h.tick - 3600, Share: 0.4, Noticed: true})
 	newerPoint := h.tick - 100
-	h.front.Copies().ForceAppend(0, func(c *CopyRec) { c.Point, c.Expires, c.Chain = newerPoint, h.tick+86400, -2 })
+	h.front.Copies().ForceAppend(0, func(c *durability.CopyRec) { c.Point, c.Expires, c.Chain = newerPoint, h.tick+86400, -2 })
 	startRestore(t, h, "db-main-1", fullOf("at", registry.InstantText(h.clock.Instant(newerPoint))))
 	runRestore(t, h, "db-main-1")
 	if h.LostShare("main") != 0.4 {
@@ -123,7 +124,7 @@ func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 // @test-link [[rule_ransomware_event]]
 func TestRansomwareSparesLockedCopiesAndCarriedDisks(t *testing.T) {
 	g := lossesGame(t, "  []")
-	g.front.Copies().ForceAppend(0, func(c *CopyRec) {
+	g.front.Copies().ForceAppend(0, func(c *durability.CopyRec) {
 		c.Point++
 		c.LockEnd = g.tick + 3600
 	})
@@ -419,9 +420,9 @@ func TestAPointInTimeRestoreEndsWithTheCopyPlusTheLog(t *testing.T) {
 
 // stepSeeing steps tick by tick until done says so, keeping the shocks the
 // settling put in the durability state, which the minute's end consumes.
-func stepSeeing(t *testing.T, g *Game, done func() bool) []ShockRec {
+func stepSeeing(t *testing.T, g *Game, done func() bool) []durability.ShockRec {
 	t.Helper()
-	var seen []ShockRec
+	var seen []durability.ShockRec
 	for start := g.tick; !done(); {
 		if g.tick-start > 400_000 {
 			t.Fatal("never done")
@@ -485,18 +486,18 @@ func TestALossSettlesAtItsDeadline(t *testing.T) {
 	g := lossesGame(t, "  []")
 	g.sc.Architecture.Boxes[g.disk.DataBox(0)].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
 	g.hand().DeleteData(0, 0.5, false)
-	l := func() LossStateRec { return g.front.Losses().States(0)[0] }
+	l := func() durability.LossStateRec { return g.front.Losses().States(0)[0] }
 	deadline := l().Tick + 72*3600
 	seen := stepSeeing(t, g, func() bool { return g.tick >= deadline })
 	if l().Settled || len(seen) != 0 {
 		t.Fatalf("settled before its deadline: %+v", l())
 	}
-	g.front.Losses().ForceEdit(0, 0, func(r *LossStateRec) { r.Covered = true })
+	g.front.Losses().ForceEdit(0, 0, func(r *durability.LossStateRec) { r.Covered = true })
 	step(t, g, 10)
 	if l().Settled {
 		t.Fatal("a covering restore running did not hold the settling")
 	}
-	g.front.Losses().ForceEdit(0, 0, func(r *LossStateRec) { r.Covered = false })
+	g.front.Losses().ForceEdit(0, 0, func(r *durability.LossStateRec) { r.Covered = false })
 	seen = stepSeeing(t, g, func() bool { return l().Settled })
 	rpoFailed, rtoFailed := g.front.Losses().Failed(0)
 	if !l().Settled || l().Restored || l().B != 0.5 || len(seen) != 1 || seen[0].B != 0.5 || !rpoFailed || !rtoFailed {
@@ -556,7 +557,7 @@ func TestARestoreGivesOneShockSizedByItsAchievedRPO(t *testing.T) {
 	g := lossesGame(t, "  []")
 	g.hand().DeleteData(0, 0.1, true)
 	// The copy is dated so that the restore starts 12 h after it.
-	g.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Point = g.tick - 12*3600 })
+	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Point = g.tick - 12*3600 })
 	startRestore(t, g, "db-main-1", fullOf("at", registry.InstantText(g.clock.Instant(g.front.Copies().Recs()[0].Point))))
 	i := boxIndex(t, g, "db-main-1")
 	seen := stepSeeing(t, g, func() bool { return g.front.Restores().At(i) < 0 })

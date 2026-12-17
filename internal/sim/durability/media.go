@@ -1,5 +1,5 @@
 // @spec-link [[rule_removable_media_and_courier]]
-package sim
+package durability
 
 // The removable disks (MS v0.5.2 §8: media, removable disks and who carries
 // them): the disks away from their plain state and their records' reads;
@@ -35,8 +35,8 @@ type media struct {
 
 // bind hands the media their records, the records they read and the lower
 // things they read.
-func (ms *media) bind(lo lower, list *mediumList, ps *policyList, cs *copyList) {
-	*ms = media{list: list, policies: ps, copies: cs, sc: lo.sc, fleet: lo.fleet, hardware: lo.hardware, books: lo.books, tick: lo.tick}
+func (ms *media) bind(lo Lower, list *mediumList, ps *policyList, cs *copyList) {
+	*ms = media{list: list, policies: ps, copies: cs, sc: lo.Scenario, fleet: lo.Fleet, hardware: lo.Hardware, books: lo.Books, tick: lo.Tick}
 }
 
 // plain tells whether the disk is in its box, blank, and not carried.

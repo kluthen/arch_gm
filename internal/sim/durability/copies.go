@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The copies' part of the durability section (MS v0.5.2 §8, §11.2): group
 // 2, each copy in the order it was made, written and read by the copies
@@ -100,8 +100,8 @@ type copies struct {
 
 // bind hands the copies their records, the records they read, the types
 // they ask and the lower things they read.
-func (cs *copies) bind(lo lower, list *copyList, ps *policyList, es *estimates, m *media, h *holders) {
-	*cs = copies{list: list, policies: ps, est: es, media: m, holders: h, clock: lo.clock, fleet: lo.fleet}
+func (cs *copies) bind(lo Lower, list *copyList, ps *policyList, es *estimates, m *media, h *holders) {
+	*cs = copies{list: list, policies: ps, est: es, media: m, holders: h, clock: lo.Clock, fleet: lo.Fleet}
 }
 
 // infos are the game's copies, in the order they were made.

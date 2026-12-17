@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 )
 
 // The view's reads of the durability: a policy's next run, the copies' test
@@ -73,7 +74,7 @@ func TestRestoreChoices(t *testing.T) {
 	}
 	for k, r := range g.front.Copies().Recs() {
 		if r.What == "image.service-a-1" {
-			g.front.Copies().ForceEdit(k, func(c *CopyRec) { c.Fail() })
+			g.front.Copies().ForceEdit(k, func(c *durability.CopyRec) { c.Fail() })
 		}
 	}
 	if c = g.RestoreChoices(app); len(c.Whats) != 0 || !c.Reinstall || c.ReinstallSeconds != g.front.Recovery().ReinstallSeconds(app) || c.ReinstallSeconds <= 0 {

@@ -143,18 +143,18 @@ func (s *segment) minuteInputs() customers.MinuteInputs {
 // shocks.
 func (g *Game) segmentsMinute(t int64) error {
 	var shocks [][]float64
-	if g.front.losses.anyShock() {
+	if g.front.Reads().AnyShock() {
 		shocks = make([][]float64, len(g.market.segments))
 		for i := range g.market.segments {
 			if s := &g.market.segments[i]; s.active {
-				shocks[i] = g.front.losses.shocksFor(s.callsBox)
+				shocks[i] = g.front.Reads().ShocksFor(s.callsBox)
 			}
 		}
 	}
 	if err := g.market.segmentsMinute(t, shocks); err != nil {
 		return err
 	}
-	g.front.losses.clearShocks()
+	g.front.ClearShocks()
 	return nil
 }
 
@@ -272,7 +272,7 @@ func (s *segment) treesOn(tr *traffic.Traffic) {
 // or off, or a transfer started or ended (takeRelayout, which a transfer
 // without a tree asks for too), since the last.
 func (g *Game) layoutStep() {
-	if g.traffic.NeedsLayout() || g.front.book.takeRelayout() {
+	if g.traffic.NeedsLayout() || g.front.TakeRelayout() {
 		g.layoutFlow()
 	}
 }
@@ -293,7 +293,7 @@ func (g *Game) layoutFlow() {
 	g.traffic.Reach(reached)
 	g.traffic.Layout(reached)
 	g.traffic.Index()
-	g.front.book.takeRelayout()
+	g.front.TakeRelayout()
 }
 
 // buildJourneys reads a segment's journeys, their call trees and what each

@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // A box's recovery (MS v0.5 §15.4, §15.5), the restores' side: the record,
 // boxlife's (package boxlife), says whether ransomware encrypted the box
@@ -17,6 +17,8 @@ package sim
 
 import (
 	"fmt"
+
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
 	"github.com/kluthen/arch_gm/internal/sim/boxlife"
@@ -46,9 +48,9 @@ type recovery struct {
 }
 
 // bind hands the recovery the restores and the lower things it reads.
-func (rc *recovery) bind(lo lower, rs *restores) {
-	*rc = recovery{restores: rs, sc: lo.sc, clock: lo.clock, tick: lo.tick, fleet: lo.fleet, hardware: lo.hardware, boxlife: lo.boxlife,
-		outbox: lo.outbox}
+func (rc *recovery) bind(lo Lower, rs *restores) {
+	*rc = recovery{restores: rs, sc: lo.Scenario, clock: lo.Clock, tick: lo.Tick, fleet: lo.Fleet, hardware: lo.Hardware, boxlife: lo.Boxlife,
+		outbox: lo.Outbox}
 }
 
 // recovering tells whether box i is encrypted or restoring: restart and
@@ -118,8 +120,8 @@ func (rc *recovery) beginReinstall(i int, t int64) {
 	rc.boxlife.BeginReinstall(i, t, ends)
 	box, what := rc.fleet.ID(i), registry.WhatImage+rc.fleet.ID(i)
 	end := registry.InstantText(rc.clock.Instant(ends))
-	rc.outbox.Notify(*rc.tick, NoticeRestoreStarted, Info, fmt.Sprintf("Reinstall of %s started; it ends about %s.", box, end),
-		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: modeReinstall}, Field{Name: "expected_end", Value: end})
+	rc.outbox.Notify(*rc.tick, NoticeRestoreStarted, notice.Info, fmt.Sprintf("Reinstall of %s started; it ends about %s.", box, end),
+		notice.Field{Name: "box", Value: box}, notice.Field{Name: "what", Value: what}, notice.Field{Name: "mode", Value: modeReinstall}, notice.Field{Name: "expected_end", Value: end})
 }
 
 // enterRestoring puts box i restoring (boxlife's recovery start: nothing in
@@ -159,8 +161,8 @@ func (rc *recovery) finishReinstall(i int) {
 		}
 	}
 	rc.boxlife.Recovered(i)
-	rc.outbox.Notify(*rc.tick, NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", rc.sc.Architecture.Boxes[i].Label),
-		Field{Name: "box", Value: box})
+	rc.outbox.Notify(*rc.tick, site.NoticeReinstallFinished, notice.Info, fmt.Sprintf("Reinstall of %s finished.", rc.sc.Architecture.Boxes[i].Label),
+		notice.Field{Name: "box", Value: box})
 	rc.bootAfterRecovery(i)
 }
 
@@ -178,8 +180,8 @@ func (rc *recovery) bootAfterRecovery(i int) {
 func (rc *recovery) endFailed(i int, reason string) {
 	box, what := rc.fleet.ID(i), registry.WhatImage+rc.fleet.ID(i)
 	rc.leaveRestoring(i, rc.boxlife.Abandon(i))
-	rc.outbox.Notify(*rc.tick, NoticeRestoreFailed, Critical, fmt.Sprintf("The reinstall of %s failed: %s.", box, reason),
-		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason})
+	rc.outbox.Notify(*rc.tick, NoticeRestoreFailed, notice.Critical, fmt.Sprintf("The reinstall of %s failed: %s.", box, reason),
+		notice.Field{Name: "box", Value: box}, notice.Field{Name: "what", Value: what}, notice.Field{Name: "reason", Value: reason})
 }
 
 // fail fails what runs on restoring box i, for the reason (power_lost,

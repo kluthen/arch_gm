@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
@@ -130,7 +131,7 @@ func TestFullRestoreTakesItsHandComputedTime(t *testing.T) {
 	}
 
 	p := restoreGame(t, restorePolicies)
-	p.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Prove() })
+	p.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Prove() })
 	startRestore(t, p, "db-main-1", fullOf())
 	if took := runRestore(t, p, "db-main-1"); took != 1800+410 {
 		t.Errorf("a proved copy's restore took %d s; want 2,210", took)
@@ -231,17 +232,17 @@ func TestRestoreRefusals(t *testing.T) {
 		t.Errorf("a box down: %+v", r)
 	}
 	g.forceBoxState(db, registry.BoxUp)
-	g.front.Copies().ForceEdit(0, func(c *CopyRec) { c.GB = 120 })
+	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.GB = 120 })
 	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalNoRoom || r.Path != "target" {
 		t.Errorf("no room: %+v", r)
 	}
-	g.front.Copies().ForceEdit(0, func(c *CopyRec) { c.GB = 50 })
+	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.GB = 50 })
 	into := restoreBlock(t, g, fullOf("into", "db-auth-1"))
-	g.front.Copies().ForceEdit(0, func(c *CopyRec) { c.GB = 120 })
+	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.GB = 120 })
 	if r := g.CheckRestore(db, into); r == nil || r.Code != registry.RefusalNoRoom || r.Param != "into" || r.Path != "" {
 		t.Errorf("no room for a test: %+v", r)
 	}
-	g.front.Copies().ForceEdit(0, func(c *CopyRec) { c.GB = 50 })
+	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.GB = 50 })
 	startRestore(t, g, "db-main-1", fullOf())
 	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalRestoreRunning || r.Path != "target" || !g.RestoreRunning(db) {
 		t.Errorf("a restore running: %+v", r)
@@ -268,7 +269,7 @@ func TestRestoreRefusals(t *testing.T) {
 // @test-link [[rule_restore_test]]
 func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	g := restoreGame(t, restorePolicies)
-	g.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Usable = false })
+	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Usable = false })
 	size := g.disk.DataGB(0)
 	startRestore(t, g, "db-main-1", fullOf())
 	cp := g.Copies()[0]
@@ -390,7 +391,7 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	if r := g.CheckRestore(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, pit)); r != nil {
 		t.Fatalf("point in time refused: %+v", r)
 	}
-	r, refuse := func() (RestoreRec, *registry.Refusal) {
+	r, refuse := func() (durability.RestoreRec, *registry.Refusal) {
 		req, ref := g.front.Restores().ForceRead(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, pit))
 		if ref != nil {
 			t.Fatalf("%+v", ref)
@@ -425,7 +426,7 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	}
 	req.ForcePartial()
 	loss := p.tick - 3600
-	p.front.Losses().ForceStates(0, LossStateRec{Tick: loss, Share: 0.2, Noticed: true})
+	p.front.Losses().ForceStates(0, durability.LossStateRec{Tick: loss, Share: 0.2, Noticed: true})
 	plan, ref := p.front.Restores().ForcePlan(db, req, p.tick)
 	if ref != nil {
 		t.Fatal(ref)
@@ -570,7 +571,7 @@ func TestRestoreNoticesAreCriticalWhenBrokenAndMarkTests(t *testing.T) {
 	}
 
 	b := restoreGame(t, restorePolicies)
-	b.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Usable = false })
+	b.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Usable = false })
 	startRestore(t, b, "db-main-1", fullOf("into", "db-auth-1"))
 	runRestore(t, b, "db-auth-1")
 	if n, ok := noticeOf(b.TakeNotices(), NoticeTestFinished); !ok || n.Severity != Critical || fieldOf(n, "usable") != "false" {
@@ -578,7 +579,7 @@ func TestRestoreNoticesAreCriticalWhenBrokenAndMarkTests(t *testing.T) {
 	}
 
 	r := restoreGame(t, restorePolicies)
-	r.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Usable = false })
+	r.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Usable = false })
 	ns = startRestore(t, r, "db-main-1", fullOf())
 	if n, ok := noticeOf(ns, NoticeRestoreStarted); !ok || fieldOf(n, "test") != "false" {
 		t.Errorf("a restore's restore_started %+v; want test false", n)

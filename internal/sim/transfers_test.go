@@ -12,6 +12,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 )
 
 // backupGame is the six-box fixture with cloud object storage, the
@@ -322,18 +323,26 @@ customers:
 func TestTransferDecodeRefuses(t *testing.T) {
 	for _, c := range []struct {
 		name  string
-		spoil func(f *front)
+		spoil func(f *durability.Front)
 	}{
-		{"a sequence number past the counter", func(f *front) {
-			f.Transfers().ForceEdit(0, func(x *TransferRec) { x.Seq = f.Transfers().BookNext() })
+		{"a sequence number past the counter", func(f *durability.Front) {
+			f.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.Seq = f.Transfers().BookNext() })
 		}},
-		{"a transfer twice", func(f *front) { f.Transfers().ForceRepeat(0) }},
-		{"no policy", func(f *front) { f.Transfers().ForceEdit(0, func(x *TransferRec) { x.Policy = "nope" }) }},
-		{"another target", func(f *front) { f.Transfers().ForceEdit(0, func(x *TransferRec) { x.To = "db-auth-1" }) }},
-		{"KB not finite", func(f *front) { f.Transfers().ForceEdit(0, func(x *TransferRec) { x.KB = math.NaN() }) }},
-		{"a negative reservation", func(f *front) { f.Transfers().ForceEdit(0, func(x *TransferRec) { x.Reserved = -1 }) }},
-		{"free egress negative", func(f *front) { f.Transfers().ForceEgressUsed(-1) }},
-		{"too many transfers", func(f *front) {
+		{"a transfer twice", func(f *durability.Front) { f.Transfers().ForceRepeat(0) }},
+		{"no policy", func(f *durability.Front) {
+			f.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.Policy = "nope" })
+		}},
+		{"another target", func(f *durability.Front) {
+			f.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.To = "db-auth-1" })
+		}},
+		{"KB not finite", func(f *durability.Front) {
+			f.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.KB = math.NaN() })
+		}},
+		{"a negative reservation", func(f *durability.Front) {
+			f.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.Reserved = -1 })
+		}},
+		{"free egress negative", func(f *durability.Front) { f.Transfers().ForceEgressUsed(-1) }},
+		{"too many transfers", func(f *durability.Front) {
 			for range registry.MaxPolicies * registry.MaxPolicyTargets {
 				f.Transfers().ForceRepeat(0)
 			}
@@ -385,7 +394,7 @@ func TestRunStopsAndFails(t *testing.T) {
 	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxDown)
 	step(t, g, 1)
 	ns := g.TakeNotices()
-	if i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == NoticeBackupFailed }); i < 0 || ns[i].Fields[2].Value != ReasonSourceDown {
+	if i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == NoticeBackupFailed }); i < 0 || ns[i].Fields[2].Value != durability.ReasonSourceDown {
 		t.Errorf("notices %+v; want backup_failed, source_down", ns)
 	}
 }
@@ -409,7 +418,7 @@ func TestScheduledIncrementalAndExpiry(t *testing.T) {
 		t.Fatalf("no run at 00:30: %+v", g.front.Transfers().Recs())
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T01:35:00Z"))
-	var inc []CopyRec
+	var inc []durability.CopyRec
 	for _, c := range g.front.Copies().Recs() {
 		if c.Policy == "inc" {
 			inc = append(inc, c)
@@ -420,8 +429,8 @@ func TestScheduledIncrementalAndExpiry(t *testing.T) {
 	}
 	first := tickOf(t, g, "2027-01-04T00:30:00Z")
 	runTo(t, g, tickOf(t, g, "2027-01-05T01:00:00Z"))
-	hourly := slices.IndexFunc(g.front.Copies().Recs(), func(c CopyRec) bool { return c.Policy == "hourly" && c.Point == first })
-	chain := slices.IndexFunc(g.front.Copies().Recs(), func(c CopyRec) bool { return c.Policy == "inc" && c.Point == first })
+	hourly := slices.IndexFunc(g.front.Copies().Recs(), func(c durability.CopyRec) bool { return c.Policy == "hourly" && c.Point == first })
+	chain := slices.IndexFunc(g.front.Copies().Recs(), func(c durability.CopyRec) bool { return c.Policy == "inc" && c.Point == first })
 	if hourly >= 0 || chain < 0 {
 		t.Errorf("the hourly copy of 00:30 kept %v, the incremental chain's full kept %v; want gone, kept", hourly >= 0, chain >= 0)
 	}
@@ -435,7 +444,7 @@ func TestEgressAtTheMonthsStart(t *testing.T) {
 	g := backupGame(t, mainToCloud)
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
-	g.front.Transfers().ForceEdit(0, func(x *TransferRec) { x.EgressKB = 150 * kbPerGB })
+	g.front.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.EgressKB = 150 * kbPerGB })
 	g.front.Transfers().ForceEgressUsed(20)
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
 	if g.front.Transfers().EgressUsed() != 0 || g.front.Transfers().Recs()[0].EgressKB != 0 {
@@ -552,7 +561,7 @@ func TestRemovableWithNoDiskHomeFails(t *testing.T) {
 	g.TakeNotices()
 	runBackup(t, g, "app-img")
 	ns := g.TakeNotices()
-	if i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == NoticeBackupFailed }); i < 0 || ns[i].Fields[2].Value != ReasonUnreachable {
+	if i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == NoticeBackupFailed }); i < 0 || ns[i].Fields[2].Value != durability.ReasonUnreachable {
 		t.Errorf("notices %+v; want backup_failed, unreachable", ns)
 	}
 }
@@ -631,7 +640,7 @@ func TestRunReports(t *testing.T) {
 	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxDown)
 	step(t, g, 1)
 	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxUp)
-	if rs := g.RunReports("main-full"); len(rs) != 2 || rs[1].Outcome != "failed" || rs[1].Reason != ReasonSourceDown ||
+	if rs := g.RunReports("main-full"); len(rs) != 2 || rs[1].Outcome != "failed" || rs[1].Reason != durability.ReasonSourceDown ||
 		rs[1].Target != "backups-1" {
 		t.Fatalf("reports %+v; want a failure, source_down at backups-1", rs)
 	}
@@ -663,8 +672,8 @@ func TestRunReports(t *testing.T) {
 	}
 
 	g.front.Policies().ForceReportsSkipped("main-slow", 40)
-	if n := len(g.RunReports("main-slow")); n != MaxRunReports {
-		t.Errorf("%d reports kept; want %d", n, MaxRunReports)
+	if n := len(g.RunReports("main-slow")); n != durability.MaxRunReports {
+		t.Errorf("%d reports kept; want %d", n, durability.MaxRunReports)
 	}
 	g.Queue(Action{Kind: "set_policy", Target: "main-slow", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 		"delete": {Kind: registry.RawBool, Text: "true"}})})
@@ -686,7 +695,7 @@ func TestRunFailingLaterReportsItsFirstFailure(t *testing.T) {
 `, "data: {id: accounts, gb: 2}}", "data: {id: accounts, gb: 60}}")
 	runBackup(t, g, "two")
 	rs := g.RunReports("two")
-	if len(rs) != 1 || rs[0].Outcome != "failed" || rs[0].Reason != ReasonTargetFull || rs[0].Target != "db-auth-1" {
+	if len(rs) != 1 || rs[0].Outcome != "failed" || rs[0].Reason != durability.ReasonTargetFull || rs[0].Target != "db-auth-1" {
 		t.Errorf("reports %+v; want failed, target_full at db-auth-1 (40 GB free for a 50 GB copy)", rs)
 	}
 	if cs := g.Copies(); len(cs) != 1 || cs[0].Target != "backups-1" {

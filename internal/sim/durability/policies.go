@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The policies' part of the durability section (MS v0.5.2 §8, §11.2):
 // group 1, each policy's settings, its last save tick and its last run
@@ -193,9 +193,9 @@ type policies struct {
 
 // bind hands the policies their records, the records they read, the types
 // they call down to and the lower things they read.
-func (ps *policies) bind(lo lower, list *policyList, ships *shipList, xs *transferList, cs *copyList, tr *transfers, sh *shipping, m *media) {
+func (ps *policies) bind(lo Lower, list *policyList, ships *shipList, xs *transferList, cs *copyList, tr *transfers, sh *shipping, m *media) {
 	*ps = policies{list: list, ships: ships, xs: xs, copies: cs, transfers: tr, shipping: sh, media: m,
-		clock: lo.clock, tick: lo.tick, sc: lo.sc, set: lo.set}
+		clock: lo.Clock, tick: lo.Tick, sc: lo.Scenario, set: lo.Set}
 }
 
 // reports are policy id's last runs' reports, oldest first.

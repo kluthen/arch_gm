@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // A white-box test of the transfers alone, no game: it moves with durability's
 // package in chunk 20b.

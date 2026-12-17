@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The engine's closed vocabularies kept as codes in the state encoding: each
 // a named type, its constants beside the code that uses them.

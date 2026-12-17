@@ -11,6 +11,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 )
 
 // tracer plays a game a tick at a time and folds into one figure what each
@@ -285,7 +286,7 @@ func TestOrderFinishBeforeArrivals(t *testing.T) {
 	db := boxIndex(t, g, "db")
 	arrive := g.Tick() + 1
 	g.front.Media().ForceCarry(db, arrive)
-	g.front.Transfers().ForceEdit(0, func(x *TransferRec) { x.KB = 0 })
+	g.front.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.KB = 0 })
 	g.TakeNotices()
 	g.runPhase(arrive)
 	home := slices.ContainsFunc(g.front.Media().RemovableIn(db), g.front.Media().Home)
@@ -336,7 +337,7 @@ func TestOrderExpireBeforeGrow(t *testing.T) {
       copies: [{at: "2027-01-03T00:00:00Z", target: db-auth-1}]}
 `)
 	step(t, g, 120)
-	g.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Expires = g.Tick() })
+	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Expires = g.Tick() })
 	g.forceWritesKB(1, 70*kbPerGB)
 	if err := g.minutePhase(g.Tick()); err != nil {
 		t.Fatal(err)

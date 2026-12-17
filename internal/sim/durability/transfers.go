@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // Backup runs and their transfers (MS v0.5 §14.1, §14.4, §20): a run moves
 // a copy from its source to its first target, then from the first target
@@ -20,6 +20,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
@@ -63,7 +65,7 @@ const (
 )
 
 // NoticeBackupFailed is the notice of a run failed and said so.
-const NoticeBackupFailed NoticeKind = "backup_failed"
+const NoticeBackupFailed notice.Kind = "backup_failed"
 
 // transferList is the transfers in progress, in their visiting order.
 type transferList []transfer
@@ -76,33 +78,33 @@ type transferList []transfer
 // tick and outbox. A run's leg that ends or fails is handed back as a
 // legOutcome, never handed on by the transfers.
 type transfers struct {
-	list     *transferList
-	book     *transferBook
-	policies *policyList
-	copies   *copyList
-	est      *estimates
-	media    *media
-	asks     transferAsks
-	holders  *holders
-	disk     *disks.Disks
-	fleet    *boxes.Fleet
-	hardware *site.Hardware
-	books    *books.Books
-	traffic  *traffic.Traffic
-	groups   *flowGroups
-	boxlife  *boxlife.Boxlife
-	clock    *clock
-	tick     *int64
-	outbox   *noticeOutbox
+	list          *transferList
+	book          *transferBook
+	policies      *policyList
+	copies        *copyList
+	est           *estimates
+	media         *media
+	asks          transferAsks
+	holders       *holders
+	disk          *disks.Disks
+	fleet         *boxes.Fleet
+	hardware      *site.Hardware
+	books         *books.Books
+	traffic       *traffic.Traffic
+	transferGroup *traffic.Group
+	boxlife       *boxlife.Boxlife
+	clock         *clock
+	tick          *int64
+	outbox        *noticeOutbox
 }
 
 // bind hands the transfers their records, the records they read, the types
 // they ask, their asks and the lower things they read.
-func (ts *transfers) bind(lo lower, list *transferList, book *transferBook, ps *policyList, cs *copyList, es *estimates, m *media,
+func (ts *transfers) bind(lo Lower, list *transferList, book *transferBook, ps *policyList, cs *copyList, es *estimates, m *media,
 	h *holders, asks transferAsks) {
 	*ts = transfers{list: list, book: book, policies: ps, copies: cs, est: es, media: m, asks: asks, holders: h,
-		disk: lo.disk, fleet: lo.fleet, hardware: lo.hardware, books: lo.books, traffic: lo.traffic, groups: lo.groups,
-		boxlife: lo.boxlife, clock: lo.clock, tick: lo.tick, outbox: lo.outbox}
+		disk: lo.Disk, fleet: lo.Fleet, hardware: lo.Hardware, books: lo.Books, traffic: lo.Traffic, transferGroup: lo.TransferGroup,
+		boxlife: lo.Boxlife, clock: lo.Clock, tick: lo.Tick, outbox: lo.Outbox}
 }
 
 // transferAsks are what the transfers ask of what they do not hold: a
@@ -364,8 +366,8 @@ func (ts *transfers) end(k int) {
 
 // backupFailed gives the notice of run x failed at its target.
 func (ts *transfers) backupFailed(x transfer, reason string) {
-	ts.outbox.Notify(*ts.tick, NoticeBackupFailed, Warning, fmt.Sprintf("Backup %s to %s failed: %s.", x.policy, x.to, reason),
-		Field{Name: "policy", Value: x.policy}, Field{Name: "target", Value: x.to}, Field{Name: "reason", Value: reason})
+	ts.outbox.Notify(*ts.tick, NoticeBackupFailed, notice.Warning, fmt.Sprintf("Backup %s to %s failed: %s.", x.policy, x.to, reason),
+		notice.Field{Name: "policy", Value: x.policy}, notice.Field{Name: "target", Value: x.to}, notice.Field{Name: "reason", Value: reason})
 }
 
 // drop stops the run of a changed or deleted policy, and a continuous

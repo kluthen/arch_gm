@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The transfers' parts of the durability section (MS v0.5.2 §8, §11.2):
 // group 3, the next transfer sequence number; group 4, the transfers in

@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The restore choices' read methods (MS v0.5.2 §12): what the tests ask of
 // the choices, never their fields.

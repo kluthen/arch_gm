@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 )
 
 // The main data's full copy and its continuous log, both to cloud object
@@ -15,7 +16,7 @@ const mainPITR = mainToCloud + `  - {id: main-pitr, what: data.main, kind: conti
 `
 
 // shipOf is the continuous policy's log.
-func shipOf(t *testing.T, g *Game, id string) ShipRec {
+func shipOf(t *testing.T, g *Game, id string) durability.ShipRec {
 	t.Helper()
 	k := g.front.Shipping().Index(id)
 	if k < 0 {
@@ -172,7 +173,7 @@ func TestContinuousChangedAndDeleted(t *testing.T) {
 	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 		"delete": {Kind: registry.RawBool, Text: "true"}})})
 	step(t, g, 1)
-	if g.front.Shipping().Count() != 0 || slices.ContainsFunc(g.front.Transfers().Recs(), func(x TransferRec) bool { return x.Shipping }) {
+	if g.front.Shipping().Count() != 0 || slices.ContainsFunc(g.front.Transfers().Recs(), func(x durability.TransferRec) bool { return x.Shipping }) {
 		t.Errorf("after a delete: logs %+v, transfers %+v", g.front.Shipping().Recs(), g.front.Transfers().Recs())
 	}
 }

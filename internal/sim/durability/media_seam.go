@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The removable disks' read and force methods (MS v0.5.2 §12), a test seam
 // (spec D611): each force is a plain write that only test files call, held by
