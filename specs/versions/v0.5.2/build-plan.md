@@ -123,7 +123,7 @@ corrected.
 | 5 | 13, 14 | wave 4; G4 | gated (2026-12-16), merge on the owner's word — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
 | 6 | 15, 16 | wave 5 | merged into main (47eaa455) — two chunks: both change the flow phase after 14; 15 before 16 |
 | 7 | 17, 18 | wave 6 | gated (2026-12-17), merge on the owner's word — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
-| 8 | 19, 20 | wave 7 | planned — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
+| 8 | 19, 20 | wave 7 | gated (2026-12-17), merge on the owner's word — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
 | 9 | 21, 23 | wave 8; G6 | planned — two chunks: the market's and the site's types, disjoint files; 22 needs 21 |
 | 10 | 22, 24, 25 | wave 9 | planned |
 | 11 | 26, 27 | wave 10 | planned — two chunks: `Game`'s last reads and types; 27 needs 26's views |

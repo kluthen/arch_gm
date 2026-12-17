@@ -2191,3 +2191,51 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   lines of `durability/losses.go`, `durability/restore.go`) and
   `go.coverage.internal/sim` 86.3 vs 88.6 (covered code left `sim`;
   attribution, as 17b's 88.0): for the gate. Figures: 1 agents, 100 tool calls, 9.8M tokens in / 59k out, max context 166k, $1.96 at API prices.
+
+### Wave 8 gate (2026-12-17)
+
+| Wave 8 results (D599), 2026-12-17 | Wave 8 | Wave 7 |
+|---|---|---|
+| Subsystems done as packages | 10 (`notice`, `clock`, `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`, `workloads`, `durability`: its nine owners done) | 9; split: durability's six |
+| `Game`'s methods | 246, ceiling 246 | 439, ceiling 439 |
+| Cycles among subsystems | between packages 0; inside `sim` (coordinator, market, monitoring) **0**, re-measured by the architect (map §2's method, `go/types` call graph; eight entry points hand-assigned to the coordinator); inside `durability`: logic calls 0, with record reads one cycle (copies, estimates, media, policies, shipping, transfers; MS §8 accepts), with the declared asks and the holder protocol one group (front, losses, choices, restores: by design) | 0 (durability's nine as one) |
+| Types over the limit | 12 exception lines, 13 limits; `Game` 439 → 246; `restoreState` (24 fields) repointed to `durability`; none added, none raised | 13 lines |
+| Bench vs M0 | M1 met. The architect, interleaved ×3, `go version -m` on both (a227d13a, 29357419): first-server 347.9 vs 368.6 (−5.6 %; without M0's 417.0 outlier +2.6 %), v03-reference +1.5 %, v04-reference +0.7 %, api-gateway +1.4 %, caps −0.6 %; `BenchmarkTick` 339.4 vs 357.2 (−5.0 %), 0 allocs | M1 met |
+
+- **Checks** (wave worktree; AMD Ryzen 5 PRO 8640HS, host, go1.27.5,
+  `GOAMD64=v1`; a coding-executor): `make lint`, `make test-race`,
+  `make generate` with no diff, `make check-reports` (M2: the 8 reports
+  identical, no re-record this wave), `doc-ids lint spec`: pass. `make
+  quality` failed on `go.coverage.internal/sim` alone after the fixes
+  (a vitest step died once, passed on rerun: transient). Fixes, each
+  its commit: 2db7428d `(*Table).record` (19a's split guard,
+  complexity 17, a real entry) split by record kind; 1e2f0b3d four
+  baseline entries re-keyed, same or lower figures (`(*restores).start`,
+  `durability/losses.go`, `durability/restore.go`), spec D624;
+  0a2bdc0c `RestoreRec.state()` panics naming `Mode`/`Phase` on an
+  unknown name (20a's silent default), its test, one caller naming the
+  zero values it got. Coverage: attribution (`sim` 86.3, `sim/durability`
+  91.9, together 88.7 vs 88.6; total 88.4 vs 88): the driver's call,
+  D624 amended, the baseline moved (29357419) with the nested
+  packages' figures added; `make quality-baseline` also read `avail`,
+  `save`, `session` and the UI's `durability.ts` lower (noise): kept at
+  their committed values by hand before the commit; `make quality`
+  then passes. M3: every line at its ceiling.
+- **G5, cut 3: met** in the code (the architect): `sim` holds of
+  durability `Game`'s field, the registration, the coordinator's
+  calls, the registry port's forwards, `durabilitySite` (two forwards),
+  `durability_reads.go` (29 reads), the aliases; `boxes.go:177` routes
+  `RecoveryReason`'s refusal (durability's rule, the coordinator only
+  routes it).
+- **Architect** (ON COURSE, no drift; 139e5699 fixes architecture.md
+  §3 intro and §3.3, false against the code): **F1** `restoreState`
+  (24 fields) still on the exceptions list as "removed by cut 3"; no
+  chunk 21–27 removes it: a fix chunk splitting a restore's phase, leg
+  and way state, or an owner ruling (G8/G9) — for G6. **F2** `Front`
+  at 40 methods (12 test accessors in `front_seam.go`), `View` 39: no
+  headroom for chunks 25–27; smallest correction one seam type
+  (`Front.Seam()`), a fix chunk or chunk 26's scope. **F3**
+  `"unlock_actions"` declared three times (`scenario/effects.go`,
+  `sim/effects.go`, `durability/presence.go`): export it from
+  `scenario`, a line in chunk 21 or 25. F2, F3 go to spec-writer once
+  the owner rules G6.
