@@ -256,8 +256,8 @@ func (g *Game) restoreView(r *restoreState) RestoreView {
 	if r.phase >= restoreCopying {
 		p = 1
 		if x := g.restoreTransfer(r.box); x >= 0 {
-			if t := &g.dur.transfers[x]; t.gb > 0 {
-				p = 1 - t.kb/(t.gb*kbPerGB)
+			if t := &g.dur.transfers[x]; t.GB() > 0 {
+				p = 1 - t.KB()/(t.GB()*kbPerGB)
 			}
 		}
 	}
@@ -269,7 +269,7 @@ func (g *Game) restoreView(r *restoreState) RestoreView {
 // −1 for none.
 func (g *Game) restoreTransfer(i int) int {
 	return slices.IndexFunc(g.dur.transfers, func(x transfer) bool {
-		return (x.phase == transferRestoring || x.phase == transferReplaying) && indexOfBox(&g.fleet, x.to) == i
+		return (x.Phase() == transferRestoring || x.Phase() == transferReplaying) && indexOfBox(&g.fleet, x.To()) == i
 	})
 }
 
@@ -391,11 +391,11 @@ func (g *Game) readInto(i int, req *restoreReq, into string) *registry.Refusal {
 // data; for a point in time, the latest full copy at the target at or
 // before the chosen time, within the continuous policy's restorable window.
 func (g *Game) findCopy(req *restoreReq, what string) *registry.Refusal {
-	k := g.policyIndex(req.policy)
+	k := g.dur.policies.index(req.policy)
 	if req.policy == "" || k < 0 {
 		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("no policy %q", req.policy))
 	}
-	set := g.dur.policies[k].set
+	set := g.dur.policies[k].Set()
 	if req.mode == restorePointInTime {
 		return g.findPointInTime(req, set, what)
 	}
@@ -406,7 +406,7 @@ func (g *Game) findCopy(req *restoreReq, what string) *registry.Refusal {
 		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("%q is no target of policy %q", req.from, req.policy))
 	}
 	req.copy = slices.IndexFunc(g.dur.copies, func(c copyState) bool {
-		return c.policy == req.policy && c.target == req.from && c.point == req.at
+		return c.Policy() == req.policy && c.Target() == req.from && c.Point() == req.at
 	})
 	if req.copy < 0 {
 		return invalidRestore(registry.RestoreAt, fmt.Sprintf("policy %q has no copy at %s on %s", req.policy, registry.InstantText(g.clock.Instant(req.at)), req.from))
@@ -419,15 +419,15 @@ func (g *Game) findPointInTime(req *restoreReq, set registry.PolicySettings, wha
 	if set.Kind != registry.PolicyContinuous || set.What != what {
 		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("policy %q is no continuous policy of %s", req.policy, what))
 	}
-	req.continuous = g.shipIndex(req.policy)
+	req.continuous = g.dur.ships.index(req.policy)
 	from, to, ok := g.Window(req.policy)
 	if !ok || req.at < g.clock.TicksTo(from) || req.at > g.clock.TicksTo(to) {
 		return invalidRestore(registry.RestoreAt, fmt.Sprintf("%s is outside policy %q's restorable window", registry.InstantText(g.clock.Instant(req.at)), req.policy))
 	}
 	req.copy = -1
 	for n, c := range g.dur.copies {
-		if c.what == what && c.target == req.from && c.point <= req.at && c.point >= g.dur.ships[req.continuous].since &&
-			g.fullCopy(c) && (req.copy < 0 || c.point >= g.dur.copies[req.copy].point) {
+		if c.What() == what && c.Target() == req.from && c.Point() <= req.at && c.Point() >= g.dur.ships[req.continuous].Since() &&
+			g.fullCopy(c) && (req.copy < 0 || c.Point() >= g.dur.copies[req.copy].Point()) {
 			req.copy = n
 		}
 	}
@@ -440,7 +440,7 @@ func (g *Game) findPointInTime(req *restoreReq, set registry.PolicySettings, wha
 // fullCopy tells whether copy c is a chain's full copy, its first.
 func (g *Game) fullCopy(c copyState) bool {
 	for _, o := range g.dur.copies {
-		if o.chain == c.chain && o.target == c.target && o.point < c.point {
+		if o.Chain() == c.Chain() && o.Target() == c.Target() && o.Point() < c.Point() {
 			return false
 		}
 	}
@@ -452,8 +452,8 @@ func (g *Game) fullCopy(c copyState) bool {
 func (g *Game) chainGB(c copyState) float64 {
 	var sum float64
 	for _, o := range g.dur.copies {
-		if o.chain == c.chain && o.target == c.target && o.point <= c.point {
-			sum += o.gb
+		if o.Chain() == c.Chain() && o.Target() == c.Target() && o.Point() <= c.Point() {
+			sum += o.GB()
 		}
 	}
 	return sum
@@ -462,7 +462,7 @@ func (g *Game) chainGB(c copyState) float64 {
 // chainUsable tells whether every copy of c's chain, up to c, is usable.
 func (g *Game) chainUsable(c copyState) bool {
 	for _, o := range g.dur.copies {
-		if o.chain == c.chain && o.target == c.target && o.point <= c.point && !o.usable {
+		if o.Chain() == c.Chain() && o.Target() == c.Target() && o.Point() <= c.Point() && !o.Usable() {
 			return false
 		}
 	}
@@ -476,14 +476,14 @@ func (g *Game) chainUsable(c copyState) bool {
 // whole (MS v0.5 §15.2).
 func (g *Game) logKBBetween(s *shipState, from, to int64) float64 {
 	var kb float64
-	for _, l := range s.log {
-		ds := l.day*secondsPerDay - g.clock.Start()
-		lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
+	for _, l := range s.Log() {
+		ds := l.Day()*secondsPerDay - g.clock.Start()
+		lo, hi := max(ds, s.Since()), min(ds+secondsPerDay, s.Shipped())
 		if hi <= lo {
 			continue
 		}
 		if over := min(to, hi) - max(from, lo); over > 0 {
-			kb += l.kb * float64(over) / float64(hi-lo)
+			kb += l.KB() * float64(over) / float64(hi-lo)
 		}
 	}
 	return kb
@@ -540,9 +540,9 @@ func gbText(gb float64) string { return strconv.FormatFloat(math.Ceil(gb*10)/10,
 // or the refusal.
 func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *registry.Refusal) {
 	c := g.dur.copies[req.copy]
-	set := g.dur.policies[g.policyIndex(c.policy)].set
-	r := restoreState{box: i, src: i, test: req.into >= 0, image: req.image, data: req.data, mode: req.mode, policy: c.policy, from: c.target,
-		point: c.point, at: c.point, share: 1, proved: c.test == copyProved, usable: c.usable, dump: set.Method == registry.MethodDump,
+	set := g.dur.policies[g.dur.policies.index(c.Policy())].Set()
+	r := restoreState{box: i, src: i, test: req.into >= 0, image: req.image, data: req.data, mode: req.mode, policy: c.Policy(), from: c.Target(),
+		point: c.Point(), at: c.Point(), share: 1, proved: c.Test() == copyProved, usable: c.Usable(), dump: set.Method == registry.MethodDump,
 		disk: -1, started: t, lossAt: t, phase: restoreStarting}
 	if r.image {
 		r.sizeGB = g.imageGB(i)
@@ -556,7 +556,7 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 	r.usable = g.chainUsable(c)
 	switch req.mode {
 	case restorePartial:
-		at, share, ok := g.toldLoss(req.data, c.point)
+		at, share, ok := g.toldLoss(req.data, c.Point())
 		if !ok {
 			return r, invalidRestore(registry.RestoreMode, "partial offers only a data with a lost share you were told of, which the copy predates")
 		}
@@ -564,10 +564,10 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 		r.copyGB *= share
 	case restorePointInTime:
 		s := &g.dur.ships[req.continuous]
-		r.at, r.logFrom = req.at, g.dur.policies[g.policyIndex(req.policy)].set.Where[0]
-		r.copyGB = c.gb
-		r.logGB = g.logKBBetween(s, c.point, req.at) / kbPerGB
-		r.usable = r.usable && c.usable && !slices.ContainsFunc(s.broken, func(b [2]int64) bool { return b[0] <= req.at && b[1] >= c.point })
+		r.at, r.logFrom = req.at, g.dur.policies[g.dur.policies.index(req.policy)].Set().Where[0]
+		r.copyGB = c.GB()
+		r.logGB = g.logKBBetween(s, c.Point(), req.at) / kbPerGB
+		r.usable = r.usable && c.Usable() && !slices.ContainsFunc(s.Broken(), func(b [2]int64) bool { return b[0] <= req.at && b[1] >= c.Point() })
 	}
 	if refuse := g.restoreRefusal(i, req, r.copyGB+r.logGB); refuse != nil {
 		return r, refuse
@@ -585,8 +585,8 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 // copyDisk is the removable disk holding copy c, −1 for none.
 func (g *Game) copyDisk(c copyState) int {
 	for _, m := range g.dur.media {
-		if m.policy == c.policy && m.point == c.point && registry.WhereRemovable+g.fleet.ID(g.hardware.Reads().PartAt(m.part)) == c.target {
-			return m.part
+		if m.Policy() == c.Policy() && m.Point() == c.Point() && registry.WhereRemovable+g.fleet.ID(g.hardware.Reads().PartAt(m.Part())) == c.Target() {
+			return m.Part()
 		}
 	}
 	return -1
@@ -692,9 +692,9 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 	if r.phase <= restoreFetching && r.disk >= 0 {
 		m := g.medium(r.disk)
 		switch {
-		case m.to != noTrip:
-			end += max(m.arrives-g.tick, 0)
-		case m.at >= 0:
+		case m.To() != noTrip:
+			end += max(m.Arrives()-g.tick, 0)
+		case m.At() >= 0:
 			end += clk.Seconds(g.sc.Hardware.Sites[g.hardware.Place(g.hardware.Reads().PartAt(r.disk))].Travel.Time)
 		}
 	}
@@ -705,7 +705,7 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 		}
 		if r.phase == phase {
 			if x := g.restoreTransfer(r.box); x >= 0 {
-				gb = g.dur.transfers[x].kb / kbPerGB
+				gb = g.dur.transfers[x].KB() / kbPerGB
 			}
 		}
 		s := transferSeconds(gb, mbs/slow)
@@ -771,7 +771,7 @@ func (g *Game) restorePhase(t int64) {
 		case restoreFetching:
 			g.fetching(r, t)
 		default:
-			if x := g.restoreTransfer(r.box); x >= 0 && g.dur.transfers[x].kb <= 0 {
+			if x := g.restoreTransfer(r.box); x >= 0 && g.dur.transfers[x].KB() <= 0 {
 				g.endTransfer(x)
 				g.nextPhase(r, t)
 			}
@@ -797,7 +797,7 @@ func (g *Game) fetching(r *restoreState, t int64) {
 	if r.disk >= 0 {
 		m := g.medium(r.disk)
 		switch {
-		case !m.home() && m.to == noTrip:
+		case !m.home() && m.To() == noTrip:
 			g.sendCourier(r.disk, -1, t)
 			return
 		case !m.home():
@@ -834,9 +834,8 @@ func (g *Game) nextPhase(r *restoreState, t int64) {
 // startRestoreLeg starts the transfer of restore r's phase: gb to move from
 // box from into the restored box.
 func (g *Game) startRestoreLeg(r *restoreState, from int, phase transferPhase, gb float64, t int64) {
-	x := transfer{seq: g.dur.nextTransfer, from: from, to: g.fleet.ID(r.box), start: t, phase: phase, kb: gb * kbPerGB,
-		what: g.what(r), point: r.point, gb: gb, usable: r.usable}
-	g.dur.nextTransfer++
+	x := restoreLeg(from, g.fleet.ID(r.box), phase, gb, g.what(r), r.point, r.usable, t)
+	g.dur.book.number(&x)
 	g.insertTransfer(x)
 	g.askHolders()
 }
@@ -845,8 +844,8 @@ func (g *Game) startRestoreLeg(r *restoreState, from int, phase transferPhase, g
 // a line on its way or the copy's target is down or unreachable; resumed,
 // said, when the way is back. The replay is not paused by lines.
 func (g *Game) restoreWay(x *transfer, reason string) {
-	r := &g.dur.restores[g.restoreAt(indexOfBox(&g.fleet, x.to))]
-	if x.phase == transferReplaying {
+	r := &g.dur.restores[g.restoreAt(indexOfBox(&g.fleet, x.To()))]
+	if x.Phase() == transferReplaying {
 		return
 	}
 	if reason == reasonSourceDown {
@@ -871,7 +870,7 @@ func (g *Game) restoreWay(x *transfer, reason string) {
 func (g *Game) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float64 {
 	r := &g.dur.restores[g.restoreAt(to)]
 	var asked float64
-	if x.phase == transferReplaying {
+	if x.Phase() == transferReplaying {
 		asked = replayMBs
 	} else {
 		from := r.from
@@ -884,7 +883,7 @@ func (g *Game) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float
 			asked = min(asked, g.lineRate(l)/float64(crossing[l]))
 		}
 	}
-	if r.paused || x.kb <= 0 {
+	if r.paused || x.KB() <= 0 {
 		return 0
 	}
 	return asked / g.slowdown(r)
@@ -894,10 +893,10 @@ func (g *Game) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float
 // replay reads the box's own I/O, a copy 1 MB reads at the target, a
 // removable disk's unqueued.
 func (g *Game) restoreRead(x *transfer) (pathStep, bool) {
-	if x.phase == transferReplaying {
-		return g.ioStep(x.from)
+	if x.Phase() == transferReplaying {
+		return g.ioStep(x.From())
 	}
-	r := &g.dur.restores[g.restoreAt(indexOfBox(&g.fleet, x.to))]
+	r := &g.dur.restores[g.restoreAt(indexOfBox(&g.fleet, x.To()))]
 	from := r.from
 	if r.phase == restoreLogging {
 		from = r.logFrom
@@ -905,7 +904,7 @@ func (g *Game) restoreRead(x *transfer) (pathStep, bool) {
 	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable {
 		return pathStep{}, false
 	}
-	return g.ioStep(x.from)
+	return g.ioStep(x.From())
 }
 
 // finishRestore ends the restore into box i at t: its outcome made and
@@ -948,8 +947,8 @@ func (g *Game) finishRestore(i int, t int64) {
 
 // protects is what policy id protects, data.<id> or image.<box>.
 func (g *Game) protects(id string) string {
-	if k := g.policyIndex(id); k >= 0 {
-		return g.dur.policies[k].set.What
+	if k := g.dur.policies.index(id); k >= 0 {
+		return g.dur.policies[k].Set().What
 	}
 	return ""
 }
@@ -958,14 +957,14 @@ func (g *Game) protects(id string) string {
 // a test or a restore that found it unusable.
 func (g *Game) settleCopy(r restoreState) {
 	if c := slices.IndexFunc(g.dur.copies, func(c copyState) bool {
-		return c.policy == r.policy && c.target == r.from && c.point == r.point
+		return c.Policy() == r.policy && c.Target() == r.from && c.Point() == r.point
 	}); c >= 0 && r.test {
-		g.dur.copies[c].test = copyProved
+		g.dur.copies.setTest(c, copyProved)
 		if !r.usable {
-			g.dur.copies[c].test = copyFailed
+			g.dur.copies.setTest(c, copyFailed)
 		}
 	} else if c >= 0 && !r.usable {
-		g.dur.copies[c].test = copyFailed
+		g.dur.copies.setTest(c, copyFailed)
 	}
 }
 
@@ -1083,18 +1082,18 @@ func (g *Game) finishImage(r restoreState, t int64) {
 func (g *Game) policyTests(t int64) {
 	for k := range g.dur.policies {
 		p := &g.dur.policies[k]
-		every := clk.Seconds(p.set.TestEvery)
-		if every <= 0 || p.set.TestInto == "" || ((g.clock.Start()+t-p.set.At)%every+every)%every != 0 {
+		every := clk.Seconds(p.Set().TestEvery)
+		if every <= 0 || p.Set().TestInto == "" || ((g.clock.Start()+t-p.Set().At)%every+every)%every != 0 {
 			continue
 		}
-		into, ok := g.fleet.Index(p.set.TestInto)
-		_, id, isData := registry.SplitRef(p.set.What, registry.WhatData)
+		into, ok := g.fleet.Index(p.Set().TestInto)
+		_, id, isData := registry.SplitRef(p.Set().What, registry.WhatData)
 		if !ok || !isData {
 			continue
 		}
 		latest := -1
 		for n, c := range g.dur.copies {
-			if c.policy == p.id && (latest < 0 || c.point >= g.dur.copies[latest].point) {
+			if c.Policy() == p.ID() && (latest < 0 || c.Point() >= g.dur.copies[latest].Point()) {
 				latest = n
 			}
 		}
@@ -1103,7 +1102,7 @@ func (g *Game) policyTests(t int64) {
 			continue
 		}
 		c := g.dur.copies[latest]
-		req := restoreReq{data: d, mode: restoreFull, policy: p.id, from: c.target, at: c.point, copy: latest, into: into, continuous: -1}
+		req := restoreReq{data: d, mode: restoreFull, policy: p.ID(), from: c.Target(), at: c.Point(), copy: latest, into: into, continuous: -1}
 		if r, refuse := g.planRestore(g.disk.DataBox(d), req, t); refuse == nil {
 			g.beginRestore(r)
 		}
@@ -1261,7 +1260,7 @@ func (g *Game) checkRestore(d *decoder, r restoreState) {
 		d.Fail("durability: the restore into box %s is a test only when it is into another box", box)
 	case slices.ContainsFunc(fig, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }) || r.share <= 0 || r.share > 1:
 		d.Fail("durability: the restore into box %s has a figure out of range", box)
-	case g.policyIndex(r.policy) < 0:
+	case g.dur.policies.index(r.policy) < 0:
 		d.Fail("durability: the restore into box %s copies a policy the section does not hold", box)
 	case r.restoring() != (state == registry.BoxRestoring):
 		d.Fail("durability: box %s is %s under a restore that does not fit it", box, state)
@@ -1275,30 +1274,30 @@ func (g *Game) checkRestore(d *decoder, r restoreState) {
 // one, a phase the restore is not in, a second one for the same restore, or
 // a figure negative or not finite.
 func (g *Game) checkRestoreTransfer(d *decoder, x transfer, leg int64, from int, fromOK bool) {
-	dest, destOK := g.fleet.Index(x.to)
+	dest, destOK := g.fleet.Index(x.To())
 	k := -1
 	if destOK {
 		k = g.restoreAt(dest)
 	}
 	switch {
-	case x.seq < 0 || x.seq >= g.dur.nextTransfer ||
-		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.seq == x.seq }):
-		d.Fail("durability: transfer %d out of sequence or twice", x.seq)
-	case x.policy != "" || leg != 0 || x.failReason != "" || x.failTarget != "" || !fromOK || k < 0:
-		d.Fail("durability: transfer %d is a restore's, with no policy, leg or failure, from and into boxes the scenario holds", x.seq)
+	case x.Seq() < 0 || x.Seq() >= g.dur.book.Next() ||
+		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.Seq() == x.Seq() }):
+		d.Fail("durability: transfer %d out of sequence or twice", x.Seq())
+	case x.Policy() != "" || leg != 0 || x.FailReason() != "" || x.FailTarget() != "" || !fromOK || k < 0:
+		d.Fail("durability: transfer %d is a restore's, with no policy, leg or failure, from and into boxes the scenario holds", x.Seq())
 	case !g.restoreFitsTransfer(g.dur.restores[k], x, from, dest):
-		d.Fail("durability: transfer %d does not fit the phase of the restore into box %s", x.seq, x.to)
+		d.Fail("durability: transfer %d does not fit the phase of the restore into box %s", x.Seq(), x.To())
 	case g.restoreTransfer(dest) >= 0:
-		d.Fail("durability: two transfers for the restore into box %s", x.to)
-	case slices.ContainsFunc([]float64{x.kb, x.reserved, x.egressKB, x.gb}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
-		d.Fail("durability: transfer %d has a figure negative or not finite", x.seq)
+		d.Fail("durability: two transfers for the restore into box %s", x.To())
+	case slices.ContainsFunc([]float64{x.KB(), x.Reserved(), x.EgressKB(), x.GB()}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
+		d.Fail("durability: transfer %d has a figure negative or not finite", x.Seq())
 	}
 }
 
 // restoreFitsTransfer tells whether restore r, whose box is dest, is in the
 // phase transfer x, read from box from, belongs to.
 func (g *Game) restoreFitsTransfer(r restoreState, x transfer, from, dest int) bool {
-	if x.phase == transferReplaying {
+	if x.Phase() == transferReplaying {
 		return r.phase == restoreReplaying && from == dest
 	}
 	return r.phase == restoreCopying || r.phase == restoreLogging

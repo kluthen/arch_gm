@@ -125,7 +125,7 @@ func TestSetPolicyCreatesChangesDeletes(t *testing.T) {
 	del := map[string]registry.Raw{"delete": {Kind: registry.RawBool, Text: "true"}}
 	g.Queue(Action{Kind: "set_policy", Target: "auth", Params: setPolicyBlock(t, g, del)})
 	step(t, g, 1)
-	if len(g.Policies()) != 3 || g.policyIndex("auth") >= 0 {
+	if len(g.Policies()) != 3 || g.dur.policies.index("auth") >= 0 {
 		t.Fatalf("auth not deleted: %+v", g.Policies())
 	}
 	// The other policies' runs keep copies too: the auth database holds
@@ -224,7 +224,7 @@ func TestDurabilityDecodeRefuses(t *testing.T) {
 		{"a throttle not finite", func(d *durabilityState) { d.policies[0].set.ThrottleMBs = math.Inf(1) }},
 		{"a copy nowhere", func(d *durabilityState) { d.copies[0].target = "nowhere" }},
 		{"a copy's size not finite", func(d *durabilityState) { d.copies[0].gb = math.NaN() }},
-		{"a negative sequence number", func(d *durabilityState) { d.nextTransfer = -1 }},
+		{"a negative sequence number", func(d *durabilityState) { d.book.next = -1 }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := fixtureGame(t, sixBoxes, withBackups(twoPolicies+`  - {id: auth, what: data.accounts, kind: full, every: 1d, where: [db-auth-1], retention: 3d,

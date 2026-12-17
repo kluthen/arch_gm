@@ -31,7 +31,7 @@ func runBackup(t *testing.T, g *Game, id string) int64 {
 	}
 	g.Queue(Action{Kind: "backup", Target: id})
 	var n int64
-	for step(t, g, 1); g.running(id); step(t, g, 1) {
+	for step(t, g, 1); g.dur.transfers.running(id); step(t, g, 1) {
 		if n++; n > 100_000 {
 			t.Fatalf("the run of %s never ends", id)
 		}
@@ -85,12 +85,12 @@ func TestTwoTransfersOnOneLineEachGetHalf(t *testing.T) {
 		g.Queue(Action{Kind: "backup", Target: id})
 	}
 	step(t, g, 2)
-	if len(g.dur.flows) != 2 || g.dur.flows[0].asked != 62.5 || g.dur.flows[1].asked != 62.5 {
-		t.Fatalf("the asked rates %+v; want half of 125 MB/s each", g.dur.flows)
+	if len(g.dur.book.flows) != 2 || g.dur.book.flows[0].asked != 62.5 || g.dur.book.flows[1].asked != 62.5 {
+		t.Fatalf("the asked rates %+v; want half of 125 MB/s each", g.dur.book.flows)
 	}
 	g.Queue(Action{Kind: "backup", Target: "main-slow"})
 	step(t, g, 2)
-	if got := []float64{g.dur.flows[0].asked, g.dur.flows[1].asked, g.dur.flows[2].asked}; !slices.Equal(got,
+	if got := []float64{g.dur.book.flows[0].asked, g.dur.book.flows[1].asked, g.dur.book.flows[2].asked}; !slices.Equal(got,
 		[]float64{125.0 / 3, 125.0 / 3, 10}) {
 		t.Errorf("with a throttled third, the asked rates %v; want a third of the line each, the third at its 10 MB/s", got)
 	}
@@ -159,7 +159,7 @@ func TestTransfersLaidOutInVisitingOrder(t *testing.T) {
 		t.Fatalf("visited %q; want c-auth's second leg ahead of d-auth's run", got)
 	}
 	var trees []handle
-	for _, f := range g.dur.flows {
+	for _, f := range g.dur.book.flows {
 		trees = append(trees, f.src, f.dst)
 	}
 	if got := g.traffic.GroupTrees(g.groups.transfers); !slices.Equal(got, trees) {
@@ -311,8 +311,8 @@ customers:
 `)
 	app := boxIndex(t, g, "app")
 	g.forceAddRemovable("r1", app)
-	g.startRun(g.policyIndex("orders"), g.Tick())
-	for n := 0; g.running("orders"); n++ {
+	g.startRun(g.dur.policies.index("orders"), g.Tick())
+	for n := 0; g.dur.transfers.running("orders"); n++ {
 		if n > 100_000 {
 			t.Fatal("the run never ends")
 		}
@@ -324,8 +324,8 @@ customers:
 			egress = append(egress, e)
 		}
 	}
-	if len(egress) != 1 || egress[0].Amount != -money.Amount(30*90_000) || egress[0].Subject != "db" || g.dur.egressUsed != 100 {
-		t.Errorf("egress entries %+v, free used %v; want 30 GB charged, $2.70, 100 GB free used", egress, g.dur.egressUsed)
+	if len(egress) != 1 || egress[0].Amount != -money.Amount(30*90_000) || egress[0].Subject != "db" || g.dur.book.egressUsed != 100 {
+		t.Errorf("egress entries %+v, free used %v; want 30 GB charged, $2.70, 100 GB free used", egress, g.dur.book.egressUsed)
 	}
 }
 
@@ -340,13 +340,13 @@ func TestTransferDecodeRefuses(t *testing.T) {
 		name  string
 		spoil func(d *durabilityState)
 	}{
-		{"a sequence number past the counter", func(d *durabilityState) { d.transfers[0].seq = d.nextTransfer }},
+		{"a sequence number past the counter", func(d *durabilityState) { d.transfers[0].seq = d.book.next }},
 		{"a transfer twice", func(d *durabilityState) { d.transfers = append(d.transfers, d.transfers[0]) }},
 		{"no policy", func(d *durabilityState) { d.transfers[0].policy = "nope" }},
 		{"another target", func(d *durabilityState) { d.transfers[0].to = "db-auth-1" }},
 		{"KB not finite", func(d *durabilityState) { d.transfers[0].kb = math.NaN() }},
 		{"a negative reservation", func(d *durabilityState) { d.transfers[0].reserved = -1 }},
-		{"free egress negative", func(d *durabilityState) { d.egressUsed = -1 }},
+		{"free egress negative", func(d *durabilityState) { d.book.egressUsed = -1 }},
 		{"too many transfers", func(d *durabilityState) {
 			for range registry.MaxPolicies * registry.MaxPolicyTargets {
 				d.transfers = append(d.transfers, d.transfers[0])
@@ -419,7 +419,7 @@ func TestScheduledIncrementalAndExpiry(t *testing.T) {
 		t.Fatal("a run before its time")
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T00:31:00Z"))
-	if len(g.dur.transfers) != 1 || !g.running("inc") {
+	if len(g.dur.transfers) != 1 || !g.dur.transfers.running("inc") {
 		t.Fatalf("no run at 00:30: %+v", g.dur.transfers)
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T01:35:00Z"))
@@ -450,10 +450,10 @@ func TestEgressAtTheMonthsStart(t *testing.T) {
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
 	g.dur.transfers[0].egressKB = 150 * kbPerGB
-	g.dur.egressUsed = 20
+	g.dur.book.egressUsed = 20
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
-	if g.dur.egressUsed != 0 || g.dur.transfers[0].egressKB != 0 {
-		t.Errorf("free used %v, egress left %v; want both 0", g.dur.egressUsed, g.dur.transfers[0].egressKB)
+	if g.dur.book.egressUsed != 0 || g.dur.transfers[0].egressKB != 0 {
+		t.Errorf("free used %v, egress left %v; want both 0", g.dur.book.egressUsed, g.dur.transfers[0].egressKB)
 	}
 	es := g.books.Ledger().Journal().Entries(0)
 	if e := es[len(es)-1]; e.Kind != ledger.KindEgress || e.Amount != -money.Amount(70*90_000) {
@@ -677,7 +677,7 @@ func TestRunReports(t *testing.T) {
 	}
 
 	for range 40 {
-		g.report("main-slow", runReport{outcome: runSkipped})
+		g.dur.policies.report("main-slow", runReport{outcome: runSkipped})
 	}
 	if n := len(g.RunReports("main-slow")); n != maxRunReports {
 		t.Errorf("%d reports kept; want %d", n, maxRunReports)
@@ -688,7 +688,7 @@ func TestRunReports(t *testing.T) {
 	params["create"] = registry.Raw{Kind: registry.RawBool, Text: "true"}
 	g.Queue(Action{Kind: "set_policy", Target: "main-slow", Params: setPolicyBlock(t, g, params)})
 	step(t, g, 1)
-	if rs := g.RunReports("main-slow"); g.policyIndex("main-slow") < 0 || len(rs) != 0 {
+	if rs := g.RunReports("main-slow"); g.dur.policies.index("main-slow") < 0 || len(rs) != 0 {
 		t.Errorf("a policy made again on a deleted one's id reports %+v; want none", rs)
 	}
 }

@@ -61,8 +61,24 @@ func transferTree(st pathStep) callTree {
 func (g *Game) insertTransfer(x transfer) {
 	n, _ := slices.BinarySearchFunc(g.dur.transfers, x, visitOrder)
 	g.dur.transfers = slices.Insert(g.dur.transfers, n, x)
-	g.dur.flows = slices.Insert(g.dur.flows, n, g.transferTrees(n))
-	g.dur.relayout = true
+	g.dur.book.flows = slices.Insert(g.dur.book.flows, n, g.transferTrees(n))
+	g.dur.book.relayout = true
+}
+
+// removeTrees takes the transfers' trees out of the flow's plan, as a save
+// is read over the built game's.
+func (b *transferBook) removeTrees(tr *traffic.Traffic) {
+	for _, f := range b.flows {
+		f.remove(tr)
+	}
+}
+
+// describeTransfers puts the transfers' trees in the flow's plan, in the
+// visiting order, once a save's transfers are read.
+func (g *Game) describeTransfers() {
+	for n := range g.dur.transfers {
+		g.dur.book.flows = append(g.dur.book.flows, g.transferTrees(n))
+	}
 }
 
 // transferTrees describes transfer n's classes to the flow's plan, in the
@@ -71,7 +87,7 @@ func (g *Game) insertTransfer(x transfer) {
 // class at the target, as readStep and writeStep give them.
 func (g *Game) transferTrees(n int) transferFlow {
 	at := 0
-	for _, f := range g.dur.flows[:n] {
+	for _, f := range g.dur.book.flows[:n] {
 		at += f.trees()
 	}
 	x := &g.dur.transfers[n]

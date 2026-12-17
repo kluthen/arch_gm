@@ -232,12 +232,12 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 	if last.usable || len(g.RunReports("main-full")) == 0 || g.RunReports("main-full")[0].Outcome != "succeeded" {
 		t.Fatalf("copy %+v, reports %+v; want an unusable copy reported as a success", last, g.RunReports("main-full"))
 	}
-	broken := func() bool { return g.Policies()[g.policyIndex("main-full")].Broken }
+	broken := func() bool { return g.Policies()[g.dur.policies.index("main-full")].Broken }
 	if broken() {
 		t.Error("a policy is marked broken while the break is only active")
 	}
 	resave := func() {
-		k := g.policyIndex("main-full")
+		k := g.dur.policies.index("main-full")
 		set := g.dur.policies[k].set
 		g.Queue(Action{Kind: "set_policy", Target: "main-full", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 			"what": str(set.What), "kind": str(set.Kind), "every": str("1d"), "at": str("23:00"), "retention": str("14d"),
