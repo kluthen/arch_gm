@@ -15,13 +15,13 @@ const mainPITR = mainToCloud + `  - {id: main-pitr, what: data.main, kind: conti
 `
 
 // shipOf is the continuous policy's log.
-func shipOf(t *testing.T, g *Game, id string) *shipState {
+func shipOf(t *testing.T, g *Game, id string) ShipRec {
 	t.Helper()
-	k := g.front.ships.index(id)
+	k := g.front.Shipping().Index(id)
 	if k < 0 {
 		t.Fatalf("no log for %s", id)
 	}
-	return &g.front.ships[k]
+	return g.front.Shipping().Recs()[k]
 }
 
 // noticed tells whether a notice of that kind was given since the last
@@ -52,8 +52,8 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 	if !ok || !from.Equal(g.clock.Instant(g.Copies()[0].At.Unix()-g.clock.Start())) || g.clock.TicksTo(to) < g.tick-2*secondsPerMinute {
 		t.Fatalf("the window %v to %v (%v) at %v; want from the full copy to within two minutes", from, to, ok, g.clock.Instant(g.tick))
 	}
-	if s := shipOf(t, g, "main-pitr"); len(s.waiting) > 1 || s.logGB() <= 0 {
-		t.Fatalf("waiting %v, log %v GB; want shipped as it goes", s.waiting, s.logGB())
+	if s := shipOf(t, g, "main-pitr"); len(s.Waiting) > 1 || s.LogGB() <= 0 {
+		t.Fatalf("waiting %v, log %v GB; want shipped as it goes", s.Waiting, s.LogGB())
 	}
 	if rs := g.Runs(); len(rs) != 0 {
 		t.Errorf("runs %+v; a continuous policy has none", rs)
@@ -89,12 +89,12 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 		t.Error("shipping_stopped said twice")
 	}
 	s := shipOf(t, g, "main-pitr")
-	if _, end, _ := g.Window("main-pitr"); !end.Equal(stoppedAt) || len(s.waiting) < 29 || s.waitingKB() <= 0 {
+	if _, end, _ := g.Window("main-pitr"); !end.Equal(stoppedAt) || len(s.Waiting) < 29 || s.WaitingKB() <= 0 {
 		t.Fatalf("window end %v (stopped at %v), %d segments waiting, %v KB; want it still and the log piling up",
-			end, stoppedAt, len(s.waiting), s.waitingKB())
+			end, stoppedAt, len(s.Waiting), s.WaitingKB())
 	}
-	if got := g.usedGB(db) - used; got < s.waitingKB()/kbPerGB {
-		t.Errorf("the source's disk grew %v GB; want at least the %v GB waiting", got, s.waitingKB()/kbPerGB)
+	if got := g.usedGB(db) - used; got < s.WaitingKB()/kbPerGB {
+		t.Errorf("the source's disk grew %v GB; want at least the %v GB waiting", got, s.WaitingKB()/kbPerGB)
 	}
 
 	g.forceBoxState(backups, registry.BoxUp)
@@ -104,8 +104,9 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 		}
 		step(t, g, 1)
 	}
-	if _, end, _ := g.Window("main-pitr"); !end.After(stoppedAt) || len(s.waiting) != 0 {
-		t.Errorf("after catching up, window end %v, %d waiting; want it past %v, none waiting", end, len(s.waiting), stoppedAt)
+	s = shipOf(t, g, "main-pitr")
+	if _, end, _ := g.Window("main-pitr"); !end.After(stoppedAt) || len(s.Waiting) != 0 {
+		t.Errorf("after catching up, window end %v, %d waiting; want it past %v, none waiting", end, len(s.Waiting), stoppedAt)
 	}
 	if got := shipping(); got != ShippingOn {
 		t.Errorf("shipping %q; want %q after catching up", got, ShippingOn)
@@ -133,7 +134,7 @@ func TestSaveWithAContinuousBacklogResumesIdentically(t *testing.T) {
 		x.forceBoxState(boxIndex(t, x, "backups-1"), registry.BoxUp)
 		step(t, x, 20*secondsPerMinute)
 	}
-	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.front.ships, g.front.ships) {
+	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.front.Shipping().Recs(), g.front.Shipping().Recs()) {
 		t.Error("after catching up, the restored game differs")
 	}
 }
@@ -154,25 +155,25 @@ func TestContinuousChangedAndDeleted(t *testing.T) {
 			"retention": {Kind: registry.RawString, Text: "3d"}}
 	}
 	before := shipOf(t, g, "main-pitr")
-	since, days := before.since, len(before.log)
+	since, days := before.Since, len(before.Log)
 	if days == 0 {
 		t.Fatal("no log to keep")
 	}
 	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, where("backups-1"))})
 	step(t, g, 1)
-	if s := shipOf(t, g, "main-pitr"); s.since != since || len(s.log) < days {
-		t.Errorf("after a retention change, the log since %d with %d days; want since %d with %d", s.since, len(s.log), since, days)
+	if s := shipOf(t, g, "main-pitr"); s.Since != since || len(s.Log) < days {
+		t.Errorf("after a retention change, the log since %d with %d days; want since %d with %d", s.Since, len(s.Log), since, days)
 	}
 	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, where("db-auth-1"))})
 	step(t, g, 1)
-	if s := shipOf(t, g, "main-pitr"); s.since != g.tick-1 || len(s.log) != 0 {
-		t.Errorf("after a change of target, the log since %d with %d days; want since the change, empty", s.since, len(s.log))
+	if s := shipOf(t, g, "main-pitr"); s.Since != g.tick-1 || len(s.Log) != 0 {
+		t.Errorf("after a change of target, the log since %d with %d days; want since the change, empty", s.Since, len(s.Log))
 	}
 	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 		"delete": {Kind: registry.RawBool, Text: "true"}})})
 	step(t, g, 1)
-	if len(g.front.ships) != 0 || slices.ContainsFunc(g.front.records.transfers, func(x transfer) bool { return x.phase == transferShipping }) {
-		t.Errorf("after a delete: logs %+v, transfers %+v", g.front.ships, g.front.records.transfers)
+	if g.front.Shipping().Count() != 0 || slices.ContainsFunc(g.front.Transfers().Recs(), func(x TransferRec) bool { return x.Shipping }) {
+		t.Errorf("after a delete: logs %+v, transfers %+v", g.front.Shipping().Recs(), g.front.Transfers().Recs())
 	}
 }
 
@@ -198,8 +199,7 @@ func pitrGame(t *testing.T, policies string, events string) *Game {
 // instant is found: the refusal the request meets, nil when none.
 func pointInTimeAt(t *testing.T, g *Game, at string) *registry.Refusal {
 	t.Helper()
-	req := restoreReq{Policy: "main-pitr", From: "backups-1", At: tickOf(t, g, at)}
-	return g.front.choices.findPointInTime(&req, g.front.records.policies[g.front.records.policies.index("main-pitr")].set, "data.main")
+	return g.front.Choices().FindPointInTime("main-pitr", "backups-1", "data.main", tickOf(t, g, at))
 }
 
 // After ransomware a continuous policy with no object lock has no window
@@ -215,8 +215,8 @@ func TestRansomwareLosesTheShippedLogExceptWithinTheLock(t *testing.T) {
 		t.Fatal("no window before the attack")
 	}
 	g.hand().Ransomware()
-	if s := shipOf(t, g, "main-pitr"); len(s.log) != 0 || len(s.waiting) != 0 || s.since != g.tick {
-		t.Errorf("log %+v, waiting %v, since %d; want it lost, starting again now", s.log, s.waiting, s.since)
+	if s := shipOf(t, g, "main-pitr"); len(s.Log) != 0 || len(s.Waiting) != 0 || s.Since != g.tick {
+		t.Errorf("log %+v, waiting %v, since %d; want it lost, starting again now", s.Log, s.Waiting, s.Since)
 	}
 	if _, _, ok := g.Window("main-pitr"); ok {
 		t.Error("a window after ransomware with no lock")
@@ -226,15 +226,15 @@ func TestRansomwareLosesTheShippedLogExceptWithinTheLock(t *testing.T) {
 	}
 
 	h := pitrGame(t, pitrLocked, "  []")
-	before := shipOf(t, h, "main-pitr").logGB()
+	before := shipOf(t, h, "main-pitr").LogGB()
 	attack := h.tick
 	h.hand().Ransomware()
 	s := shipOf(t, h, "main-pitr")
-	if s.since != attack-86400 || s.logGB() <= 0 || s.logGB() >= before {
-		t.Errorf("since %d (want %d), log %v GB of %v; want the last day kept", s.since, attack-86400, s.logGB(), before)
+	if s.Since != attack-86400 || s.LogGB() <= 0 || s.LogGB() >= before {
+		t.Errorf("since %d (want %d), log %v GB of %v; want the last day kept", s.Since, attack-86400, s.LogGB(), before)
 	}
 	from, to, ok := h.Window("main-pitr")
-	if !ok || h.clock.TicksTo(from) < attack-86400 || h.clock.TicksTo(to) != s.shipped {
+	if !ok || h.clock.TicksTo(from) < attack-86400 || h.clock.TicksTo(to) != s.Shipped {
 		t.Fatalf("window %v to %v (%v); want it inside the last day", from, to, ok)
 	}
 	if r := pointInTimeAt(t, h, "2027-01-05T12:00:00Z"); r != nil {
@@ -251,13 +251,13 @@ func TestRansomwareLosesTheShippedLogExceptWithinTheLock(t *testing.T) {
 // @test-link [[rule_region_outage_event]]
 func TestRegionOutageWithDataLostEmptiesTheCloudLog(t *testing.T) {
 	g := pitrGame(t, mainPITR, `  - {id: out, kind: region_outage, timing: {at: "2027-01-05T14:00:00Z"}, params: {duration: 1h, data_lost: true}, expect: felt}`+"\n")
-	if s := shipOf(t, g, "main-pitr"); len(s.log) == 0 {
+	if s := shipOf(t, g, "main-pitr"); len(s.Log) == 0 {
 		t.Fatal("no log before the outage")
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-05T14:01:00Z"))
 	s := shipOf(t, g, "main-pitr")
-	if len(s.log) != 0 || len(s.waiting) > 2 || s.since > g.tick {
-		t.Errorf("log %+v, waiting %d; want the log lost", s.log, len(s.waiting))
+	if len(s.Log) != 0 || len(s.Waiting) > 2 || s.Since > g.tick {
+		t.Errorf("log %+v, waiting %d; want the log lost", s.Log, len(s.Waiting))
 	}
 	if _, _, ok := g.Window("main-pitr"); ok {
 		t.Error("a window after the outage")
@@ -273,11 +273,11 @@ func TestRegionOutageWithDataLostEmptiesTheCloudLog(t *testing.T) {
 func TestBrokenLogRangesAreHiddenInTheWindowAndFailAReplay(t *testing.T) {
 	g := pitrGame(t, mainPITR, `  - {id: bb, kind: backup_broken, target: data.main, timing: {at: "2027-01-05T09:00:00Z"}, expect: unnoticed}`+"\n")
 	s := shipOf(t, g, "main-pitr")
-	if len(s.broken) != 1 || s.broken[0][0] > tickOf(t, g, "2027-01-05T09:02:00Z") || s.broken[0][1] != s.shipped {
-		t.Fatalf("broken ranges %v, shipped %d; want one from 09:00 to the window's end", s.broken, s.shipped)
+	if len(s.Broken) != 1 || s.Broken[0][0] > tickOf(t, g, "2027-01-05T09:02:00Z") || s.Broken[0][1] != s.Shipped {
+		t.Fatalf("broken ranges %v, shipped %d; want one from 09:00 to the window's end", s.Broken, s.Shipped)
 	}
-	if _, to, ok := g.Window("main-pitr"); !ok || g.clock.TicksTo(to) != s.shipped {
-		t.Errorf("window end %v (%v); want it over the broken range, at %d", to, ok, s.shipped)
+	if _, to, ok := g.Window("main-pitr"); !ok || g.clock.TicksTo(to) != s.Shipped {
+		t.Errorf("window end %v (%v); want it over the broken range, at %d", to, ok, s.Shipped)
 	}
 	if g.BrokenBackups()["bb"] != "active" {
 		t.Fatalf("states %v; want active", g.BrokenBackups())

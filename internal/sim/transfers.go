@@ -56,9 +56,9 @@ const (
 
 // The reasons a run fails and says so (MS v0.5 §21.4).
 const (
-	reasonTargetFull  = "target_full"
-	reasonUnreachable = "unreachable"
-	reasonSourceDown  = "source_down"
+	ReasonTargetFull  = "target_full"
+	ReasonUnreachable = "unreachable"
+	ReasonSourceDown  = "source_down"
 	reasonLineDown    = "line_down"
 )
 
@@ -282,7 +282,7 @@ func (ts *transfers) startLeg(x transfer, k int, t int64) legOutcome {
 	if _, _, removable := registry.SplitRef(x.to, registry.WhereRemovable); removable {
 		_, reason = ts.media.choose(box, x.gb)
 	} else if c, bounded := ts.disk.CapacityGB(box); bounded && c-ts.disk.UsedGB(box) < x.gb {
-		reason = reasonTargetFull
+		reason = ReasonTargetFull
 	} else {
 		x.reserved = x.gb
 	}
@@ -308,11 +308,11 @@ func (ts *transfers) wayFails(x *transfer) string {
 	}
 	switch {
 	case !serves(x.from):
-		return reasonSourceDown
+		return ReasonSourceDown
 	case x.from != to && ts.hardware.Reads().HasHardware() && !ts.hardware.Reaches(ts.hardware.Place(x.from), ts.hardware.Place(to)):
 		return reasonLineDown
 	case !toServes(to):
-		return reasonUnreachable
+		return ReasonUnreachable
 	}
 	return ""
 }

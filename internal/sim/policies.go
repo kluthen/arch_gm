@@ -124,8 +124,8 @@ func decodePolicy(d *decoder) policyState {
 	s.CarryTo = d.String()
 	p.savedAt = d.Int()
 	n := d.Count(8)
-	if d.Err() == nil && n > maxRunReports {
-		d.Fail("durability: policy %q has %d run reports, more than %d", p.id, n, maxRunReports)
+	if d.Err() == nil && n > MaxRunReports {
+		d.Fail("durability: policy %q has %d run reports, more than %d", p.id, n, MaxRunReports)
 		return p
 	}
 	for range n {
@@ -222,7 +222,7 @@ func (ps policyList) report(policy string, r runReport) {
 	}
 	p := &ps[k]
 	p.reports = append(p.reports, r)
-	if n := len(p.reports) - maxRunReports; n > 0 {
+	if n := len(p.reports) - MaxRunReports; n > 0 {
 		p.reports = slices.Delete(p.reports, 0, n)
 	}
 }
@@ -440,8 +440,8 @@ const (
 // runOutcomeNames are the outcomes' words, by code.
 var runOutcomeNames = []string{"succeeded", "failed", "skipped", "stopped"}
 
-// maxRunReports is how many run reports a policy keeps (spec D516).
-const maxRunReports = 32
+// MaxRunReports is how many run reports a policy keeps (spec D516).
+const MaxRunReports = 32
 
 // runReport is one run's report: its start (a skipped run's scheduled
 // tick), its end, its size, its outcome, and for a failure the first

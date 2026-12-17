@@ -50,10 +50,10 @@ const (
 	// incrementalShareADay is an incremental's size until it has past
 	// runs: 5% of the data a day.
 	incrementalShareADay = 0.05
-	// dumpReadMBs and dumpRestoreMBs are a dump's rates: 100 GB/h read,
+	// DumpReadMBs and DumpRestoreMBs are a dump's rates: 100 GB/h read,
 	// 15 GB/h restored.
-	dumpReadMBs    = 100 * 1024.0 / calendar.SecondsPerHour
-	dumpRestoreMBs = 15 * 1024.0 / calendar.SecondsPerHour
+	DumpReadMBs    = 100 * 1024.0 / calendar.SecondsPerHour
+	DumpRestoreMBs = 15 * 1024.0 / calendar.SecondsPerHour
 	// cloudLineMbps is a cloud line's rate; defaultSwitchMbps a site's
 	// line between two of its boxes without a switch model's.
 	cloudLineMbps     = 1000
@@ -124,7 +124,7 @@ func (es *estimates) estimate(id string, set registry.PolicySettings) Estimate {
 	}
 	e.SourceMBs = es.boxMBs(src)
 	e.AskedMBs = askedMBs(set, e.SourceMBs)
-	e.DiskSeconds = transferSeconds(e.RunGB, e.AskedMBs)
+	e.DiskSeconds = TransferSeconds(e.RunGB, e.AskedMBs)
 	for k, t := range set.Where {
 		e.Targets = append(e.Targets, es.targetEstimate(set, k, t, src, full, inc, e))
 	}
@@ -140,7 +140,7 @@ func askedMBs(set registry.PolicySettings, sourceMBs float64) float64 {
 		r = set.ThrottleMBs
 	}
 	if set.Method == registry.MethodDump && isData(set.What) {
-		r = min(r, dumpReadMBs)
+		r = min(r, DumpReadMBs)
 	}
 	return r
 }
@@ -150,8 +150,8 @@ func isData(what string) bool {
 	return p != ""
 }
 
-// transferSeconds is how long gb takes at mbs, rounded up; −1 at no rate.
-func transferSeconds(gb, mbs float64) int64 {
+// TransferSeconds is how long gb takes at mbs, rounded up; −1 at no rate.
+func TransferSeconds(gb, mbs float64) int64 {
 	if gb <= 0 {
 		return 0
 	}
@@ -280,7 +280,7 @@ func (es *estimates) targetEstimate(set registry.PolicySettings, k int, t string
 		te.LineMBs = es.lineMBs(from, box)
 		rate = min(rate, te.LineMBs)
 	}
-	te.LineSeconds = transferSeconds(e.RunGB, rate)
+	te.LineSeconds = TransferSeconds(e.RunGB, rate)
 	return te
 }
 
@@ -371,15 +371,15 @@ func (es *estimates) restoreSeconds(set registry.PolicySettings, src int, full, 
 		rate = min(rate, es.lineMBs(from, src))
 	}
 	if set.Method == registry.MethodDump && isData(set.What) {
-		rate = min(rate, dumpRestoreMBs)
+		rate = min(rate, DumpRestoreMBs)
 	}
-	copySeconds := transferSeconds(gb, rate/untestedSlowdown)
+	copySeconds := TransferSeconds(gb, rate/untestedSlowdown)
 	if copySeconds < 0 {
 		return -1
 	}
 	total := restoreStartUntested + copySeconds
 	if set.Kind == registry.PolicyContinuous {
-		total += transferSeconds(full*incrementalShareADay, replayMBs/untestedSlowdown)
+		total += TransferSeconds(full*incrementalShareADay, replayMBs/untestedSlowdown)
 	}
 	return total
 }

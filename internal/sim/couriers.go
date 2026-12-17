@@ -109,9 +109,9 @@ func (ms *media) choose(i int, gb float64) (int, string) {
 	case best >= 0:
 		return best, ""
 	case home:
-		return -1, reasonTargetFull
+		return -1, ReasonTargetFull
 	}
-	return -1, reasonUnreachable
+	return -1, ReasonUnreachable
 }
 
 // write has removable disk part hold the copy of policy at point, the copy
