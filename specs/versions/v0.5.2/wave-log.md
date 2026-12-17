@@ -2076,3 +2076,30 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   coordinator's answer to durability's declared asks (site joins).
   Captures widened by the plan (19b's asks, 19c's front holding the
   records): the documentalist brings them to the code at the sync.
+- **19b merged** (58957f2b; 76388dd0). Done when met: `restoreChoices`
+  (17 methods, no records) and `restores` (38) on their own receivers
+  in the front; no `Game`, `entryGame`, `effectGame` in `restore.go`,
+  `restore_choices.go`, `holders.go`; five reads one line each in
+  `durability_reads.go`; `Game` 354 → 307, ceiling 307; `restores.Hold`
+  holds the tests (`heldTests` gone; order copies, transfers, tests,
+  logs); planning takes `restorePlan`, a description. Restores' asks:
+  `restoreAsks` (5 reads, 9 writes listed), answered by the
+  coordinator's `restoreAdapter{g}` until 19c; via `lower`: `SiteBox`,
+  `OwnWorkInProgress`, `ArrayLost`, `RemakeArray`, `notify`, `usedGB`,
+  `capacityGB`; left as coordinator asks: `consoleAnswers` (needs
+  `PlayerReaches`), `actionFailed` (one wording), which D623's
+  allowance in chunk 20 covers. A restore running on the destination
+  is passed to the choices as a `busy` flag (first case of the same
+  switch; no cycle choices → restores). Not marked split yet (the
+  losses still read `restoreState`): 19c's "last three owners".
+  Planning sits on the choices, not `estimates` (`estimate.go` outside
+  Changes). Files outside Changes, compiler only: three tests (calls
+  renamed), architecture §3.3, §4, §6, `owners.txt`,
+  `type-exceptions.txt`. Goldens, reports unchanged. Bench (M1 method):
+  first-server −0.2 % vs M0 interleaved; `BenchmarkTick` ~+5 % vs base
+  (348–352 vs 329–338; layout, `front` grew), for the gate.
+  `restore.go` 981 lines (codec ~160 could move later). For the sync:
+  `specification_sim_disk_holder` still names the `held*` holders;
+  `specification_sim_restore_description` to bring to the code.
+  Figures: 1 agent, 69 tool calls, 10.5M tokens in / 82k out, max
+  context 212k, $4.78.
