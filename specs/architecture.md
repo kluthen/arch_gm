@@ -140,20 +140,20 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-Seven subsystems are packages under `sim` (v0.5.2 chunks 11 to 13 and
-17): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic` and
-`workloads` (§2); the others are still types in `sim`. Those seven and
-the market and monitoring are **extracted**: a
+Eight subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17
+and 20): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
+`workloads` and `durability` (§2); the others are still types in `sim`.
+Those eight and the market and monitoring are **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
-reaching another subsystem only through what it is handed. Durability
-and the flow plan are still **embedded** in `Game`
-(`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
-D575). `boxlife` and `disks` are packages, their fields (`boxlife`, `disk`)
-inside the embedded `durabilityState` struct (§3.1, §3.3; D605, D608); the
-flow's working values are `traffic`'s, a package, its `Traffic` a field of
-the embedded `flowPlan` with the `workloads` (§3.6), which the others
-reach through its handles. `Game` remains
-the type with the most methods, the largest share durability's.
+reaching another subsystem only through what it is handed. Two embedded
+structs of `Game` (`internal/sim/subsystems.go`) still group fields:
+`durabilityState` holds the disks (`disk`), durability's front
+(`front`) and `boxlife` (§3.1, §3.3; D605, D608), each a package's
+type with its code in its package; the flow's working values are
+`traffic`'s, its `Traffic` a field of the embedded `flowPlan` with the
+`workloads` (§3.6), which the others reach through its handles. `Game`
+remains the type with the most methods, the largest share the site's
+joins (`site_joins.go`, `site_joins_orders.go`, `site_joins_view.go`).
 
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
 
@@ -394,7 +394,7 @@ refused, the removable disk holding a copy) and the **restores**
 `[]restoreState` and `[]restoreOutcome`; `restore.go`: a restore from its
 start to its outcome, its phases, legs, way and asked rate, the restore
 tests a policy is due, its part of the section) are types of the front
-too (chunk 19b), bound by `front.bind` the same way, never handed the
+too (chunk 19b), bound by `Front.Build` the same way, never handed the
 game. The restores call the choices, the transfers, the estimates and
 the media; the choices call the shipping (a window), the estimates and
 the media (a disk's trip), never the restores: whether a restore runs on
@@ -434,8 +434,8 @@ owner's) are types of the front too (chunk 19c). The restore choices'
 request (`restoreReq`) and the restore's description (`restorePlan`)
 cross the choices and the restores with exported fields; the restores
 make a restore's record (`restores.plan`) from what the choices find,
-size and refuse. The losses, the restore choices and the restores are
-split. The **front** (`Front`, `front.go`) holds the records, the
+size and refuse. The losses, the restore choices and the restores were
+split at chunks 19b and 19c, and all nine are done (chunk 20). The **front** (`Front`, `front.go`) holds the records, the
 nine types, the recovery, the view, the holders, its asks and `lower`,
 and no game; it runs the run phase's durability in today's order
 (`Front.Phase`): the region's outage ended and the due losses settled
@@ -492,24 +492,20 @@ durability phase's has-work test reads it through `layoutPending`. The boxes'
 recovery records and the region's outage are `boxlife`'s (§3.1), which
 durability's restores, recovery and losses call at the same points as
 before (a restore's start and end, a recovery's failure, ransomware, a
-region outage). Not
-extracted (D572): un-embedding it counted 22 distinct ports (19 with its
-flow-plan reads folded into slots): 5 handed (`*boxes.Fleet`, `*site.Hardware`,
-the books, the market, the outbox), 9 calls back into the game
-(`changeBox`, `runs`, `OwnWorkInProgress`, `consoleAnswers`,
-`actionFailed`, `markReach`, `serves`, `flowServes`, `drawDuration`), 8
-flow-plan reads and writes (a count taken before `boxlife` took the box's
-life). The hardware no longer calls durability or `boxlife`: what it has
-to say it records as facts, which the coordinator hands to them (§3.2);
-durability calls the hardware (`remakeArray` when a reinstall or an image
-restore ends, and its reads of parts, arrays and reach), tells `traffic`
-each data's lost share on its box whenever its losses change
-(`tellLost`: a loss started or dropped for the cap, the losses a restore
-gave back, a save's), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
-`Runs`), downward. Durability reads `g.hardware`
-directly and reaches the flow only through its trees' handles: no slots
-exist. Its ports are designed, and durability extracted,
-in v0.5.2, the engine reorganized (D572, D577).
+region outage). The hardware does not call durability or `boxlife`:
+what it has to say it records as facts, which the coordinator hands to
+them (§3.2); durability calls the hardware (`RemakeArray` when a
+reinstall or an image restore ends, and its reads of parts, arrays and
+reach), tells `traffic` each data's lost share on its box whenever its
+losses change (`tellLost`: a loss started or dropped for the cap, the
+losses a restore gave back, a save's), and `boxlife` calls the hardware
+(`EndBoot`, `AwaitBoot`, `Runs`), downward. Durability reads the
+hardware through `Lower`'s pointer and reaches the flow only through its
+trees' handles: no slots exist. Of the 22 ports D572 counted against
+un-embedding it, none remains a call back into the game: the lower
+things are `Lower`'s concrete pointers, the two site joins `SiteAsks`
+(above), and the entry points the coordinator calls are the front's
+exported methods (v0.5.2 chunks 19, 20; D572, D577, D623).
 State: the `io_backlog`, `data` and `durability` sections; the
 `durability` section is a list of parts (§6).
 
