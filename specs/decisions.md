@@ -2465,3 +2465,20 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   The driver's call under the owner's hand-over, for the owner's end
   review. Now in: [build plan](versions/v0.5.2/build-plan.md) v29,
   chunks 19, 20.
+- **D624 (2026-12-17): wave 8's gate re-keys four baseline entries; no
+  figure is accepted worse.** `go.complexity_over_15`:
+  `(*Game).restoreStart` (18) becomes `(*restores).start` in
+  `internal/sim/durability/restore.go`, same complexity, the function
+  moved by chunks 19 and 20. `go.shape.file_lines.offenders`:
+  `internal/sim/losses.go` (798) and `internal/sim/restore.go` (1350)
+  become `internal/sim/durability/losses.go` (637) and
+  `internal/sim/durability/restore.go` (1038), the same files moved by
+  chunk 20b, their excess lower. Chunk 19a's `(*Table).record` of the
+  ownership check (17) was a new entry and is split by record kind, not
+  accepted. The per-package coverage of `internal/sim` reads 86.3 against
+  88.6 because chunk 20b moved durability's covered code into
+  `internal/sim/durability` (91.9); the two together read 88.7 (statements
+  covered, deduplicated across runs: 5415 of 6105), the total 88.4 against
+  88; that figure is not re-keyed here and awaits the owner's word (as
+  D614). For the owner's end review. Now in: v0.5.2 wave 8 gate,
+  [quality](../docs/quality.md).

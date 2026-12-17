@@ -229,6 +229,12 @@
         "complexity": 27
       },
       {
+        "file": "internal/sim/durability/restore.go",
+        "line": 394,
+        "name": "(*restores).start",
+        "complexity": 18
+      },
+      {
         "file": "internal/sim/market.go",
         "line": 91,
         "name": "(*market).buildSegments",
@@ -245,12 +251,6 @@
         "line": 383,
         "name": "(*monitoring).value",
         "complexity": 31
-      },
-      {
-        "file": "internal/sim/restore.go",
-        "line": 611,
-        "name": "(*Game).restoreStart",
-        "complexity": 18
       },
       {
         "file": "internal/sim/result.go",
@@ -439,18 +439,25 @@
             "excess": 250
           },
           {
+            "file": "internal/sim/durability/losses.go",
+            "line": 1,
+            "name": "internal/sim/durability/losses.go",
+            "value": 637,
+            "excess": 37
+          },
+          {
+            "file": "internal/sim/durability/restore.go",
+            "line": 1,
+            "name": "internal/sim/durability/restore.go",
+            "value": 1038,
+            "excess": 438
+          },
+          {
             "file": "internal/sim/hardware.go",
             "line": 1,
             "name": "internal/sim/hardware.go",
             "value": 783,
             "excess": 183
-          },
-          {
-            "file": "internal/sim/losses.go",
-            "line": 1,
-            "name": "internal/sim/losses.go",
-            "value": 798,
-            "excess": 198
           },
           {
             "file": "internal/sim/observables.go",
@@ -465,13 +472,6 @@
             "name": "internal/sim/offers.go",
             "value": 648,
             "excess": 48
-          },
-          {
-            "file": "internal/sim/restore.go",
-            "line": 1,
-            "name": "internal/sim/restore.go",
-            "value": 1350,
-            "excess": 750
           },
           {
             "file": "internal/sim/state.go",
