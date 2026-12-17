@@ -17,11 +17,11 @@ const mainPITR = mainToCloud + `  - {id: main-pitr, what: data.main, kind: conti
 // shipOf is the continuous policy's log.
 func shipOf(t *testing.T, g *Game, id string) *shipState {
 	t.Helper()
-	k := g.front.records.ships.index(id)
+	k := g.front.ships.index(id)
 	if k < 0 {
 		t.Fatalf("no log for %s", id)
 	}
-	return &g.front.records.ships[k]
+	return &g.front.ships[k]
 }
 
 // noticed tells whether a notice of that kind was given since the last
@@ -133,7 +133,7 @@ func TestSaveWithAContinuousBacklogResumesIdentically(t *testing.T) {
 		x.forceBoxState(boxIndex(t, x, "backups-1"), registry.BoxUp)
 		step(t, x, 20*secondsPerMinute)
 	}
-	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.front.records.ships, g.front.records.ships) {
+	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.front.ships, g.front.ships) {
 		t.Error("after catching up, the restored game differs")
 	}
 }
@@ -171,8 +171,8 @@ func TestContinuousChangedAndDeleted(t *testing.T) {
 	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 		"delete": {Kind: registry.RawBool, Text: "true"}})})
 	step(t, g, 1)
-	if len(g.front.records.ships) != 0 || slices.ContainsFunc(g.front.records.transfers, func(x transfer) bool { return x.phase == transferShipping }) {
-		t.Errorf("after a delete: logs %+v, transfers %+v", g.front.records.ships, g.front.records.transfers)
+	if len(g.front.ships) != 0 || slices.ContainsFunc(g.front.records.transfers, func(x transfer) bool { return x.phase == transferShipping }) {
+		t.Errorf("after a delete: logs %+v, transfers %+v", g.front.ships, g.front.records.transfers)
 	}
 }
 

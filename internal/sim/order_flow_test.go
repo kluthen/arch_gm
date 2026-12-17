@@ -258,11 +258,11 @@ func TestOrderEgressBeforeFinish(t *testing.T) {
 	moving := g.front.records.transfers[0]
 	moving.egressKB = 150 * kbPerGB
 	done := moving
-	done.seq, done.kb, done.egressKB = g.front.records.book.next, 0, 50*kbPerGB
-	g.front.records.book.next++
+	done.seq, done.kb, done.egressKB = g.front.book.next, 0, 50*kbPerGB
+	g.front.book.next++
 	g.front.records.transfers[0] = moving
 	g.front.transfers.insert(done) // after moving in the visiting order: its sequence number is later
-	g.front.records.book.egressUsed = 20
+	g.front.book.egressUsed = 20
 	before := len(g.books.Ledger().Journal().Entries(0))
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
 	es := g.books.Ledger().Journal().Entries(before)
@@ -329,8 +329,8 @@ func TestOrderWaysBeforeLayout(t *testing.T) {
 	step(t, g, 2)
 	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxDown)
 	g.runPhase(g.Tick() + 1)
-	if len(g.front.records.transfers) != 0 || g.front.records.book.layoutPending() {
-		t.Errorf("%d transfers, relayout pending %v; want the run failed and the flow laid out without it", len(g.front.records.transfers), g.front.records.book.layoutPending())
+	if len(g.front.records.transfers) != 0 || g.front.book.layoutPending() {
+		t.Errorf("%d transfers, relayout pending %v; want the run failed and the flow laid out without it", len(g.front.records.transfers), g.front.book.layoutPending())
 	}
 }
 

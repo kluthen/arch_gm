@@ -265,7 +265,7 @@ func (v durabilityView) offeredWindows(what string) []RestoreWindow {
 			continue
 		}
 		w := RestoreWindow{Policy: p.ID(), From: from, To: to}
-		since := f.records.ships[f.records.ships.index(p.ID())].Since()
+		since := f.ships[f.ships.index(p.ID())].Since()
 		for _, c := range f.records.copies {
 			if c.What() == what && c.Point() >= since && f.choices.fullCopy(c) && !slices.Contains(w.Targets, c.Target()) {
 				w.Targets = append(w.Targets, c.Target())

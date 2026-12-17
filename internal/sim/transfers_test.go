@@ -85,12 +85,12 @@ func TestTwoTransfersOnOneLineEachGetHalf(t *testing.T) {
 		g.Queue(Action{Kind: "backup", Target: id})
 	}
 	step(t, g, 2)
-	if len(g.front.records.book.flows) != 2 || g.front.records.book.flows[0].asked != 62.5 || g.front.records.book.flows[1].asked != 62.5 {
-		t.Fatalf("the asked rates %+v; want half of 125 MB/s each", g.front.records.book.flows)
+	if len(g.front.book.flows) != 2 || g.front.book.flows[0].asked != 62.5 || g.front.book.flows[1].asked != 62.5 {
+		t.Fatalf("the asked rates %+v; want half of 125 MB/s each", g.front.book.flows)
 	}
 	g.Queue(Action{Kind: "backup", Target: "main-slow"})
 	step(t, g, 2)
-	if got := []float64{g.front.records.book.flows[0].asked, g.front.records.book.flows[1].asked, g.front.records.book.flows[2].asked}; !slices.Equal(got,
+	if got := []float64{g.front.book.flows[0].asked, g.front.book.flows[1].asked, g.front.book.flows[2].asked}; !slices.Equal(got,
 		[]float64{125.0 / 3, 125.0 / 3, 10}) {
 		t.Errorf("with a throttled third, the asked rates %v; want a third of the line each, the third at its 10 MB/s", got)
 	}
@@ -159,7 +159,7 @@ func TestTransfersLaidOutInVisitingOrder(t *testing.T) {
 		t.Fatalf("visited %q; want c-auth's second leg ahead of d-auth's run", got)
 	}
 	var trees []handle
-	for _, f := range g.front.records.book.flows {
+	for _, f := range g.front.book.flows {
 		trees = append(trees, f.src, f.dst)
 	}
 	if got := g.traffic.GroupTrees(g.groups.transfers); !slices.Equal(got, trees) {
@@ -286,7 +286,7 @@ func TestBackupFailsAndRefusals(t *testing.T) {
 // @test-link [[rule_run_fails_loudly_or_silently]]
 func TestBrokenBackupFailsSilently(t *testing.T) {
 	g := backupGame(t, mainToCloud)
-	g.front.records.broken = []brokenState{{event: 0, target: "data.main", state: brokenActive}}
+	g.front.broken = []brokenState{{event: 0, target: "data.main", state: brokenActive}}
 	runBackup(t, g, "main-full")
 	if len(g.front.records.copies) != 1 || g.front.records.copies[0].usable || g.front.records.copies[0].gb != 50 ||
 		g.usedGB(boxIndex(t, g, "backups-1")) != 50 {
@@ -324,8 +324,8 @@ customers:
 			egress = append(egress, e)
 		}
 	}
-	if len(egress) != 1 || egress[0].Amount != -money.Amount(30*90_000) || egress[0].Subject != "db" || g.front.records.book.egressUsed != 100 {
-		t.Errorf("egress entries %+v, free used %v; want 30 GB charged, $2.70, 100 GB free used", egress, g.front.records.book.egressUsed)
+	if len(egress) != 1 || egress[0].Amount != -money.Amount(30*90_000) || egress[0].Subject != "db" || g.front.book.egressUsed != 100 {
+		t.Errorf("egress entries %+v, free used %v; want 30 GB charged, $2.70, 100 GB free used", egress, g.front.book.egressUsed)
 	}
 }
 
@@ -450,10 +450,10 @@ func TestEgressAtTheMonthsStart(t *testing.T) {
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
 	g.front.records.transfers[0].egressKB = 150 * kbPerGB
-	g.front.records.book.egressUsed = 20
+	g.front.book.egressUsed = 20
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
-	if g.front.records.book.egressUsed != 0 || g.front.records.transfers[0].egressKB != 0 {
-		t.Errorf("free used %v, egress left %v; want both 0", g.front.records.book.egressUsed, g.front.records.transfers[0].egressKB)
+	if g.front.book.egressUsed != 0 || g.front.records.transfers[0].egressKB != 0 {
+		t.Errorf("free used %v, egress left %v; want both 0", g.front.book.egressUsed, g.front.records.transfers[0].egressKB)
 	}
 	es := g.books.Ledger().Journal().Entries(0)
 	if e := es[len(es)-1]; e.Kind != ledger.KindEgress || e.Amount != -money.Amount(70*90_000) {

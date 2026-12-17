@@ -272,7 +272,7 @@ func (s *segment) treesOn(tr *traffic.Traffic) {
 // or off, or a transfer started or ended (takeRelayout, which a transfer
 // without a tree asks for too), since the last.
 func (g *Game) layoutStep() {
-	if g.traffic.NeedsLayout() || g.front.records.book.takeRelayout() {
+	if g.traffic.NeedsLayout() || g.front.book.takeRelayout() {
 		g.layoutFlow()
 	}
 }
@@ -293,7 +293,7 @@ func (g *Game) layoutFlow() {
 	g.traffic.Reach(reached)
 	g.traffic.Layout(reached)
 	g.traffic.Index()
-	g.front.records.book.takeRelayout()
+	g.front.book.takeRelayout()
 }
 
 // buildJourneys reads a segment's journeys, their call trees and what each
