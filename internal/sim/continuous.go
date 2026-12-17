@@ -95,7 +95,7 @@ func (g *Game) startShipping(id string, t, since int64) {
 		k = len(g.dur.ships)
 	}
 	g.dur.ships = slices.Insert(g.dur.ships, k, shipState{policy: id, since: since, shipped: t})
-	g.restock()
+	g.askHolders()
 }
 
 // dropWaiting drops the log waiting at the source, telling whether there
@@ -123,7 +123,7 @@ func (g *Game) dropLog(s *shipState) {
 func (g *Game) stopShipping(id string) {
 	if k := g.shipIndex(id); k >= 0 {
 		g.dur.ships = slices.Delete(g.dur.ships, k, k+1)
-		g.restock()
+		g.askHolders()
 	}
 }
 
@@ -208,7 +208,7 @@ func (g *Game) shipped() {
 				Field{Name: "policy", Value: s.policy})
 		}
 	}
-	g.restock()
+	g.askHolders()
 }
 
 // closeSegments closes, at the end of the minute t ends, each continuous
@@ -241,7 +241,7 @@ func (g *Game) closeSegments(t int64) error {
 		keep := clk.Seconds(p.Retention)
 		s.log = slices.DeleteFunc(s.log, func(l logDay) bool { return (l.day+1)*secondsPerDay-g.clock.Start()+keep <= t })
 	}
-	g.restock()
+	g.askHolders()
 	return nil
 }
 

@@ -657,7 +657,7 @@ func (g *Game) beginRestore(r restoreState) {
 		g.enterRestoring(r.box)
 	}
 	g.cover(&g.dur.restores[k])
-	g.restock()
+	g.askHolders()
 	end := g.expectedEnd(&g.dur.restores[k])
 	what := g.what(&r)
 	endText, endField := "its end is not known yet", "none"
@@ -838,7 +838,7 @@ func (g *Game) startRestoreLeg(r *restoreState, from int, phase transferPhase, g
 		what: g.what(r), point: r.point, gb: gb, usable: r.usable}
 	g.dur.nextTransfer++
 	g.insertTransfer(x)
-	g.restock()
+	g.askHolders()
 }
 
 // restoreWay settles a restore's copy this tick: paused, said once, while
@@ -915,7 +915,7 @@ func (g *Game) finishRestore(i int, t int64) {
 	k := g.restoreAt(i)
 	r := g.dur.restores[k]
 	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
-	g.restock()
+	g.askHolders()
 	if r.image {
 		g.finishImage(r, t)
 		return
@@ -1031,7 +1031,7 @@ func (g *Game) abortRestore(i int, reason string) {
 	}
 	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
 	g.uncover(&r)
-	g.restock()
+	g.askHolders()
 	box, what := g.fleet.ID(i), g.what(&r)
 	g.addOutcome(restoreOutcome{tick: g.tick, data: g.subject(&r), mode: r.mode, test: r.test, rto: g.tick - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy, from: r.from, at: r.at})

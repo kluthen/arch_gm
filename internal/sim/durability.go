@@ -19,7 +19,6 @@ import (
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 
-	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
@@ -258,7 +257,7 @@ func (g *Game) buildDurability() {
 			g.startShipping(p.id, 0, sinceStart)
 		}
 	}
-	g.restock()
+	g.askHolders()
 }
 
 // protectedGB is the size of what a policy protects now: a data's size,
@@ -297,38 +296,6 @@ func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) 
 		return point + clk.Seconds(set.ObjectLock)
 	}
 	return -1
-}
-
-// restock sets what each box keeps beside its own data from the copies
-// kept on it and the runs' reservations there (MS v0.5 §11.3, §14.1); a
-// removable disk's copy is on no box disk.
-func (g *Game) restock() {
-	g.disk.ResetStored()
-	for _, c := range g.dur.copies {
-		if i, ok := g.fleet.Index(c.target); ok {
-			g.disk.AddStored(i, c.gb)
-		}
-	}
-	for _, x := range g.dur.transfers {
-		if i, ok := g.fleet.Index(x.to); ok {
-			g.disk.AddStored(i, x.reserved)
-		}
-	}
-	for _, r := range g.dur.restores {
-		if r.test { // a test's copy uses the room of its box while it runs
-			g.disk.AddStored(r.box, r.copyGB+r.logGB)
-		}
-	}
-	for k := range g.dur.ships {
-		s := &g.dur.ships[k]
-		set := g.dur.policies[g.policyIndex(s.policy)].set
-		if i := g.sourceBox(set.What, 0); i >= 0 {
-			g.disk.AddStored(i, s.waitingKB()/kbPerGB)
-		}
-		if i, ok := g.fleet.Index(set.Where[0]); ok {
-			g.disk.AddStored(i, s.logGB())
-		}
-	}
 }
 
 // PolicyRefusal is why a set_policy is refused: its code, the path of what
@@ -460,9 +427,11 @@ func (g *Game) startContinuous(id string, set registry.PolicySettings) {
 
 // durabilitySection is the durability's optional state section
 // (specification_state_durability_section), registered right after the
-// data section: its policies, its copies, the next transfer sequence
-// number, the transfers in progress and the month's free egress used so
-// far. It is present when the scenario declares policies or an image_gb
+// data section: its parts (durabilityParts), the policies, the copies, the
+// next transfer sequence number, the restores, the transfers in progress,
+// the losses, the logs, the removable disks, the broken backups, the
+// region's outage, the month's free egress used so far and the recovery
+// records. It is present when the scenario declares policies or an image_gb
 // other than the default, makes a policy action (set_policy, backup)
 // available or unlockable, or has object storage.
 var durabilitySection = &optionalSection{
@@ -473,8 +442,8 @@ var durabilitySection = &optionalSection{
 	presentIn: func(g *Game) bool {
 		return g.fleet.AnyStores() || g.policyActionReachable()
 	},
-	encode: func(g *Game, e *encoder) { g.encodeDurability(e) },
-	decode: func(g *Game, d *decoder) { g.decodeDurability(d) },
+	encode: encodeDurabilityParts,
+	decode: decodeDurabilityParts,
 }
 
 // HasDurability tells whether the game has the durability section: the
@@ -539,323 +508,74 @@ func (g *Game) policyActionReachable() bool {
 // paramUnlockActions is unlock_actions' list of action kinds.
 const paramUnlockActions = "actions"
 
-// The kinds and methods by their codes in the encoding.
-var (
-	policyKinds   = []string{registry.PolicyFull, registry.PolicyIncremental, registry.PolicyContinuous}
-	policyMethods = []string{registry.MethodImage, registry.MethodDump}
-)
-
-func (g *Game) encodeDurability(e *encoder) {
-	dur := &g.dur
-	e.Int(int64(len(dur.policies)))
-	for _, p := range dur.policies {
-		s := &p.set
-		e.String(p.id)
-		e.String(s.What)
-		e.Byte(uint8(slices.Index(policyKinds, s.Kind)))
-		e.Int(clk.Seconds(s.FullEvery))
-		e.Byte(uint8(slices.Index(policyMethods, s.Method)))
-		e.Int(clk.Seconds(s.Every))
-		e.Int(s.At)
-		e.Int(int64(len(s.Where)))
-		for _, w := range s.Where {
-			e.String(w)
-		}
-		e.Int(clk.Seconds(s.Retention))
-		e.Int(clk.Seconds(s.ObjectLock))
-		e.Float(s.ThrottleMBs)
-		e.Int(clk.Seconds(s.TestEvery))
-		e.String(s.TestInto)
-		e.String(s.CarryTo)
-		e.Int(p.savedAt)
-		e.Int(int64(len(p.reports)))
-		for _, r := range p.reports {
-			e.Int(r.start)
-			e.Int(r.end)
-			e.Float(r.gb)
-			e.Byte(uint8(r.outcome))
-			e.String(r.reason)
-			e.String(r.target)
-		}
-	}
-	e.Int(int64(len(dur.copies)))
-	for _, c := range dur.copies {
-		e.String(c.policy)
-		e.String(c.what)
-		e.String(c.target)
-		e.Int(c.point)
-		e.Float(c.gb)
-		e.Int(c.chain)
-		e.Int(c.lockEnd)
-		e.Int(c.expires)
-		e.Bool(c.usable)
-		e.Byte(uint8(c.test))
-	}
-	e.Int(dur.nextTransfer)
-	g.encodeRestores(e)
-	e.Int(int64(len(dur.transfers)))
-	for _, x := range dur.transfers {
-		encodeTransfer(e, g, x)
-	}
-	g.encodeLosses(e)
-	g.encodeShips(e)
-	g.encodeMedia(e)
-	g.encodeBroken(e)
-	g.boxlife.EncodeRegion(e)
-	e.Float(dur.egressUsed)
-	g.boxlife.EncodeRecovery(e)
+// durabilityPart is one part of the durability section (MS v0.5.2 §11.2):
+// written and read by the type that owns what it holds, with no header, so
+// the parts in turn give the section's bytes.
+type durabilityPart struct {
+	encode func(g *Game, e *encoder)
+	decode func(g *Game, d *decoder)
 }
 
-// encodeTransfer writes one transfer, its source box by id.
-func encodeTransfer(e *encoder, g *Game, x transfer) {
-	e.Int(x.seq)
-	e.String(x.policy)
-	e.Int(int64(x.leg))
-	e.String(g.fleet.ID(x.from))
-	e.String(x.to)
-	e.Int(x.start)
-	e.Byte(uint8(x.phase))
-	e.Float(x.kb)
-	e.Float(x.reserved)
-	e.Float(x.egressKB)
-	e.String(x.what)
-	e.Int(x.point)
-	e.Int(x.chain)
-	e.Float(x.gb)
-	e.Bool(x.usable)
-	e.String(x.failReason)
-	e.String(x.failTarget)
+// durabilityParts are the durability section's parts, in their byte order
+// (specification_sim_durability_save_parts), each named with its owner and
+// its group.
+var durabilityParts = [...]durabilityPart{
+	{ // policies, group 1
+		func(g *Game, e *encoder) { encodePolicies(e, g.dur.policies) },
+		func(g *Game, d *decoder) { g.dur.policies = decodePolicies(d, g.sc, g.set) },
+	},
+	{ // copies, group 2
+		func(g *Game, e *encoder) { encodeCopies(e, g.dur.copies) },
+		func(g *Game, d *decoder) { g.dur.copies = decodeCopies(d, &g.fleet) },
+	},
+	{ // transfers, group 3: the next sequence number
+		func(g *Game, e *encoder) { e.Int(g.dur.nextTransfer) },
+		func(g *Game, d *decoder) { g.dur.nextTransfer = decodeNextTransfer(d) },
+	},
+	{(*Game).encodeRestores, (*Game).decodeRestores},   // restores, group 10 (the coordinator's)
+	{(*Game).encodeTransfers, (*Game).decodeTransfers}, // transfers, group 4
+	{(*Game).encodeLosses, (*Game).decodeLosses},       // losses, group 5 (the coordinator's)
+	{(*Game).encodeShips, (*Game).decodeShips},         // shipping, group 6
+	{(*Game).encodeMedia, (*Game).decodeMedia},         // media, group 7
+	{(*Game).encodeBroken, (*Game).decodeBroken},       // losses, group 8 (the coordinator's)
+	{ // boxlife: the region's outage
+		func(g *Game, e *encoder) { g.boxlife.EncodeRegion(e) },
+		func(g *Game, d *decoder) { g.boxlife.DecodeRegion(d) },
+	},
+	{ // transfers, group 9: the month's free egress used
+		func(g *Game, e *encoder) { e.Float(g.dur.egressUsed) },
+		func(g *Game, d *decoder) { g.dur.egressUsed = decodeEgress(d) },
+	},
+	{ // boxlife: the recovery records
+		func(g *Game, e *encoder) { g.boxlife.EncodeRecovery(e) },
+		func(g *Game, d *decoder) { g.boxlife.DecodeRecovery(d, g.hasImage) },
+	},
 }
 
-// decodeDurability reads what encodeDurability writes, refusing a count
-// above its cap, a value negative or not finite, and a reference the
-// scenario or the section does not hold; then sets what the boxes keep.
-func (g *Game) decodeDurability(d *decoder) {
-	dur := durabilityState{loss: make([]dataLoss, g.disk.DataCount())}
-	n := d.Count(8)
-	if n > registry.MaxPolicies {
-		d.Fail("durability: %d policies, more than %d", n, registry.MaxPolicies)
-		return
+// encodeDurabilityParts writes the durability section, part by part.
+func encodeDurabilityParts(g *Game, e *encoder) {
+	for _, p := range durabilityParts {
+		p.encode(g, e)
 	}
-	for range n {
-		p := decodePolicy(d)
-		if d.Err() != nil {
-			return
-		}
-		dur.policies = append(dur.policies, p)
-	}
-	g.checkPolicies(d, dur.policies)
-	m := d.Count(8)
-	for range m {
-		c := g.decodeCopy(d)
-		if d.Err() != nil {
-			return
-		}
-		dur.copies = append(dur.copies, c)
-	}
-	dur.nextTransfer = d.Int()
-	if d.Err() == nil && dur.nextTransfer < 0 {
-		d.Fail("durability: transfer sequence number %d negative", dur.nextTransfer)
-	}
+}
+
+// decodeDurabilityParts reads what encodeDurabilityParts writes over a
+// durability emptied of the built game's (its standing transfers' trees
+// taken out of the flow's plan), part by part until one refuses the save;
+// then, once, what derives from the parts: the transfers' trees in the
+// flow's plan, in the visiting order, and the stored totals.
+func decodeDurabilityParts(g *Game, d *decoder) {
 	for _, f := range g.dur.flows {
-		f.remove(&g.traffic) // the built game's transfers', its standing ones
+		f.remove(&g.traffic)
 	}
-	g.dur = dur
-	g.decodeRestores(d)
-	if d.Err() != nil {
-		return
-	}
-	n = d.Count(8)
-	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + g.fleet.Count(); n > bound {
-		d.Fail("durability: %d transfers, more than %d", n, bound)
-		return
-	}
-	for range n {
-		x := g.decodeTransfer(d)
-		if d.Err() != nil {
+	g.dur = durabilityState{loss: make([]dataLoss, g.disk.DataCount())}
+	for _, p := range durabilityParts {
+		if p.decode(g, d); d.Err() != nil {
 			return
 		}
-		g.dur.transfers = append(g.dur.transfers, x)
 	}
-	slices.SortFunc(g.dur.transfers, visitOrder)
 	for n := range g.dur.transfers {
 		g.dur.flows = append(g.dur.flows, g.transferTrees(n))
 	}
-	g.decodeLosses(d)
-	g.decodeShips(d)
-	g.decodeMedia(d)
-	g.decodeBroken(d)
-	g.boxlife.DecodeRegion(d)
-	g.dur.egressUsed = d.Float()
-	if d.Err() == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
-		d.Fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
-	}
-	g.boxlife.DecodeRecovery(d, g.hasImage)
-	g.restock()
-}
-
-// decodeTransfer reads one transfer, refusing a sequence number not below
-// the counter or used twice, a policy, box or target the section or the
-// scenario does not hold, and a figure negative or not finite.
-func (g *Game) decodeTransfer(d *decoder) transfer {
-	var x transfer
-	x.seq = d.Int()
-	x.policy = d.String()
-	leg := d.Int()
-	from := d.String()
-	x.to = d.String()
-	x.start = d.Int()
-	x.phase = transferPhase(d.Enum(uint8(transferPhases), "transfer phase"))
-	x.kb = d.Float()
-	x.reserved = d.Float()
-	x.egressKB = d.Float()
-	x.what = d.String()
-	x.point = d.Int()
-	x.chain = d.Int()
-	x.gb = d.Float()
-	x.usable = d.Bool()
-	x.failReason, x.failTarget = d.String(), d.String()
-	if d.Err() != nil {
-		return x
-	}
-	i, ok := g.fleet.Index(from)
-	if x.phase == transferRestoring || x.phase == transferReplaying {
-		g.checkRestoreTransfer(d, x, leg, i, ok)
-		x.leg, x.from = 0, i
-		return x
-	}
-	g.checkPolicyTransfer(d, x, leg, from, ok)
-	x.leg, x.from = int(leg), i
-	return x
-}
-
-// checkPolicyTransfer refuses a run's transfer whose policy, leg, box or
-// phase the section does not hold, or with a figure negative or not finite.
-func (g *Game) checkPolicyTransfer(d *decoder, x transfer, leg int64, from string, fromOK bool) {
-	k := g.policyIndex(x.policy)
-	switch {
-	case x.seq < 0 || x.seq >= g.dur.nextTransfer ||
-		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.seq == x.seq }):
-		d.Fail("durability: transfer %d out of sequence or twice", x.seq)
-	case k < 0:
-		d.Fail("durability: transfer %d of policy %q, which the section does not hold", x.seq, x.policy)
-	case leg < 0 || leg >= int64(len(g.dur.policies[k].set.Where)) || g.dur.policies[k].set.Where[leg] != x.to:
-		d.Fail("durability: transfer %d to %q, not its policy's target %d", x.seq, x.to, leg+1)
-	case !fromOK:
-		d.Fail("durability: transfer %d from %q, which the scenario does not hold", x.seq, from)
-	case (x.phase == transferShipping) != (g.dur.policies[k].set.Kind == registry.PolicyContinuous):
-		d.Fail("durability: transfer %d's phase does not fit policy %q's kind", x.seq, x.policy)
-	case x.failReason != "" && !slices.Contains([]string{reasonTargetFull, reasonUnreachable, reasonSourceDown, reasonLineDown}, x.failReason):
-		d.Fail("durability: transfer %d failed for %q, no reason a run fails for", x.seq, x.failReason)
-	case slices.ContainsFunc([]float64{x.kb, x.reserved, x.egressKB, x.gb}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
-		d.Fail("durability: transfer %d has a figure negative or not finite", x.seq)
-	}
-}
-
-// decodePolicy reads one policy's id, settings and save tick.
-func decodePolicy(d *decoder) policyState {
-	var p policyState
-	s := &p.set
-	p.id = d.String()
-	s.What = d.String()
-	s.Kind = policyKinds[d.Enum(uint8(len(policyKinds)), "policy kind")]
-	s.FullEvery = duration(d)
-	s.Method = policyMethods[d.Enum(uint8(len(policyMethods)), "policy method")]
-	s.Every = duration(d)
-	s.At = d.Int()
-	w := d.Count(8)
-	if d.Err() == nil && (w < 1 || w > registry.MaxPolicyTargets) {
-		d.Fail("durability: policy %q has %d targets, not 1 to %d", p.id, w, registry.MaxPolicyTargets)
-	}
-	for range w {
-		s.Where = append(s.Where, d.String())
-	}
-	s.Retention = duration(d)
-	s.ObjectLock = duration(d)
-	s.ThrottleMBs = d.Float()
-	if d.Err() == nil && (!detmath.IsFinite(s.ThrottleMBs) || s.ThrottleMBs < 0) {
-		d.Fail("durability: policy %q's throttle %v negative or not finite", p.id, s.ThrottleMBs)
-	}
-	s.TestEvery = duration(d)
-	s.TestInto = d.String()
-	s.CarryTo = d.String()
-	p.savedAt = d.Int()
-	n := d.Count(8)
-	if d.Err() == nil && n > maxRunReports {
-		d.Fail("durability: policy %q has %d run reports, more than %d", p.id, n, maxRunReports)
-		return p
-	}
-	for range n {
-		r := runReport{start: d.Int(), end: d.Int(), gb: d.Float()}
-		r.outcome = runOutcome(d.Enum(uint8(runOutcomes), "run outcome"))
-		r.reason, r.target = d.String(), d.String()
-		if d.Err() == nil && (!detmath.IsFinite(r.gb) || r.gb < 0 || r.end < r.start) {
-			d.Fail("durability: policy %q has a run report out of range", p.id)
-		}
-		p.reports = append(p.reports, r)
-	}
-	return p
-}
-
-// duration reads a duration in whole seconds, refusing a negative one.
-func duration(d *decoder) time.Duration {
-	v := d.Int()
-	if d.Err() == nil && (v < 0 || v > int64(1<<62)/int64(time.Second)) {
-		d.Fail("durability: duration %d s out of range", v)
-		return 0
-	}
-	return time.Duration(v) * time.Second
-}
-
-// checkPolicies refuses policies whose ids repeat or whose settings the
-// scenario's checks refuse.
-func (g *Game) checkPolicies(d *decoder, ps []policyState) {
-	all := map[string]registry.PolicySettings{}
-	for _, p := range ps {
-		if _, dup := all[p.id]; dup && d.Err() == nil {
-			d.Fail("durability: policy %q twice", p.id)
-		}
-		all[p.id] = p.set
-	}
-	for _, p := range ps {
-		others := map[string]registry.PolicySettings{}
-		for id, s := range all {
-			if id != p.id {
-				others[id] = s
-			}
-		}
-		if pr := g.sc.CheckPolicy(g.set, p.id, p.set, others); pr != nil && d.Err() == nil {
-			d.Fail("durability: policy %q: %s: %s", p.id, pr.Field, pr.Msg)
-		}
-	}
-}
-
-// decodeCopy reads one copy, refusing a target the scenario does not
-// hold and a size negative or not finite.
-func (g *Game) decodeCopy(d *decoder) copyState {
-	var c copyState
-	c.policy = d.String()
-	c.what = d.String()
-	c.target = d.String()
-	c.point = d.Int()
-	c.gb = d.Float()
-	c.chain = d.Int()
-	c.lockEnd = d.Int()
-	c.expires = d.Int()
-	c.usable = d.Bool()
-	c.test = copyTest(d.Enum(uint8(copyTestStates), "copy test"))
-	if d.Err() != nil {
-		return c
-	}
-	if !detmath.IsFinite(c.gb) || c.gb < 0 {
-		d.Fail("durability: a copy's size %v negative or not finite", c.gb)
-	}
-	box := c.target
-	if _, b, ok := registry.SplitRef(c.target, registry.WhereRemovable); ok {
-		box = b
-	}
-	if _, ok := g.fleet.Index(box); !ok {
-		d.Fail("durability: a copy kept on %q, which the scenario does not hold", c.target)
-	}
-	return c
+	g.askHolders()
 }

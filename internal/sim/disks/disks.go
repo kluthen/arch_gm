@@ -36,10 +36,10 @@ const KBPerGB = 1024 * 1024
 // Disks says what each box's disk holds, how fast it is and how full
 // (specification_sim_disks). It owns the data's sizes with the KB written
 // to each in the minute, the I/O queues, the stored totals and object
-// storage's month; every write to them goes through its commands. It
-// holds, from Build, the boxes and the site hardware, which it reads;
-// nothing below calls it. ioBox, dataAt and clouds are fixed by the
-// scenario.
+// storage's month; every write to them goes through its commands, the
+// stored totals' through AskHolders (holder.go). It holds, from Build, the
+// boxes and the site hardware, which it reads; nothing below calls it.
+// ioBox, dataAt and clouds are fixed by the scenario.
 type Disks struct {
 	// backups tells that a backup can run: the scenario declares policies
 	// or makes a policy action available or unlockable.
@@ -107,13 +107,6 @@ func (d *Disks) Build(fleet *boxes.Fleet, hw *site.Hardware, sc *scenario.Scenar
 }
 
 // The commands: every write to the disks' state.
-
-// ResetStored empties every box's stored total, before the recomputation
-// adds each holder's bytes.
-func (d *Disks) ResetStored() { clear(d.stored) }
-
-// AddStored adds gb to what box i holds beside its own data.
-func (d *Disks) AddStored(i int, gb float64) { d.stored[i] += gb }
 
 // KeepIO keeps box i's I/O backlog after the tick's flow: its queue's
 // when it serves and carries an I/O class, else none.

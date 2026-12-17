@@ -151,7 +151,7 @@ func (g *Game) writeDisk(part int, c copyState, t int64) {
 	g.dur.copies = append(g.dur.copies, c)
 	m.policy, m.point = c.policy, c.point
 	g.setMedium(m)
-	g.restock()
+	g.askHolders()
 }
 
 // carryRun sends, at t, the courier of each disk the run of policy made at

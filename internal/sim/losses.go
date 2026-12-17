@@ -321,7 +321,7 @@ func (e *entryGame) Ransomware() bool {
 		g.loseData(k, 1, true, causeRansomware)
 		effect = true
 	}
-	g.restock()
+	g.askHolders()
 	return effect
 }
 
@@ -377,7 +377,7 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		if g.regionLogs() {
 			effect = true
 		}
-		g.restock()
+		g.askHolders()
 	}
 	return effect
 }
@@ -415,7 +415,7 @@ func (g *Game) ransomLogs() bool {
 		g.keepLogFrom(s, keep)
 		s.broken = slices.DeleteFunc(s.broken, func(b [2]int64) bool { return b[1] < keep })
 	}
-	g.restock()
+	g.askHolders()
 	return touched
 }
 
@@ -451,7 +451,7 @@ func (g *Game) regionLogs() bool {
 			touched = true
 		}
 	}
-	g.restock()
+	g.askHolders()
 	return touched
 }
 

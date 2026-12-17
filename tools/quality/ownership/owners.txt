@@ -33,8 +33,8 @@ files site internal/sim/site/facts.go internal/sim/site/force.go internal/sim/si
 done  site
 
 owner disks
-type  disks internal/sim/disks Disks dataState
-files disks internal/sim/disks/codec.go internal/sim/disks/disks.go internal/sim/disks/force.go
+type  disks internal/sim/disks Disks dataState Stored
+files disks internal/sim/disks/codec.go internal/sim/disks/disks.go internal/sim/disks/force.go internal/sim/disks/holder.go
 done  disks
 
 owner boxlife
