@@ -130,7 +130,7 @@ func TestFullRestoreTakesItsHandComputedTime(t *testing.T) {
 	}
 
 	p := restoreGame(t, restorePolicies)
-	p.dur.copies[0].test = copyProved
+	p.front.records.copies[0].test = copyProved
 	startRestore(t, p, "db-main-1", fullOf())
 	if took := runRestore(t, p, "db-main-1"); took != 1800+410 {
 		t.Errorf("a proved copy's restore took %d s; want 2,210", took)
@@ -176,10 +176,10 @@ func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
 		step(t, g, phase)
 		back, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
 		if err != nil {
-			t.Fatalf("phase %d at tick %d: %v", g.dur.restores[0].phase, g.tick, err)
+			t.Fatalf("phase %d at tick %d: %v", g.front.records.restores[0].phase, g.tick, err)
 		}
 		if !bytes.Equal(back.Encode(), g.Encode()) {
-			t.Fatalf("the restored game differs at tick %d, phase %d", g.tick, g.dur.restores[0].phase)
+			t.Fatalf("the restored game differs at tick %d, phase %d", g.tick, g.front.records.restores[0].phase)
 		}
 		step(t, back, 30)
 		step(t, g, 30)
@@ -231,17 +231,17 @@ func TestRestoreRefusals(t *testing.T) {
 		t.Errorf("a box down: %+v", r)
 	}
 	g.forceBoxState(db, registry.BoxUp)
-	g.dur.copies[0].gb = 120
+	g.front.records.copies[0].gb = 120
 	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalNoRoom || r.Path != "target" {
 		t.Errorf("no room: %+v", r)
 	}
-	g.dur.copies[0].gb = 50
+	g.front.records.copies[0].gb = 50
 	into := restoreBlock(t, g, fullOf("into", "db-auth-1"))
-	g.dur.copies[0].gb = 120
+	g.front.records.copies[0].gb = 120
 	if r := g.CheckRestore(db, into); r == nil || r.Code != registry.RefusalNoRoom || r.Param != "into" || r.Path != "" {
 		t.Errorf("no room for a test: %+v", r)
 	}
-	g.dur.copies[0].gb = 50
+	g.front.records.copies[0].gb = 50
 	startRestore(t, g, "db-main-1", fullOf())
 	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalRestoreRunning || r.Path != "target" || !g.RestoreRunning(db) {
 		t.Errorf("a restore running: %+v", r)
@@ -251,7 +251,7 @@ func TestRestoreRefusals(t *testing.T) {
 	h := restoreGame(t, restorePolicies)
 	b := restoreBlock(t, h, fullOf())
 	h.Queue(Action{Kind: "restore", Target: "db-main-1", Params: b})
-	h.dur.copies = nil
+	h.front.records.copies = nil
 	step(t, h, 1)
 	if n, ok := noticeOf(h.TakeNotices(), NoticeActionFailed); !ok || fieldOf(n, "reason") != registry.ReasonCopyGone || h.RestoreRunning(db) {
 		t.Errorf("a copy gone: %+v", n)
@@ -268,7 +268,7 @@ func TestRestoreRefusals(t *testing.T) {
 // @test-link [[rule_restore_test]]
 func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	g := restoreGame(t, restorePolicies)
-	g.dur.copies[0].usable = false
+	g.front.records.copies[0].usable = false
 	size := g.disk.DataGB(0)
 	startRestore(t, g, "db-main-1", fullOf())
 	cp := g.Copies()[0]
@@ -331,19 +331,19 @@ func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
 	if x < 0 {
 		t.Fatal("no copy transfer in the copy phase")
 	}
-	left := g.dur.transfers[x].kb
+	left := g.front.records.transfers[x].kb
 	g.forceBoxState(boxIndex(t, g, "backups-1"), registry.BoxDown)
 	step(t, g, 60)
 	ns := g.TakeNotices()
 	if n, ok := noticeOf(ns, NoticeRestorePaused); !ok || fieldOf(n, "reason") != "unreachable" {
 		t.Fatalf("notices %+v; want restore_paused, unreachable", ns)
 	}
-	if got := g.dur.transfers[g.front.restores.transferAt(boxIndex(t, g, "db-main-1"))].kb; got < left-83.4*1024 {
+	if got := g.front.records.transfers[g.front.restores.transferAt(boxIndex(t, g, "db-main-1"))].kb; got < left-83.4*1024 {
 		t.Errorf("a paused copy moved %v KB", left-got)
 	}
 	g.forceBoxState(boxIndex(t, g, "backups-1"), registry.BoxUp)
 	step(t, g, 5)
-	if _, ok := noticeOf(g.TakeNotices(), NoticeRestoreResumed); !ok || g.dur.restores[0].paused {
+	if _, ok := noticeOf(g.TakeNotices(), NoticeRestoreResumed); !ok || g.front.records.restores[0].paused {
 		t.Error("the way back did not resume the restore")
 	}
 
@@ -361,11 +361,11 @@ func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
 		t.Errorf("a restart over a restore: %+v", n)
 	}
 	// A region's outage reaching the box fails the restore, the box back up.
-	g.RegionOutage(boxIndex(t, g, "db-main-1"))
+	g.front.recovery.regionOutage(boxIndex(t, g, "db-main-1"))
 	ns = g.TakeNotices()
 	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || g.RestoreRunning(boxIndex(t, g, "db-main-1")) ||
-		len(g.dur.transfers) != 0 || g.fleet.State(boxIndex(t, g, "db-main-1")) != registry.BoxUp {
-		t.Errorf("notices %+v, restores %+v, transfers %+v; want restore_failed region_outage, the box up and nothing left", ns, g.dur.restores, g.dur.transfers)
+		len(g.front.records.transfers) != 0 || g.fleet.State(boxIndex(t, g, "db-main-1")) != registry.BoxUp {
+		t.Errorf("notices %+v, restores %+v, transfers %+v; want restore_failed region_outage, the box up and nothing left", ns, g.front.records.restores, g.front.records.transfers)
 	}
 }
 
@@ -396,7 +396,7 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 			t.Fatalf("%+v", ref)
 		}
 		main := boxIndex(t, g, "db-main-1")
-		return g.front.choices.plan(main, req, g.tick, g.front.restores.running(req.dest(main)))
+		return g.front.restores.plan(main, req, g.tick, g.front.restores.running(req.dest(main)))
 	}()
 	if refuse != nil || r.logGB <= 0 || r.copyGB != 50 || r.at != tickOf(t, g, "2027-01-04T01:00:00Z") {
 		t.Fatalf("plan %+v, refusal %+v; want 50 GB of copy, a log, the chosen time", r, refuse)
@@ -404,7 +404,7 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	startRestore(t, g, "db-main-1", pit)
 	seen := map[restorePhase]bool{}
 	for i := boxIndex(t, g, "db-main-1"); g.front.restores.at(i) >= 0; step(t, g, 1) {
-		seen[g.dur.restores[0].phase] = true
+		seen[g.front.records.restores[0].phase] = true
 	}
 	for _, p := range []restorePhase{restoreStarting, restoreCopying, restoreLogging, restoreReplaying} {
 		if !seen[p] {
@@ -423,11 +423,11 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	if ref != nil {
 		t.Fatal(ref)
 	}
-	req.mode = restorePartial
+	req.Mode = restorePartial
 	loss := p.tick - 3600
-	p.dur.loss[0].losses = []lossState{{tick: loss, share: 0.2, noticed: true}}
-	p.tellLost(0)
-	plan, ref := p.front.choices.plan(db, req, p.tick, p.front.restores.running(req.dest(db)))
+	p.front.loss[0].losses = []lossState{{tick: loss, share: 0.2, noticed: true}}
+	p.front.losses.tellLost(0)
+	plan, ref := p.front.restores.plan(db, req, p.tick, p.front.restores.running(req.dest(db)))
 	if ref != nil {
 		t.Fatal(ref)
 	}
@@ -500,7 +500,7 @@ func TestCourierLeavesAtTheRunsEnd(t *testing.T) {
 	g := dbRemovableGame(t, "[removable.db, db]")
 	g.Queue(Action{Kind: "backup", Target: "db-img"})
 	step(t, g, 1)
-	for g.dur.transfers.running("db-img") {
+	for g.front.records.transfers.running("db-img") {
 		if d := diskInfo(t, g, "r1"); d.Policy != "" && d.Carried {
 			t.Fatalf("r1 %+v carried while the run's second copy is still being made", d)
 		}
@@ -522,7 +522,7 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 	g := dbRemovableGame(t, "[removable.db]")
 	g.Queue(Action{Kind: "backup", Target: "db-img"})
 	step(t, g, 1)
-	for g.dur.transfers.running("db-img") {
+	for g.front.records.transfers.running("db-img") {
 		step(t, g, 1)
 	}
 	step(t, g, 2*3600+1)
@@ -535,11 +535,11 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 	startRestore(t, g, "db", fields)
 	var copying int64 = -1
 	for i := boxIndex(t, g, "db"); g.front.restores.at(i) >= 0; step(t, g, 1) {
-		if g.dur.restores[0].phase == restoreCopying && copying < 0 {
+		if g.front.records.restores[0].phase == restoreCopying && copying < 0 {
 			copying = g.tick - 1
 		}
 		if g.tick-start > 100_000 {
-			t.Fatalf("restore stuck: %+v disk %+v transfers %+v", g.dur.restores[0], diskInfo(t, g, "r1"), g.dur.transfers)
+			t.Fatalf("restore stuck: %+v disk %+v transfers %+v", g.front.records.restores[0], diskInfo(t, g, "r1"), g.front.records.transfers)
 		}
 	}
 	if want := start + 2700 + clk.Seconds(g.sc.Hardware.Sites[g.hardware.Place(boxIndex(t, g, "db"))].Travel.Time); copying != want {
@@ -571,7 +571,7 @@ func TestRestoreNoticesAreCriticalWhenBrokenAndMarkTests(t *testing.T) {
 	}
 
 	b := restoreGame(t, restorePolicies)
-	b.dur.copies[0].usable = false
+	b.front.records.copies[0].usable = false
 	startRestore(t, b, "db-main-1", fullOf("into", "db-auth-1"))
 	runRestore(t, b, "db-auth-1")
 	if n, ok := noticeOf(b.TakeNotices(), NoticeTestFinished); !ok || n.Severity != Critical || fieldOf(n, "usable") != "false" {
@@ -579,7 +579,7 @@ func TestRestoreNoticesAreCriticalWhenBrokenAndMarkTests(t *testing.T) {
 	}
 
 	r := restoreGame(t, restorePolicies)
-	r.dur.copies[0].usable = false
+	r.front.records.copies[0].usable = false
 	ns = startRestore(t, r, "db-main-1", fullOf())
 	if n, ok := noticeOf(ns, NoticeRestoreStarted); !ok || fieldOf(n, "test") != "false" {
 		t.Errorf("a restore's restore_started %+v; want test false", n)
@@ -591,7 +591,7 @@ func TestRestoreNoticesAreCriticalWhenBrokenAndMarkTests(t *testing.T) {
 
 	o := restoreGame(t, restorePolicies)
 	startRestore(t, o, "db-main-1", fullOf())
-	o.RegionOutage(boxIndex(t, o, "db-main-1"))
+	o.front.recovery.regionOutage(boxIndex(t, o, "db-main-1"))
 	if n, ok := noticeOf(o.TakeNotices(), NoticeRestoreFailed); !ok || n.Severity != Critical {
 		t.Errorf("an aborted restore's restore_failed %+v; want critical", n)
 	}

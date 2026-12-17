@@ -147,7 +147,7 @@ func (g *Game) checks(t int64, cash books.TickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.objectivePushes(), Data: g.objectiveData()}
+	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.objectivePushes(), Data: g.front.losses.objectiveData()}
 	for _, r := range g.market.renewals {
 		in.Renewals = append(in.Renewals, r.ObjectiveRenewal)
 	}

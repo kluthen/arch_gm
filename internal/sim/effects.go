@@ -43,6 +43,27 @@ type effectGame struct {
 	peek func(segment string, a registry.Account)
 }
 
+// DeleteData is an operator's deletion of data k (MS v0.5 §17), the
+// losses'.
+func (e *entryGame) DeleteData(k int, share float64, noticed bool) bool {
+	e.g.front.losses.lose(k, share, noticed, causeDataDeleted)
+	return true
+}
+
+// BreakBackup makes the backups of the target unusable from now, on behalf of
+// the event being fired (the losses').
+func (e *entryGame) BreakBackup(int) bool { return e.g.front.losses.breakBackup(int(e.origin.index)) }
+
+// Ransomware is the attacker with credentials (MS v0.5 §17), durability's
+// routine.
+func (e *entryGame) Ransomware() bool { return e.g.front.ransomware() }
+
+// RegionOutage starts a cloud region's outage for a duration drawn from d
+// (MS v0.5 §17), durability's routine.
+func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
+	return e.g.front.regionOutage(e.g.tick+e.g.drawDuration(e.origin, d), dataLost)
+}
+
 // applyEffects applies accepted offer k's effects in order; derive, it
 // rebuilds only what no section holds.
 func (g *Game) applyEffects(k int, derive bool) {

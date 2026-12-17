@@ -170,16 +170,11 @@ func (g *Game) apply(i int) {
 			g.front.backupNow(a.Target, g.tick)
 			return
 		}
-		// A re-save ends the revealed broken backups on what the policy
-		// protects (the losses'), once the policies applied it: the two
-		// touch no state in common.
-		if what := g.front.policies.apply(a.Target, a.Params); what != "" {
-			g.endBroken(what)
-		}
+		g.front.resave(a.Target, a.Params)
 		return
 	}
 	if _, ok := a.impl.(registry.RecoveryExcluded); ok {
-		if reason := g.recoveryReason(a.target); reason != "" {
+		if reason := g.front.recovery.reason(a.target); reason != "" {
 			g.actionFailed(a.Kind, a.target, reason)
 			return
 		}
@@ -354,3 +349,25 @@ func indexOfBox(f *boxes.Fleet, id string) int {
 	i, _ := f.Index(id)
 	return i
 }
+
+// The disks' reads, as the game's (specification_sim_disks).
+
+// usedGB is the disk box i uses: its data, and the copies kept there.
+func (g *Game) usedGB(i int) float64 { return g.disk.UsedGB(i) }
+
+// capacityGB is box i's disk space in GB, and whether it is bounded.
+func (g *Game) capacityGB(i int) (float64, bool) { return g.disk.CapacityGB(i) }
+
+// ioRates is box i's I/O capacity for the tick.
+func (g *Game) ioRates(i int) (iops, mbs float64) { return g.disk.IoRates(i) }
+
+// diskObservable tells whether box i has a disk gauge.
+func (g *Game) diskObservable(i int) bool { return g.disk.Observable(i) }
+
+// DataGB is the disk box i's data and the copies kept there use, in GB.
+func (g *Game) DataGB(i int) float64 { return g.disk.UsedGB(i) }
+
+// Encrypted tells whether box i is encrypted by ransomware, from the tick
+// the ransom note is given until an image restore or a reinstall clears it
+// (boxlife's record).
+func (g *Game) Encrypted(i int) bool { return g.boxlife.Encrypted(i) }

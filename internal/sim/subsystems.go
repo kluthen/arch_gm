@@ -19,11 +19,9 @@ type durability struct {
 	// disk is the boxes' disks: their I/O queues' backlogs, the data they
 	// hold and cloud object storage's month (disk.go).
 	disk disks.Disks
-	// dur is the backups' records: policies, copies and the transfer
-	// sequence number (durability.go).
-	dur durabilityState
-	// front is durability's six types bound to dur's records and the
-	// lower things they read, and the front's hand-on (durability.go).
+	// front is durability's front: its records, its types bound to them
+	// and to the lower things they read, its view and its phases
+	// (durability.go).
 	front front
 	// boxlife decides each box's state; it owns the recovery records and
 	// the cloud region's outage, two parts of the durability section

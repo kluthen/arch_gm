@@ -237,7 +237,7 @@ func (g *Game) decodeState(state []byte) error {
 		g.consistency(d)
 	}
 	if d.Err() == nil {
-		g.checkRecovery(d)
+		g.front.recovery.check(d)
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.
@@ -307,10 +307,10 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 // restores, a run's by its policy.
 func checkTransferSource(g *Game, d *decoder, x *transfer, leg int64, from string, box int, fromOK bool) {
 	if x.Phase() == transferRestoring || x.Phase() == transferReplaying {
-		checkRestoreTransfer(d, &g.dur, &g.front.restores, &g.fleet, *x, leg, box, fromOK)
+		checkRestoreTransfer(d, &g.front.records, &g.front.restores, &g.fleet, *x, leg, box, fromOK)
 		return
 	}
-	checkPolicyTransfer(d, &g.dur, x, leg, from, fromOK)
+	checkPolicyTransfer(d, &g.front.records, x, leg, from, fromOK)
 }
 
 // checkRestoreTransfer refuses a restore's transfer that its restore does
@@ -318,7 +318,7 @@ func checkTransferSource(g *Game, d *decoder, x *transfer, leg int64, from strin
 // one, a phase the restore is not in, a second one for the same restore, or
 // a figure negative or not finite. The restores read before it answer for
 // their records.
-func checkRestoreTransfer(d *decoder, dur *durabilityState, rs *restores, fleet *boxes.Fleet, x transfer, leg int64, from int, fromOK bool) {
+func checkRestoreTransfer(d *decoder, dur *records, rs *restores, fleet *boxes.Fleet, x transfer, leg int64, from int, fromOK bool) {
 	dest, destOK := fleet.Index(x.To())
 	k := -1
 	if destOK {
@@ -343,7 +343,7 @@ func checkRestoreTransfer(d *decoder, dur *durabilityState, rs *restores, fleet 
 // transfers' book or the transfers read before it refuse, or whose policy,
 // leg, box or phase the policies do not hold, or with a figure negative or
 // not finite.
-func checkPolicyTransfer(d *decoder, dur *durabilityState, x *transfer, leg int64, from string, fromOK bool) {
+func checkPolicyTransfer(d *decoder, dur *records, x *transfer, leg int64, from string, fromOK bool) {
 	k := dur.policies.index(x.Policy())
 	switch {
 	case x.Seq() < 0 || x.Seq() >= dur.book.Next() ||

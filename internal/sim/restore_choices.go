@@ -52,7 +52,7 @@ type restoreChoices struct {
 
 // bind hands the restore choices the records they read in dur, the types
 // they read, their asks and the lower things they read.
-func (cs *restoreChoices) bind(lo lower, dur *durabilityState, sh *shipping, es *estimates, m *media, asks restoreAsks) {
+func (cs *restoreChoices) bind(lo lower, dur *records, sh *shipping, es *estimates, m *media, asks restoreAsks) {
 	*cs = restoreChoices{policies: &dur.policies, copies: &dur.copies, ships: &dur.ships, media: &dur.media, loss: &dur.loss,
 		shipping: sh, estimates: es, trips: m, asks: asks, clock: lo.clock, tick: lo.tick, sc: lo.sc, fleet: lo.fleet,
 		disk: lo.disk, hardware: lo.hardware}
@@ -62,22 +62,22 @@ func (cs *restoreChoices) bind(lo lower, dur *durabilityState, sh *shipping, es 
 // the mode, the copy named, a test's box (−1 for none), and for a point in
 // time, the chosen tick and the continuous policy's log.
 type restoreReq struct {
-	data       int
-	image      bool
-	reinstall  bool
-	mode       restoreMode
-	policy     string
-	from       string
-	at         int64
-	copy       int
-	into       int
-	continuous int
+	Data       int
+	Image      bool
+	Reinstall  bool
+	Mode       restoreMode
+	Policy     string
+	From       string
+	At         int64
+	Copy       int
+	Into       int
+	Continuous int
 }
 
 // dest is the box the request on box i restores into: a test's box, or i.
 func (req restoreReq) dest(i int) int {
-	if req.into >= 0 {
-		return req.into
+	if req.Into >= 0 {
+		return req.Into
 	}
 	return i
 }
@@ -94,22 +94,13 @@ func (cs *restoreChoices) holdsData(i int) bool { return cs.disk.DataOn(i) >= 0 
 // copy's point); its tick is the earliest's, its share their sum capped at
 // 1. ok is false with none.
 func (cs *restoreChoices) toldLoss(k int, since int64) (at int64, share float64, ok bool) {
-	for _, l := range (*cs.loss)[k].losses {
-		if !l.noticed || l.tick < since {
-			continue
-		}
-		if !ok {
-			at, ok = l.tick, true
-		}
-		share += l.share
-	}
-	return at, min(share, 1), ok
+	return (*cs.loss)[k].told(since)
 }
 
 // read reads and checks a restore's parameters on box i: invalid_params on
 // the parameter that fails (MS v0.5 §21.3).
 func (cs *restoreChoices) read(i int, p registry.Block) (restoreReq, *registry.Refusal) {
-	req := restoreReq{into: -1, continuous: -1}
+	req := restoreReq{Into: -1, Continuous: -1}
 	ref, image, refuse := readWhat(p[registry.RestoreWhat].Text)
 	if refuse != nil {
 		return req, refuse
@@ -117,30 +108,30 @@ func (cs *restoreChoices) read(i int, p registry.Block) (restoreReq, *registry.R
 	if image {
 		return cs.readImage(i, ref, p)
 	}
-	req.data = cs.disk.DataIndexOn(ref, i)
-	if req.data < 0 {
+	req.Data = cs.disk.DataIndexOn(ref, i)
+	if req.Data < 0 {
 		return req, invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s holds no data %q", cs.fleet.ID(i), ref))
 	}
 	mode := p[registry.RestoreMode].Text
 	if mode == "" {
 		mode = registry.ModeFull
 	}
-	req.mode = restoreMode(slices.Index(restoreModeNames, mode))
-	if req.mode >= restoreModes {
+	req.Mode = restoreMode(slices.Index(restoreModeNames, mode))
+	if req.Mode >= restoreModes {
 		return req, invalidRestore(registry.RestoreMode, "mode is not full, partial or point_in_time")
 	}
 	if refuse := cs.readInto(i, &req, p[registry.RestoreInto].Text); refuse != nil {
 		return req, refuse
 	}
-	if _, _, ok := cs.toldLoss(req.data, math.MinInt64); req.mode == restorePartial && !ok {
+	if _, _, ok := cs.toldLoss(req.Data, math.MinInt64); req.Mode == restorePartial && !ok {
 		return req, invalidRestore(registry.RestoreMode, "partial offers only a data with a lost share you were told of")
 	}
-	req.policy, req.from = p[registry.RestorePolicy].Text, p[registry.RestoreFrom].Text
+	req.Policy, req.From = p[registry.RestorePolicy].Text, p[registry.RestoreFrom].Text
 	at, ok := p[registry.RestoreAt]
 	if !ok {
 		return req, invalidRestore(registry.RestoreAt, "at is missing")
 	}
-	req.at = cs.clock.TicksTo(at.Instant)
+	req.At = cs.clock.TicksTo(at.Instant)
 	return req, cs.findCopy(&req, registry.WhatData+ref)
 }
 
@@ -160,7 +151,7 @@ func readWhat(what string) (ref string, image bool, refuse *registry.Refusal) {
 // Only a server or database box down for a lost array or encryption takes
 // one, as the offer lists it.
 func (cs *restoreChoices) readImage(i int, ref string, p registry.Block) (restoreReq, *registry.Refusal) {
-	req := restoreReq{into: -1, continuous: -1, data: -1, image: true}
+	req := restoreReq{Into: -1, Continuous: -1, Data: -1, Image: true}
 	id := cs.fleet.ID(i)
 	_, hasAt := p[registry.RestoreAt]
 	policy, from := p[registry.RestorePolicy].Text, p[registry.RestoreFrom].Text
@@ -172,13 +163,13 @@ func (cs *restoreChoices) readImage(i int, ref string, p registry.Block) (restor
 	case p[registry.RestoreInto].Text != "":
 		return req, invalidRestore(registry.RestoreInto, "an image restore is never a test: it takes no into")
 	case policy == "" && from == "" && !hasAt:
-		req.reinstall = true
+		req.Reinstall = true
 		return req, nil
 	case !hasAt:
 		return req, invalidRestore(registry.RestoreAt, "at is missing")
 	}
-	req.policy, req.from = policy, from
-	req.at = cs.clock.TicksTo(p[registry.RestoreAt].Instant)
+	req.Policy, req.From = policy, from
+	req.At = cs.clock.TicksTo(p[registry.RestoreAt].Instant)
 	return req, cs.findCopy(&req, registry.WhatImage+id)
 }
 
@@ -192,10 +183,10 @@ func (cs *restoreChoices) readInto(i int, req *restoreReq, into string) *registr
 	switch {
 	case !ok || k == i || cs.sc.Architecture.Boxes[k].Kind != cs.sc.Architecture.Boxes[i].Kind:
 		return invalidRestore(registry.RestoreInto, fmt.Sprintf("%q is no other box of the kind of %s", into, cs.fleet.ID(i)))
-	case req.mode == restorePartial:
+	case req.Mode == restorePartial:
 		return invalidRestore(registry.RestoreMode, "a partial restore is never a test: it takes no into")
 	}
-	req.into = k
+	req.Into = k
 	return nil
 }
 
@@ -204,25 +195,25 @@ func (cs *restoreChoices) readInto(i int, req *restoreReq, into string) *registr
 // data; for a point in time, the latest full copy at the target at or
 // before the chosen time, within the continuous policy's restorable window.
 func (cs *restoreChoices) findCopy(req *restoreReq, what string) *registry.Refusal {
-	k := cs.policies.index(req.policy)
-	if req.policy == "" || k < 0 {
-		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("no policy %q", req.policy))
+	k := cs.policies.index(req.Policy)
+	if req.Policy == "" || k < 0 {
+		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("no policy %q", req.Policy))
 	}
 	set := (*cs.policies)[k].Set()
-	if req.mode == restorePointInTime {
+	if req.Mode == restorePointInTime {
 		return cs.findPointInTime(req, set, what)
 	}
 	if set.What != what {
-		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("policy %q does not copy %s", req.policy, what))
+		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("policy %q does not copy %s", req.Policy, what))
 	}
-	if !slices.Contains(set.Where, req.from) {
-		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("%q is no target of policy %q", req.from, req.policy))
+	if !slices.Contains(set.Where, req.From) {
+		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("%q is no target of policy %q", req.From, req.Policy))
 	}
-	req.copy = slices.IndexFunc(*cs.copies, func(c copyState) bool {
-		return c.Policy() == req.policy && c.Target() == req.from && c.Point() == req.at
+	req.Copy = slices.IndexFunc(*cs.copies, func(c copyState) bool {
+		return c.Policy() == req.Policy && c.Target() == req.From && c.Point() == req.At
 	})
-	if req.copy < 0 {
-		return invalidRestore(registry.RestoreAt, fmt.Sprintf("policy %q has no copy at %s on %s", req.policy, registry.InstantText(cs.clock.Instant(req.at)), req.from))
+	if req.Copy < 0 {
+		return invalidRestore(registry.RestoreAt, fmt.Sprintf("policy %q has no copy at %s on %s", req.Policy, registry.InstantText(cs.clock.Instant(req.At)), req.From))
 	}
 	return nil
 }
@@ -230,23 +221,23 @@ func (cs *restoreChoices) findCopy(req *restoreReq, what string) *registry.Refus
 // findPointInTime finds the full copy a point-in-time request reads first.
 func (cs *restoreChoices) findPointInTime(req *restoreReq, set registry.PolicySettings, what string) *registry.Refusal {
 	if set.Kind != registry.PolicyContinuous || set.What != what {
-		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("policy %q is no continuous policy of %s", req.policy, what))
+		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("policy %q is no continuous policy of %s", req.Policy, what))
 	}
-	req.continuous = cs.ships.index(req.policy)
-	from, to, ok := cs.shipping.window(req.policy)
-	if !ok || req.at < cs.clock.TicksTo(from) || req.at > cs.clock.TicksTo(to) {
-		return invalidRestore(registry.RestoreAt, fmt.Sprintf("%s is outside policy %q's restorable window", registry.InstantText(cs.clock.Instant(req.at)), req.policy))
+	req.Continuous = cs.ships.index(req.Policy)
+	from, to, ok := cs.shipping.window(req.Policy)
+	if !ok || req.At < cs.clock.TicksTo(from) || req.At > cs.clock.TicksTo(to) {
+		return invalidRestore(registry.RestoreAt, fmt.Sprintf("%s is outside policy %q's restorable window", registry.InstantText(cs.clock.Instant(req.At)), req.Policy))
 	}
-	req.copy = -1
+	req.Copy = -1
 	copies := *cs.copies
 	for n, c := range copies {
-		if c.What() == what && c.Target() == req.from && c.Point() <= req.at && c.Point() >= (*cs.ships)[req.continuous].Since() &&
-			cs.fullCopy(c) && (req.copy < 0 || c.Point() >= copies[req.copy].Point()) {
-			req.copy = n
+		if c.What() == what && c.Target() == req.From && c.Point() <= req.At && c.Point() >= (*cs.ships)[req.Continuous].Since() &&
+			cs.fullCopy(c) && (req.Copy < 0 || c.Point() >= copies[req.Copy].Point()) {
+			req.Copy = n
 		}
 	}
-	if req.copy < 0 {
-		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("no full copy of %s on %q at or before %s", what, req.from, registry.InstantText(cs.clock.Instant(req.at))))
+	if req.Copy < 0 {
+		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("no full copy of %s on %q at or before %s", what, req.From, registry.InstantText(cs.clock.Instant(req.At))))
 	}
 	return nil
 }
@@ -314,7 +305,7 @@ func (cs *restoreChoices) refusal(i int, req restoreReq, gb float64, busy bool) 
 	// A test's refusals name its parameter into, a restore's its target.
 	state := func(code, msg string) *registry.Refusal {
 		r := &registry.Refusal{Code: code, Path: "target", Message: msg}
-		if req.into >= 0 {
+		if req.Into >= 0 {
 			r.Path, r.Param = "", registry.RestoreInto
 		}
 		return r
@@ -322,20 +313,20 @@ func (cs *restoreChoices) refusal(i int, req restoreReq, gb float64, busy bool) 
 	switch {
 	case busy:
 		return state(registry.RefusalRestoreRunning, fmt.Sprintf("a restore, a test or a reinstall is already running on box %s", id))
-	case req.image && cs.hardware.OwnWorkInProgress(dest):
+	case req.Image && cs.hardware.OwnWorkInProgress(dest):
 		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
-	case req.image && !cs.asks.downForRecovery(dest):
+	case req.Image && !cs.asks.downForRecovery(dest):
 		return invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s is not down for a lost array or encryption", id))
-	case req.image:
+	case req.Image:
 		return nil
 	case cs.fleet.State(dest) != registry.BoxUp:
 		return state(registry.RefusalBoxDown, fmt.Sprintf("box %s is %s: data is restored only into a box that is up", id, cs.fleet.State(dest)))
 	case cs.hardware.OwnWorkInProgress(dest):
 		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	}
-	if c, bounded := cs.disk.CapacityGB(dest); bounded && req.mode != restorePartial {
+	if c, bounded := cs.disk.CapacityGB(dest); bounded && req.Mode != restorePartial {
 		held := cs.disk.StoredOn(dest)
-		if req.into >= 0 {
+		if req.Into >= 0 {
 			held = cs.disk.UsedGB(dest)
 		}
 		if held+gb > c {
@@ -347,53 +338,6 @@ func (cs *restoreChoices) refusal(i int, req restoreReq, gb float64, busy bool) 
 
 // gbText is a size in GB, to the tenth.
 func gbText(gb float64) string { return strconv.FormatFloat(math.Ceil(gb*10)/10, 'f', -1, 64) }
-
-// plan makes the restore of the request on box i, started at tick t, or the
-// refusal; busy tells that a restore, a test or a reinstall runs on the box
-// it restores into.
-func (cs *restoreChoices) plan(i int, req restoreReq, t int64, busy bool) (restoreState, *registry.Refusal) {
-	c := (*cs.copies)[req.copy]
-	set := (*cs.policies)[cs.policies.index(c.Policy())].Set()
-	r := restoreState{box: i, src: i, test: req.into >= 0, image: req.image, data: req.data, mode: req.mode, policy: c.Policy(), from: c.Target(),
-		point: c.Point(), at: c.Point(), share: 1, proved: c.Test() == copyProved, usable: c.Usable(), dump: set.Method == registry.MethodDump,
-		disk: -1, started: t, lossAt: t, phase: restoreStarting}
-	if r.image {
-		r.sizeGB = cs.estimates.imageGB(i)
-	} else {
-		r.sizeGB = cs.disk.DataGB(req.data)
-	}
-	if r.test {
-		r.box = req.into
-	}
-	r.copyGB = cs.chainGB(c)
-	r.usable = cs.chainUsable(c)
-	switch req.mode {
-	case restorePartial:
-		at, share, ok := cs.toldLoss(req.data, c.Point())
-		if !ok {
-			return r, invalidRestore(registry.RestoreMode, "partial offers only a data with a lost share you were told of, which the copy predates")
-		}
-		r.lossAt, r.share = at, share
-		r.copyGB *= share
-	case restorePointInTime:
-		s := &(*cs.ships)[req.continuous]
-		r.at, r.logFrom = req.at, (*cs.policies)[cs.policies.index(req.policy)].Set().Where[0]
-		r.copyGB = c.GB()
-		r.logGB = cs.logKBBetween(s, c.Point(), req.at) / kbPerGB
-		r.usable = r.usable && c.Usable() && !slices.ContainsFunc(s.Broken(), func(b [2]int64) bool { return b[0] <= req.at && b[1] >= c.Point() })
-	}
-	if refuse := cs.refusal(i, req, r.copyGB+r.logGB, busy); refuse != nil {
-		return r, refuse
-	}
-	r.end = t + restoreStartProved
-	if !r.proved {
-		r.end = t + restoreStartUntested
-	}
-	if _, _, removable := registry.SplitRef(r.from, registry.WhereRemovable); removable {
-		r.disk = cs.copyDisk(c)
-	}
-	return r, nil
-}
 
 // copyDisk is the removable disk holding copy c, −1 for none.
 func (cs *restoreChoices) copyDisk(c copyState) int {
@@ -412,25 +356,25 @@ func (cs *restoreChoices) copyDisk(c copyState) int {
 // copy's and the log's targets and GB; and, for its current phase, the GB
 // its transfer still moves (moving false while it has none).
 type restorePlan struct {
-	box     int
-	phase   restorePhase
-	end     int64
-	disk    int
-	proved  bool
-	dump    bool
-	mode    restoreMode
-	from    string
-	logFrom string
-	copyGB  float64
-	logGB   float64
-	left    float64
-	moving  bool
+	Box     int
+	Phase   restorePhase
+	End     int64
+	Disk    int
+	Proved  bool
+	Dump    bool
+	Mode    restoreMode
+	From    string
+	LogFrom string
+	CopyGB  float64
+	LogGB   float64
+	Left    float64
+	Moving  bool
 }
 
 // slowdown is the divisor of a restore's asked rates: 1.5 for a copy not
 // proved by a test.
 func (p restorePlan) slowdown() float64 {
-	if p.proved {
+	if p.Proved {
 		return 1
 	}
 	return untestedSlowdown
@@ -446,27 +390,27 @@ func (p restorePlan) slowdown() float64 {
 // @spec-link [[specification_restore_expected_end]]
 func (cs *restoreChoices) expectedEnd(p restorePlan) int64 {
 	tick := *cs.tick
-	end := max(tick, p.end)
-	if p.phase > restoreStarting {
+	end := max(tick, p.End)
+	if p.Phase > restoreStarting {
 		end = tick
 	}
 	slow := p.slowdown()
-	if p.phase <= restoreFetching && p.disk >= 0 {
-		m := cs.trips.at(p.disk)
+	if p.Phase <= restoreFetching && p.Disk >= 0 {
+		m := cs.trips.at(p.Disk)
 		switch {
 		case m.To() != noTrip:
 			end += max(m.Arrives()-tick, 0)
 		case m.At() >= 0:
-			end += clk.Seconds(cs.sc.Hardware.Sites[cs.hardware.Place(cs.hardware.Reads().PartAt(p.disk))].Travel.Time)
+			end += clk.Seconds(cs.sc.Hardware.Sites[cs.hardware.Place(cs.hardware.Reads().PartAt(p.Disk))].Travel.Time)
 		}
 	}
 	none := false
 	left := func(phase restorePhase, gb, mbs float64) {
-		if p.phase > phase {
+		if p.Phase > phase {
 			return
 		}
-		if p.phase == phase && p.moving {
-			gb = p.left
+		if p.Phase == phase && p.Moving {
+			gb = p.Left
 		}
 		s := transferSeconds(gb, mbs/slow)
 		if s < 0 {
@@ -475,10 +419,10 @@ func (cs *restoreChoices) expectedEnd(p restorePlan) int64 {
 		}
 		end += s
 	}
-	left(restoreCopying, p.copyGB, cs.nominalMBs(p, p.from, p.box))
-	if p.mode == restorePointInTime {
-		left(restoreLogging, p.logGB, cs.nominalMBs(p, p.logFrom, p.box))
-		left(restoreReplaying, p.logGB, replayMBs)
+	left(restoreCopying, p.CopyGB, cs.nominalMBs(p, p.From, p.Box))
+	if p.Mode == restorePointInTime {
+		left(restoreLogging, p.LogGB, cs.nominalMBs(p, p.LogFrom, p.Box))
+		left(restoreReplaying, p.LogGB, replayMBs)
 	}
 	if none {
 		return -1
@@ -493,14 +437,14 @@ func (cs *restoreChoices) expectedEnd(p restorePlan) int64 {
 func (cs *restoreChoices) nominalMBs(p restorePlan, from string, dest int) float64 {
 	src := cs.estimates.targetBox(from)
 	rate := cs.estimates.writeMBs(from, src)
-	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable && p.disk >= 0 && from == p.from {
-		rate = cs.hardware.Reads().RemovableMBs(p.disk)
+	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable && p.Disk >= 0 && from == p.From {
+		rate = cs.hardware.Reads().RemovableMBs(p.Disk)
 	}
 	rate = min(rate, cs.estimates.boxMBs(dest))
 	if src != dest {
 		rate = min(rate, cs.estimates.lineMBs(src, dest))
 	}
-	if p.dump {
+	if p.Dump {
 		rate = min(rate, dumpRestoreMBs)
 	}
 	return rate

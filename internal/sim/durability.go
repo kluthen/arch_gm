@@ -13,6 +13,7 @@ package sim
 // @spec-link [[rule_state_encoded_only_when_present]]
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -25,12 +26,11 @@ import (
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
-// durabilityState is the game's backups, each of durability's types' state
-// side by side (MS v0.5.2 §8): its policies in creation order, the starting
-// state's first; its copies in the order they were made; the transfers in
-// progress in their visiting order, with their book. It is the front's, the
-// coordinator's until the front is a type of its own.
-type durabilityState struct {
+// records are the game's backups, each of durability's types' records side
+// by side (MS v0.5.2 §8), the front's: its policies in creation order, the
+// starting state's first; its copies in the order they were made; the
+// transfers in progress in their visiting order, with their book.
+type records struct {
 	policies  policyList
 	copies    copyList
 	transfers transferList
@@ -57,15 +57,18 @@ type durabilityState struct {
 	loss []dataLoss
 }
 
-// front is durability's six types, each bound to its records and to the
-// lower things it reads, and the front's hand-on of a run's outcomes (MS
-// v0.5.2 §8; the coordinator's until the front is a type of its own):
-// transfers hands back a leg moved whole, a leg failed or a run ended, and
-// the front hands it on to the copies, the transfers' next leg, or the media
-// and the policies, in today's order.
+// front is durability's front (MS v0.5.2 §8): its records, its types, each
+// bound to its records and to the lower things it reads, the view, and the
+// phases' order. Transfers hands back a leg moved whole, a leg failed, a run
+// ended or the KB a standing transfer shipped, and the front hands it on to
+// the copies, the transfers' next leg, the media and the policies, or the
+// shipping, in today's order; it calls the restores, then the losses. It
+// holds no game: what it asks of the coordinator goes through siteAsks.
 //
 // @spec-link [[specification_sim_durability_receivers]]
+// @spec-link [[specification_sim_durability_front]]
 type front struct {
+	records
 	policies  policies
 	copies    copies
 	estimates estimates
@@ -75,12 +78,18 @@ type front struct {
 	// choices are the restore choices, restores the restores and tests.
 	choices  restoreChoices
 	restores restores
-	// holders are the stored totals' holders, asked by whichever changes.
+	losses   losses
+	recovery recovery
+	// view is the reads, holders the stored totals' holders, asked by
+	// whichever changes; asks answer the transfers' and the restores' asks.
+	view    durabilityView
 	holders holders
+	asks    frontAsks
+	lo      lower // the lower things the front reads
 }
 
 // lower is the lower things durability's types read, each a concrete
-// pointer into the game; each type keeps those it reads.
+// pointer into the game, each type keeping those it reads.
 type lower struct {
 	clock    *clock
 	tick     *int64
@@ -96,19 +105,47 @@ type lower struct {
 	outbox   *noticeOutbox
 }
 
-// bind hands each type its records in dur, the lower things lo, its
-// siblings it calls down to, the transfers their asks and the restores and
-// restore choices theirs, rasks; the restores are the restore tests' holder.
-func (f *front) bind(lo lower, dur *durabilityState, asks transferAsks, rasks restoreAsks) {
+// siteAsks are what durability asks of the coordinator, the site joins it
+// does not hold: whether a site box's console answers the player, and an
+// action failed, said in the action's own wording.
+type siteAsks interface {
+	consoleAnswers(i int) bool
+	actionFailed(kind string, i int, reason string)
+}
+
+// build binds each type to its records, the lower things lo, the siblings
+// it calls down to and its asks (the front's), then takes the starting
+// state's policies and their copies: each copy full, a chain of its own, its
+// size the file's or that of what it protects at the start.
+func (f *front) build(lo lower, site siteAsks) {
+	f.lo = lo
+	rec := &f.records
+	f.asks = frontAsks{restores: &f.restores, shipping: &f.shipping, losses: &f.losses, recovery: &f.recovery, site: site}
+	f.view = durabilityView{f: f}
 	f.holders = holders{disk: lo.disk, copies: &f.copies, transfers: &f.transfers, tests: &f.restores, logs: &f.shipping}
-	f.estimates.bind(lo, &dur.policies, &dur.copies)
-	f.media.bind(lo, &dur.media, &dur.policies, &dur.copies)
-	f.copies.bind(lo, &dur.copies, &dur.policies, &f.estimates, &f.media, &f.holders)
-	f.transfers.bind(lo, &dur.transfers, &dur.book, &dur.policies, &dur.copies, &f.estimates, &f.media, &f.holders, asks)
-	f.shipping.bind(lo, &dur.ships, &dur.policies, &dur.copies, &dur.transfers, &f.transfers, &f.estimates, &f.holders)
-	f.policies.bind(lo, &dur.policies, &dur.ships, &dur.transfers, &dur.copies, &f.transfers, &f.shipping, &f.media)
-	f.choices.bind(lo, dur, &f.shipping, &f.estimates, &f.media, rasks)
-	f.restores.bind(lo, dur, &f.choices, &f.transfers, &f.estimates, &f.media, &f.holders, rasks)
+	f.estimates.bind(lo, &rec.policies, &rec.copies)
+	f.media.bind(lo, &rec.media, &rec.policies, &rec.copies)
+	f.copies.bind(lo, &rec.copies, &rec.policies, &f.estimates, &f.media, &f.holders)
+	f.transfers.bind(lo, &rec.transfers, &rec.book, &rec.policies, &rec.copies, &f.estimates, &f.media, &f.holders, &f.asks)
+	f.shipping.bind(lo, &rec.ships, &rec.policies, &rec.copies, &rec.transfers, &f.transfers, &f.estimates, &f.holders)
+	f.policies.bind(lo, &rec.policies, &rec.ships, &rec.transfers, &rec.copies, &f.transfers, &f.shipping, &f.media)
+	f.choices.bind(lo, rec, &f.shipping, &f.estimates, &f.media, &f.asks)
+	f.restores.bind(lo, rec, &f.choices, &f.transfers, &f.estimates, &f.media, &f.holders, &f.asks)
+	f.recovery.bind(lo, &f.restores)
+	f.losses.bind(lo, rec, &f.recovery)
+	rec.loss = make([]dataLoss, lo.disk.DataCount())
+	var chain int64
+	for _, p := range lo.sc.Policies {
+		set := p.Settings()
+		rec.policies.add(p.ID, set, 0)
+		chain = f.copies.addStarting(p, set, chain)
+	}
+	for _, p := range rec.policies {
+		if p.Set().Kind == registry.PolicyContinuous {
+			f.shipping.start(p.ID(), 0, sinceStart)
+		}
+	}
+	f.holders.ask()
 }
 
 // handOn hands a run's outcome on until the run goes on with a leg or ends
@@ -155,87 +192,243 @@ func (f *front) backupNow(id string, t int64) {
 	}
 }
 
-// durAsks answer the transfers' asks of what they do not hold, through the
-// coordinator until the front and the losses are types of their own: a
-// restore leg's asked rate and read class (the restores'), a continuous
-// policy's log (its asked rate, what it shipped), and whether a policy's
-// backup is broken.
-type durAsks struct{ g *Game }
-
-func (a durAsks) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float64 {
-	return a.g.front.restores.asked(x, to, crossing)
-}
-
-func (a durAsks) restoreRead(x *transfer) (pathStep, bool) { return a.g.front.restores.read(x) }
-
-func (a durAsks) shipAsked(x *transfer, asked float64) float64 {
-	return a.g.front.shipping.asked(x, asked)
-}
-
-func (a durAsks) ship(x *transfer, kb float64, t int64) {
-	a.g.front.shipping.ship(x, kb, t, a.g.backupBroken(x.Policy()))
-}
-
-func (a durAsks) shipped() { a.g.front.shipping.shipped() }
-
-func (a durAsks) broken(policy string) bool { return a.g.backupBroken(policy) }
-
-// restoreAdapter answers the restores' and the restore choices' asks
-// (restoreAsks) through the coordinator until the losses and the recovery
-// are types of their own (19c): reads of the recovery and a site box's
-// console; writes: actionFailed, beginReinstall, enterRestoring,
-// leaveRestoring, bootAfterRecovery (the recovery's and the site's), cover,
-// uncover, coverLosses and revealBroken (the losses').
-type restoreAdapter struct{ g *Game }
-
-func (a restoreAdapter) hasImage(i int) bool                        { return a.g.hasImage(i) }
-func (a restoreAdapter) downForRecovery(i int) bool                 { return a.g.downForRecovery(i) }
-func (a restoreAdapter) needsSwap(i int) bool                       { return a.g.needsSwap(i) }
-func (a restoreAdapter) consoleAnswers(i int) bool                  { return a.g.consoleAnswers(i) }
-func (a restoreAdapter) reinstallView(i int) RestoreView            { return a.g.reinstallView(i) }
-func (a restoreAdapter) beginReinstall(i int, t int64)              { a.g.beginReinstall(i, t) }
-func (a restoreAdapter) enterRestoring(i int)                       { a.g.enterRestoring(i) }
-func (a restoreAdapter) bootAfterRecovery(i int)                    { a.g.bootAfterRecovery(i) }
-func (a restoreAdapter) cover(r *restoreState)                      { a.g.cover(r) }
-func (a restoreAdapter) uncover(r *restoreState)                    { a.g.uncover(r) }
-func (a restoreAdapter) revealBroken(what string)                   { a.g.revealBroken(what) }
-func (a restoreAdapter) leaveRestoring(i int, to registry.BoxState) { a.g.leaveRestoring(i, to) }
-
-func (a restoreAdapter) actionFailed(kind string, i int, reason string) {
-	a.g.actionFailed(kind, i, reason)
-}
-
-func (a restoreAdapter) coverLosses(r *restoreState, o restoreOutcome, t int64) {
-	a.g.coverLosses(r, o, t)
-}
-
-// buildDisk builds the disks from the scenario: a backup can run when it
-// declares policies or makes a policy action reachable.
-func (g *Game) buildDisk() {
-	g.disk.Build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || g.policyActionReachable())
-}
-
-// buildDurability takes the starting state's policies and their copies:
-// each copy full, a chain of its own, its size the file's or that of what
-// it protects at the start.
-func (g *Game) buildDurability() {
-	lo := lower{clock: &g.clock, tick: &g.tick, sc: g.sc, set: g.set, disk: &g.disk, fleet: &g.fleet, hardware: &g.hardware,
-		books: &g.books, traffic: &g.traffic, groups: &g.groups, boxlife: &g.boxlife, outbox: &g.outbox}
-	g.front.bind(lo, &g.dur, durAsks{g}, restoreAdapter{g})
-	g.dur.loss = make([]dataLoss, g.disk.DataCount())
-	var chain int64
-	for _, p := range g.sc.Policies {
-		set := p.Settings()
-		g.dur.policies.add(p.ID, set, 0)
-		chain = g.front.copies.addStarting(p, set, chain)
+// resave applies set_policy's checked parameters b to policy id, as the
+// action does in the queue phase: a re-save ends the revealed broken backups
+// on what the policy protects (the losses'), once the policies applied it.
+func (f *front) resave(id string, b registry.Block) {
+	if what := f.policies.apply(id, b); what != "" {
+		f.losses.endBroken(what)
 	}
-	for _, p := range g.dur.policies {
-		if p.Set().Kind == registry.PolicyContinuous {
-			g.front.shipping.start(p.ID(), 0, sinceStart)
+}
+
+// move moves each transfer after the flow (transfers.move), then hands
+// each standing transfer's KB shipped to the shipping, in the visiting
+// order, a broken backup on what its policy protects breaking its segments;
+// the shipping then says the logs caught up.
+func (f *front) move(t int64) error {
+	if err := f.transfers.move(t); err != nil {
+		return err
+	}
+	for k := range f.records.transfers {
+		if x, kb, ok := f.transfers.shippedKB(k); ok {
+			f.shipping.ship(x, kb, t, f.losses.backupBroken(x.Policy()))
 		}
 	}
-	g.front.holders.ask()
+	f.shipping.shipped()
+	return nil
 }
+
+// phase is the run phase's durability (MS v0.5 §14.1, §19): at t, the
+// region's outage whose time has passed ended and the losses due settled,
+// every tick; then, when durability has work, at a month's start the egress
+// moved before it is charged and the free GB start again; the transfers
+// moved whole ended, the couriers due arrive, the restores' phases, the
+// reinstalls due; each policy due at t starts a run, the ones whose run is
+// still in progress skipped and reported so; the restore tests due; and
+// each transfer's way settled. The run phase's layout follows (runPhase).
+func (f *front) phase(t int64) {
+	f.lo.boxlife.EndRegionOutage(t)
+	f.losses.settleDue(t)
+	if !f.hasWork() {
+		return
+	}
+	if t > 0 && f.transfers.startsMonth(t) {
+		f.transfers.chargeMonth()
+	}
+	f.finishTransfers(t)
+	f.media.arrivals(t)
+	f.restores.phase(t)
+	f.recovery.phase(t)
+	for k := range f.records.policies {
+		p := &f.records.policies[k]
+		switch {
+		case !f.policies.runDue(p.Set(), t):
+		case f.records.transfers.running(p.ID()):
+			f.records.policies.report(p.ID(), skippedRun(t))
+		default:
+			f.handOn(f.transfers.startRun(k, t))
+		}
+	}
+	f.restores.tests(t)
+	f.settleWays()
+}
+
+// hasWork tells whether durability has work this tick: a policy, a
+// transfer, a removable disk, a restore, a layout pending or a reinstall.
+func (f *front) hasWork() bool {
+	return len(f.records.policies) > 0 || len(f.records.transfers) > 0 || len(f.records.media) > 0 || len(f.records.restores) > 0 ||
+		f.book.layoutPending() || f.lo.boxlife.AnyReinstall()
+}
+
+// settleWays settles each transfer's way: a standing transfer's shipping, a
+// restore's pause or resume, a run's failure, which may start the run's next
+// leg anywhere in the order: the scan starts again, each check reading the
+// same state.
+func (f *front) settleWays() {
+	for k := 0; k < len(f.records.transfers); {
+		x := &f.records.transfers[k]
+		reason := f.transfers.wayFails(x)
+		switch {
+		case x.Phase() == transferShipping:
+			f.shipping.way(x, reason)
+		case x.Phase() == transferRestoring || x.Phase() == transferReplaying:
+			f.restores.way(x, reason)
+		case reason != "":
+			f.handOn(f.transfers.fail(k, reason))
+			k = 0
+			continue
+		}
+		k++
+	}
+}
+
+// ransomware is the attacker with credentials (MS v0.5 §17), a routine of
+// durability: every copy lost but those under an object lock and the
+// removable disks carried off, every data lost, every server and database
+// box encrypted and down, a restore or a test on it failed, reason
+// ransomware. It tells whether it had an effect.
+//
+// @spec-link [[rule_ransomware_event]]
+func (f *front) ransomware() bool {
+	lo := f.lo
+	effect := false
+	kept := f.records.copies[:0:0]
+	for _, c := range f.records.copies {
+		if f.spared(c) {
+			kept = append(kept, c)
+		} else {
+			effect = true
+		}
+	}
+	f.records.copies = kept
+	if f.shipping.ransom() {
+		effect = true
+	}
+	for i := range lo.fleet.Count() {
+		if !f.recovery.hasImage(i) {
+			continue
+		}
+		wasEncrypted := lo.boxlife.Encrypt(i)
+		if f.restores.at(i) >= 0 || lo.boxlife.Reinstalling(i) {
+			effect = true
+		}
+		f.recovery.failInto(i, reasonRansomware)
+		if wasEncrypted {
+			continue
+		}
+		effect = true
+		if lo.fleet.State(i) != registry.BoxDown {
+			lo.boxlife.Change(i, registry.BoxChange{To: registry.BoxDown}, *lo.tick, false)
+		}
+		lo.outbox.Notify(*lo.tick, NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", lo.fleet.ID(i)),
+			Field{Name: "box", Value: lo.fleet.ID(i)})
+	}
+	for k := range lo.disk.DataCount() {
+		f.losses.lose(k, 1, true, causeRansomware)
+		effect = true
+	}
+	f.holders.ask()
+	return effect
+}
+
+// spared tells whether copy c survives ransomware: under an object lock
+// still in force, or on a removable disk carried away from its box.
+func (f *front) spared(c copyState) bool {
+	if c.LockEnd() > *f.lo.tick {
+		return true
+	}
+	if _, _, removable := registry.SplitRef(c.Target(), registry.WhereRemovable); removable {
+		d := f.choices.copyDisk(c)
+		return d >= 0 && !f.media.at(d).home()
+	}
+	return false
+}
+
+// cloudBox tells whether box i is rented in the cloud: it stands on no site.
+func (f *front) cloudBox(i int) bool { return f.lo.hardware.Place(i) == outside }
+
+// regionOutage starts a cloud region's outage until end (MS v0.5 §17), a
+// routine of durability, the outage's state boxlife's: every cloud box stops
+// serving and cannot be reached until it ends, its state unchanged, a
+// restore it reaches failed; with dataLost their data and copies are gone.
+// It tells whether it had an effect.
+//
+// @spec-link [[rule_region_outage_event]]
+func (f *front) regionOutage(end int64, dataLost bool) bool {
+	lo := f.lo
+	effect := false
+	if lo.boxlife.StartRegionOutage(end) {
+		effect = true
+		lo.outbox.Notify(*lo.tick, NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(lo.clock.Instant(end))),
+			Field{Name: "until", Value: registry.InstantText(lo.clock.Instant(end))})
+	}
+	for i := range lo.fleet.Count() {
+		if f.cloudBox(i) {
+			f.recovery.failInto(i, reasonRegionOutage)
+		}
+	}
+	if !dataLost {
+		return effect
+	}
+	for k := range lo.disk.DataCount() {
+		if f.cloudBox(lo.disk.DataBox(k)) {
+			f.losses.lose(k, 1, true, causeRegion)
+			effect = true
+		}
+	}
+	kept := f.records.copies[:0:0]
+	for _, c := range f.records.copies {
+		if _, _, removable := registry.SplitRef(c.Target(), registry.WhereRemovable); removable || !f.cloudBox(f.estimates.targetBox(c.Target())) {
+			kept = append(kept, c)
+		} else {
+			effect = true
+		}
+	}
+	f.records.copies = kept
+	if f.shipping.region() {
+		effect = true
+	}
+	f.holders.ask()
+	return effect
+}
+
+// frontAsks answer, for the front, what its types ask of what they do not
+// hold: the transfers' (transferAsks: a restore leg's asked rate and read
+// class, the restores'; a standing transfer's asked rate, the shipping's;
+// whether a broken backup is on what a policy protects, the losses') and the
+// restores' and the restore choices' (restoreAsks: the recovery's and the
+// losses', and the two site joins, the coordinator's through siteAsks).
+type frontAsks struct {
+	restores *restores
+	shipping *shipping
+	losses   *losses
+	recovery *recovery
+	site     siteAsks
+}
+
+func (a *frontAsks) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float64 {
+	return a.restores.asked(x, to, crossing)
+}
+
+func (a *frontAsks) restoreRead(x *transfer) (pathStep, bool)     { return a.restores.read(x) }
+func (a *frontAsks) shipAsked(x *transfer, asked float64) float64 { return a.shipping.asked(x, asked) }
+func (a *frontAsks) broken(policy string) bool                    { return a.losses.backupBroken(policy) }
+func (a *frontAsks) hasImage(i int) bool                          { return a.recovery.hasImage(i) }
+func (a *frontAsks) downForRecovery(i int) bool                   { return a.recovery.downForRecovery(i) }
+func (a *frontAsks) needsSwap(i int) bool                         { return a.recovery.needsSwap(i) }
+func (a *frontAsks) consoleAnswers(i int) bool                    { return a.site.consoleAnswers(i) }
+func (a *frontAsks) reinstallView(i int) RestoreView              { return a.recovery.reinstallView(i) }
+func (a *frontAsks) actionFailed(kind string, i int, reason string) {
+	a.site.actionFailed(kind, i, reason)
+}
+func (a *frontAsks) beginReinstall(i int, t int64)              { a.recovery.beginReinstall(i, t) }
+func (a *frontAsks) enterRestoring(i int)                       { a.recovery.enterRestoring(i) }
+func (a *frontAsks) leaveRestoring(i int, to registry.BoxState) { a.recovery.leaveRestoring(i, to) }
+func (a *frontAsks) bootAfterRecovery(i int)                    { a.recovery.bootAfterRecovery(i) }
+func (a *frontAsks) cover(c lossCover)                          { a.losses.cover(c) }
+func (a *frontAsks) uncover(c lossCover)                        { a.losses.uncover(c) }
+func (a *frontAsks) coverLosses(c lossCover, rpo, rto int64)    { a.losses.coverLosses(c, rpo, rto) }
+func (a *frontAsks) revealBroken(what string)                   { a.losses.revealBroken(what) }
 
 // durabilitySection is the durability's optional state section
 // (specification_state_durability_section), registered right after the
@@ -252,15 +445,11 @@ var durabilitySection = &optionalSection{
 		return len(s.Policies) > 0 || explicitImage(s) || usesLosses(s)
 	},
 	presentIn: func(g *Game) bool {
-		return g.fleet.AnyStores() || g.policyActionReachable()
+		return g.fleet.AnyStores() || policyActionReachable(g.sc, g.set)
 	},
 	encode: encodeDurabilityParts,
 	decode: decodeDurabilityParts,
 }
-
-// HasDurability tells whether the game has the durability section: the
-// scenario uses backups.
-func (g *Game) HasDurability() bool { return slices.Contains(g.optional, durabilitySection) }
 
 // usesLosses tells whether the scenario has what the losses need (MS v0.5
 // §22): a data with targets, a settle_after, or an event of kind
@@ -294,19 +483,19 @@ func explicitImage(s *scenario.Scenario) bool {
 // defaultImageGB is image_gb's default (MS v0.5 §12).
 const defaultImageGB = 20
 
-// policyActionReachable tells whether the scenario makes a policy action
+// policyActionReachable tells whether scenario sc makes a policy action
 // available, or an offer can unlock one.
-func (g *Game) policyActionReachable() bool {
+func policyActionReachable(sc *scenario.Scenario, set *registry.Set) bool {
 	isPolicy := func(kind string) bool {
-		e, err := g.set.Actions.Lookup(kind)
+		e, err := set.Actions.Lookup(kind)
 		if err != nil {
 			return false
 		}
 		_, restore := e.Impl.(registry.RestoreAction)
 		return registry.RouteOf(e.Impl) == registry.RoutePolicy || restore
 	}
-	found := slices.ContainsFunc(g.sc.Availability.Actions, isPolicy)
-	g.sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
+	found := slices.ContainsFunc(sc.Availability.Actions, isPolicy)
+	sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
 		if ev.Kind != effectUnlockActions {
 			return
 		}
@@ -333,16 +522,16 @@ type durabilityPart struct {
 // its group.
 var durabilityParts = [...]durabilityPart{
 	{ // policies, group 1
-		func(g *Game, e *encoder) { encodePolicies(e, g.dur.policies) },
-		func(g *Game, d *decoder) { g.dur.policies = decodePolicies(d, g.sc, g.set) },
+		func(g *Game, e *encoder) { encodePolicies(e, g.front.records.policies) },
+		func(g *Game, d *decoder) { g.front.records.policies = decodePolicies(d, g.sc, g.set) },
 	},
 	{ // copies, group 2
-		func(g *Game, e *encoder) { encodeCopies(e, g.dur.copies) },
-		func(g *Game, d *decoder) { g.dur.copies = decodeCopies(d, &g.fleet) },
+		func(g *Game, e *encoder) { encodeCopies(e, g.front.records.copies) },
+		func(g *Game, d *decoder) { g.front.records.copies = decodeCopies(d, &g.fleet) },
 	},
 	{ // transfers, group 3: the next sequence number
-		func(g *Game, e *encoder) { g.dur.book.encodeNext(e) },
-		func(g *Game, d *decoder) { g.dur.book.decodeNext(d) },
+		func(g *Game, e *encoder) { g.front.book.encodeNext(e) },
+		func(g *Game, d *decoder) { g.front.book.decodeNext(d) },
 	},
 	{ // restores, group 10
 		func(g *Game, e *encoder) { g.front.restores.encode(e) },
@@ -356,7 +545,10 @@ var durabilityParts = [...]durabilityPart{
 			})
 		},
 	},
-	{(*Game).encodeLosses, (*Game).decodeLosses}, // losses, group 5 (the coordinator's)
+	{ // losses, group 5
+		func(g *Game, e *encoder) { g.front.losses.encode(e) },
+		func(g *Game, d *decoder) { g.front.losses.decode(d) },
+	},
 	{ // shipping, group 6
 		func(g *Game, e *encoder) { g.front.shipping.encode(e) },
 		func(g *Game, d *decoder) { g.front.shipping.decode(d) },
@@ -365,18 +557,21 @@ var durabilityParts = [...]durabilityPart{
 		func(g *Game, e *encoder) { g.front.media.encode(e) },
 		func(g *Game, d *decoder) { g.front.media.decode(d) },
 	},
-	{(*Game).encodeBroken, (*Game).decodeBroken}, // losses, group 8 (the coordinator's)
+	{ // losses, group 8
+		func(g *Game, e *encoder) { g.front.losses.encodeBroken(e) },
+		func(g *Game, d *decoder) { g.front.losses.decodeBroken(d) },
+	},
 	{ // boxlife: the region's outage
 		func(g *Game, e *encoder) { g.boxlife.EncodeRegion(e) },
 		func(g *Game, d *decoder) { g.boxlife.DecodeRegion(d) },
 	},
 	{ // transfers, group 9: the month's free egress used
-		func(g *Game, e *encoder) { g.dur.book.encodeEgress(e) },
-		func(g *Game, d *decoder) { g.dur.book.decodeEgress(d) },
+		func(g *Game, e *encoder) { g.front.book.encodeEgress(e) },
+		func(g *Game, d *decoder) { g.front.book.decodeEgress(d) },
 	},
 	{ // boxlife: the recovery records
 		func(g *Game, e *encoder) { g.boxlife.EncodeRecovery(e) },
-		func(g *Game, d *decoder) { g.boxlife.DecodeRecovery(d, g.hasImage) },
+		func(g *Game, d *decoder) { g.boxlife.DecodeRecovery(d, g.front.recovery.hasImage) },
 	},
 }
 
@@ -393,8 +588,8 @@ func encodeDurabilityParts(g *Game, e *encoder) {
 // then, once, what derives from the parts: the transfers' trees in the
 // flow's plan, in the visiting order, and the stored totals.
 func decodeDurabilityParts(g *Game, d *decoder) {
-	g.dur.book.removeTrees(&g.traffic)
-	g.dur = durabilityState{loss: make([]dataLoss, g.disk.DataCount())}
+	g.front.book.removeTrees(&g.traffic)
+	g.front.records = records{loss: make([]dataLoss, g.disk.DataCount())}
 	for _, p := range durabilityParts {
 		if p.decode(g, d); d.Err() != nil {
 			return
@@ -402,60 +597,4 @@ func decodeDurabilityParts(g *Game, d *decoder) {
 	}
 	g.front.transfers.describe()
 	g.front.holders.ask()
-}
-
-// durabilityPhase starts the runs due at t and settles what the state
-// changes of the queue phase did to the transfers, before the flow: at a
-// month's start, the egress moved before it is charged and the free GB
-// start again; the couriers due arrive; each policy due at t starts a run,
-// the ones whose run is still in progress skipped and reported so; a
-// transfer whose source, way or target fails fails and says so, a
-// continuous policy's standing transfer stopping its shipping instead. The
-// run phase's layout follows (runPhase).
-func (g *Game) durabilityPhase(t int64) {
-	g.lossPhase(t)
-	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.book.layoutPending() && !g.boxlife.AnyReinstall() {
-		return
-	}
-	if t > 0 && g.front.transfers.startsMonth(t) {
-		g.front.transfers.chargeMonth()
-	}
-	g.front.finishTransfers(t)
-	g.front.media.arrivals(t)
-	g.front.restores.phase(t)
-	g.recoveryPhase(t)
-	for k := range g.dur.policies {
-		p := &g.dur.policies[k]
-		switch {
-		case !g.front.policies.runDue(p.Set(), t):
-		case g.dur.transfers.running(p.ID()):
-			g.dur.policies.report(p.ID(), skippedRun(t))
-		default:
-			g.front.handOn(g.front.transfers.startRun(k, t))
-		}
-	}
-	g.front.restores.tests(t)
-	g.settleWays()
-}
-
-// settleWays settles each transfer's way: a standing transfer's shipping, a
-// restore's pause or resume, a run's failure, which may start the run's next
-// leg anywhere in the order: the scan starts again, each check reading the
-// same state.
-func (g *Game) settleWays() {
-	for k := 0; k < len(g.dur.transfers); {
-		x := &g.dur.transfers[k]
-		reason := g.front.transfers.wayFails(x)
-		switch {
-		case x.Phase() == transferShipping:
-			g.front.shipping.way(x, reason)
-		case x.Phase() == transferRestoring || x.Phase() == transferReplaying:
-			g.front.restores.way(x, reason)
-		case reason != "":
-			g.front.handOn(g.front.transfers.fail(k, reason))
-			k = 0
-			continue
-		}
-		k++
-	}
 }

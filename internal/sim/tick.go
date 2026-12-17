@@ -191,7 +191,7 @@ func (g *Game) end(l Layer) {
 // phase, then the pushes no visitor is left of ended, then the tick's one
 // layout, so the flow is laid out when the phase ends.
 func (g *Game) runPhase(t int64) {
-	g.durabilityPhase(t)
+	g.front.phase(t)
 	g.endPushes(t)
 	g.layoutStep()
 }
@@ -396,7 +396,7 @@ func (g *Game) flowPhase(t int64) error {
 		}
 	}
 	g.traffic.Written()
-	if err := g.front.transfers.move(t); err != nil {
+	if err := g.front.move(t); err != nil {
 		return err
 	}
 	g.monitoring.flowRan = true
