@@ -199,7 +199,7 @@ func pitrGame(t *testing.T, policies string, events string) *Game {
 func pointInTimeAt(t *testing.T, g *Game, at string) *registry.Refusal {
 	t.Helper()
 	req := restoreReq{policy: "main-pitr", from: "backups-1", at: tickOf(t, g, at)}
-	return g.findPointInTime(&req, g.dur.policies[g.dur.policies.index("main-pitr")].set, "data.main")
+	return g.front.choices.findPointInTime(&req, g.dur.policies[g.dur.policies.index("main-pitr")].set, "data.main")
 }
 
 // After ransomware a continuous policy with no object lock has no window

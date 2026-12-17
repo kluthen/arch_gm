@@ -69,7 +69,7 @@ func (g *Game) CopyPlaces() []CopyPlace {
 	}
 	disks := g.Disks()
 	for k, c := range g.dur.copies {
-		p := g.copyDisk(c)
+		p := g.front.choices.copyDisk(c)
 		if p < 0 {
 			continue
 		}
@@ -202,7 +202,7 @@ func (g *Game) RestoreChoices(i int) RestoreChoices {
 		w := RestoreWhat{What: registry.WhatData + g.disk.DataID(k), Modes: []string{registry.ModeFull}}
 		w.Copies = g.offeredCopies(w.What, false)
 		w.Windows = g.offeredWindows(w.What)
-		if _, _, ok := g.toldLoss(k, minTick); ok {
+		if _, _, ok := g.front.choices.toldLoss(k, minTick); ok {
 			w.Modes = append(w.Modes, registry.ModePartial)
 		}
 		if len(w.Windows) > 0 {
@@ -259,7 +259,7 @@ func (g *Game) offeredWindows(what string) []RestoreWindow {
 		w := RestoreWindow{Policy: p.ID(), From: from, To: to}
 		since := g.dur.ships[g.dur.ships.index(p.ID())].Since()
 		for _, c := range g.dur.copies {
-			if c.What() == what && c.Point() >= since && g.fullCopy(c) && !slices.Contains(w.Targets, c.Target()) {
+			if c.What() == what && c.Point() >= since && g.front.choices.fullCopy(c) && !slices.Contains(w.Targets, c.Target()) {
 				w.Targets = append(w.Targets, c.Target())
 			}
 		}

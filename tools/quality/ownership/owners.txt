@@ -71,11 +71,13 @@ type  market internal/sim market account contract offer push
 # of its free functions; the coordinator and the others reach their records
 # through their methods. From chunk 19a each of the six is its logic's type
 # (policies, copies, estimates, transfers, media, shipping), bound to its
-# records (the ...List types) and the lower things it reads. The losses,
-# the restore choices and the restores are listed, not yet split (chunk 19);
-# durabilityState, which holds the nine's records side by side, and front,
-# which binds the six and hands a run's outcomes on, are the front's, the
-# coordinator's until then.
+# records (the ...List types) and the lower things it reads. From chunk 19b
+# the restore choices and the restores are their logic's types too
+# (restoreChoices, restores), bound by the front beside the six; they and
+# the losses are listed, not yet split (chunk 19c); durabilityState, which
+# holds the nine's records side by side, and front, which binds the types
+# and hands a run's outcomes on, are the front's, the coordinator's until
+# then.
 owner policies
 type  policies internal/sim policies policyList policyState runReport
 files policies internal/sim/policies.go
@@ -110,10 +112,10 @@ owner losses
 type  losses internal/sim lossState dataLoss brokenState shock
 
 owner restorechoices
-type  restorechoices internal/sim restoreReq
+type  restorechoices internal/sim restoreChoices restoreReq restorePlan
 
 owner restores
-type  restores internal/sim restoreState restoreOutcome
+type  restores internal/sim restores restoreState restoreOutcome
 
 owner monitoring
 type  monitoring internal/sim monitoring observable alertRule

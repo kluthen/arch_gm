@@ -171,7 +171,7 @@ func (g *Game) failRecovery(i int, reason string) {
 	case recoveryImage:
 		before = g.boxlife.Abandon(i)
 	}
-	g.abortRestore(i, reason)
+	g.front.restores.abort(i, reason)
 	g.leaveRestoring(i, before)
 }
 
@@ -180,10 +180,10 @@ func (g *Game) failRecovery(i int, reason string) {
 // is lost; a disk failing without losing the array, or the array lost during
 // an image restore or a reinstall, lets it carry on.
 func (g *Game) settleRestoring(i int) {
-	switch r := g.restoreAt(i); {
+	switch r := g.front.restores.at(i); {
 	case !g.boxlife.HasPower(i):
 		g.failRecovery(i, reasonPowerLost)
-	case r >= 0 && !g.dur.restores[r].image && g.arrayLost(i):
+	case r >= 0 && !g.front.restores.imageAt(i) && g.arrayLost(i):
 		g.failRecovery(i, reasonArrayLost)
 	}
 }
@@ -198,7 +198,7 @@ func (g *Game) RegionOutage(i int) { g.failRecovery(i, reasonRegionOutage) }
 
 // restoreRunning tells whether the restore button's recovery runs on box i:
 // a restore, a test, an image restore or a reinstall.
-func (g *Game) restoreRunning(i int) bool { return g.restoreAt(i) >= 0 || g.boxlife.Reinstalling(i) }
+func (g *Game) restoreRunning(i int) bool { return g.front.restores.running(i) }
 
 // reinstallView is the reinstall on box i as the player sees it.
 func (g *Game) reinstallView(i int) RestoreView {
@@ -229,11 +229,11 @@ func (g *Game) checkRecovery(d *decoder) {
 // its recovery record, empty for none.
 func (g *Game) recoveryFault(i int) string {
 	state := g.fleet.State(i)
-	k := g.restoreAt(i)
+	k := g.front.restores.at(i)
 	kind := g.boxlife.Recovery(i)
 	_, end := g.boxlife.ReinstallSpan(i)
-	image := k >= 0 && g.dur.restores[k].image
-	restored := k >= 0 && g.dur.restores[k].restoring()
+	image := g.front.restores.imageAt(i)
+	restored := g.front.restores.restoringAt(i)
 	switch {
 	case state == registry.BoxUp && g.boxlife.Encrypted(i):
 		return "is up while encrypted"

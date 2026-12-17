@@ -72,6 +72,9 @@ type front struct {
 	transfers transfers
 	media     media
 	shipping  shipping
+	// choices are the restore choices, restores the restores and tests.
+	choices  restoreChoices
+	restores restores
 	// holders are the stored totals' holders, asked by whichever changes.
 	holders holders
 }
@@ -94,16 +97,18 @@ type lower struct {
 }
 
 // bind hands each type its records in dur, the lower things lo, its
-// siblings it calls down to, and the transfers their asks; tests is the
-// restore tests' holder.
-func (f *front) bind(lo lower, dur *durabilityState, asks transferAsks, tests disks.Holder) {
-	f.holders = holders{disk: lo.disk, copies: &f.copies, transfers: &f.transfers, tests: tests, logs: &f.shipping}
+// siblings it calls down to, the transfers their asks and the restores and
+// restore choices theirs, rasks; the restores are the restore tests' holder.
+func (f *front) bind(lo lower, dur *durabilityState, asks transferAsks, rasks restoreAsks) {
+	f.holders = holders{disk: lo.disk, copies: &f.copies, transfers: &f.transfers, tests: &f.restores, logs: &f.shipping}
 	f.estimates.bind(lo, &dur.policies, &dur.copies)
 	f.media.bind(lo, &dur.media, &dur.policies, &dur.copies)
 	f.copies.bind(lo, &dur.copies, &dur.policies, &f.estimates, &f.media, &f.holders)
 	f.transfers.bind(lo, &dur.transfers, &dur.book, &dur.policies, &dur.copies, &f.estimates, &f.media, &f.holders, asks)
 	f.shipping.bind(lo, &dur.ships, &dur.policies, &dur.copies, &dur.transfers, &f.transfers, &f.estimates, &f.holders)
 	f.policies.bind(lo, &dur.policies, &dur.ships, &dur.transfers, &dur.copies, &f.transfers, &f.shipping, &f.media)
+	f.choices.bind(lo, dur, &f.shipping, &f.estimates, &f.media, rasks)
+	f.restores.bind(lo, dur, &f.choices, &f.transfers, &f.estimates, &f.media, &f.holders, rasks)
 }
 
 // handOn hands a run's outcome on until the run goes on with a leg or ends
@@ -151,16 +156,17 @@ func (f *front) backupNow(id string, t int64) {
 }
 
 // durAsks answer the transfers' asks of what they do not hold, through the
-// coordinator until the restores and the losses are types of their own: a
-// restore leg's asked rate and read class, a continuous policy's log (its
-// asked rate, what it shipped), and whether a policy's backup is broken.
+// coordinator until the front and the losses are types of their own: a
+// restore leg's asked rate and read class (the restores'), a continuous
+// policy's log (its asked rate, what it shipped), and whether a policy's
+// backup is broken.
 type durAsks struct{ g *Game }
 
 func (a durAsks) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float64 {
-	return a.g.restoreAsked(x, to, crossing)
+	return a.g.front.restores.asked(x, to, crossing)
 }
 
-func (a durAsks) restoreRead(x *transfer) (pathStep, bool) { return a.g.restoreRead(x) }
+func (a durAsks) restoreRead(x *transfer) (pathStep, bool) { return a.g.front.restores.read(x) }
 
 func (a durAsks) shipAsked(x *transfer, asked float64) float64 {
 	return a.g.front.shipping.asked(x, asked)
@@ -174,6 +180,35 @@ func (a durAsks) shipped() { a.g.front.shipping.shipped() }
 
 func (a durAsks) broken(policy string) bool { return a.g.backupBroken(policy) }
 
+// restoreAdapter answers the restores' and the restore choices' asks
+// (restoreAsks) through the coordinator until the losses and the recovery
+// are types of their own (19c): reads of the recovery and a site box's
+// console; writes: actionFailed, beginReinstall, enterRestoring,
+// leaveRestoring, bootAfterRecovery (the recovery's and the site's), cover,
+// uncover, coverLosses and revealBroken (the losses').
+type restoreAdapter struct{ g *Game }
+
+func (a restoreAdapter) hasImage(i int) bool                        { return a.g.hasImage(i) }
+func (a restoreAdapter) downForRecovery(i int) bool                 { return a.g.downForRecovery(i) }
+func (a restoreAdapter) needsSwap(i int) bool                       { return a.g.needsSwap(i) }
+func (a restoreAdapter) consoleAnswers(i int) bool                  { return a.g.consoleAnswers(i) }
+func (a restoreAdapter) reinstallView(i int) RestoreView            { return a.g.reinstallView(i) }
+func (a restoreAdapter) beginReinstall(i int, t int64)              { a.g.beginReinstall(i, t) }
+func (a restoreAdapter) enterRestoring(i int)                       { a.g.enterRestoring(i) }
+func (a restoreAdapter) bootAfterRecovery(i int)                    { a.g.bootAfterRecovery(i) }
+func (a restoreAdapter) cover(r *restoreState)                      { a.g.cover(r) }
+func (a restoreAdapter) uncover(r *restoreState)                    { a.g.uncover(r) }
+func (a restoreAdapter) revealBroken(what string)                   { a.g.revealBroken(what) }
+func (a restoreAdapter) leaveRestoring(i int, to registry.BoxState) { a.g.leaveRestoring(i, to) }
+
+func (a restoreAdapter) actionFailed(kind string, i int, reason string) {
+	a.g.actionFailed(kind, i, reason)
+}
+
+func (a restoreAdapter) coverLosses(r *restoreState, o restoreOutcome, t int64) {
+	a.g.coverLosses(r, o, t)
+}
+
 // buildDisk builds the disks from the scenario: a backup can run when it
 // declares policies or makes a policy action reachable.
 func (g *Game) buildDisk() {
@@ -186,7 +221,7 @@ func (g *Game) buildDisk() {
 func (g *Game) buildDurability() {
 	lo := lower{clock: &g.clock, tick: &g.tick, sc: g.sc, set: g.set, disk: &g.disk, fleet: &g.fleet, hardware: &g.hardware,
 		books: &g.books, traffic: &g.traffic, groups: &g.groups, boxlife: &g.boxlife, outbox: &g.outbox}
-	g.front.bind(lo, &g.dur, durAsks{g}, heldTests{g})
+	g.front.bind(lo, &g.dur, durAsks{g}, restoreAdapter{g})
 	g.dur.loss = make([]dataLoss, g.disk.DataCount())
 	var chain int64
 	for _, p := range g.sc.Policies {
@@ -309,7 +344,10 @@ var durabilityParts = [...]durabilityPart{
 		func(g *Game, e *encoder) { g.dur.book.encodeNext(e) },
 		func(g *Game, d *decoder) { g.dur.book.decodeNext(d) },
 	},
-	{(*Game).encodeRestores, (*Game).decodeRestores}, // restores, group 10 (the coordinator's)
+	{ // restores, group 10
+		func(g *Game, e *encoder) { g.front.restores.encode(e) },
+		func(g *Game, d *decoder) { g.front.restores.decode(d) },
+	},
 	{ // transfers, group 4, each checked against its source's records
 		func(g *Game, e *encoder) { g.front.transfers.encode(e) },
 		func(g *Game, d *decoder) {
@@ -384,7 +422,7 @@ func (g *Game) durabilityPhase(t int64) {
 	}
 	g.front.finishTransfers(t)
 	g.front.media.arrivals(t)
-	g.restorePhase(t)
+	g.front.restores.phase(t)
 	g.recoveryPhase(t)
 	for k := range g.dur.policies {
 		p := &g.dur.policies[k]
@@ -396,7 +434,7 @@ func (g *Game) durabilityPhase(t int64) {
 			g.front.handOn(g.front.transfers.startRun(k, t))
 		}
 	}
-	g.policyTests(t)
+	g.front.restores.tests(t)
 	g.settleWays()
 }
 
@@ -412,7 +450,7 @@ func (g *Game) settleWays() {
 		case x.Phase() == transferShipping:
 			g.front.shipping.way(x, reason)
 		case x.Phase() == transferRestoring || x.Phase() == transferReplaying:
-			g.restoreWay(x, reason)
+			g.front.restores.way(x, reason)
 		case reason != "":
 			g.front.handOn(g.front.transfers.fail(k, reason))
 			k = 0

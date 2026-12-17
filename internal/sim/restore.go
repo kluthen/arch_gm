@@ -1,12 +1,15 @@
 package sim
 
-// The restore button's data restores and restore tests (MS v0.5 §15, §16):
-// one record per box, its phases in order (start, fetch, copy, log, replay),
+// The restore button's data restores and restore tests (MS v0.5 §15, §16),
+// the restores (MS v0.5.2 §8: runs a restore from start to outcome): one
+// record per box, its phases in order (start, fetch, copy, log, replay),
 // the copy and the replay moving through transfers of their own, a full or
 // point-in-time restore putting its box restoring, which serves only the
-// restore's classes.
+// restore's classes. What can be restored and why not, and the planning of
+// a restore's time and way, are the restore choices' (restore_choices.go).
 //
 // @spec-link [[specification_sim_restore]]
+// @spec-link [[specification_sim_restore_description]]
 // @spec-link [[rule_restore_button]]
 // @spec-link [[rule_restore_modes]]
 // @spec-link [[rule_restore_phases_and_time]]
@@ -28,6 +31,10 @@ import (
 	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/boxlife"
+	"github.com/kluthen/arch_gm/internal/sim/disks"
+	"github.com/kluthen/arch_gm/internal/sim/site"
 )
 
 // The restore notices (MS v0.5 §21.4).
@@ -145,46 +152,119 @@ type RestoreOutcome struct {
 	RTOSecs   int64
 }
 
-// RestoreOutcomes are the outcomes of the restores and tests that ended,
-// the last 64, oldest first.
-func (g *Game) RestoreOutcomes() []RestoreOutcome {
-	out := make([]RestoreOutcome, len(g.dur.outcomes))
-	for k, o := range g.dur.outcomes {
+// restoreAsks are what the restores and the restore choices ask of what they
+// do not hold, answered by the coordinator until the losses and the
+// recovery are types of their own (MS v0.5.2 §8): the recovery's reads
+// (whether a box has an image, is down for a lost array or encryption,
+// needs a disk swapped, and a reinstall's view) and a site box's console;
+// and the writes: an action failed, a reinstall begun, a box entering and
+// leaving restoring and booting after its recovery; the losses a restore
+// covers, uncovers and settles, and a broken backup revealed.
+type restoreAsks interface {
+	hasImage(i int) bool
+	downForRecovery(i int) bool
+	needsSwap(i int) bool
+	consoleAnswers(i int) bool
+	reinstallView(i int) RestoreView
+	actionFailed(kind string, i int, reason string)
+	beginReinstall(i int, t int64)
+	enterRestoring(i int)
+	leaveRestoring(i int, to registry.BoxState)
+	bootAfterRecovery(i int)
+	cover(r *restoreState)
+	uncover(r *restoreState)
+	coverLosses(r *restoreState, o restoreOutcome, t int64)
+	revealBroken(what string)
+}
+
+// restores run a restore from start to outcome (MS v0.5.2 §8): the restores
+// and tests in progress and the outcomes, their records; the policies',
+// copies' and transfers' records they read and the transfers' book; the
+// restore choices, the transfers, the estimates and the media they call;
+// the stored totals' holders; their asks; and the clock, the tick, the
+// boxes, the disks, the site hardware, the boxes' life and the outbox.
+type restores struct {
+	list      *[]restoreState
+	outcomes  *[]restoreOutcome
+	policies  *policyList
+	copies    *copyList
+	moving    *transferList
+	book      *transferBook
+	choices   *restoreChoices
+	transfers *transfers
+	estimates *estimates
+	media     *media
+	holders   *holders
+	asks      restoreAsks
+	clock     *clock
+	tick      *int64
+	fleet     *boxes.Fleet
+	disk      *disks.Disks
+	hardware  *site.Hardware
+	boxlife   *boxlife.Boxlife
+	outbox    *noticeOutbox
+}
+
+// bind hands the restores their records and those they read in dur, the
+// types they call, the holders, their asks and the lower things they read.
+func (rs *restores) bind(lo lower, dur *durabilityState, cs *restoreChoices, ts *transfers, es *estimates, m *media, h *holders,
+	asks restoreAsks) {
+	*rs = restores{list: &dur.restores, outcomes: &dur.outcomes, policies: &dur.policies, copies: &dur.copies, moving: &dur.transfers,
+		book: &dur.book, choices: cs, transfers: ts, estimates: es, media: m, holders: h, asks: asks, clock: lo.clock, tick: lo.tick,
+		fleet: lo.fleet, disk: lo.disk, hardware: lo.hardware, boxlife: lo.boxlife, outbox: lo.outbox}
+}
+
+// results are the outcomes of the restores and tests that ended, the last
+// 64, oldest first.
+func (rs *restores) results() []RestoreOutcome {
+	out := make([]RestoreOutcome, len(*rs.outcomes))
+	for k, o := range *rs.outcomes {
 		out[k] = RestoreOutcome{Tick: o.tick, Data: o.data, Mode: restoreModeNames[o.mode], Policy: o.policy, From: o.from, At: o.at, Test: o.test,
 			Succeeded: o.ok, RPOSecs: o.rpo, RPOGB: o.rpoGB, RTOSecs: o.rto}
 	}
 	return out
 }
 
-// restoreAt is the index of the restore into box i, −1 for none.
-func (g *Game) restoreAt(i int) int {
-	return slices.IndexFunc(g.dur.restores, func(r restoreState) bool { return r.box == i })
+// at is the index of the restore into box i, −1 for none.
+func (rs *restores) at(i int) int {
+	return slices.IndexFunc(*rs.list, func(r restoreState) bool { return r.box == i })
 }
 
-// RestoreRunning tells whether a restore, a test, an image restore or a
-// reinstall runs on box i.
-func (g *Game) RestoreRunning(i int) bool { return g.restoreRunning(i) }
+// running tells whether a restore, a test, an image restore or a reinstall
+// runs on box i.
+func (rs *restores) running(i int) bool { return rs.at(i) >= 0 || rs.boxlife.Reinstalling(i) }
+
+// imageAt tells whether the restore into box i is an image restore; false
+// with none.
+func (rs *restores) imageAt(i int) bool {
+	k := rs.at(i)
+	return k >= 0 && (*rs.list)[k].image
+}
+
+// restoringAt tells whether the restore into box i puts it restoring: a full
+// or a point-in-time restore, not a test; false with none.
+func (rs *restores) restoringAt(i int) bool {
+	k := rs.at(i)
+	return k >= 0 && (*rs.list)[k].restoring()
+}
 
 // subject is what restore r restores: the data's id, or image.<box> for an
 // image restore.
-func (g *Game) subject(r *restoreState) string {
+func (rs *restores) subject(r *restoreState) string {
 	if r.image {
-		return registry.WhatImage + g.fleet.ID(r.src)
+		return registry.WhatImage + rs.fleet.ID(r.src)
 	}
-	return g.disk.DataID(r.data)
+	return rs.disk.DataID(r.data)
 }
 
 // what is subject as the notices and the view name it: data.<id> or
 // image.<box>.
-func (g *Game) what(r *restoreState) string {
+func (rs *restores) what(r *restoreState) string {
 	if r.image {
-		return g.subject(r)
+		return rs.subject(r)
 	}
-	return registry.WhatData + g.subject(r)
+	return registry.WhatData + rs.subject(r)
 }
-
-// HoldsData tells whether box i holds data of its own.
-func (g *Game) HoldsData(i int) bool { return g.disk.DataOn(i) >= 0 }
 
 // imageFits tells whether restore r names what it can: data its box holds,
 // or an image restore that is a full, whole restore of the box's own image.
@@ -199,21 +279,20 @@ func (r *restoreState) imageFits() bool {
 // restore into it, not a test.
 func (r *restoreState) restoring() bool { return !r.test && r.mode != restorePartial }
 
-// toldLoss is the loss of data k a partial restore restores (MS v0.5 §15.1,
-// D527): the losses the team told the player of, at or after tick since (a
-// copy's point); its tick is the earliest's, its share their sum capped at
-// 1. ok is false with none.
-func (g *Game) toldLoss(k int, since int64) (at int64, share float64, ok bool) {
-	for _, l := range g.dur.loss[k].losses {
-		if !l.noticed || l.tick < since {
-			continue
-		}
-		if !ok {
-			at, ok = l.tick, true
-		}
-		share += l.share
+// describe is restore r as planning reads it (restorePlan), its current
+// phase's transfer left out.
+func (r *restoreState) describe() restorePlan {
+	return restorePlan{box: r.box, phase: r.phase, end: r.end, disk: r.disk, proved: r.proved, dump: r.dump, mode: r.mode,
+		from: r.from, logFrom: r.logFrom, copyGB: r.copyGB, logGB: r.logGB}
+}
+
+// fitsTransfer tells whether restore r, whose box is dest, is in the phase
+// transfer x, read from box from, belongs to.
+func (r *restoreState) fitsTransfer(x transfer, from, dest int) bool {
+	if x.Phase() == transferReplaying {
+		return r.phase == restoreReplaying && from == dest
 	}
-	return at, min(share, 1), ok
+	return r.phase == restoreCopying || r.phase == restoreLogging
 }
 
 // RestoreView is a restore in progress as the player sees it: the box, what,
@@ -235,404 +314,96 @@ type RestoreView struct {
 
 var restorePhaseNames = []string{"start", "fetch", "copy", "log", "replay"}
 
-// Restores are the restores, tests, image restores and reinstalls in
-// progress, in box order.
-func (g *Game) Restores() []RestoreView {
-	out := make([]RestoreView, 0, len(g.dur.restores))
-	for i := range g.fleet.Count() {
-		if g.boxlife.Reinstalling(i) {
-			out = append(out, g.reinstallView(i))
+// views are the restores, tests, image restores and reinstalls in progress,
+// in box order.
+func (rs *restores) views() []RestoreView {
+	out := make([]RestoreView, 0, len(*rs.list))
+	for i := range rs.fleet.Count() {
+		if rs.boxlife.Reinstalling(i) {
+			out = append(out, rs.asks.reinstallView(i))
 		}
-		if k := g.restoreAt(i); k >= 0 {
-			out = append(out, g.restoreView(&g.dur.restores[k]))
+		if k := rs.at(i); k >= 0 {
+			out = append(out, rs.view(&(*rs.list)[k]))
 		}
 	}
 	return out
 }
 
-// restoreView is restore r as the player sees it.
-func (g *Game) restoreView(r *restoreState) RestoreView {
+// view is restore r as the player sees it.
+func (rs *restores) view(r *restoreState) RestoreView {
 	p := 0.0
 	if r.phase >= restoreCopying {
 		p = 1
-		if x := g.restoreTransfer(r.box); x >= 0 {
-			if t := &g.dur.transfers[x]; t.GB() > 0 {
+		if x := rs.transferAt(r.box); x >= 0 {
+			if t := &(*rs.moving)[x]; t.GB() > 0 {
 				p = 1 - t.KB()/(t.GB()*kbPerGB)
 			}
 		}
 	}
-	return RestoreView{Box: g.fleet.ID(r.box), What: g.what(r), Mode: restoreModeNames[r.mode],
-		Phase: restorePhaseNames[r.phase], Policy: r.policy, From: r.from, At: g.clock.Instant(r.at), Test: r.test, Progress: p, Paused: r.paused, ExpectedEnd: g.expectedEnd(r)}
+	return RestoreView{Box: rs.fleet.ID(r.box), What: rs.what(r), Mode: restoreModeNames[r.mode],
+		Phase: restorePhaseNames[r.phase], Policy: r.policy, From: r.from, At: rs.clock.Instant(r.at), Test: r.test, Progress: p, Paused: r.paused, ExpectedEnd: rs.expectedEnd(r)}
 }
 
-// restoreTransfer is the index of the transfer moving the restore into box i,
-// −1 for none.
-func (g *Game) restoreTransfer(i int) int {
-	return slices.IndexFunc(g.dur.transfers, func(x transfer) bool {
-		return (x.Phase() == transferRestoring || x.Phase() == transferReplaying) && indexOfBox(&g.fleet, x.To()) == i
+// transferAt is the index of the transfer moving the restore into box i, −1
+// for none.
+func (rs *restores) transferAt(i int) int {
+	return slices.IndexFunc(*rs.moving, func(x transfer) bool {
+		return (x.Phase() == transferRestoring || x.Phase() == transferReplaying) && indexOfBox(rs.fleet, x.To()) == i
 	})
 }
 
-// restoreReq is a restore's request, read from its parameters: the data,
-// the mode, the copy named, a test's box (−1 for none), and for a point in
-// time, the chosen tick and the continuous policy's log.
-type restoreReq struct {
-	data       int
-	image      bool
-	reinstall  bool
-	mode       restoreMode
-	policy     string
-	from       string
-	at         int64
-	copy       int
-	into       int
-	continuous int
+// expectedEnd is the tick restore r ends at, planned from its description
+// and what its current phase's transfer still moves.
+func (rs *restores) expectedEnd(r *restoreState) int64 {
+	p := r.describe()
+	if x := rs.transferAt(r.box); x >= 0 {
+		p.left, p.moving = (*rs.moving)[x].KB()/kbPerGB, true
+	}
+	return rs.choices.expectedEnd(p)
 }
 
-func invalidRestore(param, msg string) *registry.Refusal {
-	return &registry.Refusal{Code: registry.RefusalInvalidParams, Param: param, Message: msg}
-}
-
-// readRestore reads and checks a restore's parameters on box i: invalid_params
-// on the parameter that fails (MS v0.5 §21.3).
-func (g *Game) readRestore(i int, p registry.Block) (restoreReq, *registry.Refusal) {
-	req := restoreReq{into: -1, continuous: -1}
-	ref, image, refuse := g.readWhat(i, p[registry.RestoreWhat].Text)
-	if refuse != nil {
-		return req, refuse
-	}
-	if image {
-		return g.readImage(i, ref, p)
-	}
-	req.data = g.disk.DataIndexOn(ref, i)
-	if req.data < 0 {
-		return req, invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s holds no data %q", g.fleet.ID(i), ref))
-	}
-	mode := p[registry.RestoreMode].Text
-	if mode == "" {
-		mode = registry.ModeFull
-	}
-	req.mode = restoreMode(slices.Index(restoreModeNames, mode))
-	if req.mode >= restoreModes {
-		return req, invalidRestore(registry.RestoreMode, "mode is not full, partial or point_in_time")
-	}
-	if refuse := g.readInto(i, &req, p[registry.RestoreInto].Text); refuse != nil {
-		return req, refuse
-	}
-	if _, _, ok := g.toldLoss(req.data, math.MinInt64); req.mode == restorePartial && !ok {
-		return req, invalidRestore(registry.RestoreMode, "partial offers only a data with a lost share you were told of")
-	}
-	req.policy, req.from = p[registry.RestorePolicy].Text, p[registry.RestoreFrom].Text
-	at, ok := p[registry.RestoreAt]
-	if !ok {
-		return req, invalidRestore(registry.RestoreAt, "at is missing")
-	}
-	req.at = g.clock.TicksTo(at.Instant)
-	return req, g.findCopy(&req, registry.WhatData+ref)
-}
-
-// readWhat reads what a restore restores: the id of the data it names, or,
-// for an image (image true), the box.
-func (g *Game) readWhat(i int, what string) (ref string, image bool, refuse *registry.Refusal) {
-	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage)
-	if prefix == "" {
-		return "", false, invalidRestore(registry.RestoreWhat, "what is data.<id>, the data the box holds, or image.<box>, the box's image")
-	}
-	return ref, prefix == registry.WhatImage, nil
-}
-
-// readImage reads an image restore's, or a reinstall's, parameters on box i
-// (MS v0.5 §15.4, §21.3): what is the box's own image; the copy is named by
-// policy, at and from, a reinstall naming none; mode is full, into is none.
-// Only a server or database box down for a lost array or encryption takes
-// one, as the offer lists it.
-func (g *Game) readImage(i int, ref string, p registry.Block) (restoreReq, *registry.Refusal) {
-	req := restoreReq{into: -1, continuous: -1, data: -1, image: true}
-	id := g.fleet.ID(i)
-	_, hasAt := p[registry.RestoreAt]
-	policy, from := p[registry.RestorePolicy].Text, p[registry.RestoreFrom].Text
-	switch {
-	case ref != id || !g.hasImage(i):
-		return req, invalidRestore(registry.RestoreWhat, fmt.Sprintf("%q is not the image of a server or a database box %s", registry.WhatImage+ref, id))
-	case p[registry.RestoreMode].Text != "" && p[registry.RestoreMode].Text != registry.ModeFull:
-		return req, invalidRestore(registry.RestoreMode, "an image is restored in full")
-	case p[registry.RestoreInto].Text != "":
-		return req, invalidRestore(registry.RestoreInto, "an image restore is never a test: it takes no into")
-	case policy == "" && from == "" && !hasAt:
-		req.reinstall = true
-		return req, nil
-	case !hasAt:
-		return req, invalidRestore(registry.RestoreAt, "at is missing")
-	}
-	req.policy, req.from = policy, from
-	req.at = g.clock.TicksTo(p[registry.RestoreAt].Instant)
-	return req, g.findCopy(&req, registry.WhatImage+id)
-}
-
-// readInto reads a test's box: another box of the kind of box i, never
-// beside a partial restore.
-func (g *Game) readInto(i int, req *restoreReq, into string) *registry.Refusal {
-	if into == "" {
-		return nil
-	}
-	k, ok := g.fleet.Index(into)
-	switch {
-	case !ok || k == i || g.sc.Architecture.Boxes[k].Kind != g.sc.Architecture.Boxes[i].Kind:
-		return invalidRestore(registry.RestoreInto, fmt.Sprintf("%q is no other box of the kind of %s", into, g.fleet.ID(i)))
-	case req.mode == restorePartial:
-		return invalidRestore(registry.RestoreMode, "a partial restore is never a test: it takes no into")
-	}
-	req.into = k
-	return nil
-}
-
-// findCopy finds the copy a request names (MS v0.5 §21.3): for a full or a
-// partial restore the copy at that point on that target, of a policy of the
-// data; for a point in time, the latest full copy at the target at or
-// before the chosen time, within the continuous policy's restorable window.
-func (g *Game) findCopy(req *restoreReq, what string) *registry.Refusal {
-	k := g.dur.policies.index(req.policy)
-	if req.policy == "" || k < 0 {
-		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("no policy %q", req.policy))
-	}
-	set := g.dur.policies[k].Set()
-	if req.mode == restorePointInTime {
-		return g.findPointInTime(req, set, what)
-	}
-	if set.What != what {
-		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("policy %q does not copy %s", req.policy, what))
-	}
-	if !slices.Contains(set.Where, req.from) {
-		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("%q is no target of policy %q", req.from, req.policy))
-	}
-	req.copy = slices.IndexFunc(g.dur.copies, func(c copyState) bool {
-		return c.Policy() == req.policy && c.Target() == req.from && c.Point() == req.at
-	})
-	if req.copy < 0 {
-		return invalidRestore(registry.RestoreAt, fmt.Sprintf("policy %q has no copy at %s on %s", req.policy, registry.InstantText(g.clock.Instant(req.at)), req.from))
-	}
-	return nil
-}
-
-// findPointInTime finds the full copy a point-in-time request reads first.
-func (g *Game) findPointInTime(req *restoreReq, set registry.PolicySettings, what string) *registry.Refusal {
-	if set.Kind != registry.PolicyContinuous || set.What != what {
-		return invalidRestore(registry.RestorePolicy, fmt.Sprintf("policy %q is no continuous policy of %s", req.policy, what))
-	}
-	req.continuous = g.dur.ships.index(req.policy)
-	from, to, ok := g.Window(req.policy)
-	if !ok || req.at < g.clock.TicksTo(from) || req.at > g.clock.TicksTo(to) {
-		return invalidRestore(registry.RestoreAt, fmt.Sprintf("%s is outside policy %q's restorable window", registry.InstantText(g.clock.Instant(req.at)), req.policy))
-	}
-	req.copy = -1
-	for n, c := range g.dur.copies {
-		if c.What() == what && c.Target() == req.from && c.Point() <= req.at && c.Point() >= g.dur.ships[req.continuous].Since() &&
-			g.fullCopy(c) && (req.copy < 0 || c.Point() >= g.dur.copies[req.copy].Point()) {
-			req.copy = n
-		}
-	}
-	if req.copy < 0 {
-		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("no full copy of %s on %q at or before %s", what, req.from, registry.InstantText(g.clock.Instant(req.at))))
-	}
-	return nil
-}
-
-// fullCopy tells whether copy c is a chain's full copy, its first.
-func (g *Game) fullCopy(c copyState) bool {
-	for _, o := range g.dur.copies {
-		if o.Chain() == c.Chain() && o.Target() == c.Target() && o.Point() < c.Point() {
-			return false
-		}
-	}
-	return true
-}
-
-// chainGB is the GB of copy c's chain at its target, up to c: the full copy
-// and the incrementals after it.
-func (g *Game) chainGB(c copyState) float64 {
-	var sum float64
-	for _, o := range g.dur.copies {
-		if o.Chain() == c.Chain() && o.Target() == c.Target() && o.Point() <= c.Point() {
-			sum += o.GB()
-		}
-	}
-	return sum
-}
-
-// chainUsable tells whether every copy of c's chain, up to c, is usable.
-func (g *Game) chainUsable(c copyState) bool {
-	for _, o := range g.dur.copies {
-		if o.Chain() == c.Chain() && o.Target() == c.Target() && o.Point() <= c.Point() && !o.Usable() {
-			return false
-		}
-	}
-	return true
-}
-
-// logKBBetween is the KB of the log a continuous policy shipped between two
-// ticks: each UTC day's figure is spread evenly over the part of that day
-// the log covers, from the later of the day's start and the log's start to
-// the earlier of the day's end and the close of the last segment shipped
-// whole (MS v0.5 §15.2).
-func (g *Game) logKBBetween(s *shipState, from, to int64) float64 {
-	var kb float64
-	for _, l := range s.Log() {
-		ds := l.Day()*secondsPerDay - g.clock.Start()
-		lo, hi := max(ds, s.Since()), min(ds+secondsPerDay, s.Shipped())
-		if hi <= lo {
-			continue
-		}
-		if over := min(to, hi) - max(from, lo); over > 0 {
-			kb += l.KB() * float64(over) / float64(hi-lo)
-		}
-	}
-	return kb
-}
-
-// restoreRefusal is why a restore of the request into box i cannot start now,
-// nil when it can: the state's refusals (MS v0.5 §21.3), box_down,
-// restore_running and hardware_work on the target, no_room on the target of a
-// restore or params.into of a test.
-func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refusal {
-	dest := i
-	if req.into >= 0 {
-		dest = req.into
-	}
-	id := g.fleet.ID(dest)
-	// A test's refusals name its parameter into, a restore's its target.
-	state := func(code, msg string) *registry.Refusal {
-		r := &registry.Refusal{Code: code, Path: "target", Message: msg}
-		if req.into >= 0 {
-			r.Path, r.Param = "", registry.RestoreInto
-		}
-		return r
-	}
-	switch {
-	case g.restoreRunning(dest):
-		return state(registry.RefusalRestoreRunning, fmt.Sprintf("a restore, a test or a reinstall is already running on box %s", id))
-	case req.image && g.OwnWorkInProgress(dest):
-		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
-	case req.image && !g.downForRecovery(dest):
-		return invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s is not down for a lost array or encryption", id))
-	case req.image:
-		return nil
-	case g.fleet.State(dest) != registry.BoxUp:
-		return state(registry.RefusalBoxDown, fmt.Sprintf("box %s is %s: data is restored only into a box that is up", id, g.fleet.State(dest)))
-	case g.OwnWorkInProgress(dest):
-		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
-	}
-	if c, bounded := g.capacityGB(dest); bounded && req.mode != restorePartial {
-		held := g.disk.StoredOn(dest)
-		if req.into >= 0 {
-			held = g.usedGB(dest)
-		}
-		if held+gb > c {
-			return state(registry.RefusalNoRoom, fmt.Sprintf("box %s lacks the room for %s GB of the copy", id, gbText(gb)))
-		}
-	}
-	return nil
-}
-
-// gbText is a size in GB, to the tenth.
-func gbText(gb float64) string { return strconv.FormatFloat(math.Ceil(gb*10)/10, 'f', -1, 64) }
-
-// planRestore makes the restore of the request on box i, started at tick t,
-// or the refusal.
-func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *registry.Refusal) {
-	c := g.dur.copies[req.copy]
-	set := g.dur.policies[g.dur.policies.index(c.Policy())].Set()
-	r := restoreState{box: i, src: i, test: req.into >= 0, image: req.image, data: req.data, mode: req.mode, policy: c.Policy(), from: c.Target(),
-		point: c.Point(), at: c.Point(), share: 1, proved: c.Test() == copyProved, usable: c.Usable(), dump: set.Method == registry.MethodDump,
-		disk: -1, started: t, lossAt: t, phase: restoreStarting}
-	if r.image {
-		r.sizeGB = g.front.estimates.imageGB(i)
-	} else {
-		r.sizeGB = g.disk.DataGB(req.data)
-	}
-	if r.test {
-		r.box = req.into
-	}
-	r.copyGB = g.chainGB(c)
-	r.usable = g.chainUsable(c)
-	switch req.mode {
-	case restorePartial:
-		at, share, ok := g.toldLoss(req.data, c.Point())
-		if !ok {
-			return r, invalidRestore(registry.RestoreMode, "partial offers only a data with a lost share you were told of, which the copy predates")
-		}
-		r.lossAt, r.share = at, share
-		r.copyGB *= share
-	case restorePointInTime:
-		s := &g.dur.ships[req.continuous]
-		r.at, r.logFrom = req.at, g.dur.policies[g.dur.policies.index(req.policy)].Set().Where[0]
-		r.copyGB = c.GB()
-		r.logGB = g.logKBBetween(s, c.Point(), req.at) / kbPerGB
-		r.usable = r.usable && c.Usable() && !slices.ContainsFunc(s.Broken(), func(b [2]int64) bool { return b[0] <= req.at && b[1] >= c.Point() })
-	}
-	if refuse := g.restoreRefusal(i, req, r.copyGB+r.logGB); refuse != nil {
-		return r, refuse
-	}
-	r.end = t + restoreStartProved
-	if !r.proved {
-		r.end = t + restoreStartUntested
-	}
-	if _, _, removable := registry.SplitRef(r.from, registry.WhereRemovable); removable {
-		r.disk = g.copyDisk(c)
-	}
-	return r, nil
-}
-
-// copyDisk is the removable disk holding copy c, −1 for none.
-func (g *Game) copyDisk(c copyState) int {
-	for _, m := range g.dur.media {
-		if m.Policy() == c.Policy() && m.Point() == c.Point() && registry.WhereRemovable+g.fleet.ID(g.hardware.Reads().PartAt(m.Part())) == c.Target() {
-			return m.Part()
-		}
-	}
-	return -1
-}
-
-// CheckRestore is the refusal of a restore of the checked parameters p on
-// box i, nil when it is accepted: its parameters first (invalid_params), then
-// the state's.
-func (g *Game) CheckRestore(i int, p registry.Block) *registry.Refusal {
-	req, refuse := g.readRestore(i, p)
+// check is the refusal of a restore of the checked parameters p on box i,
+// nil when it is accepted: its parameters first (invalid_params), then the
+// state's.
+func (rs *restores) check(i int, p registry.Block) *registry.Refusal {
+	req, refuse := rs.choices.read(i, p)
 	if refuse != nil {
 		return refuse
 	}
+	busy := rs.running(req.dest(i))
 	if req.reinstall {
-		return g.restoreRefusal(i, req, 0)
+		return rs.choices.refusal(i, req, 0, busy)
 	}
-	_, refuse = g.planRestore(i, req, g.tick)
+	_, refuse = rs.choices.plan(i, req, *rs.tick, busy)
 	return refuse
 }
 
-// restoreStart starts the restore the checked parameters name, applied in
-// the queue phase: what changed since it was accepted fails the action, the
+// start starts the restore the checked parameters name, applied in the
+// queue phase: what changed since it was accepted fails the action, the
 // copy gone as copy_gone.
-func (g *Game) restoreStart(kind string, i int, p registry.Block) {
-	req, refuse := g.readRestore(i, p)
+func (rs *restores) start(kind string, i int, p registry.Block) {
+	req, refuse := rs.choices.read(i, p)
 	var r restoreState
 	switch {
 	case refuse != nil:
 	case req.reinstall:
-		refuse = g.restoreRefusal(i, req, 0)
+		refuse = rs.choices.refusal(i, req, 0, rs.running(req.dest(i)))
 	default:
-		r, refuse = g.planRestore(i, req, g.tick)
+		r, refuse = rs.choices.plan(i, req, *rs.tick, rs.running(req.dest(i)))
 	}
 	switch {
-	case refuse == nil && (req.image || req.reinstall) && g.SiteBox(i) && !g.consoleAnswers(i):
+	case refuse == nil && (req.image || req.reinstall) && rs.hardware.SiteBox(i) && !rs.asks.consoleAnswers(i):
 		// From afar a site box's recovery needs its console, as rebuild_array
 		// does (MS v0.5 §15.4); a cloud box needs none.
-		g.actionFailed(kind, i, registry.ReasonUnreachable)
-	case refuse == nil && req.image && g.needsSwap(i):
+		rs.asks.actionFailed(kind, i, registry.ReasonUnreachable)
+	case refuse == nil && req.image && rs.asks.needsSwap(i):
 		// What a lost array needs is hidden state: the outcome, as for
 		// rebuild_array, never the precondition.
-		g.actionFailed(kind, i, registry.ReasonNoReplacement)
+		rs.asks.actionFailed(kind, i, registry.ReasonNoReplacement)
 	case refuse == nil && req.reinstall:
-		g.beginReinstall(i, g.tick)
+		rs.asks.beginReinstall(i, *rs.tick)
 	case refuse == nil:
-		g.beginRestore(r)
+		rs.begin(r)
 	default:
 		reason := refuse.Code
 		switch {
@@ -641,142 +412,62 @@ func (g *Game) restoreStart(kind string, i int, p registry.Block) {
 		case reason == registry.RefusalInvalidParams:
 			reason = registry.ReasonCopyGone
 		}
-		g.actionFailed(kind, i, reason)
+		rs.asks.actionFailed(kind, i, reason)
 	}
 }
 
-// beginRestore starts restore r: the box restoring, unless a partial
-// restore or a test, and said so.
-func (g *Game) beginRestore(r restoreState) {
-	k, _ := slices.BinarySearchFunc(g.dur.restores, r.box, func(o restoreState, box int) int { return o.box - box })
-	g.dur.restores = slices.Insert(g.dur.restores, k, r)
+// begin starts restore r: the box restoring, unless a partial restore or a
+// test, and said so.
+func (rs *restores) begin(r restoreState) {
+	k, _ := slices.BinarySearchFunc(*rs.list, r.box, func(o restoreState, box int) int { return o.box - box })
+	*rs.list = slices.Insert(*rs.list, k, r)
 	if r.image {
-		g.boxlife.BeginImage(r.box, r.started)
+		rs.boxlife.BeginImage(r.box, r.started)
 	}
 	if r.restoring() {
-		g.enterRestoring(r.box)
+		rs.asks.enterRestoring(r.box)
 	}
-	g.cover(&g.dur.restores[k])
-	g.front.holders.ask()
-	end := g.expectedEnd(&g.dur.restores[k])
-	what := g.what(&r)
+	rs.asks.cover(&(*rs.list)[k])
+	rs.holders.ask()
+	end := rs.expectedEnd(&(*rs.list)[k])
+	what := rs.what(&r)
 	endText, endField := "its end is not known yet", "none"
 	if end >= 0 {
-		endField = registry.InstantText(g.clock.Instant(end))
+		endField = registry.InstantText(rs.clock.Instant(end))
 		endText = "it ends about " + endField
 	}
-	text := fmt.Sprintf("Restore of %s into %s started; %s.", what, g.fleet.ID(r.box), endText)
+	text := fmt.Sprintf("Restore of %s into %s started; %s.", what, rs.fleet.ID(r.box), endText)
 	if r.test {
-		text = fmt.Sprintf("Restore test of %s into %s started; %s.", what, g.fleet.ID(r.box), endText)
+		text = fmt.Sprintf("Restore test of %s into %s started; %s.", what, rs.fleet.ID(r.box), endText)
 	}
-	fields := []Field{{Name: "box", Value: g.fleet.ID(r.box)}, {Name: "what", Value: what}, {Name: "mode", Value: restoreModeNames[r.mode]}, {Name: "policy", Value: r.policy},
-		{Name: "from", Value: r.from}, {Name: "at", Value: registry.InstantText(g.clock.Instant(r.at))}, {Name: "test", Value: strconv.FormatBool(r.test)},
+	fields := []Field{{Name: "box", Value: rs.fleet.ID(r.box)}, {Name: "what", Value: what}, {Name: "mode", Value: restoreModeNames[r.mode]}, {Name: "policy", Value: r.policy},
+		{Name: "from", Value: r.from}, {Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))}, {Name: "test", Value: strconv.FormatBool(r.test)},
 		{Name: "expected_end", Value: endField}}
-	g.notify(NoticeRestoreStarted, Info, text, fields...)
+	rs.outbox.Notify(*rs.tick, NoticeRestoreStarted, Info, text, fields...)
 }
 
-// expectedEnd is the tick restore r ends at, worked out from where it
-// stands and never saved: its current phase's remaining transfer (its fixed
-// end for the start) and the phases after it at their nominal rates from
-// now, a carried disk's travel added while it is not yet fetched. A paused
-// restore's is worked out as if the way came back now. It is −1, not known,
-// when a phase still to run has no rate.
-//
-// @spec-link [[specification_restore_expected_end]]
-func (g *Game) expectedEnd(r *restoreState) int64 {
-	end := max(g.tick, r.end)
-	if r.phase > restoreStarting {
-		end = g.tick
-	}
-	slow := g.slowdown(r)
-	if r.phase <= restoreFetching && r.disk >= 0 {
-		m := g.front.media.at(r.disk)
-		switch {
-		case m.To() != noTrip:
-			end += max(m.Arrives()-g.tick, 0)
-		case m.At() >= 0:
-			end += clk.Seconds(g.sc.Hardware.Sites[g.hardware.Place(g.hardware.Reads().PartAt(r.disk))].Travel.Time)
-		}
-	}
-	none := false
-	left := func(phase restorePhase, gb, mbs float64) {
-		if r.phase > phase {
-			return
-		}
-		if r.phase == phase {
-			if x := g.restoreTransfer(r.box); x >= 0 {
-				gb = g.dur.transfers[x].KB() / kbPerGB
-			}
-		}
-		s := transferSeconds(gb, mbs/slow)
-		if s < 0 {
-			none = true
-			return
-		}
-		end += s
-	}
-	left(restoreCopying, r.copyGB, g.restoreNominalMBs(r, r.from, r.box))
-	if r.mode == restorePointInTime {
-		left(restoreLogging, r.logGB, g.restoreNominalMBs(r, r.logFrom, r.box))
-		left(restoreReplaying, r.logGB, replayMBs)
-	}
-	if none {
-		return -1
-	}
-	return end
-}
-
-// slowdown is the divisor of a restore's asked rates: 1.5 for a copy not
-// proved by a test.
-func (g *Game) slowdown(r *restoreState) float64 {
-	if r.proved {
-		return 1
-	}
-	return untestedSlowdown
-}
-
-// restoreNominalMBs is the rate a restore's copy phase asks reading from
-// target `from` into box dest, before the slowdown and the line's sharing:
-// the lowest of the target's read rate (a removable disk's own), the box's
-// disk and the line, a dump's at most 15 GB/h.
-func (g *Game) restoreNominalMBs(r *restoreState, from string, dest int) float64 {
-	src := g.front.estimates.targetBox(from)
-	rate := g.front.estimates.writeMBs(from, src)
-	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable && r.disk >= 0 && from == r.from {
-		rate = g.hardware.Reads().RemovableMBs(r.disk)
-	}
-	rate = min(rate, g.front.estimates.boxMBs(dest))
-	if src != dest {
-		rate = min(rate, g.front.estimates.lineMBs(src, dest))
-	}
-	if r.dump {
-		rate = min(rate, dumpRestoreMBs)
-	}
-	return rate
-}
-
-// restorePhase advances, at t, each restore whose phase has ended: the start
-// into the fetch of a carried disk or the copy; the fetch when the disk is
-// back; a copy, a log or a replay moved whole into the next phase, the last
-// one ending the restore.
-func (g *Game) restorePhase(t int64) {
-	for k := 0; k < len(g.dur.restores); {
-		r := &g.dur.restores[k]
-		n := len(g.dur.restores)
+// phase advances, at t, each restore whose phase has ended: the start into
+// the fetch of a carried disk or the copy; the fetch when the disk is back;
+// a copy, a log or a replay moved whole into the next phase, the last one
+// ending the restore.
+func (rs *restores) phase(t int64) {
+	for k := 0; k < len(*rs.list); {
+		r := &(*rs.list)[k]
+		n := len(*rs.list)
 		switch r.phase {
 		case restoreStarting:
 			if t >= r.end {
-				g.enterFetch(r, t)
+				rs.enterFetch(r, t)
 			}
 		case restoreFetching:
-			g.fetching(r, t)
+			rs.fetching(r, t)
 		default:
-			if x := g.restoreTransfer(r.box); x >= 0 && g.dur.transfers[x].KB() <= 0 {
-				g.front.transfers.end(x)
-				g.nextPhase(r, t)
+			if x := rs.transferAt(r.box); x >= 0 && (*rs.moving)[x].KB() <= 0 {
+				rs.transfers.end(x)
+				rs.nextPhase(r, t)
 			}
 		}
-		if len(g.dur.restores) < n {
+		if len(*rs.list) < n {
 			k = 0
 			continue
 		}
@@ -786,89 +477,90 @@ func (g *Game) restorePhase(t int64) {
 
 // enterFetch moves restore r from its start to the fetch of its carried
 // disk, or to its copy when it needs none.
-func (g *Game) enterFetch(r *restoreState, t int64) {
+func (rs *restores) enterFetch(r *restoreState, t int64) {
 	r.phase = restoreFetching
-	g.fetching(r, t)
+	rs.fetching(r, t)
 }
 
 // fetching sends a courier for the carried disk the restore reads, once,
 // and moves it to its copy when the disk is in its box.
-func (g *Game) fetching(r *restoreState, t int64) {
+func (rs *restores) fetching(r *restoreState, t int64) {
 	if r.disk >= 0 {
-		m := g.front.media.at(r.disk)
+		m := rs.media.at(r.disk)
 		switch {
 		case !m.home() && m.To() == noTrip:
-			g.front.media.sendCourier(r.disk, -1, t)
+			rs.media.sendCourier(r.disk, -1, t)
 			return
 		case !m.home():
 			return
 		}
 	}
 	r.phase = restoreCopying - 1
-	g.nextPhase(r, t)
+	rs.nextPhase(r, t)
 }
 
 // nextPhase moves restore r on from a finished phase: a point in time's log
 // after the copy, its replay after the log, a phase with nothing to move
 // skipped, and the end after the last.
-func (g *Game) nextPhase(r *restoreState, t int64) {
+func (rs *restores) nextPhase(r *restoreState, t int64) {
 	for {
 		r.phase++
 		switch {
 		case r.phase == restoreCopying && r.copyGB > 0:
-			g.startRestoreLeg(r, g.front.estimates.targetBox(r.from), transferRestoring, r.copyGB, t)
+			rs.startLeg(r, rs.estimates.targetBox(r.from), transferRestoring, r.copyGB, t)
 			return
 		case r.phase == restoreLogging && r.mode == restorePointInTime && r.logGB > 0:
-			g.startRestoreLeg(r, g.front.estimates.targetBox(r.logFrom), transferRestoring, r.logGB, t)
+			rs.startLeg(r, rs.estimates.targetBox(r.logFrom), transferRestoring, r.logGB, t)
 			return
 		case r.phase == restoreReplaying && r.mode == restorePointInTime && r.logGB > 0:
-			g.startRestoreLeg(r, r.box, transferReplaying, r.logGB, t)
+			rs.startLeg(r, r.box, transferReplaying, r.logGB, t)
 			return
 		case r.phase >= restorePhases:
-			g.finishRestore(r.box, t)
+			rs.finish(r.box, t)
 			return
 		}
 	}
 }
 
-// startRestoreLeg starts the transfer of restore r's phase: gb to move from
-// box from into the restored box.
-func (g *Game) startRestoreLeg(r *restoreState, from int, phase transferPhase, gb float64, t int64) {
-	x := restoreLeg(from, g.fleet.ID(r.box), phase, gb, g.what(r), r.point, r.usable, t)
-	g.dur.book.number(&x)
-	g.front.transfers.insert(x)
-	g.front.holders.ask()
+// startLeg starts the transfer of restore r's phase: gb to move from box
+// from into the restored box.
+func (rs *restores) startLeg(r *restoreState, from int, phase transferPhase, gb float64, t int64) {
+	x := restoreLeg(from, rs.fleet.ID(r.box), phase, gb, rs.what(r), r.point, r.usable, t)
+	rs.book.number(&x)
+	rs.transfers.insert(x)
+	rs.holders.ask()
 }
 
-// restoreWay settles a restore's copy this tick: paused, said once, while
-// a line on its way or the copy's target is down or unreachable; resumed,
-// said, when the way is back. The replay is not paused by lines.
-func (g *Game) restoreWay(x *transfer, reason string) {
-	r := &g.dur.restores[g.restoreAt(indexOfBox(&g.fleet, x.To()))]
+// way settles a restore's copy this tick: paused, said once, while a line
+// on its way or the copy's target is down or unreachable; resumed, said,
+// when the way is back. The replay is not paused by lines.
+func (rs *restores) way(x *transfer, reason string) {
+	r := &(*rs.list)[rs.at(indexOfBox(rs.fleet, x.To()))]
 	if x.Phase() == transferReplaying {
 		return
 	}
 	if reason == reasonSourceDown {
 		reason = reasonUnreachable
 	}
-	box := g.fleet.ID(r.box)
+	box := rs.fleet.ID(r.box)
 	switch {
 	case reason != "" && !r.paused:
 		r.paused = true
-		g.notify(NoticeRestorePaused, Warning, fmt.Sprintf("The restore into %s is paused: %s.", box, reason),
+		rs.outbox.Notify(*rs.tick, NoticeRestorePaused, Warning, fmt.Sprintf("The restore into %s is paused: %s.", box, reason),
 			Field{Name: "box", Value: box}, Field{Name: "reason", Value: reason})
 	case reason == "" && r.paused:
 		r.paused = false
-		g.notify(NoticeRestoreResumed, Info, fmt.Sprintf("The restore into %s carries on.", box), Field{Name: "box", Value: box})
+		rs.outbox.Notify(*rs.tick, NoticeRestoreResumed, Info, fmt.Sprintf("The restore into %s carries on.", box), Field{Name: "box", Value: box})
 	}
 }
 
-// restoreAsked is the rate restore transfer x asks this tick, in MB/s: for
-// the copy the lowest of the copy's target, its line share and the box,
-// a dump's at most 15 GB/h; for the replay 100 MB/s; both divided by 1.5
-// for a copy not proved; none while paused.
-func (g *Game) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float64 {
-	r := &g.dur.restores[g.restoreAt(to)]
+// asked is the rate restore transfer x asks this tick, in MB/s: for the copy
+// the lowest of the copy's target, its line share and the box, a dump's at
+// most 15 GB/h; for the replay 100 MB/s; both divided by 1.5 for a copy not
+// proved; none while paused.
+func (rs *restores) asked(x *transfer, to int, crossing map[lineKey]int) float64 {
+	r := &(*rs.list)[rs.at(to)]
+	p := r.describe()
 	var asked float64
 	if x.Phase() == transferReplaying {
 		asked = replayMBs
@@ -877,26 +569,26 @@ func (g *Game) restoreAsked(x *transfer, to int, crossing map[lineKey]int) float
 		if r.phase == restoreLogging {
 			from = r.logFrom
 		}
-		asked = g.restoreNominalMBs(r, from, to)
-		src := g.front.estimates.targetBox(from)
-		for _, l := range g.front.transfers.lines(src, to) {
-			asked = min(asked, g.front.transfers.lineRate(l)/float64(crossing[l]))
+		asked = rs.choices.nominalMBs(p, from, to)
+		src := rs.estimates.targetBox(from)
+		for _, l := range rs.transfers.lines(src, to) {
+			asked = min(asked, rs.transfers.lineRate(l)/float64(crossing[l]))
 		}
 	}
 	if r.paused || x.KB() <= 0 {
 		return 0
 	}
-	return asked / g.slowdown(r)
+	return asked / p.slowdown()
 }
 
-// restoreRead is the class a restore's transfer makes at its source: the
-// replay reads the box's own I/O, a copy 1 MB reads at the target, a
-// removable disk's unqueued.
-func (g *Game) restoreRead(x *transfer) (pathStep, bool) {
+// read is the class a restore's transfer makes at its source: the replay
+// reads the box's own I/O, a copy 1 MB reads at the target, a removable
+// disk's unqueued.
+func (rs *restores) read(x *transfer) (pathStep, bool) {
 	if x.Phase() == transferReplaying {
-		return g.front.transfers.ioStep(x.From())
+		return rs.transfers.ioStep(x.From())
 	}
-	r := &g.dur.restores[g.restoreAt(indexOfBox(&g.fleet, x.To()))]
+	r := &(*rs.list)[rs.at(indexOfBox(rs.fleet, x.To()))]
 	from := r.from
 	if r.phase == restoreLogging {
 		from = r.logFrom
@@ -904,22 +596,22 @@ func (g *Game) restoreRead(x *transfer) (pathStep, bool) {
 	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable {
 		return pathStep{}, false
 	}
-	return g.front.transfers.ioStep(x.From())
+	return rs.transfers.ioStep(x.From())
 }
 
-// finishRestore ends the restore into box i at t: its outcome made and
-// said, the box serving again, the data of a full or point-in-time restore
-// the copy's, a test's copy proved or failed.
-func (g *Game) finishRestore(i int, t int64) {
-	k := g.restoreAt(i)
-	r := g.dur.restores[k]
-	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
-	g.front.holders.ask()
+// finish ends the restore into box i at t: its outcome made and said, the
+// box serving again, the data of a full or point-in-time restore the
+// copy's, a test's copy proved or failed.
+func (rs *restores) finish(i int, t int64) {
+	k := rs.at(i)
+	r := (*rs.list)[k]
+	*rs.list = slices.Delete(*rs.list, k, k+1)
+	rs.holders.ask()
 	if r.image {
-		g.finishImage(r, t)
+		rs.finishImage(r, t)
 		return
 	}
-	o := restoreOutcome{tick: t, data: g.subject(&r), mode: r.mode, test: r.test, ok: r.usable, policy: r.policy,
+	o := restoreOutcome{tick: t, data: rs.subject(&r), mode: r.mode, test: r.test, ok: r.usable, policy: r.policy,
 		from: r.from, at: r.at, rto: t - r.lossAt}
 	if r.mode == restorePartial {
 		o.rpo = r.lossAt - r.point
@@ -928,50 +620,50 @@ func (g *Game) finishRestore(i int, t int64) {
 	}
 	o.rpoGB = r.share * r.sizeGB
 	if r.restoring() {
-		g.boxlife.EndDataRestore(r.box)
+		rs.boxlife.EndDataRestore(r.box)
 	}
-	g.settleCopy(r)
+	rs.settleCopy(r)
 	if !r.usable {
-		g.revealBroken(g.protects(r.policy)) // a test or a restore met an unusable copy
-		g.uncover(&r)
+		rs.asks.revealBroken(rs.protects(r.policy)) // a test or a restore met an unusable copy
+		rs.asks.uncover(&r)
 	}
 	if r.usable && !r.test && r.mode != restorePartial {
-		g.disk.SetDataGB(r.data, r.copyGB+r.logGB) // the copy's size, plus the log replayed for a point in time
+		rs.disk.SetDataGB(r.data, r.copyGB+r.logGB) // the copy's size, plus the log replayed for a point in time
 	}
 	if r.usable {
-		g.coverLosses(&r, o, t)
+		rs.asks.coverLosses(&r, o, t)
 	}
-	g.addOutcome(o)
-	g.noteRestore(r, o, t)
+	rs.addOutcome(o)
+	rs.note(r, o, t)
 }
 
 // protects is what policy id protects, data.<id> or image.<box>.
-func (g *Game) protects(id string) string {
-	if k := g.dur.policies.index(id); k >= 0 {
-		return g.dur.policies[k].Set().What
+func (rs *restores) protects(id string) string {
+	if k := rs.policies.index(id); k >= 0 {
+		return (*rs.policies)[k].Set().What
 	}
 	return ""
 }
 
 // settleCopy marks the copy restore r read proved by a test, or failed by
 // a test or a restore that found it unusable.
-func (g *Game) settleCopy(r restoreState) {
-	if c := slices.IndexFunc(g.dur.copies, func(c copyState) bool {
+func (rs *restores) settleCopy(r restoreState) {
+	if c := slices.IndexFunc(*rs.copies, func(c copyState) bool {
 		return c.Policy() == r.policy && c.Target() == r.from && c.Point() == r.point
 	}); c >= 0 && r.test {
-		g.dur.copies.setTest(c, copyProved)
+		rs.copies.setTest(c, copyProved)
 		if !r.usable {
-			g.dur.copies.setTest(c, copyFailed)
+			rs.copies.setTest(c, copyFailed)
 		}
 	} else if c >= 0 && !r.usable {
-		g.dur.copies.setTest(c, copyFailed)
+		rs.copies.setTest(c, copyFailed)
 	}
 }
 
-// noteRestore says how restore r ended at t: a test's finish, a copy found
+// note says how restore r ended at t: a test's finish, a copy found
 // unusable, or a restore that ended well.
-func (g *Game) noteRestore(r restoreState, o restoreOutcome, t int64) {
-	box, what := g.fleet.ID(r.box), g.what(&r)
+func (rs *restores) note(r restoreState, o restoreOutcome, t int64) {
+	box, what := rs.fleet.ID(r.box), rs.what(&r)
 	secs := t - r.started
 	switch {
 	case r.test:
@@ -979,16 +671,16 @@ func (g *Game) noteRestore(r restoreState, o restoreOutcome, t int64) {
 		if !r.usable {
 			sev = Critical // a broken backup revealed must be told at once (D539)
 		}
-		g.notify(NoticeTestFinished, sev, fmt.Sprintf("The restore test of %s into %s took %s: the copy is %s.", what, box,
+		rs.outbox.Notify(*rs.tick, NoticeTestFinished, sev, fmt.Sprintf("The restore test of %s into %s took %s: the copy is %s.", what, box,
 			(timeSecs(secs)), map[bool]string{true: "usable", false: "unusable"}[r.usable]),
-			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(g.clock.Instant(r.at))},
+			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))},
 			Field{Name: "box", Value: box}, Field{Name: "usable", Value: strconv.FormatBool(r.usable)}, Field{Name: "duration", Value: intText(secs)})
 	case !r.usable:
-		g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: the copy is unusable.", what, box),
+		rs.outbox.Notify(*rs.tick, NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: the copy is unusable.", what, box),
 			Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reasonCopyUnusable},
-			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(g.clock.Instant(r.at))})
+			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
 	default:
-		g.notify(NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
+		rs.outbox.Notify(*rs.tick, NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
 			hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
 			Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: restoreModeNames[r.mode]},
 			Field{Name: "rpo_hours", Value: hoursText(o.rpo)}, Field{Name: "rpo_gb", Value: gbRound(o.rpoGB)}, Field{Name: "rto", Value: intText(o.rto)})
@@ -1009,34 +701,35 @@ func hoursText(s int64) string {
 }
 
 // addOutcome keeps an outcome, the oldest past 64 dropped.
-func (g *Game) addOutcome(o restoreOutcome) {
-	g.dur.outcomes = append(g.dur.outcomes, o)
-	if n := len(g.dur.outcomes) - maxOutcomes; n > 0 {
-		g.dur.outcomes = slices.Delete(g.dur.outcomes, 0, n)
+func (rs *restores) addOutcome(o restoreOutcome) {
+	*rs.outcomes = append(*rs.outcomes, o)
+	if n := len(*rs.outcomes) - maxOutcomes; n > 0 {
+		*rs.outcomes = slices.Delete(*rs.outcomes, 0, n)
 	}
 }
 
-// abortRestore fails the restore into box i by an event of §15.5 (power
-// lost, its array lost, a region's outage): its transfer gone, the copy
-// untouched, and said so. The box's state is left to the caller.
-func (g *Game) abortRestore(i int, reason string) {
-	k := g.restoreAt(i)
+// abort fails the restore into box i by an event of §15.5 (power lost, its
+// array lost, a region's outage): its transfer gone, the copy untouched,
+// and said so. The box's state is left to the caller.
+func (rs *restores) abort(i int, reason string) {
+	k := rs.at(i)
 	if k < 0 {
 		return
 	}
-	r := g.dur.restores[k]
-	if x := g.restoreTransfer(i); x >= 0 {
-		g.front.transfers.end(x)
+	r := (*rs.list)[k]
+	if x := rs.transferAt(i); x >= 0 {
+		rs.transfers.end(x)
 	}
-	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
-	g.uncover(&r)
-	g.front.holders.ask()
-	box, what := g.fleet.ID(i), g.what(&r)
-	g.addOutcome(restoreOutcome{tick: g.tick, data: g.subject(&r), mode: r.mode, test: r.test, rto: g.tick - r.lossAt,
+	*rs.list = slices.Delete(*rs.list, k, k+1)
+	rs.asks.uncover(&r)
+	rs.holders.ask()
+	tick := *rs.tick
+	box, what := rs.fleet.ID(i), rs.what(&r)
+	rs.addOutcome(restoreOutcome{tick: tick, data: rs.subject(&r), mode: r.mode, test: r.test, rto: tick - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy, from: r.from, at: r.at})
-	g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
+	rs.outbox.Notify(tick, NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
 		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason},
-		Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(g.clock.Instant(r.at))})
+		Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
 }
 
 // finishImage ends the image restore into box r.box at t, its restore record
@@ -1044,78 +737,90 @@ func (g *Game) abortRestore(i int, reason string) {
 // and if a member failed beyond its tolerance meanwhile, or the copy is
 // unusable, the restore fails and the box is back in the state it had before;
 // otherwise the encryption is cleared and the box boots when it can run.
-func (g *Game) finishImage(r restoreState, t int64) {
+func (rs *restores) finishImage(r restoreState, t int64) {
 	i := r.box
 	reason := ""
 	switch {
 	case !r.usable:
 		reason = reasonCopyUnusable
-	case g.SiteBox(i):
-		g.hardware.RemakeArray(i)
-		if g.arrayLost(i) {
+	case rs.hardware.SiteBox(i):
+		rs.hardware.RemakeArray(i)
+		if rs.hardware.Reads().ArrayLost(i) {
 			reason = reasonArrayLost
 		}
 	}
-	g.settleCopy(r)
-	box, what := g.fleet.ID(i), g.what(&r)
-	o := restoreOutcome{tick: t, data: g.subject(&r), mode: r.mode, ok: reason == "", policy: r.policy, from: r.from, at: r.at, rto: t - r.lossAt,
+	rs.settleCopy(r)
+	box, what := rs.fleet.ID(i), rs.what(&r)
+	o := restoreOutcome{tick: t, data: rs.subject(&r), mode: r.mode, ok: reason == "", policy: r.policy, from: r.from, at: r.at, rto: t - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.sizeGB}
-	g.addOutcome(o)
+	rs.addOutcome(o)
 	if reason != "" {
-		g.leaveRestoring(i, g.boxlife.Abandon(i))
-		g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
+		rs.asks.leaveRestoring(i, rs.boxlife.Abandon(i))
+		rs.outbox.Notify(*rs.tick, NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
 			Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason},
-			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(g.clock.Instant(r.at))})
+			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(rs.clock.Instant(r.at))})
 		return
 	}
-	g.boxlife.Recovered(i)
-	g.notify(NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
+	rs.boxlife.Recovered(i)
+	rs.outbox.Notify(*rs.tick, NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
 		hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
 		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: restoreModeNames[r.mode]},
 		Field{Name: "rpo_hours", Value: hoursText(o.rpo)}, Field{Name: "rpo_gb", Value: gbRound(o.rpoGB)}, Field{Name: "rto", Value: intText(o.rto)})
-	g.bootAfterRecovery(i)
+	rs.asks.bootAfterRecovery(i)
 }
 
-// policyTests starts, at t, the restore test each policy with test_every
-// is due for: of its latest copy, into its test box, a copy it cannot take
+// tests starts, at t, the restore test each policy with test_every is due
+// for: of its latest copy, into its test box, a copy it cannot take
 // skipped.
-func (g *Game) policyTests(t int64) {
-	for k := range g.dur.policies {
-		p := &g.dur.policies[k]
+func (rs *restores) tests(t int64) {
+	for k := range *rs.policies {
+		p := &(*rs.policies)[k]
 		every := clk.Seconds(p.Set().TestEvery)
-		if every <= 0 || p.Set().TestInto == "" || ((g.clock.Start()+t-p.Set().At)%every+every)%every != 0 {
+		if every <= 0 || p.Set().TestInto == "" || ((rs.clock.Start()+t-p.Set().At)%every+every)%every != 0 {
 			continue
 		}
-		into, ok := g.fleet.Index(p.Set().TestInto)
+		into, ok := rs.fleet.Index(p.Set().TestInto)
 		_, id, isData := registry.SplitRef(p.Set().What, registry.WhatData)
 		if !ok || !isData {
 			continue
 		}
+		copies := *rs.copies
 		latest := -1
-		for n, c := range g.dur.copies {
-			if c.Policy() == p.ID() && (latest < 0 || c.Point() >= g.dur.copies[latest].Point()) {
+		for n, c := range copies {
+			if c.Policy() == p.ID() && (latest < 0 || c.Point() >= copies[latest].Point()) {
 				latest = n
 			}
 		}
-		d := g.disk.DataIndex(id)
+		d := rs.disk.DataIndex(id)
 		if latest < 0 || d < 0 {
 			continue
 		}
-		c := g.dur.copies[latest]
+		c := copies[latest]
 		req := restoreReq{data: d, mode: restoreFull, policy: p.ID(), from: c.Target(), at: c.Point(), copy: latest, into: into, continuous: -1}
-		if r, refuse := g.planRestore(g.disk.DataBox(d), req, t); refuse == nil {
-			g.beginRestore(r)
+		if r, refuse := rs.choices.plan(rs.disk.DataBox(d), req, t, rs.running(into)); refuse == nil {
+			rs.begin(r)
 		}
 	}
 }
 
-func (g *Game) encodeRestores(e *encoder) {
-	e.Int(int64(len(g.dur.restores)))
-	for _, r := range g.dur.restores {
-		e.String(g.fleet.ID(r.box))
-		e.String(g.fleet.ID(r.src))
+// Hold adds each running test's copy and log GB on its box: a test uses the
+// room of its box while it runs; the other restores hold nothing.
+func (rs *restores) Hold(s disks.Stored) {
+	for _, r := range *rs.list {
+		if r.test {
+			s.Add(r.box, r.copyGB+r.logGB)
+		}
+	}
+}
+
+// encode writes the restores in progress, then the outcomes.
+func (rs *restores) encode(e *encoder) {
+	e.Int(int64(len(*rs.list)))
+	for _, r := range *rs.list {
+		e.String(rs.fleet.ID(r.box))
+		e.String(rs.fleet.ID(r.src))
 		e.Bool(r.test)
-		e.String(g.subject(&r))
+		e.String(rs.subject(&r))
 		e.Byte(uint8(r.mode))
 		e.String(r.policy)
 		e.String(r.from)
@@ -1130,7 +835,7 @@ func (g *Game) encodeRestores(e *encoder) {
 		e.Bool(r.dump)
 		part := ""
 		if r.disk >= 0 {
-			part = g.hardware.Reads().PartID(r.disk)
+			part = rs.hardware.Reads().PartID(r.disk)
 		}
 		e.String(part)
 		e.Int(r.started)
@@ -1140,8 +845,8 @@ func (g *Game) encodeRestores(e *encoder) {
 		e.Int(r.end)
 		e.Bool(r.paused)
 	}
-	e.Int(int64(len(g.dur.outcomes)))
-	for _, o := range g.dur.outcomes {
+	e.Int(int64(len(*rs.outcomes)))
+	for _, o := range *rs.outcomes {
 		e.Int(o.tick)
 		e.String(o.data)
 		e.Byte(uint8(o.mode))
@@ -1156,26 +861,26 @@ func (g *Game) encodeRestores(e *encoder) {
 	}
 }
 
-// decodeRestores reads what encodeRestores writes, refusing a box, data,
-// disk or copy the scenario or the section does not hold, a box with two
-// restores, a restore whose box is not in the state its mode gives it,
-// and a figure out of range.
-func (g *Game) decodeRestores(d *decoder) {
+// decode reads what encode writes, refusing a box, data, disk or copy the
+// scenario or the section does not hold, a box with two restores, a restore
+// whose box is not in the state its mode gives it, and a figure out of
+// range.
+func (rs *restores) decode(d *decoder) {
 	n := d.Count(8)
-	if d.Err() == nil && n > g.fleet.Count() {
-		d.Fail("durability: %d restores for %d boxes", n, g.fleet.Count())
+	if d.Err() == nil && n > rs.fleet.Count() {
+		d.Fail("durability: %d restores for %d boxes", n, rs.fleet.Count())
 		return
 	}
 	for range n {
-		r := g.decodeRestore(d)
+		r := rs.decodeOne(d)
 		if d.Err() != nil {
 			return
 		}
-		g.checkRestore(d, r)
+		rs.checkOne(d, r)
 		if d.Err() != nil {
 			return
 		}
-		g.dur.restores = append(g.dur.restores, r)
+		*rs.list = append(*rs.list, r)
 	}
 	for range d.Count(8) {
 		o := restoreOutcome{tick: d.Int(), data: d.String(), mode: restoreMode(d.Enum(uint8(restoreModes), "restore mode")), test: d.Bool(), ok: d.Bool(),
@@ -1186,17 +891,17 @@ func (g *Game) decodeRestores(d *decoder) {
 		if d.Err() != nil {
 			return
 		}
-		g.dur.outcomes = append(g.dur.outcomes, o)
+		*rs.outcomes = append(*rs.outcomes, o)
 	}
-	if d.Err() == nil && len(g.dur.outcomes) > maxOutcomes {
-		d.Fail("durability: %d restore outcomes, more than %d", len(g.dur.outcomes), maxOutcomes)
+	if d.Err() == nil && len(*rs.outcomes) > maxOutcomes {
+		d.Fail("durability: %d restore outcomes, more than %d", len(*rs.outcomes), maxOutcomes)
 	}
 }
 
-// decodeRestore reads one restore, its data and its disk resolved.
-func (g *Game) decodeRestore(d *decoder) restoreState {
+// decodeOne reads one restore, its data and its disk resolved.
+func (rs *restores) decodeOne(d *decoder) restoreState {
 	r := restoreState{disk: -1}
-	r.box, r.src = g.restoreBox(d), g.restoreBox(d)
+	r.box, r.src = rs.decodeBox(d), rs.decodeBox(d)
 	r.test = d.Bool()
 	data := d.String()
 	r.mode = restoreMode(d.Enum(uint8(restoreModes), "restore mode"))
@@ -1211,17 +916,17 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 		return r
 	}
 	if prefix, ref, _ := registry.SplitRef(data, registry.WhatImage); prefix != "" {
-		r.image = ref == g.fleet.ID(r.src) && g.hasImage(r.src)
+		r.image = ref == rs.fleet.ID(r.src) && rs.asks.hasImage(r.src)
 		r.data = -1
 	} else {
-		r.data = g.disk.DataIndexOn(data, r.src)
+		r.data = rs.disk.DataIndexOn(data, r.src)
 	}
 	if part != "" {
 		k, ok := -1, false
-		if g.hardware.Reads().HasHardware() {
-			k, ok = g.hardware.Reads().PartIndex(part)
+		if rs.hardware.Reads().HasHardware() {
+			k, ok = rs.hardware.Reads().PartIndex(part)
 		}
-		if !ok || g.hardware.Reads().PartKind(k) != kindRemovable {
+		if !ok || rs.hardware.Reads().PartKind(k) != kindRemovable {
 			d.Fail("durability: a restore reads %q, no removable disk", part)
 			return r
 		}
@@ -1230,37 +935,37 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 	return r
 }
 
-// restoreBox reads a box's id, refusing one the scenario does not hold.
-func (g *Game) restoreBox(d *decoder) int {
+// decodeBox reads a box's id, refusing one the scenario does not hold.
+func (rs *restores) decodeBox(d *decoder) int {
 	id := d.String()
 	if d.Err() != nil {
 		return 0
 	}
-	i, ok := g.fleet.Index(id)
+	i, ok := rs.fleet.Index(id)
 	if !ok {
 		d.Fail("durability: a restore on box %q, which the scenario does not hold", id)
 	}
 	return i
 }
 
-// checkRestore refuses a restore decoded out of order, twice on a box, on
-// data not its source's, with a figure out of range, a test that is not
-// into another box, its box not up or restoring as its mode gives, or a
-// policy the section does not hold.
-func (g *Game) checkRestore(d *decoder, r restoreState) {
-	box := g.fleet.ID(r.box)
-	state := g.fleet.State(r.box)
+// checkOne refuses a restore decoded out of order, twice on a box, on data
+// not its source's, with a figure out of range, a test that is not into
+// another box, its box not up or restoring as its mode gives, or a policy
+// the section does not hold.
+func (rs *restores) checkOne(d *decoder, r restoreState) {
+	box := rs.fleet.ID(r.box)
+	state := rs.fleet.State(r.box)
 	fig := []float64{r.share, r.copyGB, r.logGB, r.sizeGB}
 	switch {
 	case !r.imageFits():
 		d.Fail("durability: a restore into box %s of data or an image it does not hold, or an image restore that is not whole", box)
-	case slices.ContainsFunc(g.dur.restores, func(o restoreState) bool { return o.box >= r.box }):
+	case slices.ContainsFunc(*rs.list, func(o restoreState) bool { return o.box >= r.box }):
 		d.Fail("durability: restores out of order or twice on box %s", box)
 	case r.test != (r.box != r.src) || (r.test && r.mode == restorePartial):
 		d.Fail("durability: the restore into box %s is a test only when it is into another box", box)
 	case slices.ContainsFunc(fig, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }) || r.share <= 0 || r.share > 1:
 		d.Fail("durability: the restore into box %s has a figure out of range", box)
-	case g.dur.policies.index(r.policy) < 0:
+	case rs.policies.index(r.policy) < 0:
 		d.Fail("durability: the restore into box %s copies a policy the section does not hold", box)
 	case r.restoring() != (state == registry.BoxRestoring):
 		d.Fail("durability: box %s is %s under a restore that does not fit it", box, state)
@@ -1269,36 +974,8 @@ func (g *Game) checkRestore(d *decoder, r restoreState) {
 	}
 }
 
-// checkRestoreTransfer refuses a restore's transfer that its restore does
-// not hold: a policy or a leg of its own, a box that is not the restored
-// one, a phase the restore is not in, a second one for the same restore, or
-// a figure negative or not finite.
-func (g *Game) checkRestoreTransfer(d *decoder, x transfer, leg int64, from int, fromOK bool) {
-	dest, destOK := g.fleet.Index(x.To())
-	k := -1
-	if destOK {
-		k = g.restoreAt(dest)
-	}
-	switch {
-	case x.Seq() < 0 || x.Seq() >= g.dur.book.Next() ||
-		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.Seq() == x.Seq() }):
-		d.Fail("durability: transfer %d out of sequence or twice", x.Seq())
-	case x.Policy() != "" || leg != 0 || x.FailReason() != "" || x.FailTarget() != "" || !fromOK || k < 0:
-		d.Fail("durability: transfer %d is a restore's, with no policy, leg or failure, from and into boxes the scenario holds", x.Seq())
-	case !g.restoreFitsTransfer(g.dur.restores[k], x, from, dest):
-		d.Fail("durability: transfer %d does not fit the phase of the restore into box %s", x.Seq(), x.To())
-	case g.restoreTransfer(dest) >= 0:
-		d.Fail("durability: two transfers for the restore into box %s", x.To())
-	case slices.ContainsFunc([]float64{x.KB(), x.Reserved(), x.EgressKB(), x.GB()}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
-		d.Fail("durability: transfer %d has a figure negative or not finite", x.Seq())
-	}
-}
-
-// restoreFitsTransfer tells whether restore r, whose box is dest, is in the
+// fits tells whether the restore at index k, whose box is dest, is in the
 // phase transfer x, read from box from, belongs to.
-func (g *Game) restoreFitsTransfer(r restoreState, x transfer, from, dest int) bool {
-	if x.Phase() == transferReplaying {
-		return r.phase == restoreReplaying && from == dest
-	}
-	return r.phase == restoreCopying || r.phase == restoreLogging
+func (rs *restores) fits(k int, x transfer, from, dest int) bool {
+	return (*rs.list)[k].fitsTransfer(x, from, dest)
 }

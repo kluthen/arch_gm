@@ -78,7 +78,7 @@ func (e *entryGame) RestorePart(part int) {
 
 // Restore starts the player's restore on the box, or fails the action.
 func (e *entryGame) Restore(box int, p registry.Block) {
-	e.g.restoreStart(e.kind, box, p)
+	e.g.front.restores.start(e.kind, box, p)
 	e.noticed = true
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
