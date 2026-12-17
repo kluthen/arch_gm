@@ -91,21 +91,11 @@ func (t *Table) record(f []string) error {
 	if len(f) < 2 {
 		return fmt.Errorf("%q needs an owner", f[0])
 	}
-	if f[0] == "coordinator" {
-		if len(f) < 3 {
-			return fmt.Errorf("coordinator needs a package directory and a type")
-		}
-		for _, name := range f[2:] {
-			t.Coordinator = append(t.Coordinator, f[1]+" "+name)
-		}
-		return nil
-	}
-	if f[0] == "owner" {
-		if t.Owners[f[1]] != nil {
-			return fmt.Errorf("owner %s declared twice", f[1])
-		}
-		t.Owners[f[1]] = &Owner{Name: f[1]}
-		return nil
+	switch f[0] {
+	case "coordinator":
+		return t.recordCoordinator(f)
+	case "owner":
+		return t.recordOwner(f[1])
 	}
 	o := t.Owners[f[1]]
 	if o == nil {
@@ -118,27 +108,55 @@ func (t *Table) record(f []string) error {
 	case "done":
 		o.Done = true
 	case "type":
-		if len(args) < 2 {
-			return fmt.Errorf("type needs a package directory and a type")
-		}
-		for _, name := range args[1:] {
-			k := args[0] + " " + name
-			if prev, dup := t.typeOwner[k]; dup {
-				return fmt.Errorf("type %s is owned by %s and %s", k, prev, o.Name)
-			}
-			t.typeOwner[k] = o.Name
-			o.Types = append(o.Types, k)
-		}
+		return t.recordTypes(o, args)
 	case "files":
-		for _, file := range args {
-			if prev, dup := t.fileOwner[file]; dup {
-				return fmt.Errorf("file %s is owned by %s and %s", file, prev, o.Name)
-			}
-			t.fileOwner[file] = o.Name
-			o.Files = append(o.Files, file)
-		}
+		return t.recordFiles(o, args)
 	default:
 		return fmt.Errorf("unknown record %q", f[0])
+	}
+	return nil
+}
+
+func (t *Table) recordCoordinator(f []string) error {
+	if len(f) < 3 {
+		return fmt.Errorf("coordinator needs a package directory and a type")
+	}
+	for _, name := range f[2:] {
+		t.Coordinator = append(t.Coordinator, f[1]+" "+name)
+	}
+	return nil
+}
+
+func (t *Table) recordOwner(name string) error {
+	if t.Owners[name] != nil {
+		return fmt.Errorf("owner %s declared twice", name)
+	}
+	t.Owners[name] = &Owner{Name: name}
+	return nil
+}
+
+func (t *Table) recordTypes(o *Owner, args []string) error {
+	if len(args) < 2 {
+		return fmt.Errorf("type needs a package directory and a type")
+	}
+	for _, name := range args[1:] {
+		k := args[0] + " " + name
+		if prev, dup := t.typeOwner[k]; dup {
+			return fmt.Errorf("type %s is owned by %s and %s", k, prev, o.Name)
+		}
+		t.typeOwner[k] = o.Name
+		o.Types = append(o.Types, k)
+	}
+	return nil
+}
+
+func (t *Table) recordFiles(o *Owner, args []string) error {
+	for _, file := range args {
+		if prev, dup := t.fileOwner[file]; dup {
+			return fmt.Errorf("file %s is owned by %s and %s", file, prev, o.Name)
+		}
+		t.fileOwner[file] = o.Name
+		o.Files = append(o.Files, file)
 	}
 	return nil
 }
