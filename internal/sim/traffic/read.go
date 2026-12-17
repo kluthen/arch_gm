@@ -1,5 +1,5 @@
 // @spec-link [[specification_sim_traffic_api]]
-package sim
+package traffic
 
 import "github.com/kluthen/arch_gm/internal/flow"
 
@@ -14,14 +14,14 @@ type BackEdge struct {
 }
 
 // Input is the flow's input of the last layout and run. Read only.
-func (t *traffic) Input() *flow.Input { return &t.in }
+func (t *Traffic) Input() *flow.Input { return &t.in }
 
 // Order is the boxes' order the flow indexes them in, callers before
 // callees. Read only.
-func (t *traffic) Order() []int { return t.order }
+func (t *Traffic) Order() []int { return t.order }
 
 // BackEdges are the input's back-edge classes, in the input's order.
-func (t *traffic) BackEdges() []BackEdge {
+func (t *Traffic) BackEdges() []BackEdge {
 	out := make([]BackEdge, len(t.backs))
 	for i, b := range t.backs {
 		out[i] = BackEdge{Journey: b.j, Step: b.k, Caller: b.caller}
@@ -31,27 +31,27 @@ func (t *traffic) BackEdges() []BackEdge {
 
 // Place is tree h's place in the input and the outputs, −1 when it is not
 // laid out.
-func (t *traffic) Place(h handle) int { return t.trees[h].out }
+func (t *Traffic) Place(h Handle) int { return t.trees[h].out }
 
 // Success is tree h's gate's shared success of the previous tick.
-func (t *traffic) Success(h handle) float64 { return t.trees[h].success }
+func (t *Traffic) Success(h Handle) float64 { return t.trees[h].success }
 
 // IsGate says a tree requires tree h, its success then kept after each run.
-func (t *traffic) IsGate(h handle) bool { return t.trees[h].gate }
+func (t *Traffic) IsGate(h Handle) bool { return t.trees[h].gate }
 
 // BackStep says step k of tree h's path is a back edge, on traffic's copy
 // of the path.
-func (t *traffic) BackStep(h handle, k int) bool { return t.trees[h].path[k].back }
+func (t *Traffic) BackStep(h Handle, k int) bool { return t.trees[h].Path[k].Back }
 
 // BackValues are tree h's back-edge values, one per step of its path; nil
 // without a back edge.
-func (t *traffic) BackValues(h handle) []float64 {
+func (t *Traffic) BackValues(h Handle) []float64 {
 	ts := &t.trees[h]
 	if ts.back < 0 {
 		return nil
 	}
-	return t.vals[ts.back : ts.back+len(ts.path)]
+	return t.vals[ts.back : ts.back+len(ts.Path)]
 }
 
 // GroupTrees are group g's trees, in its order.
-func (t *traffic) GroupTrees(g group) []handle { return t.groups[g] }
+func (t *Traffic) GroupTrees(g Group) []Handle { return t.groups[g] }

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/sim/site"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/ledger"
@@ -241,25 +242,14 @@ type objective struct {
 	status ObjectiveStatus
 }
 
-// pathStep is one step of a journey's call tree: a box by its scenario
-// index, and the step that calls it.
-type pathStep struct {
-	box   int
-	cpu   float64 // seconds per call
-	calls float64
-	// caller is the index on the path of the step that calls it, −1 for
-	// the first; back marks a back edge, its box placed at or before its
-	// caller's in the boxes' order (layout_index.go).
-	caller int
-	back   bool
-	// The step's costs beyond CPU (MS v0.5 §11.2): its disk operations and
-	// their size, the memory a call holds when the step gives it (ownMem),
-	// and the data a call admitted adds, in KB.
-	ioOps, ioKB float64
-	memMB       float64
-	ownMem      bool
-	writesKB    float64
-}
+// The flow plan's types, as traffic names them: a call tree's step, its
+// description, and the handles and groups the sources hold.
+type (
+	pathStep = traffic.PathStep
+	callTree = traffic.CallTree
+	handle   = traffic.Handle
+	group    = traffic.Group
+)
 
 // Failure is one failure of the game's final tick: bankruptcy, or an
 // objective's failure, named by its index in the scenario's objectives.

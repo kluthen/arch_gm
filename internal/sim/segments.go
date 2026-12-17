@@ -17,6 +17,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
 // journey is one of a segment's journeys: what it asks of the boxes, its
@@ -230,7 +231,7 @@ func (m *market) resetMinute() {
 // are on, and the workloads in them, in scenario then file order: their
 // values exist from then on.
 func (g *Game) buildOrder() {
-	l := newLayout(g.sc)
+	l := traffic.NewLayout(g.sc)
 	g.traffic.Build(&l, g.fleet.Count(), &g.fleet, &g.boxlife, &g.disk)
 	g.groups = flowGroups{segments: g.traffic.Group(), pushes: g.traffic.Group(), workloads: g.traffic.Group(),
 		transfers: g.traffic.Group()}
@@ -238,7 +239,7 @@ func (g *Game) buildOrder() {
 		s := &g.market.segments[i]
 		js := s.journeys
 		for k := range js {
-			js[k].tree = g.traffic.Add(g.groups.segments, callTree{apdexT: js[k].apdexT, timeout: js[k].timeout, path: js[k].path, ownsBoxes: true})
+			js[k].tree = g.traffic.Add(g.groups.segments, callTree{ApdexT: js[k].apdexT, Timeout: js[k].timeout, Path: js[k].path, OwnsBoxes: true})
 		}
 		for k := range js {
 			if r := js[k].requires; r >= 0 {
@@ -247,12 +248,12 @@ func (g *Game) buildOrder() {
 		}
 		s.treesOn(&g.traffic)
 	}
-	g.addWorkloadTrees()
+	g.workloads.AddTrees(&g.traffic, g.groups.workloads)
 }
 
 // treesOn tells traffic whether segment s's trees are laid out: while it is
 // active.
-func (s *segment) treesOn(tr *traffic) {
+func (s *segment) treesOn(tr *traffic.Traffic) {
 	for k := range s.journeys {
 		tr.SetOn(s.journeys[k].tree, s.active)
 	}
@@ -315,7 +316,7 @@ func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, b
 			if n == 0 {
 				calls = 1
 			}
-			j.path = append(j.path, stepCosts(pathStep{box: b, cpu: st.CPUms / 1000, calls: calls, caller: st.Caller}, st))
+			j.path = append(j.path, traffic.StepCosts(pathStep{Box: b, CPU: st.CPUms / 1000, Calls: calls, Caller: st.Caller}, st))
 		}
 		if len(j.path) == 0 {
 			return fmt.Errorf("sim: segment %s: a journey has no step", id)
@@ -334,9 +335,9 @@ func (g *Game) buildMeterOrder() {
 	for i := range g.market.segments {
 		for _, j := range g.market.segments[i].journeys {
 			for _, st := range j.path {
-				if !placed[st.box] {
-					placed[st.box] = true
-					g.meterOrder = append(g.meterOrder, st.box)
+				if !placed[st.Box] {
+					placed[st.Box] = true
+					g.meterOrder = append(g.meterOrder, st.Box)
 				}
 			}
 		}
@@ -372,7 +373,7 @@ func (m *market) encodeActive(e *encoder) {
 
 // decodeActive reads the active flags, each segment telling tr whether its
 // trees are on.
-func (m *market) decodeActive(d *decoder, tr *traffic) {
+func (m *market) decodeActive(d *decoder, tr *traffic.Traffic) {
 	for i := range m.segments {
 		s := &m.segments[i]
 		s.active = d.Bool()
@@ -473,11 +474,4 @@ func (m *market) decodeReputation(d *decoder) {
 		return
 	}
 	m.reputation.Level = r
-}
-
-// stepCosts is p with its step's costs beyond CPU (MS v0.5 §11.2), for a
-// journey's step and a workload's alike.
-func stepCosts(p pathStep, st registry.JourneyStep) pathStep {
-	p.ioOps, p.ioKB, p.memMB, p.ownMem, p.writesKB = st.IOOps, st.IOKB, st.MemMB, st.OwnMem, st.WritesKB
-	return p
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
@@ -129,7 +130,7 @@ func (g *Game) activateSegment(i, k int) {
 
 // activateSegment activates segment i at tick tick, offer k's effect: the
 // market's part of activateSegment, the segment telling tr its trees are on.
-func (m *market) activateSegment(i, k int, tick int64, tr *traffic) {
+func (m *market) activateSegment(i, k int, tick int64, tr *traffic.Traffic) {
 	s := &m.segments[i]
 	if s.active {
 		panic(fmt.Sprintf("sim: offer %s activates segment %s, already active", m.offerID(&m.offers[k]), s.ID))

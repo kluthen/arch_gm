@@ -1,4 +1,4 @@
-package sim
+package traffic
 
 // traffic's saved parts (MS v0.5.2 §7.2, §11.2), free functions: the gates'
 // successes and the back edges' values of a group, which the gates and
@@ -8,11 +8,15 @@ package sim
 // @spec-link [[specification_state_gates_section]]
 // @spec-link [[specification_state_back_edges_section]]
 
-import "math"
+import (
+	"math"
 
-// encodeSuccesses writes, for each gate tree of group g in its order, its
+	"github.com/kluthen/arch_gm/internal/sim/codec"
+)
+
+// EncodeSuccesses writes, for each gate tree of group g in its order, its
 // success of the previous tick.
-func encodeSuccesses(t *traffic, e *encoder, g group) {
+func EncodeSuccesses(t *Traffic, e *codec.Encoder, g Group) {
 	for _, h := range t.groups[g] {
 		if ts := &t.trees[h]; ts.gate {
 			e.Float(ts.success)
@@ -20,9 +24,9 @@ func encodeSuccesses(t *traffic, e *encoder, g group) {
 	}
 }
 
-// decodeSuccesses reads what encodeSuccesses writes, refusing a success out
+// DecodeSuccesses reads what EncodeSuccesses writes, refusing a success out
 // of [0, 1], what naming it; false when the save is refused.
-func decodeSuccesses(t *traffic, d *decoder, g group, what string) bool {
+func DecodeSuccesses(t *Traffic, d *codec.Decoder, g Group, what string) bool {
 	for _, h := range t.groups[g] {
 		ts := &t.trees[h]
 		if !ts.gate {
@@ -40,26 +44,26 @@ func decodeSuccesses(t *traffic, d *decoder, g group, what string) bool {
 	return true
 }
 
-// encodeBacks writes, for each tree of group g in its order, each of its
+// EncodeBacks writes, for each tree of group g in its order, each of its
 // back-edge steps' value in step order.
-func encodeBacks(t *traffic, e *encoder, g group) {
+func EncodeBacks(t *Traffic, e *codec.Encoder, g Group) {
 	for _, h := range t.groups[g] {
 		ts := &t.trees[h]
-		for n, st := range ts.path {
-			if st.back {
+		for n, st := range ts.Path {
+			if st.Back {
 				e.Float(t.vals[ts.back+n])
 			}
 		}
 	}
 }
 
-// decodeBacks reads what encodeBacks writes, refusing a value negative or
+// DecodeBacks reads what EncodeBacks writes, refusing a value negative or
 // not finite; false when the save is refused.
-func decodeBacks(t *traffic, d *decoder, g group) bool {
+func DecodeBacks(t *Traffic, d *codec.Decoder, g Group) bool {
 	for _, h := range t.groups[g] {
 		ts := &t.trees[h]
-		for n, st := range ts.path {
-			if !st.back {
+		for n, st := range ts.Path {
+			if !st.Back {
 				continue
 			}
 			v := d.Float()

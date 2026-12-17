@@ -12,6 +12,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
+	"github.com/kluthen/arch_gm/internal/sim/workloads"
 )
 
 // outputsVersion is the outputs encoding's version.
@@ -82,7 +83,7 @@ func (g *Game) EncodeOutputs() []byte {
 	}
 	// v0.5's: each workload's last minute's arrivals and successes, then
 	// each third party's lost events; nothing in a scenario without them.
-	g.encodeWorkloadOutputs(e)
+	workloads.EncodeOutputs(&g.workloads, e)
 	return e.Bytes()
 }
 
@@ -294,6 +295,6 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 			}
 		}
 	}
-	g.decodeWorkloadOutputs(d)
+	workloads.DecodeOutputs(&g.workloads, d)
 	return d.Done()
 }

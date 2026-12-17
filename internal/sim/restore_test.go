@@ -161,7 +161,7 @@ func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
 					continue
 				}
 				for k, st := range j.path {
-					if st.box == db && g.traffic.Input().Journeys[g.place(j.tree)].Path[k].Unreached {
+					if st.Box == db && g.traffic.Input().Journeys[g.place(j.tree)].Path[k].Unreached {
 						n++
 					}
 				}

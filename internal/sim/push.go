@@ -15,6 +15,7 @@ import (
 	"time"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/detmath"
@@ -132,7 +133,7 @@ func (g *Game) addPushTrees(p *push) {
 	js := p.journeys(g.market.segments)
 	p.trees, p.beta = make([]handle, len(js)), make([]float64, len(js))
 	for k := range js {
-		p.trees[k] = g.traffic.Add(g.groups.pushes, callTree{apdexT: js[k].apdexT, timeout: js[k].timeout, path: js[k].path})
+		p.trees[k] = g.traffic.Add(g.groups.pushes, callTree{ApdexT: js[k].apdexT, Timeout: js[k].timeout, Path: js[k].path})
 	}
 	for k := range js {
 		if r := js[k].requires; r >= 0 {
@@ -187,7 +188,7 @@ func (m *market) endPushes(t int64) {
 // pushArrivals asks traffic for each running push's journeys' arrivals at
 // tick t: the visitors times the journey's requests per customer per
 // second, gated by the push's own copies, the blocked part kept in beta.
-func (m *market) pushArrivals(t int64, tr *traffic) {
+func (m *market) pushArrivals(t int64, tr *traffic.Traffic) {
 	for i := range m.pushes {
 		p := &m.pushes[i]
 		v := p.visitors(t)
@@ -202,7 +203,7 @@ func (m *market) pushArrivals(t int64, tr *traffic) {
 // journeys' weighted arrivals, XE_p the same times each journey's Apdex,
 // over the ticks they had exposure, read from each copy's result in tr.
 // They count in no segment's.
-func (m *market) addPushMinute(t int64, tr *traffic) error {
+func (m *market) addPushMinute(t int64, tr *traffic.Traffic) error {
 	for i := range m.pushes {
 		p := &m.pushes[i]
 		for k, j := range p.journeys(m.segments) {

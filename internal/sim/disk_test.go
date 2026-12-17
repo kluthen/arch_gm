@@ -26,7 +26,7 @@ func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *fl
 	t.Helper()
 	j := &g.market.segments[seg].journeys[k]
 	for n, st := range j.path {
-		if g.fleet.ID(st.box) == id {
+		if g.fleet.ID(st.Box) == id {
 			return &g.traffic.Outputs()[g.place(j.tree)].Boxes[n], &g.traffic.Outputs()[g.place(j.tree)]
 		}
 	}

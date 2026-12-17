@@ -7,8 +7,10 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/boxlife"
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 	"github.com/kluthen/arch_gm/internal/sim/site"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
 // The joins between the site hardware (package site) and the rest of the game:
@@ -85,7 +87,7 @@ func (g *Game) buildReach() {
 	for i := range g.market.segments {
 		for _, j := range g.market.segments[i].journeys {
 			for _, st := range j.path {
-				callers[st.box] = appendNew(callers[st.box], callerBox(j.path, st))
+				callers[st.Box] = appendNew(callers[st.Box], traffic.CallerBox(j.path, st))
 			}
 		}
 	}
@@ -95,23 +97,15 @@ func (g *Game) buildReach() {
 	g.afterSite(n)
 }
 
-// siteReach is the site's answer to traffic's marks: whether a call
-// reaches its box, and the site's revision, moving at each replan that
-// sets the boxes' reach flags.
-type siteReach struct{ s *site.Hardware }
-
-func (r siteReach) Rev() uint64                   { return r.s.Reads().Rev() }
-func (r siteReach) CallReaches(from, to int) bool { return r.s.CallReaches(from, to) }
-
 // markFrom hands traffic what its marks read: the site's reach once the
 // boxes' callers are known, a game with hardware; the boxes' life when a
 // box can be restoring for them, a game with hardware or backups. It runs
 // once the reach and the disks are built.
 func (g *Game) markFrom() {
-	var s siteMarks
-	var l lifeMarks
+	var s *site.Hardware
+	var l *boxlife.Boxlife
 	if g.hardware.Reads().Views().HasCallers() {
-		s = siteReach{&g.hardware}
+		s = &g.hardware
 	}
 	if g.hardware.Reads().HasHardware() || g.disk.BackupsCanRun() {
 		l = &g.boxlife
@@ -244,13 +238,4 @@ func appendNew(s []int, v int) []int {
 		}
 	}
 	return append(s, v)
-}
-
-// callerBox is the box that makes step st's call, outside for a tree's
-// first step.
-func callerBox(path []pathStep, st pathStep) int {
-	if st.caller < 0 {
-		return outside
-	}
-	return path[st.caller].box
 }

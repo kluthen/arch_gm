@@ -4,6 +4,8 @@ package sim
 import (
 	"github.com/kluthen/arch_gm/internal/sim/boxlife"
 	"github.com/kluthen/arch_gm/internal/sim/disks"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
+	"github.com/kluthen/arch_gm/internal/sim/workloads"
 )
 
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
@@ -30,25 +32,21 @@ type durability struct {
 // order, the workloads and the third parties.
 type flowPlan struct {
 	// traffic holds the call trees, their values and the flow's input and
-	// outputs (traffic.go); groups are its groups, registered at build in
-	// the layout's order.
-	traffic traffic
+	// outputs (package traffic); groups are its groups, registered at build
+	// in the layout's order.
+	traffic traffic.Traffic
 	groups  flowGroups
 	// meterOrder is the boxes' order for their minute sums: the server
 	// before the database.
 	meterOrder []int
-	// workloads are the scenario's workloads, in file order, and
-	// thirdParties its third parties (workloads.go).
-	workloads    []workload
-	thirdParties []thirdParty
-	// segByID is each segment's index by id, for the workload drivers;
-	// nil without a workload.
-	segByID map[string]int
+	// workloads are the scenario's workloads, in file order, and its third
+	// parties (package workloads).
+	workloads workloads.Workloads
 }
 
 // flowGroups are traffic's groups, in the order sim registers them: the
 // segments' journeys, the running pushes' copies, the workloads, the
 // transfers' classes.
 type flowGroups struct {
-	segments, pushes, workloads, transfers group
+	segments, pushes, workloads, transfers traffic.Group
 }

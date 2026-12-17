@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/flow"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
 // cycleEdits make the hotels' payments service call back into the
@@ -37,7 +38,7 @@ func TestACycleIsLaidOutWithOneBackEdge(t *testing.T) {
 	if got := orderIDs(g); !slices.Equal(got, want) {
 		t.Errorf("order %v, want %v", got, want)
 	}
-	if want := (BackEdge{Journey: hotels, Step: hotelsBack, Caller: hotelsCaller}); len(g.traffic.BackEdges()) != 1 || g.traffic.BackEdges()[0] != want {
+	if want := (traffic.BackEdge{Journey: hotels, Step: hotelsBack, Caller: hotelsCaller}); len(g.traffic.BackEdges()) != 1 || g.traffic.BackEdges()[0] != want {
 		t.Errorf("back edges %+v, want the hotels' call back into the gateway", g.traffic.BackEdges())
 	}
 	if c := g.traffic.Input().Journeys[hotels].Path[hotelsBack]; !c.Back || c.Box != g.traffic.BoxIndex(boxIndex(t, g, "api-gateway-1")) || c.Caller != hotelsCaller+1 {

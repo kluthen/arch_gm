@@ -3,8 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic is
-# split (chunk 14); the others are not yet split.
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); the others are not yet split.
 
 owner clock
 type  clock internal/sim/clock Clock
@@ -43,20 +42,22 @@ type  boxlife internal/sim/boxlife Boxlife recoveryState
 files boxlife internal/sim/boxlife/boxlife.go internal/sim/boxlife/force.go
 done  boxlife
 
-# traffic is a type of sim (chunk 14): its own functions are its methods, in
-# traffic.go, and the layout's and the back_edges section's, in
-# layout_index.go; its saved parts are free functions, in traffic_codec.go
-# (chunk 16); the sources reach its trees through its handles. Its marks
-# (chunk 15) are its own, in traffic.go; the writing classes too (writeRef,
-# chunk 16). flowPlan, the struct that holds it beside the workloads, is
-# the coordinator's.
+# traffic and workloads are packages (chunk 17). traffic holds the plan's
+# trees, their values, the input and outputs, the marks, the layout and the
+# saved parts (free functions, in codec.go); the sources reach its trees
+# through its handles. flowPlan, the struct that holds it beside the
+# workloads, is the coordinator's.
 owner traffic
-type  traffic internal/sim traffic treeState boxRef backRef writeRef layoutOf callGraph marks
-files traffic internal/sim/traffic.go internal/sim/layout_index.go internal/sim/traffic_codec.go
-split traffic
+type  traffic internal/sim/traffic Traffic treeState boxRef backRef writeRef Layout callGraph marks
+files traffic internal/sim/traffic/traffic.go internal/sim/traffic/marks.go internal/sim/traffic/layout.go internal/sim/traffic/codec.go internal/sim/traffic/read.go
+done  traffic
 
+# The workloads and the third parties, their drivers and minute sums; the
+# state section and the saved outputs are free functions, in codec.go.
 owner workloads
-type  workloads internal/sim workload thirdParty
+type  workloads internal/sim/workloads Workloads Workload ThirdParty segmentReads
+files workloads internal/sim/workloads/workloads.go internal/sim/workloads/codec.go internal/sim/workloads/read.go
+done  workloads
 
 owner market
 type  market internal/sim market account contract offer push
