@@ -2021,8 +2021,11 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
 ## Wave 8 — chunks 19 (19a, 19b, 19c), 20 (started 2026-12-17)
 
 - **Branch:** `v0.5.2-w8` from `main` 26e76008, worktree
-  `/home/bastien/work/arch_gm-wt/v0.5.2-w8`. κ = 1 (the owner set
-  none): 19a, 19b, 19c, then 20, a chain.
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w8`. κ: the owner set 2
+  (2026-12-17, "so long they don't interfere"); in effect 1 here:
+  19a, 19b, 19c, then 20 is a chain sharing `holders.go`,
+  `durability.go` and `durability_reads.go`. κ = 2 first applies to
+  wave 9 (21 and 23, disjoint files).
 - **Preflight** (documentalist, 3af801ed): 19a, 19b, 19c, 20 all
   PROCEED; no owner decision, no plan correction. Captures (DRAFT):
   `specification_sim_durability_receivers` (19a),
