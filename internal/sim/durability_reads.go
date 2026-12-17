@@ -48,3 +48,25 @@ func (g *Game) Disks() []DiskInfo { return g.front.media.infos() }
 // Window is continuous policy id's restorable window (MS v0.5 §14.2); ok
 // false while there is none.
 func (g *Game) Window(id string) (from, to time.Time, ok bool) { return g.front.shipping.window(id) }
+
+// RestoreOutcomes are the outcomes of the restores and tests that ended,
+// the last 64, oldest first.
+func (g *Game) RestoreOutcomes() []RestoreOutcome { return g.front.restores.results() }
+
+// RestoreRunning tells whether a restore, a test, an image restore or a
+// reinstall runs on box i.
+func (g *Game) RestoreRunning(i int) bool { return g.front.restores.running(i) }
+
+// HoldsData tells whether box i holds data of its own.
+func (g *Game) HoldsData(i int) bool { return g.front.choices.holdsData(i) }
+
+// Restores are the restores, tests, image restores and reinstalls in
+// progress, in box order.
+func (g *Game) Restores() []RestoreView { return g.front.restores.views() }
+
+// CheckRestore is the refusal of a restore of the checked parameters p on
+// box i, nil when it is accepted: its parameters first (invalid_params), then
+// the state's.
+func (g *Game) CheckRestore(i int, p registry.Block) *registry.Refusal {
+	return g.front.restores.check(i, p)
+}

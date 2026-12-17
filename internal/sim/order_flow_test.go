@@ -201,7 +201,7 @@ func playCouriers(t *testing.T) string {
 	b := restoreBlock(t, g, map[string]string{"what": "data.dbdata", "policy": "db-img", "at": copyAt, "from": "removable.db"})
 	g.Queue(Action{Kind: "restore", Target: "db", Params: b})
 	r.to(g.Tick() + 1)
-	for i := boxIndex(t, g, "db"); g.restoreAt(i) >= 0; {
+	for i := boxIndex(t, g, "db"); g.front.restores.at(i) >= 0; {
 		r.to(g.Tick() + 1)
 	}
 	r.to(g.Tick() + 2*86400)

@@ -274,8 +274,8 @@ func (g *Game) failRestoreInto(i int, reason string) {
 	switch {
 	case g.fleet.State(i) == registry.BoxRestoring:
 		g.failRecovery(i, reason)
-	case g.restoreAt(i) >= 0:
-		g.abortRestore(i, reason)
+	case g.front.restores.at(i) >= 0:
+		g.front.restores.abort(i, reason)
 	}
 }
 
@@ -303,7 +303,7 @@ func (e *entryGame) Ransomware() bool {
 			continue
 		}
 		wasEncrypted := g.boxlife.Encrypt(i)
-		if g.restoreAt(i) >= 0 || g.boxlife.Reinstalling(i) {
+		if g.front.restores.at(i) >= 0 || g.boxlife.Reinstalling(i) {
 			effect = true
 		}
 		g.failRestoreInto(i, reasonRansomware)
@@ -332,7 +332,7 @@ func (g *Game) spared(c copyState) bool {
 		return true
 	}
 	if _, _, removable := registry.SplitRef(c.Target(), registry.WhereRemovable); removable {
-		d := g.copyDisk(c)
+		d := g.front.choices.copyDisk(c)
 		return d >= 0 && !g.front.media.at(d).home()
 	}
 	return false

@@ -13,6 +13,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
 	"github.com/kluthen/arch_gm/internal/sim/workloads"
 )
@@ -306,10 +307,36 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 // restores, a run's by its policy.
 func checkTransferSource(g *Game, d *decoder, x *transfer, leg int64, from string, box int, fromOK bool) {
 	if x.Phase() == transferRestoring || x.Phase() == transferReplaying {
-		g.checkRestoreTransfer(d, *x, leg, box, fromOK)
+		checkRestoreTransfer(d, &g.dur, &g.front.restores, &g.fleet, *x, leg, box, fromOK)
 		return
 	}
 	checkPolicyTransfer(d, &g.dur, x, leg, from, fromOK)
+}
+
+// checkRestoreTransfer refuses a restore's transfer that its restore does
+// not hold: a policy or a leg of its own, a box that is not the restored
+// one, a phase the restore is not in, a second one for the same restore, or
+// a figure negative or not finite. The restores read before it answer for
+// their records.
+func checkRestoreTransfer(d *decoder, dur *durabilityState, rs *restores, fleet *boxes.Fleet, x transfer, leg int64, from int, fromOK bool) {
+	dest, destOK := fleet.Index(x.To())
+	k := -1
+	if destOK {
+		k = rs.at(dest)
+	}
+	switch {
+	case x.Seq() < 0 || x.Seq() >= dur.book.Next() ||
+		slices.ContainsFunc(dur.transfers, func(o transfer) bool { return o.Seq() == x.Seq() }):
+		d.Fail("durability: transfer %d out of sequence or twice", x.Seq())
+	case x.Policy() != "" || leg != 0 || x.FailReason() != "" || x.FailTarget() != "" || !fromOK || k < 0:
+		d.Fail("durability: transfer %d is a restore's, with no policy, leg or failure, from and into boxes the scenario holds", x.Seq())
+	case !rs.fits(k, x, from, dest):
+		d.Fail("durability: transfer %d does not fit the phase of the restore into box %s", x.Seq(), x.To())
+	case rs.transferAt(dest) >= 0:
+		d.Fail("durability: two transfers for the restore into box %s", x.To())
+	case slices.ContainsFunc([]float64{x.KB(), x.Reserved(), x.EgressKB(), x.GB()}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
+		d.Fail("durability: transfer %d has a figure negative or not finite", x.Seq())
+	}
 }
 
 // checkPolicyTransfer refuses a run's transfer whose sequence number the

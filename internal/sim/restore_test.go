@@ -73,7 +73,7 @@ func startRestore(t *testing.T, g *Game, box string, fields map[string]string) [
 func runRestore(t *testing.T, g *Game, box string) int64 {
 	t.Helper()
 	from := g.tick - 1
-	for i := boxIndex(t, g, box); g.restoreAt(i) >= 0; step(t, g, 1) {
+	for i := boxIndex(t, g, box); g.front.restores.at(i) >= 0; step(t, g, 1) {
 		if g.tick-from > 100_000 {
 			t.Fatalf("the restore into %s never ends", box)
 		}
@@ -327,7 +327,7 @@ func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
 	g := restoreGame(t, restorePolicies)
 	startRestore(t, g, "db-main-1", fullOf())
 	step(t, g, 2700+100)
-	x := g.restoreTransfer(boxIndex(t, g, "db-main-1"))
+	x := g.front.restores.transferAt(boxIndex(t, g, "db-main-1"))
 	if x < 0 {
 		t.Fatal("no copy transfer in the copy phase")
 	}
@@ -338,7 +338,7 @@ func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
 	if n, ok := noticeOf(ns, NoticeRestorePaused); !ok || fieldOf(n, "reason") != "unreachable" {
 		t.Fatalf("notices %+v; want restore_paused, unreachable", ns)
 	}
-	if got := g.dur.transfers[g.restoreTransfer(boxIndex(t, g, "db-main-1"))].kb; got < left-83.4*1024 {
+	if got := g.dur.transfers[g.front.restores.transferAt(boxIndex(t, g, "db-main-1"))].kb; got < left-83.4*1024 {
 		t.Errorf("a paused copy moved %v KB", left-got)
 	}
 	g.forceBoxState(boxIndex(t, g, "backups-1"), registry.BoxUp)
@@ -391,18 +391,19 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 		t.Fatalf("point in time refused: %+v", r)
 	}
 	r, refuse := func() (restoreState, *registry.Refusal) {
-		req, ref := g.readRestore(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, pit))
+		req, ref := g.front.choices.read(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, pit))
 		if ref != nil {
 			t.Fatalf("%+v", ref)
 		}
-		return g.planRestore(boxIndex(t, g, "db-main-1"), req, g.tick)
+		main := boxIndex(t, g, "db-main-1")
+		return g.front.choices.plan(main, req, g.tick, g.front.restores.running(req.dest(main)))
 	}()
 	if refuse != nil || r.logGB <= 0 || r.copyGB != 50 || r.at != tickOf(t, g, "2027-01-04T01:00:00Z") {
 		t.Fatalf("plan %+v, refusal %+v; want 50 GB of copy, a log, the chosen time", r, refuse)
 	}
 	startRestore(t, g, "db-main-1", pit)
 	seen := map[restorePhase]bool{}
-	for i := boxIndex(t, g, "db-main-1"); g.restoreAt(i) >= 0; step(t, g, 1) {
+	for i := boxIndex(t, g, "db-main-1"); g.front.restores.at(i) >= 0; step(t, g, 1) {
 		seen[g.dur.restores[0].phase] = true
 	}
 	for _, p := range []restorePhase{restoreStarting, restoreCopying, restoreLogging, restoreReplaying} {
@@ -418,7 +419,7 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	// A partial restore, its loss told: the box serves, a share is moved.
 	p := restoreGame(t, restorePolicies)
 	db := boxIndex(t, p, "db-main-1")
-	req, ref := p.readRestore(db, restoreBlock(t, p, fullOf()))
+	req, ref := p.front.choices.read(db, restoreBlock(t, p, fullOf()))
 	if ref != nil {
 		t.Fatal(ref)
 	}
@@ -426,13 +427,13 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	loss := p.tick - 3600
 	p.dur.loss[0].losses = []lossState{{tick: loss, share: 0.2, noticed: true}}
 	p.tellLost(0)
-	plan, ref := p.planRestore(db, req, p.tick)
+	plan, ref := p.front.choices.plan(db, req, p.tick, p.front.restores.running(req.dest(db)))
 	if ref != nil {
 		t.Fatal(ref)
 	}
 	plan.share, plan.copyGB, plan.lossAt = 0.2, plan.copyGB*0.2, loss
-	p.beginRestore(plan)
-	if p.fleet.State(db) != registry.BoxUp || p.restoreAt(db) < 0 {
+	p.front.restores.begin(plan)
+	if p.fleet.State(db) != registry.BoxUp || p.front.restores.at(db) < 0 {
 		t.Fatalf("a partial restore: box %v", p.fleet.State(db))
 	}
 	runRestore(t, p, "db-main-1")
@@ -533,7 +534,7 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 	fields := map[string]string{"what": "data.dbdata", "policy": "db-img", "at": copyAt, "from": "removable.db"}
 	startRestore(t, g, "db", fields)
 	var copying int64 = -1
-	for i := boxIndex(t, g, "db"); g.restoreAt(i) >= 0; step(t, g, 1) {
+	for i := boxIndex(t, g, "db"); g.front.restores.at(i) >= 0; step(t, g, 1) {
 		if g.dur.restores[0].phase == restoreCopying && copying < 0 {
 			copying = g.tick - 1
 		}
