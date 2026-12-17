@@ -2443,3 +2443,15 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   review. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md)
   §4 item 9; [build plan](versions/v0.5.2/build-plan.md) v27, chunks
   19, 20, M1.
+- **D622 (2026-12-17): the split guard — "split" is the code's end state, and the check refuses a split by file.**
+  Chunk 18b met "marked split, passes the checks" by sorting 93 `Game`
+  methods into owner files, which the ownership check attributes to the
+  file's owner; and its Done when named the check, not the code. Two
+  measures: 19a tightens the check (a split or done owner's `files` may
+  name no coordinator type, `Game`, `entryGame`, `effectGame`; it fails
+  today on the six durability owners alone); chunks 19–27's Done whens
+  state which type holds which logic and what `Game` loses. Cut 3's
+  "nothing on `Game`" keeps the exported one-line reads until chunk 26
+  (MS §10.3). The driver's call under the owner's hand-over, for the
+  owner's end review. Now in: [build plan](versions/v0.5.2/build-plan.md)
+  v28, workflow deltas, chunks 19–24, 26, 27.
