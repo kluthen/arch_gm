@@ -15,6 +15,7 @@ dependents:
   - [[specification_flow_io_queue]]
   - [[specification_sim_box_order]]
   - [[specification_sim_class_index]]
+  - [[specification_sim_traffic_api]]
   - [[specification_sim_traffic_plan]]
   - [[specification_sim_traffic_transfers]]
 type: RULE

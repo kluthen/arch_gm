@@ -9,6 +9,7 @@ parents:
   - [[req_more_boxes]]
 dependents:
   - [[specification_scenario_workloads]]
+  - [[specification_sim_workloads_api]]
 type: RULE
 human_name: The three workload drivers
 ---

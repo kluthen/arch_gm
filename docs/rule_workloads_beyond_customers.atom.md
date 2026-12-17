@@ -11,6 +11,7 @@ dependents:
   - [[specification_omniscient_lanes_block]]
   - [[specification_scenario_workloads]]
   - [[specification_sim_class_index]]
+  - [[specification_sim_workloads_api]]
   - [[specification_state_workloads_section]]
 type: RULE
 tags: [v0.5,workloads]
