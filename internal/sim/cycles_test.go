@@ -37,17 +37,16 @@ func TestACycleIsLaidOutWithOneBackEdge(t *testing.T) {
 	if got := orderIDs(g); !slices.Equal(got, want) {
 		t.Errorf("order %v, want %v", got, want)
 	}
-	if want := []backRef{{j: hotels, k: hotelsBack, caller: hotelsCaller}}; len(g.traffic.backs) != 1 ||
-		g.traffic.backs[0].j != want[0].j || g.traffic.backs[0].k != want[0].k || g.traffic.backs[0].caller != want[0].caller {
-		t.Errorf("back edges %+v, want the hotels' call back into the gateway", g.traffic.backs)
+	if want := (BackEdge{Journey: hotels, Step: hotelsBack, Caller: hotelsCaller}); len(g.traffic.BackEdges()) != 1 || g.traffic.BackEdges()[0] != want {
+		t.Errorf("back edges %+v, want the hotels' call back into the gateway", g.traffic.BackEdges())
 	}
-	if c := g.traffic.in.Journeys[hotels].Path[hotelsBack]; !c.Back || c.Box != g.traffic.inBox[boxIndex(t, g, "api-gateway-1")] || c.Caller != hotelsCaller+1 {
+	if c := g.traffic.Input().Journeys[hotels].Path[hotelsBack]; !c.Back || c.Box != g.traffic.BoxIndex(boxIndex(t, g, "api-gateway-1")) || c.Caller != hotelsCaller+1 {
 		t.Errorf("the back edge's class %+v", c)
 	}
 	if !slices.Contains(g.optional, backEdgesSection) {
 		t.Error("no back_edges section with a cycle")
 	}
-	if got := g.traffic.in.ByBox[0]; !slices.Contains(got, flow.ClassRef{J: hotels, K: 0}) || !slices.Contains(got, flow.ClassRef{J: hotels, K: hotelsBack}) {
+	if got := g.traffic.Input().ByBox[0]; !slices.Contains(got, flow.ClassRef{J: hotels, K: 0}) || !slices.Contains(got, flow.ClassRef{J: hotels, K: hotelsBack}) {
 		t.Errorf("the gateway's classes %v, want both of the hotels'", got)
 	}
 }
@@ -60,17 +59,17 @@ func TestACycleIsLaidOutWithOneBackEdge(t *testing.T) {
 func TestACycleRunsInOnePass(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, cycleEdits...)
 	step(t, g, 1)
-	if o := g.traffic.outs[hotels]; !o.Exposure || o.Boxes[hotelsBack].Arrivals != 0 {
+	if o := g.traffic.Outputs()[hotels]; !o.Exposure || o.Boxes[hotelsBack].Arrivals != 0 {
 		t.Fatalf("first tick: hotels exposure %v, back edge offered %v; want traffic, 0", o.Exposure, o.Boxes[hotelsBack].Arrivals)
 	}
 	for range 120 {
-		prev := g.traffic.outs[hotels].Boxes[hotelsCaller].Admitted
+		prev := g.traffic.Outputs()[hotels].Boxes[hotelsCaller].Admitted
 		step(t, g, 1)
-		if got := g.traffic.outs[hotels].Boxes[hotelsBack].Arrivals; got != prev {
+		if got := g.traffic.Outputs()[hotels].Boxes[hotelsBack].Arrivals; got != prev {
 			t.Fatalf("tick %d: back edge offered %v, want the previous tick's %v", g.Tick()-1, got, prev)
 		}
 	}
-	if g.traffic.outs[hotels].Boxes[hotelsBack].Admitted <= 0 {
+	if g.traffic.Outputs()[hotels].Boxes[hotelsBack].Admitted <= 0 {
 		t.Error("the back edge admits nothing")
 	}
 }

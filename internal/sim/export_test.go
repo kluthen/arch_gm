@@ -53,17 +53,11 @@ func (g *Game) DurabilityFacts() string {
 
 // place is tree h's place in the flow's input and outputs, −1 when it is
 // not laid out.
-func (g *Game) place(h handle) int { return g.traffic.trees[h].out }
+func (g *Game) place(h handle) int { return g.traffic.Place(h) }
 
 // successOf is tree h's gate's success of the previous tick.
-func (g *Game) successOf(h handle) float64 { return g.traffic.trees[h].success }
+func (g *Game) successOf(h handle) float64 { return g.traffic.Success(h) }
 
 // backOf is tree h's back-edge values, one per step of its path; nil
 // without a back edge.
-func (g *Game) backOf(h handle) []float64 {
-	ts := &g.traffic.trees[h]
-	if ts.back < 0 {
-		return nil
-	}
-	return g.traffic.vals[ts.back : ts.back+len(ts.path)]
-}
+func (g *Game) backOf(h handle) []float64 { return g.traffic.BackValues(h) }

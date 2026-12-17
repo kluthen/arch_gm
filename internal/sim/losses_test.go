@@ -32,7 +32,7 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	db := boxIndex(t, g, "db-main-1")
 	step(t, g, 60)
 	j := g.place(g.market.segments[0].journeys[1].tree)
-	before := g.traffic.outs[j].PAdmit
+	before := g.traffic.Outputs()[j].PAdmit
 	g.TakeNotices()
 	size, disk := g.usedGB(db), g.diskValue(db)
 	g.hand().DeleteData(0, 0.5, true)
@@ -44,7 +44,7 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	if !ok || fieldOf(n, "data") != "data.main" || fieldOf(n, "cause") != "data_deleted" || fieldOf(n, "share") != "0.5" {
 		t.Fatalf("data_lost %+v; want data.main, data_deleted, 0.5", n)
 	}
-	if got := g.traffic.outs[j].PAdmit; before <= 0 || got < before*0.49 || got > before*0.51 {
+	if got := g.traffic.Outputs()[j].PAdmit; before <= 0 || got < before*0.49 || got > before*0.51 {
 		t.Errorf("the journey admits %v after the loss, %v before; want half", got, before)
 	}
 	if g.diskValue(db) != disk {

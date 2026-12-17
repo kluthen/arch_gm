@@ -162,7 +162,7 @@ func TestTransfersLaidOutInVisitingOrder(t *testing.T) {
 	for _, f := range g.dur.flows {
 		trees = append(trees, f.src, f.dst)
 	}
-	if got := g.traffic.groups[g.groups.transfers]; !slices.Equal(got, trees) {
+	if got := g.traffic.GroupTrees(g.groups.transfers); !slices.Equal(got, trees) {
 		t.Fatalf("the transfers' trees %v; want %v, the visiting order", got, trees)
 	}
 	step(t, g, 5)

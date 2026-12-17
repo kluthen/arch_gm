@@ -48,7 +48,7 @@ func fixtureGame(t testing.TB, path string, edits ...string) *Game {
 // orderIDs is the boxes' order, by id.
 func orderIDs(g *Game) []string {
 	var out []string
-	for _, b := range g.traffic.order {
+	for _, b := range g.traffic.Order() {
 		out = append(out, g.fleet.ID(b))
 	}
 	return out
@@ -72,15 +72,15 @@ func boxIndex(t testing.TB, g *Game, id string) int {
 // @test-link [[rule_more_boxes_changes_nothing_for_old_games]]
 func TestOrderOfAChain(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
-	if got := orderIDs(g); !slices.Equal(got, []string{"app", "db"}) || !slices.Equal(g.traffic.order, g.meterOrder) {
+	if got := orderIDs(g); !slices.Equal(got, []string{"app", "db"}) || !slices.Equal(g.traffic.Order(), g.meterOrder) {
 		t.Errorf("order %v (metering %v), want app, db", got, g.meterOrder)
 	}
-	for _, c := range g.traffic.in.Journeys[0].Path {
+	for _, c := range g.traffic.Input().Journeys[0].Path {
 		if c.Back || c.Caller != 0 {
 			t.Errorf("a chain's class %+v: want no back edge, the caller just before", c)
 		}
 	}
-	if len(g.traffic.backs) != 0 || slices.Contains(g.optional, backEdgesSection) || slices.Contains(g.optional, gatesSection) {
+	if len(g.traffic.BackEdges()) != 0 || slices.Contains(g.optional, backEdgesSection) || slices.Contains(g.optional, gatesSection) {
 		t.Error("a chain has back edges, or the back_edges or gates section")
 	}
 }
@@ -101,7 +101,7 @@ func TestOrderOfSixBoxes(t *testing.T) {
 	}
 	// browse: gateway, auth service, auth database (called by the auth
 	// service), invoices (called by the gateway), main database.
-	browse := g.traffic.in.Journeys[g.place(g.market.segments[0].journeys[1].tree)].Path
+	browse := g.traffic.Input().Journeys[g.place(g.market.segments[0].journeys[1].tree)].Path
 	var callers []int
 	for _, c := range browse {
 		callers = append(callers, c.Caller)
@@ -109,7 +109,7 @@ func TestOrderOfSixBoxes(t *testing.T) {
 	if !slices.Equal(callers, []int{0, 0, 0, 1, 0}) {
 		t.Errorf("browse's callers %v, want [0 0 0 1 0]", callers)
 	}
-	if len(g.traffic.backs) != 0 || slices.Contains(g.optional, backEdgesSection) {
+	if len(g.traffic.BackEdges()) != 0 || slices.Contains(g.optional, backEdgesSection) {
 		t.Error("an acyclic map has a back edge or the back_edges section")
 	}
 }
@@ -146,20 +146,20 @@ func TestClassIndex(t *testing.T) {
 	twice := "{box: db-main-1, cpu_ms: 2, writes_kb: 2}]}"
 	g := fixtureGame(t, sixBoxes, twice,
 		"{box: db-main-1, cpu_ms: 2, writes_kb: 2}, {box: db-main-1, id: db-again, from: service-c-1, cpu_ms: 1}]}")
-	main := g.traffic.inBox[boxIndex(t, g, "db-main-1")]
+	main := g.traffic.BoxIndex(boxIndex(t, g, "db-main-1"))
 	want := []flow.ClassRef{{J: 1, K: 4}, {J: 2, K: 2}, {J: 3, K: 2}, {J: 3, K: 3}, {J: 4, K: 0}, {J: 5, K: 2}}
-	if got := g.traffic.in.ByBox[main]; !slices.Equal(got, want) {
+	if got := g.traffic.Input().ByBox[main]; !slices.Equal(got, want) {
 		t.Errorf("the main database's classes %v, want %v", got, want)
 	}
 	step(t, g, tickAt(5, 14, 0))
-	scan := g.traffic.in
+	scan := *g.traffic.Input()
 	scan.ByBox = nil
-	outs := make([]flow.Output, len(g.traffic.outs))
+	outs := make([]flow.Output, len(g.traffic.Outputs()))
 	if err := flow.Run(&scan, outs); err != nil {
 		t.Fatal(err)
 	}
-	indexed := make([]flow.Output, len(g.traffic.outs))
-	if err := flow.Run(&g.traffic.in, indexed); err != nil {
+	indexed := make([]flow.Output, len(g.traffic.Outputs()))
+	if err := flow.Run(g.traffic.Input(), indexed); err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(outs, indexed) {
@@ -189,8 +189,8 @@ const pushEvent = `events:
 // @test-link [[specification_flow_call_classes_from_journeys]]
 func TestClassIndexFollowsAPush(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, "events: []\n", pushEvent)
-	gw := g.traffic.inBox[boxIndex(t, g, "api-gateway-1")]
-	before := slices.Clone(g.traffic.in.ByBox[gw])
+	gw := g.traffic.BoxIndex(boxIndex(t, g, "api-gateway-1"))
+	before := slices.Clone(g.traffic.Input().ByBox[gw])
 	want := []flow.ClassRef{{J: 0, K: 0}, {J: 1, K: 0}, {J: 2, K: 0}, {J: 3, K: 0}, {J: 5, K: 0}, {J: 6, K: 0}}
 	if !slices.Equal(before, want) {
 		t.Fatalf("the gateway's classes %v, want the four journeys' then the webhooks' and the health checks' %v", before, want)
@@ -200,12 +200,12 @@ func TestClassIndexFollowsAPush(t *testing.T) {
 		t.Fatalf("%d pushes running, want 1", len(g.market.pushes))
 	}
 	want = []flow.ClassRef{{J: 0, K: 0}, {J: 1, K: 0}, {J: 2, K: 0}, {J: 3, K: 0}, {J: 4, K: 0}, {J: 5, K: 0}, {J: 7, K: 0}, {J: 8, K: 0}}
-	if got := g.traffic.in.ByBox[gw]; !slices.Equal(got, want) {
+	if got := g.traffic.Input().ByBox[gw]; !slices.Equal(got, want) {
 		t.Errorf("the gateway's classes with the push %v, want the push's two copies after the journeys' %v", got, want)
 	}
 	step(t, g, 3*3600)
-	if len(g.market.pushes) != 0 || !slices.Equal(g.traffic.in.ByBox[gw], before) {
-		t.Errorf("after the push: %d running, the gateway's classes %v", len(g.market.pushes), g.traffic.in.ByBox[gw])
+	if len(g.market.pushes) != 0 || !slices.Equal(g.traffic.Input().ByBox[gw], before) {
+		t.Errorf("after the push: %d running, the gateway's classes %v", len(g.market.pushes), g.traffic.Input().ByBox[gw])
 	}
 }
 
@@ -218,22 +218,22 @@ func TestClassIndexFollowsAPush(t *testing.T) {
 func TestSixBoxesRunAndTheGatewayDownFailsEveryJourney(t *testing.T) {
 	g := fixtureGame(t, sixBoxes)
 	step(t, g, tickAt(5, 14, 0))
-	journeys := g.place(g.workloads[0].tree)
-	for k, o := range g.traffic.outs[:journeys] {
+	journeys := g.place(g.workloads[0].Tree())
+	for k, o := range g.traffic.Outputs()[:journeys] {
 		if !o.Exposure || o.ErrorRate >= 1 {
 			t.Errorf("journey %d before: exposure %v, error rate %v; want served", k+1, o.Exposure, o.ErrorRate)
 		}
 	}
 	g.forceBoxState(boxIndex(t, g, "api-gateway-1"), registry.BoxDown)
 	step(t, g, 1)
-	for k, o := range g.traffic.outs[:journeys] {
+	for k, o := range g.traffic.Outputs()[:journeys] {
 		if o.Exposure && (o.ErrorRate != 1 || o.Apdex != 0) {
 			t.Errorf("journey %d, gateway down: error rate %v, Apdex %v; want 1, 0", k+1, o.ErrorRate, o.Apdex)
 		}
 	}
 	for _, id := range []string{"service-a-1", "service-b-1", "service-c-1", "db-main-1", "db-auth-1"} {
-		if b := boxIndex(t, g, id); g.fleet.State(b) != registry.BoxUp || !g.traffic.in.Boxes[g.traffic.inBox[b]].Serves {
-			t.Errorf("%s, behind the gateway: %v, serves %v; want up, serving", id, g.fleet.State(b), g.traffic.in.Boxes[g.traffic.inBox[b]].Serves)
+		if b := boxIndex(t, g, id); g.fleet.State(b) != registry.BoxUp || !g.traffic.Input().Boxes[g.traffic.BoxIndex(b)].Serves {
+			t.Errorf("%s, behind the gateway: %v, serves %v; want up, serving", id, g.fleet.State(b), g.traffic.Input().Boxes[g.traffic.BoxIndex(b)].Serves)
 		}
 	}
 }

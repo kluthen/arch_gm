@@ -754,7 +754,7 @@ func oomGame(t *testing.T) (*Game, int64) {
 // @test-link [[rule_box_changes_unannounced]]
 func TestOutOfMemoryRestart(t *testing.T) {
 	g, k := oomGame(t)
-	o := g.traffic.outs[0].Boxes[0]
+	o := g.traffic.Outputs()[0].Boxes[0]
 	if !o.OOM || o.Mem <= o.RAM {
 		t.Fatalf("tick %d: memory %v of %v, OOM %v", k, o.Mem, o.RAM, o.OOM)
 	}
@@ -767,8 +767,8 @@ func TestOutOfMemoryRestart(t *testing.T) {
 	stepTo(t, g, k+1+boot)
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
 	step(t, g, 1)
-	if g.fleet.State(app) != registry.BoxUp || g.traffic.outs[0].Boxes[0].Backlog > 75 {
-		t.Fatalf("after the boot time: %v with a backlog of %v, want up and empty", g.fleet.State(app), g.traffic.outs[0].Boxes[0].Backlog)
+	if g.fleet.State(app) != registry.BoxUp || g.traffic.Outputs()[0].Boxes[0].Backlog > 75 {
+		t.Fatalf("after the boot time: %v with a backlog of %v, want up and empty", g.fleet.State(app), g.traffic.Outputs()[0].Boxes[0].Backlog)
 	}
 	if n := boxNotices(g); len(n) != 0 {
 		t.Errorf("an out-of-memory restart emitted %v", n)
