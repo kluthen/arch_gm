@@ -2142,3 +2142,23 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   Done when already allows what 19c left (the site joins' adapter,
   the registration and save parts' calls in `sim`); 19c's items go
   in 20's briefs; the gate's review covers the wave.
+- **20a merged** (a9b01a10; 39e60745). No G7. The tests' uses of
+  durability's unexported names in `sim`'s tests: 789 before (the
+  plan's 589 predates chunk 19), 38 after (18 the `front` type in the
+  two decode-refuse tables, qualified in 20b; 4 `durabilitySection`,
+  the coordinator's; 16 in `TestTransfersVisitingOrder`, moved to
+  `transfers_visit_test.go`, which moves with the package). The seam:
+  accessors on `front` (`front_seam.go`: `Policies()` … `Recovery()`),
+  read and `Force…` methods on each owner's type in per-owner seam
+  files (in the ownership table, no owner marked done);
+  `TransferSeam`, `LossSeam`, `RestoreSeam` wrap their owners to keep
+  them under 40 methods; record mirrors (`PolicyRec`, `CopyRec`,
+  `TransferRec`, `ShipRec`, `RestoreRec` 13 fields…) with hidden
+  fields; seven names exported for tests (`DumpReadMBs`,
+  `ReasonSourceDown`…). `DurabilityFacts` prints the private losses
+  with `%+v` (a mirror changed three order tests' literals; reverted,
+  no order expectation changed). For the gate: `RestoreRec.state()`
+  keeps the hidden state when `Mode` or `Phase` is "" (a silent
+  default, test-only: a fix commit at the gate, fail loud); the
+  baseline re-key for `(*restores).start` (did not trip
+  `quality-chunk`). Figures: 1 agents, 119 tool calls, 16.6M tokens in / 95k out, max context 225k, $3.15 at API prices.

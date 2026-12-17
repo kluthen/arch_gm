@@ -1558,7 +1558,7 @@ Architecture doc: §3.3, §4
 
 ### Chunk 20 — `durability` becomes a package
 
-Status: in progress (20a)
+Status: in progress (20a merged (w8, a9b01a10); 20b next)
 Wave: 8
 Owner: builder
 Depends on: chunk 19
