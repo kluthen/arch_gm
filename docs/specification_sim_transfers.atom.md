@@ -36,7 +36,7 @@ Transfers move tick by tick in an order no two share, with a state a save restor
 - A transfer's rate and line shares are omniscient figures; the player view shows only a run's progress share.
 
 ## TECHNICAL INTERFACE
-internal/sim/transfers.go (the transfer, the visiting order, the tick's moves), internal/sim/transfer_trees.go (the transfers' trees described to the flow), internal/sim/durability.go (its place in the section, specification_state_durability_section), internal/sim/couriers.go and continuous.go for the courier and the continuous standing transfer.
+internal/sim/durability/transfers.go (the transfer, the visiting order, the tick's moves), internal/sim/durability/transfer_trees.go (the transfers' trees described to the flow), internal/sim/durability/parts.go (its place in the section, specification_state_durability_section), internal/sim/durability/couriers.go and continuous.go for the courier and the continuous standing transfer.
 
 ## EXPECTATION
 - Two transfers on one line each get half its rate; a share one cannot use is not given to the other.

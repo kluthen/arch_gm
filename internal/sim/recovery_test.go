@@ -186,7 +186,7 @@ func TestRestoreButtonAndRebuildArrayExcludeEachOther(t *testing.T) {
 func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 	g := siteImageGame(t)
 	loseArray(t, g, true)
-	copies := len(g.dur.copies)
+	copies := g.front.Copies().Count()
 	act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, siteImage())})
 	step(t, g, 600)
 	if !g.hardware.CutPower(0, 3600, g.tick) {
@@ -199,9 +199,9 @@ func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "power_lost" {
 		t.Fatalf("notices %+v; want restore_failed power_lost", ns)
 	}
-	if g.BoxState(boxApp) != registry.BoxDown || g.RestoreRunning(boxApp) || len(g.dur.transfers) != 0 || len(g.dur.copies) != copies ||
+	if g.BoxState(boxApp) != registry.BoxDown || g.RestoreRunning(boxApp) || g.front.Transfers().Count() != 0 || g.front.Copies().Count() != copies ||
 		g.boxlife.Recovery(boxApp) != recoveryNone {
-		t.Errorf("box %v, restores %+v, transfers %d, copies %d", g.BoxState(boxApp), g.dur.restores, len(g.dur.transfers), len(g.dur.copies))
+		t.Errorf("box %v, restores %+v, transfers %d, copies %d", g.BoxState(boxApp), g.front.Restores().Recs(), g.front.Transfers().Count(), g.front.Copies().Count())
 	}
 	g.hardware.PowerReturns(0)
 	g.afterSite(0)
@@ -281,7 +281,7 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	}
 	for n := 0; g.RestoreRunning(app); n++ {
 		if step(t, g, 60); n > 200 {
-			t.Fatalf("the restore never ends: %+v, transfers %+v", g.dur.restores, g.dur.transfers)
+			t.Fatalf("the restore never ends: %+v, transfers %+v", g.front.Restores().Recs(), g.front.Transfers().Recs())
 		}
 	}
 	if g.Encrypted(app) {
@@ -327,7 +327,7 @@ func TestReinstallOfACloudBox(t *testing.T) {
 		t.Error("a save mid-reinstall lost it")
 	}
 	h := roundTrip(t, g)
-	h.RegionOutage(i)
+	h.front.Recovery().ForceRegionOutage(i)
 	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || h.BoxState(i) != registry.BoxDown ||
 		fieldOf(n, "policy") != "" || fieldOf(n, "from") != "" || fieldOf(n, "at") != "" ||
 		!h.Encrypted(i) || h.boxlife.Reinstalling(i) {
@@ -447,7 +447,7 @@ func TestRestoreFailuresNameTheRestoreAndTheReason(t *testing.T) {
 	h := siteImageGame(t)
 	b := restoreBlock(t, h, siteImage())
 	loseArray(t, h, true)
-	h.dur.copies = nil
+	h.front.Copies().ForceSet()
 	n = only(t, act(t, h, Action{Kind: "restore", Target: "app", Params: b}))
 	if field(n, "reason") != registry.ReasonCopyGone || strings.Contains(strings.ToLower(n.Text), "could not reach") || !strings.HasPrefix(n.Text, "Restore of App server") {
 		t.Errorf("copy_gone: %+v; want the restore's words, no 'could not reach'", n)

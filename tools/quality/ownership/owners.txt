@@ -3,7 +3,11 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's policies, copies, estimates, transfers, media and shipping are split (chunk 18); the others are not yet split.
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's nine types are done (chunk 20); the others are not yet split.
+
+# The coordinator's types (spec D622): no declaration in the files of an owner
+# marked split or done names or reaches a value of them.
+coordinator internal/sim Game entryGame effectGame
 
 owner clock
 type  clock internal/sim/clock Clock
@@ -62,50 +66,58 @@ done  workloads
 owner market
 type  market internal/sim market account contract offer push
 
-# Durability is one package of nine types (§8); each is held apart by this
-# check alone. Six are split (chunk 18): each its state's types and the files
-# of its free functions; the coordinator and the others reach their records
-# through their methods. The losses, the restore choices and the restores
-# are listed, not yet split (chunk 19); durabilityState, which holds the
-# nine's state side by side, is the front's, the coordinator's until then.
+# Durability is the package sim/durability (chunk 20, v0.5.2): nine types (§8),
+# each held apart by this check alone, each marked done with the files of its
+# free functions. The front (records, the nine's records side by side; Front,
+# which binds the types, holds the phases' order and the routines and hands a
+# run's outcomes on; frontAsks, which answers the types' asks), the view (View)
+# and the save parts are the package's files, listed by no owner: they hold no
+# game and reach the types through their methods. The restore button's image
+# restore and reinstall (recovery.go) are the restores'.
 owner policies
-type  policies internal/sim policies policyState runReport
-files policies internal/sim/policies.go
-split policies
+type  policies internal/sim/durability policies policyList policyState runReport PolicyRec
+files policies internal/sim/durability/policies.go internal/sim/durability/policies_seam.go
+done  policies
 
 owner copies
-type  copies internal/sim copies copyState
-files copies internal/sim/copies.go
-split copies
+type  copies internal/sim/durability copies copyList copyState CopyRec
+files copies internal/sim/durability/copies.go internal/sim/durability/copies_seam.go
+done  copies
 
 owner estimates
-type  estimates internal/sim Estimate TargetEstimate
-files estimates internal/sim/estimate.go
-split estimates
+type  estimates internal/sim/durability estimates Estimate TargetEstimate
+files estimates internal/sim/durability/estimate.go internal/sim/durability/estimate_seam.go
+done  estimates
 
 owner transfers
-type  transfers internal/sim transfers transferBook transfer transferFlow
-files transfers internal/sim/transfers.go internal/sim/transfer_trees.go internal/sim/transfer_codec.go
-split transfers
+type  transfers internal/sim/durability transfers transferList transferBook transfer transferFlow TransferRec FlowRec TransferSeam
+files transfers internal/sim/durability/transfers.go internal/sim/durability/transfer_trees.go internal/sim/durability/transfer_codec.go internal/sim/durability/transfers_seam.go
+done  transfers
 
 owner media
-type  media internal/sim media medium
-files media internal/sim/media.go internal/sim/couriers.go
-split media
+type  media internal/sim/durability media mediumList medium
+files media internal/sim/durability/media.go internal/sim/durability/couriers.go internal/sim/durability/media_seam.go
+done  media
 
 owner shipping
-type  shipping internal/sim shipping shipState logDay
-files shipping internal/sim/continuous.go
-split shipping
+type  shipping internal/sim/durability shipping shipList shipState logDay ShipRec LogDayRec
+files shipping internal/sim/durability/continuous.go internal/sim/durability/continuous_seam.go
+done  shipping
 
 owner losses
-type  losses internal/sim lossState dataLoss brokenState shock
+type  losses internal/sim/durability losses lossState dataLoss brokenState shock lossCover LossStateRec ShockRec LossSeam
+files losses internal/sim/durability/losses.go internal/sim/durability/losses_seam.go
+done  losses
 
 owner restorechoices
-type  restorechoices internal/sim restoreReq
+type  restorechoices internal/sim/durability restoreChoices restoreReq restorePlan
+files restorechoices internal/sim/durability/restore_choices.go internal/sim/durability/restore_choices_seam.go
+done  restorechoices
 
 owner restores
-type  restores internal/sim restoreState restoreOutcome
+type  restores internal/sim/durability restores restoreState restoreOutcome recovery RestoreRec RestoreReq RestoreSeam
+files restores internal/sim/durability/restore.go internal/sim/durability/recovery.go internal/sim/durability/restore_seam.go
+done  restores
 
 owner monitoring
 type  monitoring internal/sim monitoring observable alertRule

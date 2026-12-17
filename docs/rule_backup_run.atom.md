@@ -10,6 +10,7 @@ tags: [v0.5,durability,transfers]
 parents:
   - [[req_data_durability]]
 dependents:
+  - [[specification_durability_api]]
   - [[specification_sim_transfers]]
   - [[specification_state_io_backlog_section]]
 ---

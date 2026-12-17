@@ -156,6 +156,17 @@ func (g *Game) actionFailed(kind string, i int, reason string) {
 	g.notify(NoticeActionFailed, Warning, text, Field{Name: "kind", Value: kind}, Field{Name: "target", Value: id}, Field{Name: "reason", Value: reason})
 }
 
+// durabilitySite answers durability's site joins (durability.SiteAsks): a site box's
+// console and an action failed, the coordinator's, with no durability rule
+// in it.
+type durabilitySite struct{ g *Game }
+
+func (s durabilitySite) ConsoleAnswers(i int) bool { return s.g.consoleAnswers(i) }
+
+func (s durabilitySite) ActionFailed(kind string, i int, reason string) {
+	s.g.actionFailed(kind, i, reason)
+}
+
 func (e *entryGame) Answers(box int) bool { return e.g.answers(box) }
 
 func (e *entryGame) ActionFailed(box int, reason string) {

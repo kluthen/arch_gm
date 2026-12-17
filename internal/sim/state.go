@@ -13,6 +13,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 	"github.com/kluthen/arch_gm/internal/sim/site"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
@@ -289,7 +290,7 @@ type Game struct {
 	// others embedded, their fields promoted.
 	fleet    boxes.Fleet
 	hardware site.Hardware
-	durability
+	durabilityState
 	market market
 	books  books.Books
 	flowPlan
@@ -399,8 +400,9 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	g.market.buildReputation()
 	g.market.planContract()
 	g.buildMeterOrder()
-	g.buildDisk()
-	g.buildDurability()
+	g.disk.Build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || durability.PolicyActionReachable(g.sc, g.set))
+	g.front.Build(durability.Lower{Clock: &g.clock, Tick: &g.tick, Scenario: g.sc, Set: g.set, Disk: &g.disk, Fleet: &g.fleet, Hardware: &g.hardware,
+		Books: &g.books, Traffic: &g.traffic, TransferGroup: &g.groups.transfers, Boxlife: &g.boxlife, Outbox: &g.outbox}, durabilitySite{g})
 	g.markFrom()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
@@ -564,7 +566,7 @@ func (g *Game) buildEvents(without, accept []int) error {
 		}
 		g.events = append(g.events, e)
 	}
-	g.dur.broken = g.brokenEvents()
+	g.front.BuildLosses()
 	for _, i := range without {
 		if i < 0 || i >= len(g.events) {
 			return fmt.Errorf("sim: Without: no event at index %d", i)
@@ -610,7 +612,7 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			return k, nil
 		}
 	case registry.TargetData, registry.TargetBackup:
-		if i, ok := g.lossTarget(k, ev.Target); ok {
+		if i, ok := g.front.Reads().EventTarget(k, ev.Target); ok {
 			return i, nil
 		}
 	case registry.TargetNone:

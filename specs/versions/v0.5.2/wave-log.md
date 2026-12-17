@@ -2017,3 +2017,328 @@ each, until chunk 26. The Done whens of chunks 19–24, 26 and 27 now
 state the code's end state (whose receivers hold what, what `Game`
 loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
 248k, lane 19 → 20 at 343k.
+
+## Wave 8 — chunks 19 (19a, 19b, 19c), 20 (started 2026-12-17)
+
+- **Branch:** `v0.5.2-w8` from `main` 26e76008, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w8`. κ: the owner set 2
+  (2026-12-17, "so long they don't interfere"); in effect 1 here:
+  19a, 19b, 19c, then 20 is a chain sharing `holders.go`,
+  `durability.go` and `durability_reads.go`. κ = 2 first applies to
+  wave 9 (21 and 23, disjoint files).
+- **Preflight** (documentalist, 3af801ed): 19a, 19b, 19c, 20 all
+  PROCEED; no owner decision, no plan correction. Captures (DRAFT):
+  `specification_sim_durability_receivers` (19a),
+  `specification_sim_restore_description` (19b),
+  `specification_sim_durability_front` (19c),
+  `specification_durability_api` (20). 19a's split guard is tooling:
+  no atom (business-only rule). Chunk 20's Revisions
+  (`module_simulation`, `module_internal_packages`) at the wave sync.
+- **19a merged** (b1b8902e; a7985e73 conversion, 7c07cf6a the asks'
+  early return, 8c9de33e the split guard). Done when met: the six
+  types on their own receivers (a `front` holding them, bound once in
+  `buildDurability` from a `lower` struct of concrete pointers); the
+  holders are copies, transfers, shipping (`held*` gone; `heldTests`
+  left, 19b's); `Game` 439 → 354 (85: the 84 plus the dead `stores`
+  adapter `quality-chunk` flagged), ceiling 354; types 11/7/16/34/19/20
+  methods; `transfers.go` 574 lines; the guard flags 99 declarations
+  on the base, none on 19a; goldens unchanged. Transfers returns a
+  `legOutcome`, `front.handOn` hands it on in today's order (all order
+  tests unchanged). One order moved under D592: `endBroken` after
+  `policies.apply` on a re-save (only `dur.broken`; proof in
+  a7985e73). Source asks: interface `transferAsks` (with two writes,
+  `ship`, `shipped`), answered by the coordinator's `durAsks{g}` until
+  19b/19c; the crossing map kept on the transfer book (an escape cost
+  an allocation). Saved-state checks in `decode.go`, passed to
+  `transfers.decode` as a closure. Files outside Changes, compiler
+  only: `boxes.go`, `losses.go`, `restore.go`, `durability_view.go`,
+  `tick.go`, `subsystems.go`, `order_flow_test.go` (calls renamed,
+  expectations unchanged), `docs/quality.md`. Bench (M1 method, its
+  own binaries): first-server −0.8 % vs M0 after the early return
+  (+5.9 % before); others within ±2 %; `BenchmarkTick` −3.6 %. For
+  the gate: M1 in full; `quality-chunk` not re-run after 7c07cf6a;
+  the ownership tool walks `internal/sim` ~10 times (pre-existing).
+  Figures: 1 agent, 100 tool calls, 20.0M tokens in / 144k out, max
+  context 287k, $9.61. Sent to the architect (19a against 19b, 19c,
+  20) before 19b.
+- **Architect, mid-wave** (19a against 19b, 19c, 20): ON COURSE;
+  five plan lines to match the code. **Spec D623, plan v29**
+  (spec-writer, 509f6855; the driver's call under the owner's
+  hand-over, for the owner's end review): 19c's front keeps today's
+  order (losses before the has-work test, then charge, transfers'
+  ends, couriers, restores, recovery, runs, tests, ways); 19b's
+  Changes widened (7 files) and Scope gains the tests holder, the
+  restores' asks interface answered by an interim coordinator adapter
+  (writes listed in the commit), site joins via `lower`; 19c ends
+  `durAsks` and that adapter, folds `durabilityState` into the front,
+  transfers returns what it shipped (the architect's option (a),
+  chosen by the driver), `front.resave`; chunk 20 allows the
+  coordinator's answer to durability's declared asks (site joins).
+  Captures widened by the plan (19b's asks, 19c's front holding the
+  records): the documentalist brings them to the code at the sync.
+- **19b merged** (58957f2b; 76388dd0). Done when met: `restoreChoices`
+  (17 methods, no records) and `restores` (38) on their own receivers
+  in the front; no `Game`, `entryGame`, `effectGame` in `restore.go`,
+  `restore_choices.go`, `holders.go`; five reads one line each in
+  `durability_reads.go`; `Game` 354 → 307, ceiling 307; `restores.Hold`
+  holds the tests (`heldTests` gone; order copies, transfers, tests,
+  logs); planning takes `restorePlan`, a description. Restores' asks:
+  `restoreAsks` (5 reads, 9 writes listed), answered by the
+  coordinator's `restoreAdapter{g}` until 19c; via `lower`: `SiteBox`,
+  `OwnWorkInProgress`, `ArrayLost`, `RemakeArray`, `notify`, `usedGB`,
+  `capacityGB`; left as coordinator asks: `consoleAnswers` (needs
+  `PlayerReaches`), `actionFailed` (one wording), which D623's
+  allowance in chunk 20 covers. A restore running on the destination
+  is passed to the choices as a `busy` flag (first case of the same
+  switch; no cycle choices → restores). Not marked split yet (the
+  losses still read `restoreState`): 19c's "last three owners".
+  Planning sits on the choices, not `estimates` (`estimate.go` outside
+  Changes). Files outside Changes, compiler only: three tests (calls
+  renamed), architecture §3.3, §4, §6, `owners.txt`,
+  `type-exceptions.txt`. Goldens, reports unchanged. Bench (M1 method):
+  first-server −0.2 % vs M0 interleaved; `BenchmarkTick` ~+5 % vs base
+  (348–352 vs 329–338; layout, `front` grew), for the gate.
+  `restore.go` 981 lines (codec ~160 could move later). For the sync:
+  `specification_sim_disk_holder` still names the `held*` holders;
+  `specification_sim_restore_description` to bring to the code.
+  Figures: 1 agent, 69 tool calls, 10.5M tokens in / 82k out, max
+  context 212k, $4.78.
+- **19c merged** (4110f699; d2dbf122, 6452c609 a staticcheck fix).
+  Done when met, one figure off: `Game` 307 → 246 (−61, not "about
+  68": 83 removed, 15 reads added back, 6 disk/boxlife joins and
+  `HasDurability` kept on `Game` in `boxes.go`/`encode.go`, not
+  durability logic; the plan's 87 likely counted `entryGame`'s four).
+  The losses type takes `lossCover`, a description; the front holds
+  the records (`records` embedded: 20-field limit), `g.dur` gone; the
+  phase order today's (outage end, losses every tick, has-work test,
+  charge, transfers' ends, couriers, restores, recovery, runs, tests,
+  ways); `durAsks`/`restoreAdapter` gone, `frontAsks` answers;
+  `consoleAnswers`, `actionFailed` left via `siteAsks`, answered by
+  `durabilitySite{*Game}` in `site_joins.go` (D623's allowance);
+  transfers return `shippedKB`, `front.move` hands it to shipping
+  after the move loop (order moved under D592, proof in d2dbf122; on
+  a non-finite error, which stops the game, earlier ships no longer
+  run, nothing reads them); `front.resave`; the view `durabilityView{f}`;
+  ransomware and outage routines of the front, `effects.go` calling.
+  Losses, restore choices, restores marked split (`recovery.go` with
+  restores); `durability.go`, `durability_view.go` left to the
+  coordinator (registration and parts name `*Game`). Deviations
+  beyond the plan: `plan` moved to `restores`, `restoreReq`/
+  `restorePlan` fields exported (23, gopls) to mark the owners split;
+  `restores` at 20 fields. Files outside Changes: `tick.go`,
+  `encode.go` (renames, `HasDurability`; order unchanged), `state.go`,
+  `site_joins.go`, `facts.go`, `result.go`, three tests. Tags for
+  `rule_ransomware_event`, `rule_region_outage_event` moved to
+  `durability.go`. Bench (M1): first-server −3.5 % vs M0
+  interleaved, `BenchmarkTick` −0.9 %, 0 allocs. For the gate:
+  `quality-baseline.json` keys `(*Game).restoreStart` (now
+  `(*restores).start`) and 19a's `(*Table).record`: `make quality`
+  may need a logged re-key (as D614). Cycles: restores → `frontAsks`
+  → recovery → restores (the declared knot); front ⇄ view
+  (back-pointer). Files at the limit: `durability.go` 600,
+  `losses.go` 635, `restore.go` 1036. Figures: 1 agent, 100 tool
+  calls, 17.5M tokens in / 124k out, max context 259k, $7.18.
+- **Chunk 19 merged** (4110f699). No architect check before 20: 20's
+  Done when already allows what 19c left (the site joins' adapter,
+  the registration and save parts' calls in `sim`); 19c's items go
+  in 20's briefs; the gate's review covers the wave.
+- **20a merged** (a9b01a10; 39e60745). No G7. The tests' uses of
+  durability's unexported names in `sim`'s tests: 789 before (the
+  plan's 589 predates chunk 19), 38 after (18 the `front` type in the
+  two decode-refuse tables, qualified in 20b; 4 `durabilitySection`,
+  the coordinator's; 16 in `TestTransfersVisitingOrder`, moved to
+  `transfers_visit_test.go`, which moves with the package). The seam:
+  accessors on `front` (`front_seam.go`: `Policies()` … `Recovery()`),
+  read and `Force…` methods on each owner's type in per-owner seam
+  files (in the ownership table, no owner marked done);
+  `TransferSeam`, `LossSeam`, `RestoreSeam` wrap their owners to keep
+  them under 40 methods; record mirrors (`PolicyRec`, `CopyRec`,
+  `TransferRec`, `ShipRec`, `RestoreRec` 13 fields…) with hidden
+  fields; seven names exported for tests (`DumpReadMBs`,
+  `ReasonSourceDown`…). `DurabilityFacts` prints the private losses
+  with `%+v` (a mirror changed three order tests' literals; reverted,
+  no order expectation changed). For the gate: `RestoreRec.state()`
+  keeps the hidden state when `Mode` or `Phase` is "" (a silent
+  default, test-only: a fix commit at the gate, fail loud); the
+  baseline re-key for `(*restores).start` (did not trip
+  `quality-chunk`). Figures: 1 agents, 119 tool calls, 16.6M tokens in / 95k out, max context 225k, $3.15 at API prices.
+- **20b merged** (97f40370; 05bb59ed), the move, written not fresh;
+  tests by the compiler only (`transfers_visit_test.go` moved
+  unchanged). `internal/sim/durability` (7534 lines): `Front` (40
+  methods, at the limit), `View` (~39, the reads), `Lower` (`sc` →
+  `Scenario`, `groups` → `TransferGroup`). `sim` holds: `Game`'s one
+  field in the embedded struct (renamed `durabilityState`, the package
+  name colliding), `durabilitySection` (registration, calling
+  `EncodeParts`/`DecodeParts`), `durability_reads.go` (via
+  `g.front.Reads()`), `durability_aliases.go` (aliases, constants,
+  `EgressFreeGB`), `durabilitySite` (`site_joins.go`), `HasDurability`,
+  six disk/boxlife joins, the coordinator's calls. Moved beyond the
+  plan's file list: the decoder's three source checks, the presence
+  tests (`Present`, `PolicyActionReachable`), the save parts,
+  `vocab.go`; `indexOfBox` deleted from `sim` (dead). Nine owners
+  done; the front's and view's files the package's, no owner;
+  `restoreState fields 24` exception repointed, ceiling unchanged.
+  `deps_test.go`: `sim/durability` + `flow`, `ledger`, `scenario`
+  (siblings: boxes, books, boxlife, clock, codec, disks, notice, site,
+  traffic; also calendar, detmath, money, registry); no `rng`, no
+  cycle to `sim`. **G5 cut 3: met** (the owner's report; to confirm
+  at the gate). Duplicated literal `effectUnlockActions` in
+  `durability/presence.go`. Architecture §2, §3.3 updated. Bench (M1
+  method): first-server +0.3 % vs M0 interleaved; `BenchmarkTick`
+  365.9/366.5 vs 366.3/385.1. **Merged with `quality-chunk` failing**
+  (the owner's call, against the brief's done rule; logged): four
+  path-key moves (`(*restores).start`, `(*Table).record`, file
+  lines of `durability/losses.go`, `durability/restore.go`) and
+  `go.coverage.internal/sim` 86.3 vs 88.6 (covered code left `sim`;
+  attribution, as 17b's 88.0): for the gate. Figures: 1 agents, 100 tool calls, 9.8M tokens in / 59k out, max context 166k, $1.96 at API prices.
+
+### Wave 8 gate (2026-12-17)
+
+| Wave 8 results (D599), 2026-12-17 | Wave 8 | Wave 7 |
+|---|---|---|
+| Subsystems done as packages | 10 (`notice`, `clock`, `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`, `workloads`, `durability`: its nine owners done) | 9; split: durability's six |
+| `Game`'s methods | 246, ceiling 246 | 439, ceiling 439 |
+| Cycles among subsystems | between packages 0; inside `sim` (coordinator, market, monitoring) **0**, re-measured by the architect (map §2's method, `go/types` call graph; eight entry points hand-assigned to the coordinator); inside `durability`: logic calls 0, with record reads one cycle (copies, estimates, media, policies, shipping, transfers; MS §8 accepts), with the declared asks and the holder protocol one group (front, losses, choices, restores: by design) | 0 (durability's nine as one) |
+| Types over the limit | 12 exception lines, 13 limits; `Game` 439 → 246; `restoreState` (24 fields) repointed to `durability`; none added, none raised | 13 lines |
+| Bench vs M0 | M1 met. The architect, interleaved ×3, `go version -m` on both (a227d13a, 29357419): first-server 347.9 vs 368.6 (−5.6 %; without M0's 417.0 outlier +2.6 %), v03-reference +1.5 %, v04-reference +0.7 %, api-gateway +1.4 %, caps −0.6 %; `BenchmarkTick` 339.4 vs 357.2 (−5.0 %), 0 allocs | M1 met |
+
+- **Checks** (wave worktree; AMD Ryzen 5 PRO 8640HS, host, go1.27.5,
+  `GOAMD64=v1`; a coding-executor): `make lint`, `make test-race`,
+  `make generate` with no diff, `make check-reports` (M2: the 8 reports
+  identical, no re-record this wave), `doc-ids lint spec`: pass. `make
+  quality` failed on `go.coverage.internal/sim` alone after the fixes
+  (a vitest step died once, passed on rerun: transient). Fixes, each
+  its commit: 2db7428d `(*Table).record` (19a's split guard,
+  complexity 17, a real entry) split by record kind; 1e2f0b3d four
+  baseline entries re-keyed, same or lower figures (`(*restores).start`,
+  `durability/losses.go`, `durability/restore.go`), spec D624;
+  0a2bdc0c `RestoreRec.state()` panics naming `Mode`/`Phase` on an
+  unknown name (20a's silent default), its test, one caller naming the
+  zero values it got. Coverage: attribution (`sim` 86.3, `sim/durability`
+  91.9, together 88.7 vs 88.6; total 88.4 vs 88): the driver's call,
+  D624 amended, the baseline moved (29357419) with the nested
+  packages' figures added; `make quality-baseline` also read `avail`,
+  `save`, `session` and the UI's `durability.ts` lower (noise): kept at
+  their committed values by hand before the commit; `make quality`
+  then passes. M3: every line at its ceiling.
+- **G5, cut 3: met** in the code (the architect): `sim` holds of
+  durability `Game`'s field, the registration, the coordinator's
+  calls, the registry port's forwards, `durabilitySite` (two forwards),
+  `durability_reads.go` (29 reads), the aliases; `boxes.go:177` routes
+  `RecoveryReason`'s refusal (durability's rule, the coordinator only
+  routes it).
+- **Architect** (ON COURSE, no drift; 139e5699 fixes architecture.md
+  §3 intro and §3.3, false against the code): **F1** `restoreState`
+  (24 fields) still on the exceptions list as "removed by cut 3"; no
+  chunk 21–27 removes it: a fix chunk splitting a restore's phase, leg
+  and way state, or an owner ruling (G8/G9) — for G6. **F2** `Front`
+  at 40 methods (12 test accessors in `front_seam.go`), `View` 39: no
+  headroom for chunks 25–27; smallest correction one seam type
+  (`Front.Seam()`), a fix chunk or chunk 26's scope. **F3**
+  `"unlock_actions"` declared three times (`scenario/effects.go`,
+  `sim/effects.go`, `durability/presence.go`): export it from
+  `scenario`, a line in chunk 21 or 25. F2, F3 go to spec-writer once
+  the owner rules G6.
+- **Wave sync** (documentalist, 897466a4, fece1fc2): chunk 20's
+  Revisions applied (`module_simulation`, `module_internal_packages`:
+  three leaves and eight packages under `sim`, durability among them);
+  the four captures brought to the code (`_sim_durability_receivers`,
+  `_sim_restore_description`, `_sim_durability_front`,
+  `_durability_api` from the exported API); `_sim_disk_holder`
+  (`held*` gone) and `_package_dependencies` brought to the code; nine
+  more atoms' TECHNICAL INTERFACE paths to `internal/sim/durability`
+  (no meaning changed; group 10's pointer now `restore.go`, checked by
+  the driver: `parts.go` keys "restores, group 10", encoded there).
+  Tags moved with the files; none dangling. `atd lint` passes; no
+  status changed. Drift: `_sim_durability_front` said restores before
+  losses, corrected to the code (losses first, as main ran it; DRAFT,
+  for the owner's review); `front_seam.go`'s comment says "nine types"
+  (ten: recovery too), a later cleanup; four atoms name sim files
+  gone before this wave (`reach.go`, `recovery.go`, `traffic.go`),
+  left as they were. No dependency changed: no security-advisor check.
+- **`doc-ids compare main v0.5.2-w8`:** 0 collisions.
+- **Open for the owner:** G6 (go on to cuts 4–6, or close v0.5.2
+  here); F1 (`restoreState`'s exception line); the driver's calls D623,
+  D624 for the end review. F2, F3 go to spec-writer once G6 is ruled.
+  Branches left: `v0.5.2-w8` (worktree kept until the merge); chunk
+  branches `v0.5.2-c19a-receivers`, `-c19b-restores`, `-c19c-front`,
+  `-c20a-reads`, `-c20b-move` (merged, removed at the wave's merge).
+
+#### Wave 8 figures (`agent-stats wave 8 --md`)
+
+### v0.5.2 wave 8
+
+- Time: 2026-12-17 11:28 → 2026-12-17 15:34 (4h05)
+- Agents: 12 · tool calls: 743 · model turns: 737
+- Tokens in: 97.0M (fresh 1k, cache write 2.2M, cache read 94.9M) · out: 659k
+- Max context: 287k (senior-executor: Build chunk 19a)
+- Cost: $37.15 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 7ca7ca9c
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 3 | 270 | 48.0M | 351k | $21.56 | 58% | 287k |
+| chunk-builder | 2 | 219 | 26.4M | 155k | $5.11 | 14% | 225k |
+| driver (top level) | 1 | 57 | 8.6M | 49k | $4.57 | 12% | 187k |
+| architect | 2 | 96 | 8.2M | 49k | $3.57 | 10% | 139k |
+| spec-writer | 1 | 18 | 1.1M | 16k | $0.91 | 2% | 79k |
+| documentalist | 2 | 42 | 2.5M | 24k | $0.86 | 2% | 95k |
+| coding-executor | 1 | 41 | 2.2M | 15k | $0.56 | 1% | 77k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 19a | 1 | 100 | 20.0M | 144k | $9.61 | 26% | 287k |
+| 19b | 1 | 69 | 10.5M | 82k | $4.78 | 13% | 212k |
+| 19c | 1 | 101 | 17.5M | 124k | $7.18 | 19% | 259k |
+| 20a | 1 | 119 | 16.6M | 95k | $3.15 | 8% | 225k |
+| 20b | 1 | 100 | 9.8M | 59k | $1.96 | 5% | 166k |
+| outside chunks |  |  |  |  | $10.47 | 28% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 12 | 2% |  | 12k |
+| doc-get | 7 | 1% |  | 28k |
+| plan | 52 | 7% | 9 | 145k |
+| spec | 58 | 8% | 14 | 133k |
+| intent | 17 | 2% |  | 80k |
+| other docs | 17 | 2% | 4 | 107k |
+| source | 18 | 2% | 7 | 30k |
+| checks | 4 | 1% |  | 3k |
+| git | 47 | 6% |  | 84k |
+| shell other | 471 | 63% | 122 | 859k |
+| skills | 5 | 1% |  | 174 |
+| other files | 22 | 3% | 2 | 293k |
+| other tools | 13 | 2% |  | 885 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | Build chunk 19a | 100 | 287k | $9.61 |
+| senior-executor | Build chunk 19c | 101 | 259k | $7.18 |
+| chunk-builder | Build chunk 20a | 119 | 225k | $3.15 |
+| senior-executor | Build chunk 19b | 69 | 212k | $4.78 |
+| driver (top level) | driver session 623fcfa0 | 57 | 187k | $4.57 |
+
+#### Wave 8: the owner's rulings and merge (2026-12-17)
+
+- **The owner:** "commit, merge, push; continue with cuts 4–6; F1: fix
+  it". **Spec D625** (G6 done: cuts 4–6 in this release; the release
+  gate after wave 11) and **D626** (F1 fixed by inserted chunk 28,
+  senior, wave 9: `restoreState` split to ≤ 20 fields, its exception
+  line removed; F2 in chunk 28: `Front.Seam()`, `Front` ≤ 29 methods;
+  F3 in chunk 25: `"unlock_actions"` exported from `scenario`), plan
+  v30 (spec-writer, 4f180df0). Wave 9 = 21, 28, 23 with κ = 2: 21
+  beside 28, then 23 after 28 (in-wave edge 28 → 23: the site's
+  calls inside 28's files; 23's Changes corrected). Chunk 28 is
+  inserted before wave 9's preflight, which covers it (no separate
+  peek). `chunk-cost`: 28 peaks 206.5k, lane 28 → 23 313.2k.
+- **Merge:** `v0.5.2-w8` into `main` `--no-ff` and pushed on the
+  owner's word (G3).
+- **For the next driver (wave 9, fresh session):** read the model, the
+  plan's header, gates, waves and deltas, and this entry. κ = 2 (21 ∥
+  28, then 23). Open: the owner's end review of D619–D626; G9 at the
+  release's close.

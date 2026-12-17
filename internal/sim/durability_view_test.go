@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 )
 
 // The view's reads of the durability: a policy's next run, the copies' test
@@ -71,12 +72,12 @@ func TestRestoreChoices(t *testing.T) {
 	if !c.Reinstall || len(c.Whats) != 1 || c.Whats[0].What != "image.service-a-1" || len(c.Whats[0].Copies) == 0 {
 		t.Fatalf("choices %+v; want the image's copies and the reinstall", c)
 	}
-	for k := range g.dur.copies {
-		if g.dur.copies[k].what == "image.service-a-1" {
-			g.dur.copies[k].test = copyFailed
+	for k, r := range g.front.Copies().Recs() {
+		if r.What == "image.service-a-1" {
+			g.front.Copies().ForceEdit(k, func(c *durability.CopyRec) { c.Fail() })
 		}
 	}
-	if c = g.RestoreChoices(app); len(c.Whats) != 0 || !c.Reinstall || c.ReinstallSeconds != g.reinstallSeconds(app) || c.ReinstallSeconds <= 0 {
+	if c = g.RestoreChoices(app); len(c.Whats) != 0 || !c.Reinstall || c.ReinstallSeconds != g.front.Recovery().ReinstallSeconds(app) || c.ReinstallSeconds <= 0 {
 		t.Errorf("choices %+v; want the reinstall alone once every image copy failed its test", c)
 	}
 	if g.RestoreChoices(boxIndex(t, g, "api-gateway-1")).Whats != nil {

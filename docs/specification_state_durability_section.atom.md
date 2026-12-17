@@ -37,7 +37,7 @@ A save keeps every backup item in flight, so a run, a copy, a carried disk, an u
 - Every group is built: groups 1 to 4, 6, 7 and 9 hold what policies, runs, continuous backup, removable disks and egress need; groups 5, 8 and 10 hold losses, broken backups and recovery. A group with nothing in it is written empty, a zero count.
 
 ## TECHNICAL INTERFACE
-internal/sim/durability.go (the section, its presence condition, encoder and decoder); internal/sim/encode.go and decode.go (its place in optionalSections, after the data section). The presence condition and every group, group 6 with internal/sim/continuous.go, group 7 with couriers.go, groups 5 and 8 with internal/sim/losses.go and group 10 with internal/sim/recovery.go.
+internal/sim/durability.go (the section's registration) with internal/sim/durability/parts.go (the encoder and decoder) and internal/sim/durability/presence.go (the presence condition); internal/sim/encode.go and decode.go (its place in optionalSections, after the data section). The presence condition and every group, group 6 with internal/sim/durability/continuous.go, group 7 with couriers.go, groups 5 and 8 with losses.go and group 10 with restore.go, all in internal/sim/durability/.
 
 ## EXPECTATION
 - A scenario with none of the presence conditions has no durability section and the bytes it had; a default image does not make it present.

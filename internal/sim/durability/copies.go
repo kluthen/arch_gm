@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The copies' part of the durability section (MS v0.5.2 §8, §11.2): group
 // 2, each copy in the order it was made, written and read by the copies
@@ -20,9 +20,8 @@ import (
 	"github.com/kluthen/arch_gm/internal/sim/disks"
 )
 
-// copies are the game's copies, in the order they were made (MS v0.5.2 §8:
-// which copies exist, where, until when, usable or not).
-type copies []copyState
+// copyList is the copies' records, in the order they were made.
+type copyList []copyState
 
 // encodeCopies writes the copies, in the order they were made.
 func encodeCopies(e *encoder, cs []copyState) {
@@ -85,14 +84,34 @@ func decodeCopy(d *decoder, fleet *boxes.Fleet) copyState {
 	return c
 }
 
-// Copies are the game's copies, in the order they were made.
-func (g *Game) Copies() []CopyInfo {
-	out := make([]CopyInfo, len(g.dur.copies))
-	for k, c := range g.dur.copies {
-		out[k] = CopyInfo{Policy: c.policy, What: c.what, Target: c.target, At: g.clock.Instant(c.point), GB: c.gb,
+// copies are the game's copies (MS v0.5.2 §8: which copies exist, where,
+// until when, usable or not): their records; the policies' records they
+// read; the estimates and the media they ask, the removable disks taking a
+// copy; and the stored totals' holders, asked when the copies change.
+type copies struct {
+	list     *copyList
+	policies *policyList
+	est      *estimates
+	media    *media
+	holders  *holders
+	clock    *clock
+	fleet    *boxes.Fleet
+}
+
+// bind hands the copies their records, the records they read, the types
+// they ask and the lower things they read.
+func (cs *copies) bind(lo Lower, list *copyList, ps *policyList, es *estimates, m *media, h *holders) {
+	*cs = copies{list: list, policies: ps, est: es, media: m, holders: h, clock: lo.Clock, fleet: lo.Fleet}
+}
+
+// infos are the game's copies, in the order they were made.
+func (cs *copies) infos() []CopyInfo {
+	out := make([]CopyInfo, len(*cs.list))
+	for k, c := range *cs.list {
+		out[k] = CopyInfo{Policy: c.policy, What: c.what, Target: c.target, At: cs.clock.Instant(c.point), GB: c.gb,
 			Proved: c.test == copyProved, Failed: c.test == copyFailed}
 		if c.lockEnd >= 0 {
-			out[k].LockedUntil = g.clock.Instant(c.lockEnd)
+			out[k].LockedUntil = cs.clock.Instant(c.lockEnd)
 		}
 	}
 	return out
@@ -100,8 +119,8 @@ func (g *Game) Copies() []CopyInfo {
 
 // lockEnd is the tick a copy made at point on target stays locked to: its
 // policy's object lock on an object storage target, else −1.
-func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) int64 {
-	if i, ok := g.fleet.Index(target); ok && set.ObjectLock > 0 && g.stores(i) {
+func (cs *copies) lockEnd(set registry.PolicySettings, target string, point int64) int64 {
+	if i, ok := cs.fleet.Index(target); ok && set.ObjectLock > 0 && cs.fleet.Stores(i) {
 		return point + clk.Seconds(set.ObjectLock)
 	}
 	return -1
@@ -111,7 +130,7 @@ func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) 
 // chain of its latest copy at its first target, while that chain's full
 // copy is younger than full_every; with the GB of that chain's copies
 // there.
-func (cs copies) extends(p *policyState, t int64) (chain int64, sum float64, ok bool) {
+func (cs copyList) extends(p *policyState, t int64) (chain int64, sum float64, ok bool) {
 	target := p.Set().Where[0]
 	last := -1
 	for n, c := range cs {
@@ -133,61 +152,69 @@ func (cs copies) extends(p *policyState, t int64) (chain int64, sum float64, ok 
 	return chain, sum, t-full < clk.Seconds(p.Set().FullEvery)
 }
 
-// makeCopy keeps the copy transfer x made at its target at t, its expiry
-// and lock from its policy's settings: on removable disks, on the disk the
-// rotation takes, which then goes with the courier when the policy carries
-// it. It gives why no disk takes it, or "".
-func (g *Game) makeCopy(x transfer, t int64) string {
-	set := g.dur.policies[g.dur.policies.index(x.Policy())].Set()
+// make keeps the copy transfer x made at its target at t, its expiry and
+// lock from its policy's settings: on removable disks, on the disk the
+// rotation takes (the media's choice), the copy that disk held before gone;
+// its courier leaves when the run ends, so that a later target still reads
+// the copy from the disk in its box. It gives why no disk takes it, or "".
+func (cs *copies) make(x transfer, t int64) string {
+	set := (*cs.policies)[cs.policies.index(x.Policy())].Set()
 	c := copyState{policy: x.Policy(), what: x.What(), target: x.To(), point: x.Point(), gb: x.GB(),
-		chain: x.Chain(), lockEnd: g.lockEnd(set, x.To(), x.Point()), expires: x.Point() + clk.Seconds(set.Retention), usable: x.Usable()}
+		chain: x.Chain(), lockEnd: cs.lockEnd(set, x.To(), x.Point()), expires: x.Point() + clk.Seconds(set.Retention), usable: x.Usable()}
 	if _, _, removable := registry.SplitRef(x.To(), registry.WhereRemovable); removable {
-		part, reason := g.chooseDisk(g.targetBox(x.To()), x.GB())
+		part, reason := cs.media.choose(cs.est.targetBox(x.To()), x.GB())
 		if reason != "" {
 			return reason
 		}
-		g.writeDisk(part, c, t)
+		if m := cs.media.at(part); m.Policy() != "" {
+			*cs.list = slices.DeleteFunc(*cs.list, func(o copyState) bool {
+				return o.policy == m.Policy() && o.point == m.Point() && o.target == c.target
+			})
+		}
+		*cs.list = append(*cs.list, c)
+		cs.media.write(part, c.policy, c.point)
+		cs.holders.ask()
 		return ""
 	}
-	g.dur.copies = append(g.dur.copies, c)
-	g.askHolders()
+	*cs.list = append(*cs.list, c)
+	cs.holders.ask()
 	return ""
 }
 
-// expireCopies deletes, at t, the chains whose every copy has expired and
-// is no longer locked.
-func (g *Game) expireCopies(t int64) {
-	if !slices.ContainsFunc(g.dur.copies, func(c copyState) bool { return c.expires <= t }) {
+// expire deletes, at t, the chains whose every copy has expired and is no
+// longer locked, each disk whose copy went cleared (the media's).
+func (cs *copies) expire(t int64) {
+	if !slices.ContainsFunc(*cs.list, func(c copyState) bool { return c.expires <= t }) {
 		return
 	}
 	keep := map[int64]bool{} // lookup only, never iterated
-	for _, c := range g.dur.copies {
+	for _, c := range *cs.list {
 		if c.expires > t || c.lockEnd > t {
 			keep[c.chain] = true
 		}
 	}
-	n := len(g.dur.copies)
-	g.dur.copies = slices.DeleteFunc(g.dur.copies, func(c copyState) bool { return !keep[c.chain] })
-	if len(g.dur.copies) != n {
-		g.tidyMedia()
-		g.askHolders()
+	n := len(*cs.list)
+	*cs.list = slices.DeleteFunc(*cs.list, func(c copyState) bool { return !keep[c.chain] })
+	if len(*cs.list) != n {
+		cs.media.tidy()
+		cs.holders.ask()
 	}
 }
 
-// addStartingCopies keeps policy p's starting copies under its settings
-// set: each full, a chain of its own numbered down from chain, its size the
-// file's or that of what it protects at the start. It gives the last chain
-// number taken.
-func (g *Game) addStartingCopies(p scenario.Policy, set registry.PolicySettings, chain int64) int64 {
+// addStarting keeps policy p's starting copies under its settings set: each
+// full, a chain of its own numbered down from chain, its size the file's or
+// that of what it protects at the start. It gives the last chain number
+// taken.
+func (cs *copies) addStarting(p scenario.Policy, set registry.PolicySettings, chain int64) int64 {
 	for _, c := range p.Copies {
 		chain--
 		gb := c.GB
 		if gb == 0 {
-			gb = g.protectedGB(set.What)
+			gb = cs.est.protectedGB(set.What)
 		}
-		point := g.clock.TicksTo(c.At)
-		g.dur.copies = append(g.dur.copies, copyState{policy: p.ID, what: set.What, target: c.Target, point: point,
-			gb: gb, chain: chain, lockEnd: g.lockEnd(set, c.Target, point), expires: point + clk.Seconds(set.Retention),
+		point := cs.clock.TicksTo(c.At)
+		*cs.list = append(*cs.list, copyState{policy: p.ID, what: set.What, target: c.Target, point: point,
+			gb: gb, chain: chain, lockEnd: cs.lockEnd(set, c.Target, point), expires: point + clk.Seconds(set.Retention),
 			usable: true})
 	}
 	return chain
@@ -195,7 +222,7 @@ func (g *Game) addStartingCopies(p scenario.Policy, set registry.PolicySettings,
 
 // retain sets the retention of policy id's copies: each expires that long
 // after its point in time.
-func (cs copies) retain(id string, retention time.Duration) {
+func (cs copyList) retain(id string, retention time.Duration) {
 	for n := range cs {
 		if c := &cs[n]; c.policy == id {
 			c.expires = c.point + clk.Seconds(retention)
@@ -204,16 +231,13 @@ func (cs copies) retain(id string, retention time.Duration) {
 }
 
 // setTest sets copy n's test outcome.
-func (cs copies) setTest(n int, t copyTest) { cs[n].test = t }
+func (cs copyList) setTest(n int, t copyTest) { cs[n].test = t }
 
-// heldCopies is the copies as a holder: each copy's GB on its target box; a
-// removable disk's copy is on no box disk.
-type heldCopies struct{ g *Game }
-
-// Hold adds each copy's GB on its target box.
-func (h heldCopies) Hold(s disks.Stored) {
-	for _, c := range h.g.dur.copies {
-		if i, ok := h.g.fleet.Index(c.target); ok {
+// Hold adds, as a holder of the stored totals, each copy's GB on its target
+// box; a removable disk's copy is on no box disk.
+func (cs *copies) Hold(s disks.Stored) {
+	for _, c := range *cs.list {
+		if i, ok := cs.fleet.Index(c.target); ok {
 			s.Add(i, c.gb)
 		}
 	}

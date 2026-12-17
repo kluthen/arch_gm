@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // Continuous backup (MS v0.5 §14.2): a continuous policy ships its data's
 // writes to its target as they happen, closing a log segment every
@@ -20,8 +20,12 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/sim/notice"
+
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 	"github.com/kluthen/arch_gm/internal/sim/disks"
+	"github.com/kluthen/arch_gm/internal/sim/site"
 
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -29,17 +33,16 @@ import (
 
 // The shipping notices (MS v0.5 §21.4).
 const (
-	NoticeShippingStopped  NoticeKind = "shipping_stopped"
-	NoticeShippingCaughtUp NoticeKind = "shipping_caught_up"
+	NoticeShippingStopped  notice.Kind = "shipping_stopped"
+	NoticeShippingCaughtUp notice.Kind = "shipping_caught_up"
 )
 
 // sinceStart is the log's start of a continuous policy of the starting
 // state: its log reaches back before the game.
 const sinceStart = math.MinInt64
 
-// shipping is the continuous policies' logs, in the policies' order (MS
-// v0.5.2 §8: sends the log of a continuous backup).
-type shipping []shipState
+// shipList is the continuous policies' logs, in the policies' order.
+type shipList []shipState
 
 // shipState is a continuous policy's log: its policy; the tick its log
 // starts; the KB of each closed segment still waiting at the source,
@@ -78,97 +81,137 @@ func (s *shipState) waitingKB() float64 {
 }
 
 // shipIndex is the index of policy id's log, −1 for none.
-func (ss shipping) index(id string) int {
+func (ss shipList) index(id string) int {
 	return slices.IndexFunc(ss, func(s shipState) bool { return s.policy == id })
 }
 
-// startShipping starts continuous policy id's standing transfer at t, its
-// log starting at since, shipped up to t.
-func (g *Game) startShipping(id string, t, since int64) {
-	p := g.dur.policies[g.dur.policies.index(id)].Set()
-	src := g.sourceBox(p.What, 0)
+// shipping sends the log of each continuous backup (MS v0.5.2 §8): its
+// records; the policies', copies' and transfers' records it reads, and the
+// transfers it starts a standing transfer with; the estimates it asks a
+// policy's boxes of; the disks' writes, the boxes, the site hardware, the
+// clock and tick and the outbox it says what it does in; and the stored
+// totals' holders, asked when the logs change.
+type shipping struct {
+	list      *shipList
+	policies  *policyList
+	copies    *copyList
+	xs        *transferList
+	transfers *transfers
+	est       *estimates
+	disk      *disks.Disks
+	fleet     *boxes.Fleet
+	hardware  *site.Hardware
+	clock     *clock
+	tick      *int64
+	outbox    *noticeOutbox
+	holders   *holders
+}
+
+// bind hands the shipping its records, the records it reads, the types it
+// calls down to and the lower things it reads.
+func (ss *shipping) bind(lo Lower, list *shipList, ps *policyList, cs *copyList, xs *transferList, tr *transfers, es *estimates, h *holders) {
+	*ss = shipping{list: list, policies: ps, copies: cs, xs: xs, transfers: tr, est: es, disk: lo.Disk, fleet: lo.Fleet,
+		hardware: lo.Hardware, clock: lo.Clock, tick: lo.Tick, outbox: lo.Outbox, holders: h}
+}
+
+// policy is the settings of the policy whose log s is.
+func (ss *shipping) policy(s *shipState) registry.PolicySettings {
+	return (*ss.policies)[ss.policies.index(s.policy)].Set()
+}
+
+// start starts continuous policy id's standing transfer at t, its log
+// starting at since, shipped up to t.
+func (ss *shipping) start(id string, t, since int64) {
+	p := (*ss.policies)[ss.policies.index(id)].Set()
+	src := ss.est.sourceBox(p.What, 0)
 	if src < 0 {
 		return
 	}
-	x := standingTransfer(id, src, p, t)
-	g.dur.book.number(&x)
-	g.insertTransfer(x)
-	at := g.dur.policies.index(id)
-	k := slices.IndexFunc(g.dur.ships, func(s shipState) bool { return g.dur.policies.index(s.policy) > at })
+	ss.transfers.insertStanding(id, src, p, t)
+	at := ss.policies.index(id)
+	k := slices.IndexFunc(*ss.list, func(s shipState) bool { return ss.policies.index(s.policy) > at })
 	if k < 0 {
-		k = len(g.dur.ships)
+		k = len(*ss.list)
 	}
-	g.dur.ships = slices.Insert(g.dur.ships, k, shipState{policy: id, since: since, shipped: t})
-	g.askHolders()
+	*ss.list = slices.Insert(*ss.list, k, shipState{policy: id, since: since, shipped: t})
+	ss.holders.ask()
+}
+
+// startContinuous starts a continuous policy's shipping, saved now: its
+// log starts now.
+func (ss *shipping) startContinuous(id string, set registry.PolicySettings) {
+	if set.Kind == registry.PolicyContinuous {
+		ss.start(id, *ss.tick, *ss.tick)
+	}
 }
 
 // dropWaiting drops the log waiting at the source, telling whether there
 // was any; the standing transfer has nothing left to move.
-func (g *Game) dropWaiting(s *shipState) bool {
+func (ss *shipping) dropWaiting(s *shipState) bool {
 	if len(s.waiting) == 0 {
 		return false
 	}
 	s.waiting = nil
-	if k := slices.IndexFunc(g.dur.transfers, func(x transfer) bool {
+	if k := slices.IndexFunc(*ss.xs, func(x transfer) bool {
 		return x.Policy() == s.policy && x.Phase() == transferShipping
 	}); k >= 0 {
-		g.dur.transfers[k].setWaiting(0)
+		(*ss.xs)[k].setWaiting(0)
 	}
 	return true
 }
 
 // dropLog drops the log shipped, lost: it starts again from now.
-func (g *Game) dropLog(s *shipState) {
-	s.log, s.broken, s.since = nil, nil, g.tick
+func (ss *shipping) dropLog(s *shipState) {
+	s.log, s.broken, s.since = nil, nil, *ss.tick
 }
 
-// stopShipping drops policy id's log, changed or deleted: what waits at
-// the source and what was shipped go with it.
-func (g *Game) stopShipping(id string) {
-	if k := g.dur.ships.index(id); k >= 0 {
-		g.dur.ships = slices.Delete(g.dur.ships, k, k+1)
-		g.askHolders()
+// stop drops policy id's log, changed or deleted: what waits at the source
+// and what was shipped go with it.
+func (ss *shipping) stop(id string) {
+	if k := ss.list.index(id); k >= 0 {
+		*ss.list = slices.Delete(*ss.list, k, k+1)
+		ss.holders.ask()
 	}
 }
 
-// shipWay settles a standing transfer's way this tick: blocked when it
-// fails, said once when shipping stops.
-func (g *Game) shipWay(x *transfer, reason string) {
-	s := &g.dur.ships[g.dur.ships.index(x.Policy())]
+// way settles a standing transfer's way this tick: blocked when it fails,
+// said once when shipping stops.
+func (ss *shipping) way(x *transfer, reason string) {
+	s := &(*ss.list)[ss.list.index(x.Policy())]
 	s.blocked = reason != ""
 	if s.blocked && !s.stopped {
 		s.stopped = true
-		g.notify(NoticeShippingStopped, Warning, fmt.Sprintf("Shipping of %s to %s stopped: its log piles up at the source.", x.Policy(), x.To()),
-			Field{Name: "policy", Value: x.Policy()}, Field{Name: "target", Value: x.To()})
+		ss.outbox.Notify(*ss.tick, NoticeShippingStopped, notice.Warning, fmt.Sprintf("Shipping of %s to %s stopped: its log piles up at the source.", x.Policy(), x.To()),
+			notice.Field{Name: "policy", Value: x.Policy()}, notice.Field{Name: "target", Value: x.To()})
 	}
 }
 
-// shipAsked is a standing transfer's asked rate: none while its way is
-// blocked, else at most what waits.
-func (g *Game) shipAsked(x *transfer, asked float64) float64 {
-	if g.dur.ships[g.dur.ships.index(x.Policy())].blocked {
+// asked is a standing transfer's asked rate: none while its way is blocked,
+// else at most what waits.
+func (ss *shipping) asked(x *transfer, asked float64) float64 {
+	if (*ss.list)[ss.list.index(x.Policy())].blocked {
 		return 0
 	}
 	return min(asked, x.KB()/transferIOKB)
 }
 
 // ship takes kb moved at t from the oldest waiting segments: each emptied
-// is shipped whole, the window's end moving to its close; the KB go to the
-// day's log at the target.
-func (g *Game) ship(x *transfer, kb float64, t int64) {
-	s := &g.dur.ships[g.dur.ships.index(x.Policy())]
+// is shipped whole, the window's end moving to its close, a broken
+// backup's segment (broken, the losses') broken; the KB go to the day's log
+// at the target.
+func (ss *shipping) ship(x *transfer, kb float64, t int64, broken bool) {
+	s := &(*ss.list)[ss.list.index(x.Policy())]
 	if s.blocked {
 		return
 	}
 	if kb > 0 {
-		day := (g.clock.Start() + t) / secondsPerDay
+		day := (ss.clock.Start() + t) / secondsPerDay
 		if n := len(s.log); n > 0 && s.log[n-1].day == day {
 			s.log[n-1].kb += kb
 		} else {
 			s.log = append(s.log, logDay{day: day, kb: kb})
 		}
 	}
-	broken := g.backupBroken(x.Policy())
 	for len(s.waiting) > 0 {
 		take := min(kb, s.waiting[0])
 		s.waiting[0] -= take
@@ -200,42 +243,42 @@ func (s *shipState) breakSegment() {
 
 // shipped closes the tick's shipping: a stopped policy whose way is back
 // and whose waiting segments are all shipped has caught up, and says so.
-func (g *Game) shipped() {
-	if len(g.dur.ships) == 0 {
+func (ss *shipping) shipped() {
+	if len(*ss.list) == 0 {
 		return
 	}
-	for k := range g.dur.ships {
-		s := &g.dur.ships[k]
+	for k := range *ss.list {
+		s := &(*ss.list)[k]
 		if s.stopped && !s.blocked && len(s.waiting) == 0 {
 			s.stopped = false
-			g.notify(NoticeShippingCaughtUp, Info, fmt.Sprintf("Shipping of %s has caught up.", s.policy),
-				Field{Name: "policy", Value: s.policy})
+			ss.outbox.Notify(*ss.tick, NoticeShippingCaughtUp, notice.Info, fmt.Sprintf("Shipping of %s has caught up.", s.policy),
+				notice.Field{Name: "policy", Value: s.policy})
 		}
 	}
-	g.askHolders()
+	ss.holders.ask()
 }
 
 // closeSegments closes, at the end of the minute t ends, each continuous
 // policy's log segment, its data's writes of the minute, and drops the
 // days of log past their retention.
-func (g *Game) closeSegments(t int64) error {
-	if len(g.dur.ships) == 0 {
+func (ss *shipping) closeSegments(t int64) error {
+	if len(*ss.list) == 0 {
 		return nil
 	}
-	for k := range g.dur.ships {
-		s := &g.dur.ships[k]
-		p := g.dur.policies[g.dur.policies.index(s.policy)].Set()
+	for k := range *ss.list {
+		s := &(*ss.list)[k]
+		p := ss.policy(s)
 		var kb float64
 		if _, id, ok := registry.SplitRef(p.What, registry.WhatData); ok {
-			if k := g.disk.DataIndex(id); k >= 0 {
-				kb = g.disk.WritesKB(k)
+			if k := ss.disk.DataIndex(id); k >= 0 {
+				kb = ss.disk.WritesKB(k)
 			}
 		}
 		if len(s.waiting) == 0 {
 			s.head = t
 		}
 		s.waiting = append(s.waiting, kb)
-		x := &g.dur.transfers[slices.IndexFunc(g.dur.transfers, func(o transfer) bool {
+		x := &(*ss.xs)[slices.IndexFunc(*ss.xs, func(o transfer) bool {
 			return o.Policy() == s.policy && o.Phase() == transferShipping
 		})]
 		x.setWaiting(s.waitingKB())
@@ -243,9 +286,9 @@ func (g *Game) closeSegments(t int64) error {
 			return detmath.CheckFinite(t, "durability", "continuous "+s.policy+" KB waiting", x.KB())
 		}
 		keep := clk.Seconds(p.Retention)
-		s.log = slices.DeleteFunc(s.log, func(l logDay) bool { return (l.day+1)*secondsPerDay-g.clock.Start()+keep <= t })
+		s.log = slices.DeleteFunc(s.log, func(l logDay) bool { return (l.day+1)*secondsPerDay-ss.clock.Start()+keep <= t })
 	}
-	g.askHolders()
+	ss.holders.ask()
 	return nil
 }
 
@@ -258,26 +301,26 @@ func (s *shipState) logGB() float64 {
 	return kb / kbPerGB
 }
 
-// Window is continuous policy id's restorable window (MS v0.5 §14.2): from
+// window is continuous policy id's restorable window (MS v0.5 §14.2): from
 // its data's oldest full copy kept, taken since its log starts, to the
 // close of the last log segment shipped whole, over the broken ones, which
 // the tool hides as an unusable copy is: a restore or test crossing one
 // fails (MS v0.5 §14.2, §17); ok false while there is none.
-func (g *Game) Window(id string) (from, to time.Time, ok bool) {
-	k := g.dur.ships.index(id)
+func (ss *shipping) window(id string) (from, to time.Time, ok bool) {
+	k := ss.list.index(id)
 	if k < 0 {
 		return time.Time{}, time.Time{}, false
 	}
-	s := &g.dur.ships[k]
-	what := g.dur.policies[g.dur.policies.index(id)].Set().What
+	s := &(*ss.list)[k]
+	what := ss.policy(s).What
 	first := map[int64]int64{} // a chain's first point; lookup only, never iterated
-	for _, c := range g.dur.copies {
+	for _, c := range *ss.copies {
 		if p, seen := first[c.Chain()]; !seen || c.Point() < p {
 			first[c.Chain()] = c.Point()
 		}
 	}
 	start := int64(math.MaxInt64)
-	for _, c := range g.dur.copies {
+	for _, c := range *ss.copies {
 		if c.What() == what && c.Point() == first[c.Chain()] && c.Point() >= s.since {
 			start = min(start, c.Point())
 		}
@@ -286,12 +329,12 @@ func (g *Game) Window(id string) (from, to time.Time, ok bool) {
 	if start == math.MaxInt64 || end < start {
 		return time.Time{}, time.Time{}, false
 	}
-	return g.clock.Instant(start), g.clock.Instant(end), true
+	return ss.clock.Instant(start), ss.clock.Instant(end), true
 }
 
-func (g *Game) encodeShips(e *encoder) {
-	e.Int(int64(len(g.dur.ships)))
-	for _, s := range g.dur.ships {
+func (ss *shipping) encode(e *encoder) {
+	e.Int(int64(len(*ss.list)))
+	for _, s := range *ss.list {
 		e.String(s.policy)
 		e.Int(s.since)
 		e.Int(s.head)
@@ -314,12 +357,12 @@ func (g *Game) encodeShips(e *encoder) {
 	}
 }
 
-// decodeShips reads what encodeShips writes: one log per continuous
-// policy, in the policies' order, each with its standing transfer;
-// refusing a figure negative or not finite.
-func (g *Game) decodeShips(d *decoder) {
+// decode reads what encode writes: one log per continuous policy, in the
+// policies' order, each with its standing transfer; refusing a figure
+// negative or not finite.
+func (ss *shipping) decode(d *decoder) {
 	var want []string
-	for _, p := range g.dur.policies {
+	for _, p := range *ss.policies {
 		if p.Set().Kind == registry.PolicyContinuous {
 			want = append(want, p.ID())
 		}
@@ -334,11 +377,11 @@ func (g *Game) decodeShips(d *decoder) {
 		if d.Err() != nil {
 			return
 		}
-		g.checkShip(d, s, want[k])
+		ss.checkShip(d, s, want[k])
 		if d.Err() != nil {
 			return
 		}
-		g.dur.ships = append(g.dur.ships, s)
+		*ss.list = append(*ss.list, s)
 	}
 }
 
@@ -360,10 +403,10 @@ func decodeShip(d *decoder) shipState {
 
 // checkShip refuses a log not of the policy wanted, with a figure negative
 // or not finite, or without its standing transfer.
-func (g *Game) checkShip(d *decoder, s shipState, want string) {
+func (ss *shipping) checkShip(d *decoder, s shipState, want string) {
 	bad := slices.ContainsFunc(s.waiting, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }) ||
 		slices.ContainsFunc(s.log, func(l logDay) bool { return !detmath.IsFinite(l.kb) || l.kb < 0 })
-	standing := slices.ContainsFunc(g.dur.transfers, func(x transfer) bool {
+	standing := slices.ContainsFunc(*ss.xs, func(x transfer) bool {
 		return x.Policy() == s.policy && x.Phase() == transferShipping
 	})
 	switch {
@@ -376,50 +419,50 @@ func (g *Game) checkShip(d *decoder, s shipState, want string) {
 	}
 }
 
-// ransomLogs applies ransomware to the continuous policies' logs (MS v0.5
+// ransom applies ransomware to the continuous policies' logs (MS v0.5
 // §17): the log waiting at the source is lost with its data; the log
 // shipped is lost, but the segments closed within the policy's object lock
 // before the attack, the log then starting at the oldest of them (the whole
 // shipped log without a lock). It tells whether any log was touched.
-func (g *Game) ransomLogs() bool {
+func (ss *shipping) ransom() bool {
 	touched := false
-	for k := range g.dur.ships {
-		s := &g.dur.ships[k]
-		if g.dropWaiting(s) {
+	for k := range *ss.list {
+		s := &(*ss.list)[k]
+		if ss.dropWaiting(s) {
 			touched = true
 		}
-		lock := clk.Seconds(g.dur.policies[g.dur.policies.index(s.policy)].Set().ObjectLock)
+		lock := clk.Seconds(ss.policy(s).ObjectLock)
 		if len(s.log) == 0 && len(s.broken) == 0 {
 			continue
 		}
 		touched = true
 		if lock <= 0 {
-			g.dropLog(s)
+			ss.dropLog(s)
 			continue
 		}
-		keep := g.tick - lock
+		keep := *ss.tick - lock
 		if keep <= s.since {
 			continue
 		}
 		s.log = slices.DeleteFunc(s.log, func(l logDay) bool {
-			ds := l.day*secondsPerDay - g.clock.Start()
+			ds := l.day*secondsPerDay - ss.clock.Start()
 			lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
 			return hi <= keep || hi <= lo
 		})
-		g.keepLogFrom(s, keep)
+		ss.keepLogFrom(s, keep)
 		s.broken = slices.DeleteFunc(s.broken, func(b [2]int64) bool { return b[1] < keep })
 	}
-	g.askHolders()
+	ss.holders.ask()
 	return touched
 }
 
 // keepLogFrom shortens the shipped log of s to what closed at or after tick
 // keep: each UTC day's KB, spread evenly over the part of the day the log
 // covers, keeps the share of that part from keep on; the log starts at keep.
-func (g *Game) keepLogFrom(s *shipState, keep int64) {
+func (ss *shipping) keepLogFrom(s *shipState, keep int64) {
 	for n := range s.log {
 		l := &s.log[n]
-		ds := l.day*secondsPerDay - g.clock.Start()
+		ds := l.day*secondsPerDay - ss.clock.Start()
 		lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
 		if from := max(lo, keep); hi > lo && from > lo {
 			l.kb *= float64(hi-from) / float64(hi-lo)
@@ -428,43 +471,40 @@ func (g *Game) keepLogFrom(s *shipState, keep int64) {
 	s.since = max(s.since, keep)
 }
 
-// regionLogs applies a region outage with data_lost to the continuous
+// region applies a region outage with data_lost to the continuous
 // policies' logs (MS v0.5 §17): a log shipped to a cloud target and one
 // waiting at a cloud source are lost whole. It tells whether any was.
-func (g *Game) regionLogs() bool {
+func (ss *shipping) region() bool {
+	cloud := func(i int) bool { return ss.hardware.Place(i) == outside }
 	touched := false
-	for k := range g.dur.ships {
-		s := &g.dur.ships[k]
-		set := g.dur.policies[g.dur.policies.index(s.policy)].Set()
-		if src := g.sourceBox(set.What, 0); src >= 0 && g.cloudBox(src) && g.dropWaiting(s) {
+	for k := range *ss.list {
+		s := &(*ss.list)[k]
+		set := ss.policy(s)
+		if src := ss.est.sourceBox(set.What, 0); src >= 0 && cloud(src) && ss.dropWaiting(s) {
 			touched = true
 		}
-		if _, _, removable := registry.SplitRef(set.Where[0], registry.WhereRemovable); !removable && g.cloudBox(g.targetBox(set.Where[0])) &&
+		if _, _, removable := registry.SplitRef(set.Where[0], registry.WhereRemovable); !removable && cloud(ss.est.targetBox(set.Where[0])) &&
 			(len(s.log) > 0 || len(s.broken) > 0) {
-			g.dropLog(s)
+			ss.dropLog(s)
 			touched = true
 		}
 	}
-	g.askHolders()
+	ss.holders.ask()
 	return touched
 }
 
-// heldLogs is the continuous policies' logs as a holder: per policy, in the
-// policies' order, its closed segments waiting at its source box, then its
-// shipped log at its first target.
-type heldLogs struct{ g *Game }
-
-// Hold adds each continuous policy's waiting and shipped log.
-func (h heldLogs) Hold(s disks.Stored) {
-	g := h.g
-	for k := range g.dur.ships {
-		sh := &g.dur.ships[k]
-		set := g.dur.policies[g.dur.policies.index(sh.policy)].Set()
-		if i := g.sourceBox(set.What, 0); i >= 0 {
-			s.Add(i, sh.waitingKB()/kbPerGB)
+// Hold adds, as a holder of the stored totals, each continuous policy's
+// log, in the policies' order: its closed segments waiting at its source
+// box, then its shipped log at its first target.
+func (ss *shipping) Hold(st disks.Stored) {
+	for k := range *ss.list {
+		s := &(*ss.list)[k]
+		set := ss.policy(s)
+		if i := ss.est.sourceBox(set.What, 0); i >= 0 {
+			st.Add(i, s.waitingKB()/kbPerGB)
 		}
-		if i, ok := g.fleet.Index(set.Where[0]); ok {
-			s.Add(i, sh.logGB())
+		if i, ok := ss.fleet.Index(set.Where[0]); ok {
+			st.Add(i, s.logGB())
 		}
 	}
 }

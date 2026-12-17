@@ -72,7 +72,7 @@ var allowed = map[string][]string{
 	"sim/traffic":    {"calendar", "detmath", "flow", "money", "registry", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site"},
 	"sim/workloads":  {"calendar", "customers", "detmath", "flow", "money", "registry", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
 	"sim/market":     {"calendar", "customers", "detmath", "money", "registry", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
-	"sim/durability": {"calendar", "detmath", "money", "registry", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
+	"sim/durability": {"calendar", "detmath", "flow", "ledger", "money", "registry", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
 	"sim/monitoring": {"calendar", "detmath", "money", "registry", "sim/clock", "sim/codec", "sim/notice"},
 }
 

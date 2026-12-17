@@ -8,6 +8,7 @@ human_name: What events do to a restore in progress
 parents:
   - [[req_data_durability]]
 dependents:
+  - [[specification_sim_durability_front]]
   - [[specification_sim_recovery_record]]
 type: RULE
 layer: BUSINESS

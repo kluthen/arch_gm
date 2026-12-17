@@ -78,7 +78,7 @@ func (e *entryGame) RestorePart(part int) {
 
 // Restore starts the player's restore on the box, or fails the action.
 func (e *entryGame) Restore(box int, p registry.Block) {
-	e.g.restoreStart(e.kind, box, p)
+	e.g.front.StartRestore(e.kind, box, p)
 	e.noticed = true
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
@@ -167,14 +167,14 @@ func (g *Game) apply(i int) {
 		return
 	case routePolicy:
 		if _, run := a.impl.(registry.PolicyRun); run {
-			g.backupNow(a.Target)
+			g.front.BackupNow(a.Target, g.tick)
 			return
 		}
-		g.applyPolicy(a.Target, a.Params)
+		g.front.Resave(a.Target, a.Params)
 		return
 	}
 	if _, ok := a.impl.(registry.RecoveryExcluded); ok {
-		if reason := g.recoveryReason(a.target); reason != "" {
+		if reason := g.front.Reads().RecoveryReason(a.target); reason != "" {
 			g.actionFailed(a.Kind, a.target, reason)
 			return
 		}
@@ -334,9 +334,6 @@ func (g *Game) targetID(e *event) string {
 	return g.fleet.ID(e.target)
 }
 
-// stores tells whether box i holds copies rather than data of its own.
-func (g *Game) stores(i int) bool { return g.fleet.Stores(i) }
-
 // BoxID is box i's id.
 func (g *Game) BoxID(i int) string { return g.fleet.ID(i) }
 
@@ -346,9 +343,24 @@ func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.Index(id) }
 // SizeDiskGB is the size's disk, in GB.
 func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.SizeOf(size).DiskGB }
 
-// indexOfBox is the index of the box of that id, 0 for an id that is no box's:
-// the callers hold an id the scenario checked.
-func indexOfBox(f *boxes.Fleet, id string) int {
-	i, _ := f.Index(id)
-	return i
-}
+// The disks' reads, as the game's (specification_sim_disks).
+
+// usedGB is the disk box i uses: its data, and the copies kept there.
+func (g *Game) usedGB(i int) float64 { return g.disk.UsedGB(i) }
+
+// capacityGB is box i's disk space in GB, and whether it is bounded.
+func (g *Game) capacityGB(i int) (float64, bool) { return g.disk.CapacityGB(i) }
+
+// ioRates is box i's I/O capacity for the tick.
+func (g *Game) ioRates(i int) (iops, mbs float64) { return g.disk.IoRates(i) }
+
+// diskObservable tells whether box i has a disk gauge.
+func (g *Game) diskObservable(i int) bool { return g.disk.Observable(i) }
+
+// DataGB is the disk box i's data and the copies kept there use, in GB.
+func (g *Game) DataGB(i int) float64 { return g.disk.UsedGB(i) }
+
+// Encrypted tells whether box i is encrypted by ransomware, from the tick
+// the ransom note is given until an image restore or a reinstall clears it
+// (boxlife's record).
+func (g *Game) Encrypted(i int) bool { return g.boxlife.Encrypted(i) }

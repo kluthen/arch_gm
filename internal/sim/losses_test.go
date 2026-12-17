@@ -6,6 +6,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 )
 
 // lossesGame is the restore game with its starting copy, set_policy
@@ -68,7 +69,7 @@ func TestASlowCorruptionRaisesNoNotice(t *testing.T) {
 	if g.LostShare("main") != 0.3 {
 		t.Fatalf("lost %v; want 0.3", g.LostShare("main"))
 	}
-	if _, _, ok := g.toldLoss(0, 0); ok {
+	if g.front.Losses().Told(0, 0) {
 		t.Error("a slow corruption is told")
 	}
 	b := restoreBlock(t, g, fullOf("mode", "partial"))
@@ -97,7 +98,7 @@ func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 	}
 	runRestore(t, g, "db-main-1")
 	n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFinished)
-	if !ok || fieldOf(n, "mode") != "partial" || g.LostShare("main") != 0 || len(g.dur.loss[0].losses) != 0 {
+	if !ok || fieldOf(n, "mode") != "partial" || g.LostShare("main") != 0 || len(g.front.Losses().States(0)) != 0 {
 		t.Errorf("finished %+v, lost %v; want the loss covered and gone", n, g.LostShare("main"))
 	}
 	if o := g.RestoreOutcomes(); len(o) != 1 || o[0].RPOSecs != lossTick-tickOf(t, g, "2027-01-03T00:00:00Z") {
@@ -106,12 +107,10 @@ func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 
 	// A loss before the copy's point is not covered by it.
 	h := lossesGame(t, "  []")
-	h.dur.loss[0].losses = []lossState{{tick: h.tick - 3600, share: 0.4, noticed: true}}
-	h.tellLost(0)
-	newer := h.dur.copies[0]
-	newer.point, newer.expires, newer.chain = h.tick-100, h.tick+86400, -2
-	h.dur.copies = append(h.dur.copies, newer)
-	startRestore(t, h, "db-main-1", fullOf("at", registry.InstantText(h.clock.Instant(newer.point))))
+	h.front.Losses().ForceStates(0, durability.LossStateRec{Tick: h.tick - 3600, Share: 0.4, Noticed: true})
+	newerPoint := h.tick - 100
+	h.front.Copies().ForceAppend(0, func(c *durability.CopyRec) { c.Point, c.Expires, c.Chain = newerPoint, h.tick+86400, -2 })
+	startRestore(t, h, "db-main-1", fullOf("at", registry.InstantText(h.clock.Instant(newerPoint))))
 	runRestore(t, h, "db-main-1")
 	if h.LostShare("main") != 0.4 {
 		t.Errorf("lost %v after restoring a copy newer than the loss; want 0.4 still", h.LostShare("main"))
@@ -125,18 +124,18 @@ func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 // @test-link [[rule_ransomware_event]]
 func TestRansomwareSparesLockedCopiesAndCarriedDisks(t *testing.T) {
 	g := lossesGame(t, "  []")
-	locked := g.dur.copies[0]
-	locked.point++
-	locked.lockEnd = g.tick + 3600
-	g.dur.copies = append(g.dur.copies, locked)
+	g.front.Copies().ForceAppend(0, func(c *durability.CopyRec) {
+		c.Point++
+		c.LockEnd = g.tick + 3600
+	})
 	if !g.hand().Ransomware() {
 		t.Fatal("no effect")
 	}
-	if len(g.dur.copies) != 1 || g.dur.copies[0].lockEnd < 0 {
-		t.Errorf("copies %+v; want only the locked one", g.dur.copies)
+	if g.front.Copies().Count() != 1 || g.front.Copies().Recs()[0].LockEnd < 0 {
+		t.Errorf("copies %+v; want only the locked one", g.front.Copies().Recs())
 	}
 	for i := 0; i < g.fleet.Count(); i++ {
-		if g.hasImage(i) && (!g.Encrypted(i) || g.fleet.State(i) != registry.BoxDown) {
+		if g.front.Recovery().HasImage(i) && (!g.Encrypted(i) || g.fleet.State(i) != registry.BoxDown) {
 			t.Errorf("box %s: encrypted %v, %v; want encrypted and down", g.fleet.ID(i), g.Encrypted(i), g.fleet.State(i))
 		}
 	}
@@ -152,15 +151,15 @@ func TestRansomwareSparesLockedCopiesAndCarriedDisks(t *testing.T) {
 	r := removableGame(t)
 	runBackup(t, r, "app-img")
 	r.hand().Ransomware()
-	if len(r.dur.copies) != 1 {
-		t.Fatalf("copies %+v; want the carried disk's copy spared", r.dur.copies)
+	if r.front.Copies().Count() != 1 {
+		t.Fatalf("copies %+v; want the carried disk's copy spared", r.front.Copies().Recs())
 	}
 	h := removableGame(t)
 	runBackup(t, h, "app-img")
-	h.dur.media = nil // the disk back in its box, not carried
+	h.front.Media().ForceNone() // the disk back in its box, not carried
 	h.hand().Ransomware()
-	if len(h.dur.copies) != 0 {
-		t.Errorf("copies %+v; want the disk in its box lost", h.dur.copies)
+	if h.front.Copies().Count() != 0 {
+		t.Errorf("copies %+v; want the disk in its box lost", h.front.Copies().Recs())
 	}
 }
 
@@ -178,8 +177,8 @@ func TestRansomwareDuringARestoreFailsIt(t *testing.T) {
 	if !ok || fieldOf(n, "reason") != "ransomware" {
 		t.Fatalf("restore_failed %+v; want reason ransomware", n)
 	}
-	if g.restoreAt(db) >= 0 || g.fleet.State(db) != registry.BoxDown || !g.Encrypted(db) {
-		t.Errorf("restore %d, box %v, encrypted %v; want none, down, encrypted", g.restoreAt(db), g.fleet.State(db), g.Encrypted(db))
+	if g.front.Restores().At(db) >= 0 || g.fleet.State(db) != registry.BoxDown || !g.Encrypted(db) {
+		t.Errorf("restore %d, box %v, encrypted %v; want none, down, encrypted", g.front.Restores().At(db), g.fleet.State(db), g.Encrypted(db))
 	}
 	step(t, g, 10)
 
@@ -208,8 +207,8 @@ func TestARegionOutageCutsTheCloudOffAndEnds(t *testing.T) {
 	if n, ok := noticeOf(g.TakeNotices(), NoticeRegionOutage); !ok || fieldOf(n, "until") != "2027-01-04T05:00:00Z" {
 		t.Errorf("region_outage %+v", n)
 	}
-	if len(g.dur.copies) != 0 || g.LostShare("main") != 1 {
-		t.Errorf("copies %+v, lost %v; want the cloud's gone", g.dur.copies, g.LostShare("main"))
+	if g.front.Copies().Count() != 0 || g.LostShare("main") != 1 {
+		t.Errorf("copies %+v, lost %v; want the cloud's gone", g.front.Copies().Recs(), g.LostShare("main"))
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T05:01:00Z"))
 	if !g.boxlife.Serves(db) || !g.PlayerReaches(db) {
@@ -228,17 +227,17 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 		t.Fatalf("states %v; want active", g.BrokenBackups())
 	}
 	runBackup(t, g, "main-full")
-	last := g.dur.copies[len(g.dur.copies)-1]
-	if last.usable || len(g.RunReports("main-full")) == 0 || g.RunReports("main-full")[0].Outcome != "succeeded" {
+	last := g.front.Copies().Last()
+	if last.Usable || len(g.RunReports("main-full")) == 0 || g.RunReports("main-full")[0].Outcome != "succeeded" {
 		t.Fatalf("copy %+v, reports %+v; want an unusable copy reported as a success", last, g.RunReports("main-full"))
 	}
-	broken := func() bool { return g.Policies()[g.dur.policies.index("main-full")].Broken }
+	broken := func() bool { return g.Policies()[g.front.Policies().Index("main-full")].Broken }
 	if broken() {
 		t.Error("a policy is marked broken while the break is only active")
 	}
 	resave := func() {
-		k := g.dur.policies.index("main-full")
-		set := g.dur.policies[k].set
+		k := g.front.Policies().Index("main-full")
+		set := g.front.Policies().Recs()[k].Set
 		g.Queue(Action{Kind: "set_policy", Target: "main-full", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 			"what": str(set.What), "kind": str(set.Kind), "every": str("1d"), "at": str("23:00"), "retention": str("14d"),
 			"where": {Kind: registry.RawList, Items: []registry.Raw{str("backups-1")}}})})
@@ -248,7 +247,7 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 	if g.BrokenBackups()["bb"] != "active" {
 		t.Errorf("a re-save before the reveal gave %v", g.BrokenBackups())
 	}
-	at := registry.InstantText(g.clock.Instant(last.point))
+	at := registry.InstantText(g.clock.Instant(last.Point))
 	startRestore(t, g, "db-main-1", fullOf("at", at))
 	runRestore(t, g, "db-main-1")
 	if n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" || g.BrokenBackups()["bb"] != "revealed" {
@@ -265,7 +264,7 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 		t.Errorf("states %v; want ended by a re-save", g.BrokenBackups())
 	}
 	runBackup(t, g, "main-full")
-	if !g.dur.copies[len(g.dur.copies)-1].usable {
+	if !g.front.Copies().Last().Usable {
 		t.Error("a run after the break ended is still unusable")
 	}
 }
@@ -295,8 +294,7 @@ func TestTierObjectivesJudgeSettledLosses(t *testing.T) {
 	if a, b := holds(true); a || b {
 		t.Error("an unsettled loss must fail both at the end")
 	}
-	l := &g.dur.loss[0].losses[0]
-	if b := g.settleLoss(0, l, true, 24*3600, 3600); b != 1 {
+	if b := g.front.Losses().ForceSettle(0, 0, true, 24*3600, 3600); b != 1 {
 		t.Errorf("b = %v; want 1 for a day lost of the whole data", b)
 	}
 	if a, b := holds(true); a || !b {
@@ -305,10 +303,11 @@ func TestTierObjectivesJudgeSettledLosses(t *testing.T) {
 	h := lossesGame(t, "  []")
 	h.sc.Architecture.Boxes[h.disk.DataBox(0)].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
 	h.hand().DeleteData(0, 0.5, true)
-	if b := h.settleLoss(0, &h.dur.loss[0].losses[0], false, 0, 0); b != 0.5 || !h.dur.loss[0].rpoFailed || !h.dur.loss[0].rtoFailed {
-		t.Errorf("no restore: b %v, failed %v %v; want 0.5 and both failed", b, h.dur.loss[0].rpoFailed, h.dur.loss[0].rtoFailed)
+	b := h.front.Losses().ForceSettle(0, 0, false, 0, 0)
+	if rpoFailed, rtoFailed := h.front.Losses().Failed(0); b != 0.5 || !rpoFailed || !rtoFailed {
+		t.Errorf("no restore: b %v, failed %v %v; want 0.5 and both failed", b, rpoFailed, rtoFailed)
 	}
-	if b := h.settleLoss(0, &lossState{share: 0.5}, true, 0, 10); b != 0 {
+	if b := h.front.Losses().ForceSettleNew(0, 0.5, true, 0, 10); b != 0 {
 		t.Errorf("an RPO of 0 gave b %v; want 0", b)
 	}
 }
@@ -323,8 +322,8 @@ func TestASaveKeepsLossesAndBrokenBackups(t *testing.T) {
 	startRestore(t, g, "db-main-1", fullOf("mode", "partial"))
 	step(t, g, 50)
 	r := roundTrip(t, g)
-	if !slices.Equal(r.dur.loss[0].losses, g.dur.loss[0].losses) || r.BrokenBackups()["bb"] != "active" {
-		t.Errorf("restored losses %+v, states %v", r.dur.loss[0].losses, r.BrokenBackups())
+	if !slices.Equal(r.front.Losses().States(0), g.front.Losses().States(0)) || r.BrokenBackups()["bb"] != "active" {
+		t.Errorf("restored losses %+v, states %v", r.front.Losses().States(0), r.BrokenBackups())
 	}
 	g.forceRegionUntil(g.tick + 100)
 	if r := roundTrip(t, g); r.boxlife.RegionUntil() != g.boxlife.RegionUntil() {
@@ -339,11 +338,12 @@ func TestASaveKeepsLossesAndBrokenBackups(t *testing.T) {
 func TestATestIntoABoxDownIsRefusedOnInto(t *testing.T) {
 	g := restoreGame(t, restorePolicies)
 	g.changeBox(boxIndex(t, g, "db-auth-1"), registry.BoxChange{To: registry.BoxDown}, g.tick, false)
-	req, ref := g.readRestore(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, fullOf("into", "db-auth-1")))
+	req, ref := g.front.Restores().ForceRead(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, fullOf("into", "db-auth-1")))
 	if ref != nil {
 		t.Fatal(ref)
 	}
-	r := g.restoreRefusal(boxIndex(t, g, "db-main-1"), req, 1)
+	main := boxIndex(t, g, "db-main-1")
+	r := g.front.Restores().ForceRefusal(main, req, 1)
 	if r == nil || r.Code != registry.RefusalBoxDown || r.Param != registry.RestoreInto {
 		t.Errorf("refusal %+v; want box_down on params.into", r)
 	}
@@ -357,17 +357,17 @@ func TestATestIntoABoxDownIsRefusedOnInto(t *testing.T) {
 func TestAPointInTimeRestoreLeavesTheCopyPlusItsLog(t *testing.T) {
 	g := backupGame(t, mainPITR, "actions: [restart, resize, backup]", "actions: [restart, resize, backup, restore]")
 	runTo(t, g, tickOf(t, g, "2027-01-04T13:00:00Z"))
-	s := &g.dur.ships[0]
+	s := g.front.Shipping().Recs()[0]
 	// The day's log, 12 GB over the part of the day it covers (00:00 to the last segment shipped).
-	covered := s.shipped - (tickOf(t, g, "2027-01-04T00:00:00Z"))
-	if len(s.log) == 0 {
+	covered := s.Shipped - (tickOf(t, g, "2027-01-04T00:00:00Z"))
+	if len(s.Log) == 0 {
 		t.Fatal("no log")
 	}
-	day := s.log[len(s.log)-1]
+	day := s.Log[len(s.Log)-1]
 	from, to := tickOf(t, g, "2027-01-04T00:00:00Z"), tickOf(t, g, "2027-01-04T12:00:00Z")
-	want := day.kb * float64(to-max(from, s.since)) / float64(min(s.shipped, from+secondsPerDay)-max(from, s.since))
-	if got := g.logKBBetween(s, from, to); got < want*0.999 || got > want*1.001 || covered <= 0 {
-		t.Errorf("log between midnight and noon %v KB; want %v (the day's %v over the part it covers)", got, want, day.kb)
+	want := day.KB * float64(to-max(from, s.Since)) / float64(min(s.Shipped, from+secondsPerDay)-max(from, s.Since))
+	if got := g.front.Choices().LogKBBetween(0, from, to); got < want*0.999 || got > want*1.001 || covered <= 0 {
+		t.Errorf("log between midnight and noon %v KB; want %v (the day's %v over the part it covers)", got, want, day.KB)
 	}
 }
 
@@ -408,29 +408,29 @@ func TestAPointInTimeRestoreEndsWithTheCopyPlusTheLog(t *testing.T) {
 	g.TakeNotices()
 	startRestore(t, g, "db-main-1", map[string]string{"what": "data.main", "mode": "point_in_time", "policy": "main-pitr",
 		"at": "2027-01-05T12:00:00Z", "from": "backups-1"})
-	r := g.dur.restores[0]
-	if r.logGB <= 0 || r.copyGB <= 0 {
+	r := g.front.Restores().Recs()[0]
+	if r.LogGB <= 0 || r.CopyGB <= 0 {
 		t.Fatalf("restore %+v; want a copy and a log to replay", r)
 	}
 	runRestore(t, g, "db-main-1")
-	if got, want := g.disk.DataGB(0), r.copyGB+r.logGB; got != want {
-		t.Errorf("the data is %v GB after; want the copy's %v plus the log's %v", got, r.copyGB, r.logGB)
+	if got, want := g.disk.DataGB(0), r.CopyGB+r.LogGB; got != want {
+		t.Errorf("the data is %v GB after; want the copy's %v plus the log's %v", got, r.CopyGB, r.LogGB)
 	}
 }
 
 // stepSeeing steps tick by tick until done says so, keeping the shocks the
 // settling put in the durability state, which the minute's end consumes.
-func stepSeeing(t *testing.T, g *Game, done func() bool) []shock {
+func stepSeeing(t *testing.T, g *Game, done func() bool) []durability.ShockRec {
 	t.Helper()
-	var seen []shock
+	var seen []durability.ShockRec
 	for start := g.tick; !done(); {
 		if g.tick-start > 400_000 {
 			t.Fatal("never done")
 		}
-		before := len(g.dur.shocks)
+		before := g.front.Losses().ShockCount()
 		step(t, g, 1)
-		if len(g.dur.shocks) > before {
-			seen = append(seen, g.dur.shocks[before:]...)
+		if g.front.Losses().ShockCount() > before {
+			seen = append(seen, g.front.Losses().ShockRecs()[before:]...)
 		}
 	}
 	return seen
@@ -452,26 +452,26 @@ func TestARestoredDeletionSettlesWithItsRPOsShock(t *testing.T) {
 	step(t, g, 3600)
 	startRestore(t, g, "db-main-1", fullOf("mode", "partial"))
 	i := boxIndex(t, g, "db-main-1")
-	seen := stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
+	seen := stepSeeing(t, g, func() bool { return g.front.Restores().At(i) < 0 })
 	rpo := float64(lossTick - tickOf(t, g, "2027-01-03T00:00:00Z"))
 	want := rpo / 3600 / 24 * 0.3
-	if len(seen) != 1 || seen[0].data != 0 || seen[0].b < want-1e-9 || seen[0].b > want+1e-9 || want <= 0 {
+	if len(seen) != 1 || seen[0].Data != 0 || seen[0].B < want-1e-9 || seen[0].B > want+1e-9 || want <= 0 {
 		t.Fatalf("shocks %+v; want one of b %v", seen, want)
 	}
-	if !g.dur.loss[0].rpoFailed {
+	if rpoFailed, _ := g.front.Losses().Failed(0); !rpoFailed {
 		t.Error("a nightly copy met a 1 h RPO")
 	}
 	before := g.market.segments[0].Satisfaction
 	step(t, g, 120)
-	if len(g.dur.shocks) != 0 || g.market.segments[0].Satisfaction > before-0.01 {
-		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", len(g.dur.shocks), g.market.segments[0].Satisfaction, before)
+	if g.front.Losses().ShockCount() != 0 || g.market.segments[0].Satisfaction > before-0.01 {
+		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", g.front.Losses().ShockCount(), g.market.segments[0].Satisfaction, before)
 	}
 
 	h := lossesGame(t, "  []")
 	h.hand().DeleteData(0, 0.5, true)
-	h.settleLoss(0, &lossState{share: 0.5}, true, 0, 10)
-	if len(h.dur.shocks) != 0 {
-		t.Errorf("an RPO of 0 kept shocks %+v", h.dur.shocks)
+	h.front.Losses().ForceSettleNew(0, 0.5, true, 0, 10)
+	if h.front.Losses().ShockCount() != 0 {
+		t.Errorf("an RPO of 0 kept shocks %+v", h.front.Losses().ShockRecs())
 	}
 }
 
@@ -486,24 +486,25 @@ func TestALossSettlesAtItsDeadline(t *testing.T) {
 	g := lossesGame(t, "  []")
 	g.sc.Architecture.Boxes[g.disk.DataBox(0)].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
 	g.hand().DeleteData(0, 0.5, false)
-	l := &g.dur.loss[0].losses[0]
-	deadline := l.tick + 72*3600
+	l := func() durability.LossStateRec { return g.front.Losses().States(0)[0] }
+	deadline := l().Tick + 72*3600
 	seen := stepSeeing(t, g, func() bool { return g.tick >= deadline })
-	if l.settled || len(seen) != 0 {
-		t.Fatalf("settled before its deadline: %+v", *l)
+	if l().Settled || len(seen) != 0 {
+		t.Fatalf("settled before its deadline: %+v", l())
 	}
-	l.covered = true
+	g.front.Losses().ForceEdit(0, 0, func(r *durability.LossStateRec) { r.Covered = true })
 	step(t, g, 10)
-	if l.settled {
+	if l().Settled {
 		t.Fatal("a covering restore running did not hold the settling")
 	}
-	l.covered = false
-	seen = stepSeeing(t, g, func() bool { return l.settled })
-	if !l.settled || l.restored || l.b != 0.5 || len(seen) != 1 || seen[0].b != 0.5 || !g.dur.loss[0].rpoFailed || !g.dur.loss[0].rtoFailed {
-		t.Fatalf("loss %+v, shocks %+v; want settled without a restore, b 0.5, both objectives failed", *l, seen)
+	g.front.Losses().ForceEdit(0, 0, func(r *durability.LossStateRec) { r.Covered = false })
+	seen = stepSeeing(t, g, func() bool { return l().Settled })
+	rpoFailed, rtoFailed := g.front.Losses().Failed(0)
+	if !l().Settled || l().Restored || l().B != 0.5 || len(seen) != 1 || seen[0].B != 0.5 || !rpoFailed || !rtoFailed {
+		t.Fatalf("loss %+v, shocks %+v; want settled without a restore, b 0.5, both objectives failed", l(), seen)
 	}
-	if r := roundTrip(t, g); !slices.Equal(r.dur.shocks, g.dur.shocks) || len(r.dur.shocks) != 1 {
-		t.Errorf("a save lost the waiting shock: %+v", r.dur.shocks)
+	if r := roundTrip(t, g); !slices.Equal(r.front.Losses().ShockRecs(), g.front.Losses().ShockRecs()) || r.front.Losses().ShockCount() != 1 {
+		t.Errorf("a save lost the waiting shock: %+v", r.front.Losses().ShockRecs())
 	}
 	step(t, g, 600)
 	if g.LostShare("main") != 0.5 {
@@ -512,7 +513,7 @@ func TestALossSettlesAtItsDeadline(t *testing.T) {
 	// A restore after settling puts the data back and settles nothing more.
 	startRestore(t, g, "db-main-1", fullOf("mode", "full"))
 	i := boxIndex(t, g, "db-main-1")
-	seen = stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
+	seen = stepSeeing(t, g, func() bool { return g.front.Restores().At(i) < 0 })
 	if len(seen) != 0 || g.LostShare("main") != 0 {
 		t.Errorf("shocks %+v, lost %v; want none more and the data back", seen, g.LostShare("main"))
 	}
@@ -530,16 +531,16 @@ func TestARunningRestoreHoldsTheDeadline(t *testing.T) {
 	step(t, g, 100)
 	startRestore(t, g, "db-main-1", fullOf("mode", "partial"))
 	i := boxIndex(t, g, "db-main-1")
-	seen := stepSeeing(t, g, func() bool { return g.tick > lossTick+400 || g.restoreAt(i) < 0 })
-	if g.restoreAt(i) < 0 {
+	seen := stepSeeing(t, g, func() bool { return g.tick > lossTick+400 || g.front.Restores().At(i) < 0 })
+	if g.front.Restores().At(i) < 0 {
 		t.Skip("the restore ended before the deadline")
 	}
-	if len(seen) != 0 || g.dur.loss[0].losses[0].settled {
+	if len(seen) != 0 || g.front.Losses().States(0)[0].Settled {
 		t.Fatalf("the deadline settled under a running restore: shocks %+v", seen)
 	}
-	seen = stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
+	seen = stepSeeing(t, g, func() bool { return g.front.Restores().At(i) < 0 })
 	want := float64(lossTick-tickOf(t, g, "2027-01-03T00:00:00Z")) / 3600 / 24 * 0.4
-	if len(seen) != 1 || seen[0].b < want-1e-9 || seen[0].b > want+1e-9 {
+	if len(seen) != 1 || seen[0].B < want-1e-9 || seen[0].B > want+1e-9 {
 		t.Errorf("shocks %+v; want one of the restore's own, b %v", seen, want)
 	}
 }
@@ -556,11 +557,11 @@ func TestARestoreGivesOneShockSizedByItsAchievedRPO(t *testing.T) {
 	g := lossesGame(t, "  []")
 	g.hand().DeleteData(0, 0.1, true)
 	// The copy is dated so that the restore starts 12 h after it.
-	g.dur.copies[0].point = g.tick - 12*3600
-	startRestore(t, g, "db-main-1", fullOf("at", registry.InstantText(g.clock.Instant(g.dur.copies[0].point))))
+	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Point = g.tick - 12*3600 })
+	startRestore(t, g, "db-main-1", fullOf("at", registry.InstantText(g.clock.Instant(g.front.Copies().Recs()[0].Point))))
 	i := boxIndex(t, g, "db-main-1")
-	seen := stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
-	if o := g.RestoreOutcomes(); len(o) != 1 || len(seen) != 1 || o[0].RPOSecs != 12*3600 || seen[0].b != 0.5 {
+	seen := stepSeeing(t, g, func() bool { return g.front.Restores().At(i) < 0 })
+	if o := g.RestoreOutcomes(); len(o) != 1 || len(seen) != 1 || o[0].RPOSecs != 12*3600 || seen[0].B != 0.5 {
 		t.Errorf("outcomes %+v, shocks %+v; want one shock of b = 0.5, the whole data's RPO over a day", g.RestoreOutcomes(), seen)
 	}
 
@@ -570,20 +571,19 @@ func TestARestoreGivesOneShockSizedByItsAchievedRPO(t *testing.T) {
 	h.hand().DeleteData(0, 0.1, true)
 	step(t, h, 3600)
 	startRestore(t, h, "db-main-1", fullOf("mode", "partial"))
-	seen = stepSeeing(t, h, func() bool { return h.restoreAt(i) < 0 })
+	seen = stepSeeing(t, h, func() bool { return h.front.Restores().At(i) < 0 })
 	o := h.RestoreOutcomes()
 	if len(o) != 1 || len(seen) != 1 || o[0].RPOSecs <= 0 {
 		t.Fatalf("outcomes %+v, shocks %+v; want one shock", o, seen)
 	}
-	if want := float64(o[0].RPOSecs) / 3600 / 24 * 0.2; seen[0].b < want-1e-9 || seen[0].b > want+1e-9 {
-		t.Errorf("b %v; want the RPO's hours over a day times the two shares, %v", seen[0].b, want)
+	if want := float64(o[0].RPOSecs) / 3600 / 24 * 0.2; seen[0].B < want-1e-9 || seen[0].B > want+1e-9 {
+		t.Errorf("b %v; want the RPO's hours over a day times the two shares, %v", seen[0].B, want)
 	}
 
 	k := lossesGame(t, "  []")
 	k.hand().DeleteData(0, 0.1, false)
-	l := &k.dur.loss[0].losses[0]
-	seen = stepSeeing(t, k, func() bool { return l.settled })
-	if len(seen) != 1 || seen[0].b != 0.1 {
+	seen = stepSeeing(t, k, func() bool { return k.front.Losses().States(0)[0].Settled })
+	if len(seen) != 1 || seen[0].B != 0.1 {
 		t.Errorf("shocks %+v; want a deletion left to settle to keep b = 0.1", seen)
 	}
 }

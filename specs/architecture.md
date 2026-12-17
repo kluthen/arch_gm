@@ -82,7 +82,7 @@ package under `sim` lists only the ones below it.
   `RecoveryKind` and `Settled`; imports `registry`, `boxes`, `site`,
   `disks`, the codec and `clock`). `sim` keeps their names it uses by
   aliases and constants declared again (`disk.go`, `boxlife.go`), and
-  holds each in `Game`'s embedded `durability` struct. Each has its test
+  holds each in `Game`'s embedded `durabilityState` struct. Each has its test
   seam in `force.go`, guarded like the others.
 - **Under `sim`, the flow's plan and the workloads** (chunk 17, v0.5.2):
   `sim/traffic` (the `Traffic`, its `Handle`, `Group`, `CallTree` and
@@ -93,6 +93,17 @@ package under `sim` lists only the ones below it.
   `traffic`). `sim` keeps `pathStep`, `callTree`, `handle` and `group` as
   aliases of traffic's (`state.go`); `traffic.BackEdge` is named where it
   is read.
+- **Under `sim`, durability** (chunk 20, v0.5.2): `sim/durability` (the
+  `Front`, its nine types, the `View`; imports `calendar`, `detmath`,
+  `flow`, `ledger`, `money`, `registry`, `scenario`, `boxes`, `books`,
+  `boxlife`, the codec, `clock`, `disks`, `notice`, `site` and `traffic`,
+  never `sim`). `sim` keeps its public types (`PolicyInfo`, `Estimate`,
+  `RestoreOutcome`, `RestoreView`, `CopyInfo`, `RunInfo`, `LossRecord`
+  and the rest of the views' types) by aliases (`durability_aliases.go`),
+  its notice kinds and shipping states declared again from the package's,
+  and `EgressFreeGB` as a function calling it. `Game` holds the front as
+  one field of the embedded `durabilityState` struct, beside the disks and
+  `boxlife`.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -129,20 +140,20 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-Seven subsystems are packages under `sim` (v0.5.2 chunks 11 to 13 and
-17): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic` and
-`workloads` (§2); the others are still types in `sim`. Those seven and
-the market and monitoring are **extracted**: a
+Eight subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17
+and 20): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
+`workloads` and `durability` (§2); the others are still types in `sim`.
+Those eight and the market and monitoring are **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
-reaching another subsystem only through what it is handed. Durability
-and the flow plan are still **embedded** in `Game`
-(`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
-D575). `boxlife` and `disks` are packages, their fields (`boxlife`, `disk`)
-inside the embedded `durability` struct (§3.1, §3.3; D605, D608); the
-flow's working values are `traffic`'s, a package, its `Traffic` a field of
-the embedded `flowPlan` with the `workloads` (§3.6), which the others
-reach through its handles. `Game` remains
-the type with the most methods, the largest share durability's.
+reaching another subsystem only through what it is handed. Two embedded
+structs of `Game` (`internal/sim/subsystems.go`) still group fields:
+`durabilityState` holds the disks (`disk`), durability's front
+(`front`) and `boxlife` (§3.1, §3.3; D605, D608), each a package's
+type with its code in its package; the flow's working values are
+`traffic`'s, its `Traffic` a field of the embedded `flowPlan` with the
+`workloads` (§3.6), which the others reach through its handles. `Game`
+remains the type with the most methods, the largest share the site's
+joins (`site_joins.go`, `site_joins_orders.go`, `site_joins_view.go`).
 
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
 
@@ -191,7 +202,7 @@ calls downward only: `*boxes.Fleet`, `*site.Hardware` (`EndBoot`,
 `AwaitBoot`, `Runs`, `Reached`, `PlayerReaches`, `Place`, `SiteBox`, the
 power), `*disks.Disks` (`DropIO`); and `clock.Seconds`. Loading its records, it is handed the coordinator's
 `hasImage` as a function, for that call only. Its field sits in the
-embedded `durability` struct (`subsystems.go`), so `Game` keeps its 25
+embedded `durabilityState` struct (`subsystems.go`), so `Game` keeps its 25
 fields (D605). It is marked done in
 the ownership table (`tools/quality/ownership/owners.txt`), with
 `boxlife.go` and `force.go` its files: the coordinator reaches its
@@ -259,10 +270,10 @@ its own reason; the player's reach, by its one-method interface
 `Reacher`, which `boxlife` answers, handed per call to `MarkUnseen` and
 `KeepKnown`, asked once a minute.
 
-### 3.3 Durability: embedded, known debt
+### 3.3 Durability: `durability.Front` (`sim/durability`)
 
 The disks are `disks.Disks` (`sim/disks`, v0.5.2 MS §5.2), held in the
-`durability` embedded struct, that owns each box's disk state (data sizes
+`durabilityState` embedded struct, that owns each box's disk state (data sizes
 with the KB written in the minute, I/O queue backlogs, the stored total
 per box, object storage's GB-days of the month) and saves its two parts,
 `io_backlog` and `data`. It holds no index into the flow's input. Every
@@ -287,62 +298,192 @@ The stored totals are recomputed by the disks from their holders
 method, `Hold`, through which a holder adds what it keeps on each box
 into a `disks.Stored`; `disks.AskHolders`, a free function (no method on
 `Disks`), clears every total and asks the holders in the order given,
-which fixes each sum to the last digit (v0.5.2 MS §7.4). The coordinator
-asks them whenever one changes (`askHolders`, `holders.go`), in the
-fixed order copies, transfers, tests, logs, each a one-pointer holder
-(no allocation per ask) declared in its owner's file: `heldCopies`
-(`copies.go`), `heldTransfers` (`transfers.go`), `heldLogs`
-(`continuous.go`, the shipping's; it reads the policies' settings and
-the estimates' source box); the tests (restore tests, `heldTests`) stay
-the coordinator's in `holders.go` until the restores are a type of their
-own. The disks import nothing of durability.
+which fixes each sum to the last digit (v0.5.2 MS §7.4). Whichever
+holder changes asks them (`holders.ask`, `holders.go`, a struct of the
+front's holding the disks and the four holders as interface values set
+once at build, so no allocation per ask), in the fixed order copies,
+transfers, tests, logs; the copies, the transfers and the shipping are
+holders themselves (`copies.Hold`, `transfers.Hold`, `shipping.Hold`,
+the last reading the policies' settings and the estimates' source box),
+and so are the restores for the restore tests (`restores.Hold`: a running
+test's copy and log on its box). The disks import nothing of durability.
 The data's losses and whether their RPO and RTO failed are durability's
-(`dataLoss`, one per data in `durabilityState.loss`, written by
-`losses.go` and `restore.go`). The
+(`dataLoss`, one per data in the front's `records.loss`, written by the
+losses, `losses.go`). The
 ownership table marks `disks` done, with the package's files.
 
-Durability owns the backups' state (`durabilityState`, `durability.go`),
-nine types side by side (v0.5.2 MS §8), each an owner of the ownership
-table, which alone holds them apart inside `sim`. Six are split (chunk
-18), each its state's types and the files of its functions, its records'
-fields touched by nobody else: the **policies** (`policies`, a list of
-`policyState` with its `runReport`s; `policies.go`: the settings, the
-schedule, the run reports, `set_policy` and `backup`'s checks), the
-**copies** (`copies`, a list of `copyState`; `copies.go`: the copies
-kept, their retention, lock and test outcome, a run's chain), the
-**estimates** (no state, its results `Estimate` and `TargetEstimate`;
-`estimate.go`: the sizes and durations of a run and a restore, the
-source and target boxes and their rates), the **transfers** (`transfers`,
-a list of `transfer`, and `transferBook`, the sequence number, the free
-egress used, the trees in the flow's plan and the relayout flag;
-`transfers.go`, `transfer_trees.go`, `transfer_codec.go`), the **media**
-(`media`, a list of `medium`; `media.go`, `couriers.go`: the removable
-disks, their rotation and the couriers) and the **shipping** (`shipping`,
-a list of `shipState` with its `logDay`s; `continuous.go`: a continuous
-policy's log, waiting and shipped, and what ransomware and the region's
-outage do to it). The others reach a record through its read methods
-(`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's file)
-and change it through its owner's commands (`copies.retain`,
-`copies.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
-on). The losses, the restore choices (`restoreReq`) and the restores
-are listed, not split (chunk 19); the front (the phases' order:
-`durabilityPhase`, `settleWays`, the build and the section's parts,
-`durability.go`) and the view (`durability_view.go`) are the
-coordinator's until then. The front, the losses and the restores read
-the transfers, copies, policies, logs and disks through those methods.
-The restores, the recovery and the losses are in their own files.
+Durability owns the backups' records (`records`, `front.go`, embedded
+in the front),
+nine types' side by side (v0.5.2 MS §8), each an owner of the ownership
+table, which holds them apart inside the package (v0.5.2 chunk 20 moved
+them to `sim/durability`, each marked done with its files). Six were split
+(chunks 18, 19a), each its logic's type, its records' types and the files of its
+functions, its records' fields touched by nobody else. Each of the six
+is a struct of the front's (`Front`, `front.go`, held in the
+embedded `durabilityState` struct beside the disks and `boxlife`), bound once
+at build (`Front.Build`, each type's own `bind`) to a pointer to its
+records in the front's `records`, the records of the others it reads, the types it calls
+down to, and concrete pointers to the lower things it reads (`Lower`, which `sim`
+fills:
+the clock and tick, the scenario and registry, `disks.Disks`,
+`boxes.Fleet`, `site.Hardware`, `books.Books`, `traffic.Traffic` and its
+transfers group, `boxlife.Boxlife`, the outbox), never the game: the
+**policies** (`policies`, over `policyList`, a list of `policyState`
+with its `runReport`s; `policies.go`: the settings, the schedule, the
+run reports, `set_policy` applied and `backup`'s checks; it calls down
+to the transfers, the shipping and the media when a change stops a run),
+the **copies** (`copies`, over `copyList`, a list of `copyState`;
+`copies.go`: the copies kept, their retention, lock and test outcome, a
+run's chain, a removable disk's copy through the media's choice), the
+**estimates** (`estimates`, no records, reading the policies' and
+copies'; its results `Estimate` and `TargetEstimate`; `estimate.go`: the
+sizes and durations of a run and a restore, the source and target boxes
+and their rates), the **transfers** (`transfers`, over `transferList`, a
+list of `transfer`, and `transferBook`, the sequence number, the free
+egress used, the trees in the flow's plan, the relayout flag and the
+tick's line crossings; `transfers.go`, `transfer_trees.go`,
+`transfer_codec.go`), the **media** (`media`, over `mediumList`, a list
+of `medium`; `media.go`, `couriers.go`: the removable disks, their
+rotation and the couriers) and the **shipping** (`shipping`, over
+`shipList`, a list of `shipState` with its `logDay`s; `continuous.go`: a
+continuous policy's log, waiting and shipped, and what ransomware and the
+region's outage do to it; it starts its standing transfer through the
+transfers). The calls among them run one way: the policies call the
+transfers, the shipping, the media and the copies' records; the copies
+call the media and the estimates; the shipping calls the transfers and
+the estimates; the transfers ask the media (which disk takes a copy) and
+the estimates, read-only, and nothing above them. A run's leg that ends
+or fails is not handed on by the transfers: they return it as a
+`legOutcome` (moved whole, failed, or the run ended past its last
+target), and the front's `handOn` hands it on in today's order: a leg
+moved whole to the copies (`copies.make`), then to the transfers' next
+leg or, when no disk takes the copy, the leg failed; a failed leg to the
+transfers' `legFailed` (the next target from the first, or the run
+ended); an ended run to the media (`carryRun`), then the policies
+(`endRun`, its report). What the transfers ask of what they do not hold
+goes through an interface they declare (`transferAsks`): a restore leg's
+asked rate and read class (the restores'), a standing transfer's asked
+rate (the shipping's), and whether a broken backup is on what a policy
+protects (the losses'); the front's `frontAsks` answers it, each ask by
+the type's own method. What a standing transfer shipped the transfers do
+not hand on: after `transfers.move`, the front's `move` reads it back
+(`transfers.shippedKB`), in the visiting order, and hands it to the
+shipping (`shipping.ship`, with whether a broken backup is on the
+policy's data), then `shipping.shipped`.
+The saved transfers' checks
+against their source's records run where the decoder holds both
+(`Front.checkTransferSource`, `parts.go`, handed to `transfers.decode`: a
+run's by `checkPolicyTransfer` over the policies' records, a restore's
+by `checkRestoreTransfer` through the restores' reads). The game keeps the nine reads `view`,
+`session`, `avail` and `validate` make of the six (`RunReports`,
+`Policies`, `CheckPolicyAction`, `CheckBackup`, `Copies`, `Estimate`,
+`Runs`, `Disks`, `Window`) as one-line delegations in
+`durability_reads.go`, to the package's `View` (`reads.go`). The others reach a record through its read
+methods (`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's
+file) and change it through its owner's commands (`copyList.retain`,
+`copyList.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
+on). The ownership check refuses, in a split or done owner's files, any
+declaration that names or reaches the coordinator's types (`Game`,
+`entryGame`, `effectGame`; the table's `coordinator` record, spec D622).
+The **restore choices** (`restoreChoices`, no records, reading the
+policies', copies', logs', removable disks' and losses' records;
+`restore_choices.go`: a restore's request read and checked
+(`restoreReq`), the copy it names found, the restore planned from it or
+refused, the removable disk holding a copy) and the **restores**
+(`restores`, over the restores in progress and their outcomes,
+`[]restoreState` and `[]restoreOutcome`; `restore.go`: a restore from its
+start to its outcome, its phases, legs, way and asked rate, the restore
+tests a policy is due, its part of the section) are types of the front
+too (chunk 19b), bound by `Front.Build` the same way, never handed the
+game. The restores call the choices, the transfers, the estimates and
+the media; the choices call the shipping (a window), the estimates and
+the media (a disk's trip), never the restores: whether a restore runs on
+the box a request restores into is handed to the choices' `refusal` and
+`plan` as a flag (`busy`). Planning a restore's time and way
+(`restoreChoices.expectedEnd`, `nominalMBs`) receives a description of
+the restore (`restorePlan`, copied out of its record by
+`restoreState.describe`, with what its current phase's transfer still
+moves), never the running record (`specification_sim_restore_description`).
+What the restores and the choices ask of what they do not hold goes
+through one interface the restores declare (`restoreAsks`): the
+recovery's reads (`hasImage`, `downForRecovery`, `needsSwap`,
+`reinstallView`), a site box's console (`consoleAnswers`), and the writes
+`actionFailed`, `beginReinstall`, `enterRestoring`, `leaveRestoring`,
+`bootAfterRecovery` (the recovery's and the site's) and `cover`,
+`uncover`, `coverLosses`, `revealBroken` (the losses'); the front's
+`frontAsks` answers it: the recovery's asks by the recovery, the losses'
+by the losses, handed a description of the restore (`lossCover`, copied
+out of its record by `restoreState.lossCover`: its data, its copy's
+point, whether it is partial, none for a test or an image restore), never
+the record; the two site joins through `SiteAsks`, an interface the front
+declares (`ConsoleAnswers`, `ActionFailed`), answered by the coordinator's `durabilitySite`
+(`site_joins.go`), which holds the game and no durability rule.
+The site's other reads (`SiteBox`, `OwnWorkInProgress`,
+`ArrayLost`, `RemakeArray`), the disks' (`CapacityGB`, `UsedGB`,
+`StoredOn`) and the notices (the outbox) are reached through `lower`'s
+concrete pointers. The game keeps the five reads of the restores and the
+choices (`RestoreOutcomes`, `RestoreRunning`, `HoldsData`, `Restores`,
+`CheckRestore`) as one-line delegations in `durability_reads.go`. The
+**losses** (`losses`, over each data's loss records, the broken backups'
+states and the shocks waiting for the customers' minute; `losses.go`: a
+loss recorded, covered, settled and judged by the data's tier, the
+broken backups, the losses' part of the section) and the **recovery**
+(`recovery`, no records, boxlife holding them; `recovery.go`: the restore
+button's image restore and reinstall, and what fails them, the restores'
+owner's) are types of the front too (chunk 19c). The restore choices'
+request (`restoreReq`) and the restore's description (`restorePlan`)
+cross the choices and the restores with exported fields; the restores
+make a restore's record (`restores.plan`) from what the choices find,
+size and refuse. The losses, the restore choices and the restores were
+split at chunks 19b and 19c, and all nine are done (chunk 20). The **front** (`Front`, `front.go`) holds the records, the
+nine types, the recovery, the view, the holders, its asks and `lower`,
+and no game; it runs the run phase's durability in today's order
+(`Front.Phase`): the region's outage ended and the due losses settled
+every tick, then its has-work test (`hasWork`), the month's charge, the
+transfers moved whole handed on, the couriers, the restores
+(`restores.phase`), the reinstalls (`recovery.phase`), the runs due, the
+tests (`restores.tests`) and the ways (`settleWays`). The knot is held
+there: a restore covers, uncovers and settles the losses through its asks
+as it starts and ends, and a loss event aborts a restore through the
+recovery (`recovery.failInto`). The front hands a re-save on
+(`Front.Resave`: the policies apply it, then the losses end the revealed
+broken backups) and runs durability's two routines, ransomware and the
+region's outage (`Front.Ransomware`, `Front.RegionOutage`, the outage's
+state changed through `boxlife`); the registry's port (`entryGame`'s
+`Ransomware`, `RegionOutage`, `DeleteData`, `BreakBackup`, `effects.go`)
+only calls them, through the front's exported calls (`coordinator.go`). The **view** (`View`, `durability_view.go`, `reads.go`) is
+a type with no state of its own, holding the front, whose exported
+methods are the reads the game's own read the coordinator's. The front's
+and the view's files (`front.go`, `coordinator.go`, `reads.go`,
+`parts.go`, `presence.go`, `names.go`, `holders.go`,
+`durability_view.go`) are the package's, listed by no owner: they hold no
+game and reach the types through their methods. What stays in `sim` of
+durability is `Game`'s one field, the section's registration
+(`durabilitySection`, `durability.go`: what makes it present and its
+calls of `Front.EncodeParts` and `DecodeParts`, the parts and their byte
+order being the package's, `parts.go`), the coordinator's answer to the
+front's asks (`durabilitySite`, `site_joins.go`), the aliases
+(`durability_aliases.go`) and durability's exported reads as one-line
+delegations in `durability_reads.go`, to the view or a type's read; the disks' and the
+boxes' life's reads it makes (`usedGB`, `capacityGB`, `ioRates`,
+`diskObservable`, `DataGB`, `Encrypted`) are in `boxes.go`,
+`HasDurability` in `encode.go`. The front, the losses and the restores
+call the six through their methods; the front, the losses and the
+recovery call the restores' (`restores.phase`, `tests`, `way`, `start`,
+`abort`, `at`) and the choices' (`copyDisk`, `fullCopy`). The restores,
+the recovery and the losses are in their own files.
 Durability describes each transfer to the flow's plan as one-step trees in
 `traffic`'s transfers group (`transfer_trees.go`): its read class at the
 source and its write class at the target, each once, when the transfer
-enters the visiting order (`insertTransfer`, from a run's leg, a
+enters the visiting order (`transfers.insert`, from a run's leg, a
 restore's leg and a continuous policy's shipping) and when the
-`durability` section has been read, after its last part (`transferTrees`, the trees
+`durability` section has been read, after its last part (`transfers.trees`, the trees
 inserted after those of the transfers before it, so the group is the
 visiting order, spec D606); it keeps the handles beside the transfers
 (`transferBook.flows`, one per transfer in the same order, with the
 rate asked and moved), asks each tree its rate (`Ask`), reads what was
 admitted (`Result`) and removes the trees, once, when the transfer ends
-(`endTransfer`). The trees are never marked: a transfer settles its way
+(`transfers.end`). The trees are never marked: a transfer settles its way
 itself (`wayFails`). A transfer's start or end sets the transfers'
 relayout flag, which only the transfers name: the layout step reads and
 clears it through `takeRelayout`, beside `NeedsLayout` (a transfer
@@ -351,24 +492,20 @@ durability phase's has-work test reads it through `layoutPending`. The boxes'
 recovery records and the region's outage are `boxlife`'s (§3.1), which
 durability's restores, recovery and losses call at the same points as
 before (a restore's start and end, a recovery's failure, ransomware, a
-region outage). Not
-extracted (D572): un-embedding it counted 22 distinct ports (19 with its
-flow-plan reads folded into slots): 5 handed (`*boxes.Fleet`, `*site.Hardware`,
-the books, the market, the outbox), 9 calls back into the game
-(`changeBox`, `runs`, `OwnWorkInProgress`, `consoleAnswers`,
-`actionFailed`, `markReach`, `serves`, `flowServes`, `drawDuration`), 8
-flow-plan reads and writes (a count taken before `boxlife` took the box's
-life). The hardware no longer calls durability or `boxlife`: what it has
-to say it records as facts, which the coordinator hands to them (§3.2);
-durability calls the hardware (`remakeArray` when a reinstall or an image
-restore ends, and its reads of parts, arrays and reach), tells `traffic`
-each data's lost share on its box whenever its losses change
-(`tellLost`: a loss started or dropped for the cap, the losses a restore
-gave back, a save's), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
-`Runs`), downward. Durability reads `g.hardware`
-directly and reaches the flow only through its trees' handles: no slots
-exist. Its ports are designed, and durability extracted,
-in v0.5.2, the engine reorganized (D572, D577).
+region outage). The hardware does not call durability or `boxlife`:
+what it has to say it records as facts, which the coordinator hands to
+them (§3.2); durability calls the hardware (`RemakeArray` when a
+reinstall or an image restore ends, and its reads of parts, arrays and
+reach), tells `traffic` each data's lost share on its box whenever its
+losses change (`tellLost`: a loss started or dropped for the cap, the
+losses a restore gave back, a save's), and `boxlife` calls the hardware
+(`EndBoot`, `AwaitBoot`, `Runs`), downward. Durability reads the
+hardware through `Lower`'s pointer and reaches the flow only through its
+trees' handles: no slots exist. Of the 22 ports D572 counted against
+un-embedding it, none remains a call back into the game: the lower
+things are `Lower`'s concrete pointers, the two site joins `SiteAsks`
+(above), and the entry points the coordinator calls are the front's
+exported methods (v0.5.2 chunks 19, 20; D572, D577, D623).
 State: the `io_backlog`, `data` and `durability` sections; the
 `durability` section is a list of parts (§6).
 
@@ -532,8 +669,12 @@ State: section 10, written by the coordinator's `encode`.
    forgotten; counting objectives' counts taken; object storage's day.
 2. **Queue:** the entries due at `t` applied in queue order, the actions
    cleared, offers lapsed; then the run phase (`runPhase`): durability's
-   (losses, egress at a month's start, transfers finished, couriers
-   arrived, restores, recovery, policy runs and tests), the pushes no
+   (`Front.Phase`: the region's outage ended and the losses due settled,
+   then, with work, egress at a month's start, transfers finished, each handed on
+   by the front as it ends, couriers arrived, restores (`restores.phase`),
+   recovery, policy runs, their outcomes handed on the same way, and tests
+   (`restores.tests`); then each transfer's way settled (a restore's by
+   `restores.way`), a failed leg handed on), the pushes no
    visitor is left of ended, then the tick's one layout (`layoutStep`),
    when a tree was added, removed or switched on or off or a transfer
    started or ended since the last.
@@ -601,8 +742,9 @@ coordinator's `applyHardwareAction` (the site hardware, the books, the
 entry's `ApplyOn`; each command of the site hardware's followed by its
 facts handed on, §4; `rebuild_array`'s console checked before the site
 hardware is called, which returns its own reason for an action that
-fails); a policy action to durability's `backupNow` or
-`applyPolicy`, on the game; a box action to its entry's `Apply` through
+fails); a policy action to durability's front (`front.backupNow`) or
+the front's re-save (`front.resave`: the policies apply it, then the
+losses end the revealed broken backups); a box action to its entry's `Apply` through
 `entryGame`.
 
 ## 6. State
@@ -623,10 +765,10 @@ header, in the section's byte order: `io_backlog` and `data` are
 `disks`' (`sim/disks`'s codec, `disk.go`'s wrappers); `durability`'s holds `boxlife`'s two
 parts, the region outage's end after the broken backups and the recovery
 records last, after the free egress used. `durability`'s parts are a list
-(`durabilityParts`, `durability.go`), each written and read by the type
+(`durabilityParts`, `sim/durability/parts.go`), each written and read by the type
 that owns what it holds, in today's byte order: the policies'
 (`policies.go`), the copies' (`copies.go`), the transfers' next sequence
-number (`transferBook`'s, `transfer_codec.go`), the restores' and outcomes (the coordinator's, `restore.go`), the
+number (`transferBook`'s, `transfer_codec.go`), the restores' and outcomes (the restores', `restore.go`), the
 transfers in progress (`transfer_codec.go`), the losses and shocks
 (`losses.go`), the logs (`continuous.go`), the removable disks and trips
 (`couriers.go`), the broken backups (`losses.go`), `boxlife`'s region
@@ -694,6 +836,8 @@ per-type limits (40 methods, 20 fields) in `tools/quality/shape`, with
 the exceptions in `tools/quality/type-exceptions.txt`, and the ownership
 check in `tools/quality/ownership`, with its table
 `tools/quality/ownership/owners.txt`: no function touches an unexported
-field of a type another owner holds, for the owners marked split or done.
+field of a type another owner holds, for the owners marked split or done,
+and no declaration in a split or done owner's files names or reaches the
+coordinator's types (its `coordinator` record, spec D622).
 Both lists are shared: a chunk that cuts a type or an owner edits them in
 its own commit.

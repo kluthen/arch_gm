@@ -29,7 +29,7 @@ Which calls cannot reach their box and which classes read lost data is worked ou
 - A reader that wants a mark after an event reads it from the next tick's run, not between the event and the tick.
 
 ## TECHNICAL INTERFACE
-internal/sim/traffic.go (the marks and the revisions it remembers), internal/sim/site (the hardware's revision), internal/sim/boxlife (the box life's revision), internal/sim/durability.go (the lost share told to traffic), internal/sim/tick.go (the run phase's end: endPushes, then layoutStep) and internal/sim/segments.go (layoutStep); the mark step runs before the flow's run. Called by the flow phase of the tick.
+internal/sim/traffic.go (the marks and the revisions it remembers), internal/sim/site (the hardware's revision), internal/sim/boxlife (the box life's revision), internal/sim/durability/reads.go and losses.go (the lost share told to traffic), internal/sim/tick.go (the run phase's end: endPushes, then layoutStep) and internal/sim/segments.go (layoutStep); the mark step runs before the flow's run. Called by the flow phase of the tick.
 
 ## EXPECTATION
 - A game's determinism holds and a save resumes to the same run; the golden replays and reports move only by the golden procedure, each difference with its cause, no outcome, loss or charge changed.

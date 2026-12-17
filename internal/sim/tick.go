@@ -191,7 +191,7 @@ func (g *Game) end(l Layer) {
 // phase, then the pushes no visitor is left of ended, then the tick's one
 // layout, so the flow is laid out when the phase ends.
 func (g *Game) runPhase(t int64) {
-	g.durabilityPhase(t)
+	g.front.Phase(t)
 	g.endPushes(t)
 	g.layoutStep()
 }
@@ -379,7 +379,7 @@ func (g *Game) flowPhase(t int64) error {
 		}
 	}
 	g.workloads.Arrivals(now, &g.traffic, gameSegments{g})
-	g.askTransfers()
+	g.front.AskTransfers()
 	if err := g.traffic.Run(); err != nil {
 		return err
 	}
@@ -396,7 +396,7 @@ func (g *Game) flowPhase(t int64) error {
 		}
 	}
 	g.traffic.Written()
-	if err := g.moveTransfers(t); err != nil {
+	if err := g.front.Move(t); err != nil {
 		return err
 	}
 	g.monitoring.flowRan = true
@@ -494,8 +494,8 @@ func (g *Game) minutePhase(t int64) error {
 	if err := g.segmentsMinute(t); err != nil {
 		return err
 	}
-	g.expireCopies(t)
-	if err := g.closeSegments(t); err != nil {
+	g.front.ExpireCopies(t)
+	if err := g.front.CloseShippingSegments(t); err != nil {
 		return err
 	}
 	if err := g.disk.GrowData(t); err != nil {
