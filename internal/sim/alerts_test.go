@@ -383,16 +383,16 @@ func TestAlertLifecycle(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
 	setRule(g, "few", "customers<5")
 	stepAlerts(t, g, 1, false)
-	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertResolved})
+	wantAlerts(t, g, AlertStatus{Rule: "few", Condition: "customers<5", State: AlertResolved})
 	wantChanges(t, g) // setting records no change
 
 	// True between two minute ends: nothing until the minute's end.
 	stepTo(t, g, 100)
 	setCustomers(g, 2)
 	stepAlerts(t, g, 1, false)
-	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertResolved})
+	wantAlerts(t, g, AlertStatus{Rule: "few", Condition: "customers<5", State: AlertResolved})
 	stepTo(t, g, 120)
-	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertFiring})
+	wantAlerts(t, g, AlertStatus{Rule: "few", Condition: "customers<5", State: AlertFiring})
 	wantChanges(t, g, changeSummary{119, "few", ChangeFired, Value{Data: true, Int: 2}})
 
 	// Still true: still firing, no new change.
@@ -402,7 +402,7 @@ func TestAlertLifecycle(t *testing.T) {
 	// False: resolved; true again: fires again.
 	setCustomers(g, 20)
 	stepTo(t, g, 240)
-	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertResolved})
+	wantAlerts(t, g, AlertStatus{Rule: "few", Condition: "customers<5", State: AlertResolved})
 	wantChanges(t, g, changeSummary{239, "few", ChangeResolved, Value{Data: true, Int: 20}})
 	setCustomers(g, 3)
 	stepTo(t, g, 300)
@@ -411,10 +411,10 @@ func TestAlertLifecycle(t *testing.T) {
 	// Acknowledged: it cannot fire again until it has resolved.
 	g.QueueAlert(AlertAction{Kind: AlertAck, Rule: "few"})
 	stepAlerts(t, g, 1, false)
-	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertAcknowledged})
+	wantAlerts(t, g, AlertStatus{Rule: "few", Condition: "customers<5", State: AlertAcknowledged})
 	wantChanges(t, g, changeSummary{300, "few", ChangeAcknowledged, Value{Data: true, Int: 3}})
 	stepTo(t, g, 420)
-	wantAlerts(t, g, AlertStatus{"few", "customers<5", AlertAcknowledged})
+	wantAlerts(t, g, AlertStatus{Rule: "few", Condition: "customers<5", State: AlertAcknowledged})
 	wantChanges(t, g)
 	setCustomers(g, 20)
 	stepTo(t, g, 480)
@@ -436,7 +436,7 @@ func TestAlertLifecycle(t *testing.T) {
 	setRule(g, "many", "customers>100")
 	setRule(g, "few", "customers<5")
 	stepAlerts(t, g, 1, false)
-	wantAlerts(t, g, AlertStatus{"many", "customers>100", AlertResolved}, AlertStatus{"few", "customers<5", AlertFiring})
+	wantAlerts(t, g, AlertStatus{Rule: "many", Condition: "customers>100", State: AlertResolved}, AlertStatus{Rule: "few", Condition: "customers<5", State: AlertFiring})
 	wantChanges(t, g, changeSummary{600, "few", ChangeFired, Value{Data: true, Int: 4}})
 }
 
@@ -492,7 +492,7 @@ func TestCrashFiresNoDataAndResolvesThreshold(t *testing.T) {
 	setRule(g, "hot", "app.cpu>80")
 	setRule(g, "dark", "app.cpu=nodata")
 	stepTo(t, g, crashTick)
-	wantAlerts(t, g, AlertStatus{"hot", "app.cpu>80", AlertFiring}, AlertStatus{"dark", "app.cpu=nodata", AlertResolved})
+	wantAlerts(t, g, AlertStatus{Rule: "hot", Condition: "app.cpu>80", State: AlertFiring}, AlertStatus{Rule: "dark", Condition: "app.cpu=nodata", State: AlertResolved})
 	changes := takeChanges(g)
 	// At tick 0 the sensor has no data yet, but no data waits for the
 	// first minute: the nodata rule stays resolved throughout.
@@ -502,7 +502,7 @@ func TestCrashFiresNoDataAndResolvesThreshold(t *testing.T) {
 	stepTo(t, g, crashTick+59) // the minute of the crash, down throughout, not yet ended
 	wantChanges(t, g)
 	stepTo(t, g, crashTick+60)
-	wantAlerts(t, g, AlertStatus{"hot", "app.cpu>80", AlertResolved}, AlertStatus{"dark", "app.cpu=nodata", AlertFiring})
+	wantAlerts(t, g, AlertStatus{Rule: "hot", Condition: "app.cpu>80", State: AlertResolved}, AlertStatus{Rule: "dark", Condition: "app.cpu=nodata", State: AlertFiring})
 	wantChanges(t, g,
 		changeSummary{crashTick + 59, "hot", ChangeResolved, Value{}},
 		changeSummary{crashTick + 59, "dark", ChangeFired, Value{}})
@@ -519,7 +519,7 @@ func TestNoDataWaitsForTheFirstMinute(t *testing.T) {
 	setRule(g, "dark", "app.cpu=nodata")
 	for g.Tick() < 59 {
 		stepAlerts(t, g, 1, false)
-		wantAlerts(t, g, AlertStatus{"dark", "app.cpu=nodata", AlertResolved})
+		wantAlerts(t, g, AlertStatus{Rule: "dark", Condition: "app.cpu=nodata", State: AlertResolved})
 	}
 	if v := valueOf(t, g, "app.cpu"); v.Data {
 		t.Fatalf("app.cpu at tick 59 = %+v, want no data yet", v)
@@ -527,7 +527,7 @@ func TestNoDataWaitsForTheFirstMinute(t *testing.T) {
 	if stop := stepAlerts(t, g, 600, true); stop != (Stop{Reason: StopDone, Ticks: 600}) {
 		t.Fatalf("Step = %+v, want done after 600", stop)
 	}
-	wantAlerts(t, g, AlertStatus{"dark", "app.cpu=nodata", AlertResolved})
+	wantAlerts(t, g, AlertStatus{Rule: "dark", Condition: "app.cpu=nodata", State: AlertResolved})
 	wantChanges(t, g)
 
 	// On a box down throughout the first minute: it fires on the first
@@ -594,7 +594,7 @@ func TestNoAlertStepOnceTheGameEnds(t *testing.T) {
 	if stop := stepAlerts(t, g, 10, true); stop != (Stop{Reason: StopEnded, Ticks: 1}) {
 		t.Fatalf("Step on the last tick = %+v, want ended after 1", stop)
 	}
-	wantAlerts(t, g, AlertStatus{"some", "customers>5", AlertResolved})
+	wantAlerts(t, g, AlertStatus{Rule: "some", Condition: "customers>5", State: AlertResolved})
 	wantChanges(t, g)
 }
 
@@ -621,7 +621,7 @@ func TestCheckpointAfterTheAlertStep(t *testing.T) {
 	if len(cps) != 1 || cps[0].Tick != 86400 || cps[0].Hash != g.Hash() {
 		t.Fatalf("checkpoints = %v, want one at 86400 hashing the state with the alert firing (%s)", cps, g.Hash())
 	}
-	wantAlerts(t, g, AlertStatus{"some", "customers>5", AlertFiring})
+	wantAlerts(t, g, AlertStatus{Rule: "some", Condition: "customers>5", State: AlertFiring})
 
 	// A tick that ends a minute with no rule, or a tick off a minute's end
 	// with no rule set in it, has no alert layer.
@@ -659,13 +659,13 @@ func TestAlertStateIsHashed(t *testing.T) {
 		t.Error("the rules' order is not hashed")
 	}
 	base := one.Hash()
-	one.monitoring.rules[0].state = AlertFiring
+	one.monitoring.ForceRuleState(0, AlertFiring)
 	firing := one.Hash()
-	one.monitoring.rules[0].state = AlertAcknowledged
+	one.monitoring.ForceRuleState(0, AlertAcknowledged)
 	if firing == base || one.Hash() == base || one.Hash() == firing {
 		t.Error("two games differing only in their alert's state hash alike")
 	}
-	one.monitoring.rules[0].state = AlertResolved
+	one.monitoring.ForceRuleState(0, AlertResolved)
 
 	// The changes and the rules set in the tick change no hash.
 	g := newGame(t, defaults(), Options{})
@@ -675,7 +675,7 @@ func TestAlertStateIsHashed(t *testing.T) {
 	if len(g.TakeAlertChanges()) != 1 || g.Hash() != h {
 		t.Error("taking the alert changes changed the hash")
 	}
-	g.monitoring.rules[0].fresh = true
+	g.monitoring.ForceRuleFresh(0)
 	if g.Hash() != h {
 		t.Error("a rule's being set in the tick is hashed")
 	}

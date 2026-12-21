@@ -49,9 +49,8 @@ func (r *tracer) to(n int64) {
 		if r.all && r.g.Tick()%secondsPerMinute == 0 {
 			// What the minute left for the observables to read: the derived
 			// readings the state hash does not hold.
-			mon := &r.g.monitoring
-			for i := range mon.observables {
-				fmt.Fprintf(r.h, "%s=%v ", mon.observables[i].info.Name, mon.value(i, r.g.Tick(), r.g))
+			for i, o := range r.g.Observables() {
+				fmt.Fprintf(r.h, "%s=%v ", o.Name, r.g.value(i, r.g.Tick()))
 			}
 			fmt.Fprintln(r.h)
 		}

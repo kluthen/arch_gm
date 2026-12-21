@@ -220,7 +220,7 @@ func TestNASRatesCapacityAndLatency(t *testing.T) {
 	if c, ok := g.capacityGB(nas); !ok || c != 4000 {
 		t.Errorf("the NAS's capacity %v (%v); want its mirror's 4000 GB", c, ok)
 	}
-	if !g.diskObservable(nas) {
+	if !g.disk.Observable(nas) {
 		t.Error("the NAS has no disk gauge")
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T09:00:00Z"))

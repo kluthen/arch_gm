@@ -1218,3 +1218,9 @@ func TestTwentySecondOutageInsideAMinute(t *testing.T) {
 		t.Errorf("a minute without arrivals: E = %v, traffic %v; want 0, false", j.E, j.Traffic)
 	}
 }
+
+// obsAt is the index of the observable named name, 0 when the game has none.
+func obsAt(g *Game, name string) int {
+	i, _ := g.Lookup(name)
+	return i
+}

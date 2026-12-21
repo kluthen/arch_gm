@@ -138,13 +138,7 @@ func (g *Game) encode() {
 
 	// 10. Alerts: the rules in the order they were set, each as its id,
 	// its condition as set and its alert's state.
-	e.Int(int64(len(g.monitoring.rules)))
-	for i := range g.monitoring.rules {
-		r := &g.monitoring.rules[i]
-		e.String(r.id)
-		e.String(r.cond.Text)
-		e.Byte(uint8(r.state))
-	}
+	g.monitoring.Encode(e)
 
 	// Then the optional sections the game has; an absent one writes nothing.
 	for _, sec := range g.optional {

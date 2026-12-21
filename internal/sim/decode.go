@@ -35,7 +35,7 @@ func (g *Game) EncodeOutputs() []byte {
 	e := &encoder{}
 	e.Raw(outputsMagic)
 	e.Int(outputsVersion)
-	e.Bool(g.monitoring.flowRan)
+	e.Bool(g.monitoring.FlowRan())
 	outs := g.traffic.Outputs()
 	for k := range outs {
 		o := &outs[k]
@@ -63,7 +63,7 @@ func (g *Game) EncodeOutputs() []byte {
 			e.Bool(b.OOM)
 		}
 	}
-	e.Bool(g.monitoring.minuteRan)
+	e.Bool(g.monitoring.MinuteRan())
 	g.market.Save().EncodeLast(e)
 	// v0.5's: each workload's last minute's arrivals and successes, then
 	// each third party's lost events; nothing in a scenario without them.
@@ -184,27 +184,7 @@ func (g *Game) decodeState(state []byte) error {
 	}
 
 	// 10. Alerts.
-	n := d.Count(17)
-	if d.Err() == nil && n > MaxAlertRules {
-		d.Fail("%d alert rules, over the %d a game holds", n, MaxAlertRules)
-	}
-	for range n {
-		id, text := d.String(), d.String()
-		st := AlertState(d.Enum(uint8(AlertAcknowledged)+1, "alert state"))
-		if d.Err() != nil {
-			break
-		}
-		if g.monitoring.ruleIndex(id) >= 0 {
-			d.Fail("alert rule %q set twice", id)
-			break
-		}
-		cond, err := g.CheckCondition(text)
-		if err != nil {
-			d.Fail("alert rule %q: %v", id, err)
-			break
-		}
-		g.monitoring.rules = append(g.monitoring.rules, alertRule{id: id, cond: cond, state: st})
-	}
+	g.monitoring.Decode(d)
 
 	// The optional sections the game has, fixed by its scenario when it was
 	// built, in the order encode writes them.
@@ -233,7 +213,7 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 	if v := d.Int(); d.Err() == nil && v != outputsVersion {
 		d.Fail("outputs version %d, not %d", v, outputsVersion)
 	}
-	g.monitoring.flowRan = d.Bool()
+	g.monitoring.SetFlowRan(d.Bool())
 	outs := g.traffic.Outputs()
 	for k := range outs {
 		o := &outs[k]
@@ -261,7 +241,7 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 			b.OOM = d.Bool()
 		}
 	}
-	g.monitoring.minuteRan = d.Bool()
+	g.monitoring.SetMinuteRan(d.Bool())
 	g.market.Save().DecodeLast(d)
 	workloads.DecodeOutputs(&g.workloads, d)
 	return d.Done()

@@ -10,6 +10,7 @@ package sim
 import (
 	"cmp"
 	"fmt"
+	"github.com/kluthen/arch_gm/internal/sim/monitoring"
 	"slices"
 	"time"
 
@@ -245,7 +246,7 @@ type Game struct {
 	market market.Market
 	books  books.Books
 	flowPlan
-	monitoring monitoring
+	monitoring monitoring.Monitoring
 
 	// avail is the scenario layer of availability, game state
 	// (specification_availability_state).
@@ -365,8 +366,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.market.HandEvents(eventBook(g.events))
 	g.buildPushLost()
-	g.monitoring.open(s, &g.fleet, &g.hardware, &g.market, &g.books, &g.flowPlan)
-	g.monitoring.buildObservables(g)
+	g.buildObservables()
 	if err := g.buildConditionals(); err != nil {
 		return nil, err
 	}

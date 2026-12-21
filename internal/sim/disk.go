@@ -48,12 +48,3 @@ var dataSection = &optionalSection{
 	encode:    func(g *Game, e *encoder) { disks.EncodeData(&g.disk, e) },
 	decode:    func(g *Game, d *decoder) { disks.DecodeData(&g.disk, d) },
 }
-
-// diskValue is box i's disk gauge: no data when its basic metrics have none
-// for that minute.
-func (g *Game) diskValue(i int) Value {
-	if p, ok := g.disk.Gauge(i); ok {
-		return intValue(p)
-	}
-	return Value{}
-}

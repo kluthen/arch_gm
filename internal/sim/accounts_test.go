@@ -138,13 +138,13 @@ func TestContractSegmentFigures(t *testing.T) {
 	if firms.State().Customers != 2 || market.SeamOf(&g.market).Seg(0).Users() != 150 || firms.MRR() != wantMRR {
 		t.Fatalf("customers %d, users %d, MRR %d; want 2, 150, %d", firms.State().Customers, market.SeamOf(&g.market).Seg(0).Users(), firms.MRR(), wantMRR)
 	}
-	if v := g.value(g.monitoring.obsByName["firms.mrr"], 0); v.Int != int64(wantMRR) {
+	if v := g.value(obsAt(g, "firms.mrr"), 0); v.Int != int64(wantMRR) {
 		t.Errorf("firms.mrr %d", v.Int)
 	}
-	if v := g.value(g.monitoring.obsByName["mrr"], 0); v.Int != int64(wantMRR)+10*49*money.MicrosPerUnit {
+	if v := g.value(obsAt(g, "mrr"), 0); v.Int != int64(wantMRR)+10*49*money.MicrosPerUnit {
 		t.Errorf("mrr %d: the contract segment's and the self-serve one's", v.Int)
 	}
-	if v := g.value(g.monitoring.obsByName["customers"], 0); v.Int != 12 {
+	if v := g.value(obsAt(g, "customers"), 0); v.Int != 12 {
 		t.Errorf("customers %d, want 2 accounts and 10 customers", v.Int)
 	}
 	// contract_invoice by default gives it day-level cash, so a daily

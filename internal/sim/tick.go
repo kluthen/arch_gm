@@ -162,7 +162,7 @@ func (g *Game) step() (fired bool, err error) {
 	if g.status == running {
 		fired = g.alertStep(t, g.books.Cash().Checked)
 	}
-	g.monitoring.clearFresh()
+	g.monitoring.ClearFresh()
 
 	g.tick = t + 1
 	if dayEnd {
@@ -380,7 +380,7 @@ func (g *Game) flowPhase(t int64) error {
 	if err := g.front.Move(t); err != nil {
 		return err
 	}
-	g.monitoring.flowRan = true
+	g.monitoring.SetFlowRan(true)
 	if err := g.addMinutes(t); err != nil {
 		return err
 	}
@@ -462,7 +462,7 @@ func (g *Game) minutePhase(t int64) error {
 	}
 	g.fleet.Sample()
 	g.hardware.Known().MarkUnseen(&g.boxlife)
-	g.monitoring.minuteRan = true
+	g.monitoring.SetMinuteRan(true)
 	g.market.RecordMinute()
 	g.workloads.Minute()
 	g.evaluateConditionals(t)
