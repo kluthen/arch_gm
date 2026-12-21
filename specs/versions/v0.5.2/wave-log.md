@@ -3041,3 +3041,69 @@ bench trend (~3 % over M0 at wave 9) matters for v0.6.1.
 26 and 27 as planned leave `site_joins*.go` (~57) and `boxes.go` (~23)
 on it, so 27 would end far above 40 and come to the owner under G8.
 Sent to the architect for an estimate before chunk 26 starts.
+
+### Plan v38 (spec-writer, 07353b03)
+
+The preflight's six corrections applied, plus three files the
+preflight missed (`monitoring.go`, `conditions.go`,
+`site_joins_orders.go`: `Game`'s one-line reads of `monitoring` and
+`site`). Chunk 26: view files named (new in `boxes`, `books`,
+`boxlife`, `disks`, `monitoring`; `durability` and `site` extended;
+`market.View` in `market_views.go`; none in `traffic` or `workloads`,
+whose reads are joins), Revisions line added, peak ~282k (no split).
+Chunk 27: `effects.go` in Changes, `availability.go` created (the type
+and its own methods), atoms fixed, Revisions line added. **D642**
+decided in the owner's stead (no view in `traffic`/`workloads`;
+`availability.go`): cheap to reverse, for the owner's end review. For
+the wave sync: `specification_sim_package_views` says "each subsystem
+package that holds state has one view": narrow to "each package `Game`
+reads through".
+
+### `Game`'s end count (architect, before chunk 26)
+
+Estimate (grep-based): 244 methods today; as planned ~150–180 after
+26 and ~95–130 after 27. ~91 one-line forwards, ~45 joins across
+owners, ~32 phases and queue, ~12 save list, ~10 builders, ~55 chunk
+27's types, 9 notices. Fields 25, ~33 if each view embeds alone.
+- **Gap A (structural, the architect's call):** chunk 26 as worded
+  keeps the site's ~32 forwards on `Game` (Go promotes through
+  embedded fields, not through returned values): `site.View` and
+  `market.View` embed their per-type value views so the reads are
+  promoted with callers unchanged; the views grouped in one embedded
+  struct for the field count; 26 checks no two views share a
+  promoted name. To spec-writer before 26.
+- **Gap B (the owner's: an MS §10.4 amendment):** the ~45 joins have
+  no home in the spec; proposed a read-only join type in `sim`,
+  embedded, plus notices onto `noticeOutbox` and builders into `New`'s
+  functions, as an inserted chunk after 27; G8 then at ~50. Sent to a
+  reviewer under the owner's delegation.
+- **Gap B ruled** (reviewer, under the owner's delegation): **CONFIRM**
+  with conditions: two join types (player-facing; validator/result),
+  each holding the subsystems' pointers or views, never `*Game`,
+  listed as split owners in the ownership table, under chunk 26's view
+  rule; embedded, callers and goldens unchanged, `Game`'s fields
+  ceiling not raised; notices onto `noticeOutbox`, builders into
+  `New`'s functions. No per-tick cost (the joins are called from
+  outside `sim`). D639 re-worded, not reversed. Now, not in the fix
+  wave, so G8 reaches the owner at ~50 with the review seeing the
+  final shape. To spec-writer with gap A: plan v39, inserted chunk 30
+  (after 27; G5 cut 6 and G8 move to it).
+- **e2e baseline** (f31bf677, wave worktree, host): `make e2e` 294
+  passed, 8 skipped, 0 failed (7.1 min, Chromium and Firefox).
+
+### Plan v39 (spec-writer, d9d18e6b)
+
+D643 (gap A: `Game` embeds one `packageViews` struct; `site.View` and
+`market.View` embed their per-type views; `views_test.go` refuses a
+name promoted twice; the views under unexported aliases; colliding
+reads renamed to `Game`'s names) and D644 (gap B: MS §10.4 amended,
+the two join types `playerReads` and `resultReads`; D639 re-worded).
+Chunk 30 inserted after 27 (G5 cut 6 and G8 moved to it); 27's
+Changes completed. `chunk-cost`: 26 294k, 27 233k, 30 240k; 26 its own
+owner, 27 and 30 one owner each. Wave 11 a chain of three (one over
+the model's two: the three change the same files; 30 alone would be a
+one-chunk wave). **For the owner's end review:** condition (c) as
+worded does not hold (each leaving field is replaced by its type's);
+`Game` kept at 25 fields by sharing embedded structs (decided in the
+owner's stead in D643); G8 will likely cover fields (25 vs 20) as
+well as methods.
