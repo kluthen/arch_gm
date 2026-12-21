@@ -2985,3 +2985,59 @@ context 128k, $1.41 at API prices.
   last bullets and this one. κ = 2. Open: M1 (above); the owner's end
   review of D619–D641 and the reviewer's three points; G9 at the
   release's close.
+
+## Wave 11 — chunks 26, 27 (started 2026-12-21)
+
+Branch `v0.5.2-w11` in `/home/bastien/work/arch_gm-wt/v0.5.2-w11`, cut
+from `main` f31bf677 (wave 10 merged, logged and pushed). Driven from a
+fresh session on the owner's word ("let's work on next wave"). κ = 2,
+moot: 26 → 27 is a chain. The last wave of v0.5.2; the release gate
+follows.
+
+- **The owner, at the wave's start:** wave 10's open M1 re-measure is
+  dropped; after this wave, an overall code review and a new batch of
+  measurements, then a wave of fixes if need be; `make e2e` run now as
+  a baseline on f31bf677; the remaining open questions (D619–D641 and
+  the reviewer's three points) go to a `reviewer`, judged against the
+  version's goal (the engine's refactor) and the app's (an
+  architecture/SRE teaching game), whose verdict the owner accepts.
+
+### Preflight (documentalist, 56469b40)
+
+- **Verdicts:** 26 PROCEED, 27 PROCEED; no sign-off pending.
+- **Capture:** `specification_sim_package_views` (DRAFT, architecture,
+  parent `req_quality`: the parent is the documentalist's choice, for
+  the owner's end review).
+- **Governing, beyond the Atoms lines:** 26 `specification_sim_site_view`,
+  `specification_sim_market_api`, `specification_sim_market_front`,
+  `specification_sim_durability_front`, `…_receivers`,
+  `specification_sim_monitoring_source`, `specification_package_dependencies`,
+  `specification_quality_shared_lists`; 27 `specification_sim_registry_ports`,
+  `specification_sim_market_api`, `specification_availability_state`,
+  `specification_objective_mode`, `specification_conditional_event_state`,
+  `specification_sim_site_api`. D638–D641's five corrections confirmed
+  still to do at f31bf677.
+- **Plan corrections** to spec-writer before any chunk: 26's Changes
+  (the getters' callers `boxes.go`, `calls.go`, `flow_layout.go`,
+  `workloads_game.go`, `objectives.go`, `queue.go`, `ports.go`), 26's
+  Shared (the exceptions list, the ownership table), both chunks'
+  Atoms (`module_view` and `module_availability` are the wrong atoms),
+  27's Changes (`effects.go`, the availability type), 26's Creates
+  named per file, the Revisions lines.
+
+### The owner's end review, delegated (reviewer, 2026-12-21)
+
+**OKAY**, accepted as the owner's ruling (the owner's word: "I'll
+accept its verdict"). D619–D641 all confirmed (D635 a numbering gap,
+no ruling); the three points of the earlier review confirmed: D621's
+rewording of MS §4 item 9 stands (wave 10's M1 set aside does not
+waive the release gate's M1, best of three on an idle host); D622's
+reading of cut 3 stands (the reads close at chunk 26, cut 6); G9's
+check suffices (the only "removed by cut N" lines left are
+`sim.Game`'s two, cut 6). Notes: D631 ties callers to the site's inner
+split (v0.7.1 touches more call sites; the alternative was worse); the
+bench trend (~3 % over M0 at wave 9) matters for v0.6.1.
+**Raised:** `Game` at 244 methods / 25 fields against 40 / 20; chunks
+26 and 27 as planned leave `site_joins*.go` (~57) and `boxes.go` (~23)
+on it, so 27 would end far above 40 and come to the owner under G8.
+Sent to the architect for an estimate before chunk 26 starts.

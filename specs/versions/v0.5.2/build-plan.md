@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637). v35: wave 10's preflight corrections (spec D633); `monitoring.Source` names no model or subsystem type, adapters in `sim` (spec D634). v34: the architect's wave 9 gate: chunk 26 exposes the site's reads as one value view per inner type (spec D630); the site's inner types are its API (spec D631); `Parts` takes no new method (spec D632). v33: chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
+Status: v38 (2026-12-21): wave 11's preflight corrections (spec D642): chunks 26 and 27's files, atoms and Revisions; 26's view files named, 27 moves the availability out of `effects.go`. v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637). v35: wave 10's preflight corrections (spec D633); `monitoring.Source` names no model or subsystem type, adapters in `sim` (spec D634). v34: the architect's wave 9 gate: chunk 26 exposes the site's reads as one value view per inner type (spec D630); the site's inner types are its API (spec D631); `Parts` takes no new method (spec D632). v33: chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -2088,11 +2088,25 @@ Architecture doc: §3
   chain refused (spec D613, D638); calls through an interface or a
   function value are its stated limit.
   Out: `Game`'s own types.
-- Creates: a view file in each subsystem package but `site` (chunk
-  23's `site/view.go`); in `site`, the inner types' value views beside
-  `view.go` (`internal/sim/site/view_types.go`) if `view.go` would
-  pass the file limit.
+- Creates: a `View` in each subsystem package `Game` reads through,
+  new in `internal/sim/boxes/view.go`, `internal/sim/books/view.go`,
+  `internal/sim/boxlife/view.go`, `internal/sim/disks/view.go` and
+  `internal/sim/monitoring/view.go`; `durability`'s is the one in
+  `durability/durability_view.go`, extended; `market.View` goes in
+  `market/market_views.go`, beside the per-type value views it gives;
+  `site`'s is chunk 23's `site/view.go`, the inner types' value views
+  beside it (`internal/sim/site/view_types.go`) if `view.go` would
+  pass the file limit. `traffic` and `workloads` take none: no `Game`
+  read answers from either alone (`CallCount`, `AddCallRates`,
+  `BoxLoads`, `ClassLoads` are joins, coordinator reads).
 - Changes: `internal/sim/site/view.go`,
+  `internal/sim/boxes.go`, `internal/sim/calls.go`,
+  `internal/sim/flow_layout.go`, `internal/sim/workloads_game.go`,
+  `internal/sim/objectives.go`, `internal/sim/queue.go`,
+  `internal/sim/ports.go` (the five getters' callers; the last three
+  also 27's, 26 first), `internal/sim/monitoring.go`,
+  `internal/sim/conditions.go`, `internal/sim/site_joins_orders.go`
+  (`Game`'s one-line reads of `monitoring` and `site` declared there),
   `internal/sim/validator_reads.go`, `internal/sim/upcoming.go`,
   `internal/sim/result.go`, `internal/sim/state.go`,
   `internal/sim/durability_reads.go`, `internal/sim/market_reads.go`,
@@ -2106,16 +2120,34 @@ Architecture doc: §3
   `internal/ledger/upcoming.go`, `internal/ledger/upcoming_test.go`,
   `tools/quality/ownership/ownership.go`,
   `tools/quality/ownership/ownership_test.go`.
-- Shared: `internal/deps_test.go`, `specs/architecture.md`.
+- Shared: `internal/deps_test.go`, `specs/architecture.md`,
+  `tools/quality/type-exceptions.txt` (`Game`'s methods ceiling falls),
+  `tools/quality/ownership/owners.txt` (the new view files on their
+  owners' `files` lines).
 - Interfaces: the packages — chunks 11–24 and 29; `site.View` as the wave 9
   gate left it (`Observable` by value, an unexported `known`; spec
   D630); the inner types' reads — chunk 23; the market's per-type
   value views — chunk 22 (22b), in `market` since chunk 29 (spec
   D636).
 - Spec sections: [MS §10.3](master-spec.md#103-read-only-views).
-- Atoms: `module_simulation`, `module_view`.
+- Atoms: `module_simulation`, `specification_sim_package_views`,
+  `specification_sim_site_view`, `specification_sim_market_api`,
+  `specification_sim_market_front`, `specification_sim_durability_front`,
+  `specification_sim_durability_receivers`,
+  `specification_package_dependencies`.
+- Revisions: `specification_sim_market_api` (F1–F3 removed, its third
+  bullet rewritten for `SettleAnniversary`, `HasGroups`, `Step`;
+  `market_reads.go` gone from its Technical Interface);
+  `specification_sim_market_front` (`market_reads.go` gone, the front at
+  27 methods); `specification_sim_site_view` (one value view per inner
+  type); `specification_sim_durability_front` and
+  `specification_sim_durability_receivers` (`durability_reads.go` gone);
+  `module_simulation` (the views, `Game`'s reads moved);
+  `specification_package_dependencies` (the narrowed direction table);
+  `specification_sim_package_views` brought to the code.
 - Done when: no caller outside `sim` changed, but `ledger`'s
-  `ComingGroups` holding the groups by value (spec D638); one view per package;
+  `ComingGroups` holding the groups by value (spec D638); one view per
+  package `Game` reads through, none in `traffic` or `workloads`;
   `Game` declares none of the exported reads a package's view now
   answers (spec D622): `durability_reads.go` and `market_reads.go`
   gone (its stale "until the market is a package" comment with it),
@@ -2146,9 +2178,11 @@ Architecture doc: §3
   through a called method);
   everything passes, `make e2e` at the wave gate.
 - Verification: chunk checks.
-- Split rule: projected peak about 229k (v37), under the threshold;
-  its files are the views, their read-only callers and the market's
-  three corrections' call sites. If split: 26a the site's value views
+- Split rule: projected peak about 282k (v38), under the threshold;
+  over five new files, but each new view file is a few one-line
+  forwards; its files are the views, their read-only callers and the
+  market's three corrections' call sites. 26 and 27 share files as a
+  chain (27 after 26). If split: 26a the site's value views
   and their four callers (spec D630); 26b the other packages' views,
   the market's corrections (spec D638), `Game`'s reads moved, the
   direction table and the ownership test.
@@ -2180,8 +2214,11 @@ Architecture doc: §3, §4, §6, §7
   ports' adapters calling it and staying one command each (spec
   D641). Out:
   nothing else.
-- Creates: `internal/sim/schedule.go`.
-- Changes: `internal/sim/state.go`, `internal/sim/tick.go`,
+- Creates: `internal/sim/schedule.go`; `internal/sim/availability.go`
+  (the availability type, its build, unlocks, reads, save section and
+  check as its own receivers, out of `effects.go`: today only
+  `unlockActions` is its receiver, the rest `Game`'s).
+- Changes: `internal/sim/effects.go`, `internal/sim/state.go`, `internal/sim/tick.go`,
   `internal/sim/objectives.go`, `internal/sim/conditions.go`,
   `internal/sim/queue.go`, `internal/sim/market_events.go`,
   `internal/sim/ports.go`, `internal/sim/site_joins.go`,
@@ -2191,7 +2228,15 @@ Architecture doc: §3, §4, §6, §7
 - Interfaces: the views — chunk 26.
 - Spec sections: [MS §10.4](master-spec.md#104-the-coordinators-own-types);
   definition of done items 10–13.
-- Atoms: `module_simulation`, `module_availability`.
+- Atoms: `module_simulation`, `specification_availability_state`,
+  `specification_sim_registry_ports`, `specification_sim_market_api`.
+- Revisions: `specification_sim_market_api` (the `EventBook` bullet:
+  implemented by the schedule, by pointer) and
+  `specification_sim_registry_ports` (the duration draw on the
+  schedule, each adapter one command; spec D641);
+  `specification_availability_state` (its Technical Interface: the
+  availability's own file and receivers); `module_simulation` (the
+  coordinator's own types).
 - Done when: cut 6's condition holds (G5), in the code (spec D622):
   the events' schedule, the objectives, the availability and the
   ports' adapters each a type with its own receivers, holding their

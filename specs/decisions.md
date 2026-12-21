@@ -2606,3 +2606,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   while no event is added after build; the draw is a decision, not an
   adapter's. Now in: [build plan](versions/v0.5.2/build-plan.md) v37,
   chunk 27.
+- **D642 (2026-12-21): wave 11's preflight corrections.** Chunk 26 lists
+  the five getters' callers, `Game`'s read files, the exceptions list and
+  the owners table, names its view files (none in `traffic` or
+  `workloads`: no `Game` read is theirs alone) and takes the atoms it
+  revises; chunk 27 moves the availability into `availability.go`, its
+  receivers its own, and takes its atoms. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v38, chunks 26, 27.
