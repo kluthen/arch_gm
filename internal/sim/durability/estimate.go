@@ -263,7 +263,7 @@ func (es *estimates) targetEstimate(set registry.PolicySettings, k int, t string
 		te.GB = full * incrementalShareADay * set.Retention.Hours() / 24
 	}
 	te.FreeGB, te.Bounded = es.freeGB(box, removable)
-	if !removable && es.fleet.Stores(box) && !es.hardware.SiteBox(box) {
+	if !removable && es.fleet.Stores(box) && !es.hardware.Parts().SiteBox(box) {
 		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(es.fleet.CurrentSize(box).PriceGBMonth)))
 	}
 	from, asked := src, e.AskedMBs
@@ -271,7 +271,7 @@ func (es *estimates) targetEstimate(set registry.PolicySettings, k int, t string
 		from = es.targetBox(set.Where[0])
 		asked = es.writeMBs(set.Where[0], from)
 	}
-	if es.hardware.Place(from) == outside && es.hardware.Place(box) != outside {
+	if es.hardware.Power().Place(from) == outside && es.hardware.Power().Place(box) != outside {
 		te.EgressGB = e.RunGB
 		te.EgressPerRun = money.Amount(math.Floor(e.RunGB * float64(ledger.EgressPerGB)))
 	}
@@ -291,7 +291,7 @@ func (es *estimates) freeGB(box int, removable bool) (float64, bool) {
 	if removable {
 		var gb float64
 		for _, p := range es.removableDisks(box) {
-			gb += es.hardware.Reads().RemovableGB(p)
+			gb += es.hardware.Inventory().RemovableGB(p)
 		}
 		return gb, true
 	}
@@ -304,7 +304,7 @@ func (es *estimates) freeGB(box int, removable bool) (float64, bool) {
 
 // removableDisks are the removable disks in box i, by index in the part
 // list.
-func (es *estimates) removableDisks(i int) []int { return es.hardware.Reads().RemovableIn(i) }
+func (es *estimates) removableDisks(i int) []int { return es.hardware.Inventory().RemovableIn(i) }
 
 // boxMBs is box i's disk rate: a cloud size's mb_s, a site array's.
 func (es *estimates) boxMBs(i int) float64 {
@@ -321,7 +321,7 @@ func (es *estimates) writeMBs(t string, box int) float64 {
 	if _, _, ok := registry.SplitRef(t, registry.WhereRemovable); ok {
 		var best float64
 		for _, p := range es.removableDisks(box) {
-			best = max(best, es.hardware.Reads().RemovableMBs(p))
+			best = max(best, es.hardware.Inventory().RemovableMBs(p))
 		}
 		return best
 	}
@@ -333,7 +333,7 @@ func (es *estimates) writeMBs(t string, box int) float64 {
 // internet line's, at each end on a site; between two cloud boxes, a
 // cloud line's.
 func (es *estimates) lineMBs(a, b int) float64 {
-	pa, pb := es.hardware.Place(a), es.hardware.Place(b)
+	pa, pb := es.hardware.Power().Place(a), es.hardware.Power().Place(b)
 	switch {
 	case pa == outside && pb == outside:
 		return cloudLineMbps / 8.0
@@ -352,7 +352,7 @@ func (es *estimates) lineMBs(a, b int) float64 {
 // siteLineMbps is the fastest rate of the site's parts of that kind, or
 // def with none.
 func (es *estimates) siteLineMbps(site int, kind string, def float64) float64 {
-	return es.hardware.Reads().LineMbps(site, kind, def)
+	return es.hardware.Inventory().LineMbps(site, kind, def)
 }
 
 // restoreSeconds is the restore from the latest copy at the first target

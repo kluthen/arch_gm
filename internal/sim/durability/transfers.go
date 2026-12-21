@@ -311,7 +311,7 @@ func (ts *transfers) wayFails(x *transfer) string {
 	switch {
 	case !serves(x.from):
 		return ReasonSourceDown
-	case x.from != to && ts.hardware.Reads().HasHardware() && !ts.hardware.Reaches(ts.hardware.Place(x.from), ts.hardware.Place(to)):
+	case x.from != to && ts.hardware.HasHardware() && !ts.hardware.Reach().Reaches(ts.hardware.Power().Place(x.from), ts.hardware.Power().Place(to)):
 		return reasonLineDown
 	case !toServes(to):
 		return ReasonUnreachable
@@ -406,7 +406,7 @@ func (ts *transfers) chargeEgress(x *transfer) {
 // leavesCloud tells whether transfer x moves data out of the cloud for a
 // site.
 func (ts *transfers) leavesCloud(x *transfer) bool {
-	return ts.hardware.Place(x.from) == outside && ts.hardware.Place(ts.est.targetBox(x.to)) != outside
+	return ts.hardware.Power().Place(x.from) == outside && ts.hardware.Power().Place(ts.est.targetBox(x.to)) != outside
 }
 
 // readStep is the class a transfer makes at its source: 1 MB reads in its

@@ -475,7 +475,7 @@ func (ss *shipping) keepLogFrom(s *shipState, keep int64) {
 // policies' logs (MS v0.5 §17): a log shipped to a cloud target and one
 // waiting at a cloud source are lost whole. It tells whether any was.
 func (ss *shipping) region() bool {
-	cloud := func(i int) bool { return ss.hardware.Place(i) == outside }
+	cloud := func(i int) bool { return ss.hardware.Power().Place(i) == outside }
 	touched := false
 	for k := range *ss.list {
 		s := &(*ss.list)[k]

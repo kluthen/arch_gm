@@ -332,7 +332,7 @@ func (rs *restores) start(kind string, i int, p registry.Block) {
 		r, refuse = rs.plan(i, req, *rs.tick, rs.running(req.dest(i)))
 	}
 	switch {
-	case refuse == nil && (req.Image || req.Reinstall) && rs.hardware.SiteBox(i) && !rs.asks.ConsoleAnswers(i):
+	case refuse == nil && (req.Image || req.Reinstall) && rs.hardware.Parts().SiteBox(i) && !rs.asks.ConsoleAnswers(i):
 		// From afar a site box's recovery needs its console, as rebuild_array
 		// does (MS v0.5 §15.4); a cloud box needs none.
 		rs.asks.ActionFailed(kind, i, registry.ReasonUnreachable)
@@ -720,9 +720,9 @@ func (rs *restores) finishImage(r restoreState, t int64) {
 	switch {
 	case !r.usable:
 		reason = reasonCopyUnusable
-	case rs.hardware.SiteBox(i):
-		rs.hardware.RemakeArray(i)
-		if rs.hardware.Reads().ArrayLost(i) {
+	case rs.hardware.Parts().SiteBox(i):
+		rs.hardware.Arrays().RemakeArray(i)
+		if rs.hardware.Arrays().ArrayLost(i) {
 			reason = reasonArrayLost
 		}
 	}
@@ -812,7 +812,7 @@ func (rs *restores) encode(e *encoder) {
 		e.Bool(r.way.dump)
 		part := ""
 		if r.way.carried() {
-			part = rs.hardware.Reads().PartID(r.way.disk)
+			part = rs.hardware.Parts().ID(r.way.disk)
 		}
 		e.String(part)
 		e.Int(r.started)
@@ -900,10 +900,10 @@ func (rs *restores) decodeOne(d *decoder) restoreState {
 	}
 	if part != "" {
 		k, ok := -1, false
-		if rs.hardware.Reads().HasHardware() {
-			k, ok = rs.hardware.Reads().PartIndex(part)
+		if rs.hardware.HasHardware() {
+			k, ok = rs.hardware.Parts().Index(part)
 		}
-		if !ok || rs.hardware.Reads().PartKind(k) != kindRemovable {
+		if !ok || rs.hardware.Parts().Kind(k) != kindRemovable {
 			d.Fail("durability: a restore reads %q, no removable disk", part)
 			return r
 		}

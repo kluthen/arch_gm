@@ -58,8 +58,8 @@ package under `sim` lists only the ones below it.
   aliases of the leaves' names, `MaxTicks` declared again from
   `clock`'s. The helper `seconds` (a duration in whole seconds) is
   `clock.Seconds`, the one copy, which every package calls there.
-- **Under `sim`, the site hardware** (chunk 12, v0.5.2): `sim/site`
-  (the `Hardware`, whole; imports `hardware`, `money`, `registry`, `rng`,
+- **Under `sim`, the site hardware** (chunks 12 and 23, v0.5.2): `sim/site`
+  (the front `Hardware` and its ten inner types, §3.2; imports `hardware`, `money`, `registry`, `rng`,
   `scenario`, `boxes`, `books`, the codec, `clock` and `notice`). `sim`
   keeps its public types (`PartStatus`, `ShopModel`, `OwnAction`,
   `Location`, `Doer`, `Delivery`, `Supplier`, `SupplierRef`, `Ticket`,
@@ -212,37 +212,74 @@ constants, `Settled`) live in the package; the test seam
 `force.go`. The coordinator keeps what crosses further: the notices, the
 restore's abort, and `changeBox`, a thin delegation to it.
 
-### 3.2 The site hardware: `site.Hardware` (`sim/site`), whole
+### 3.2 The site hardware: the front `site.Hardware` and its inner types (`sim/site`)
 
-A package of its own (chunk 12), still one type, `Hardware`, whose
-split is cut 5. The package holds the hardware files and the facts'
-vocabulary (`facts.go`: `Fact`, `FactKind` and its seven kinds,
-`NoticeFact`, `ThenAction`); the joins that read it together with the
-boxes, the segments, the actions or the notices stay in `sim`
-(`site_joins.go`, `site_joins_view.go`, `site_joins_orders.go`, the
-`Game` and `entryGame` methods the moved files held), and the
-hardware section is `sim`'s `hardwareSection`, calling the package's
-`Encode` and `Decode`. Its reads for the coordinator, the subsystems
-under it and the tests sit on three small types, so that `Hardware`'s
-method count holds: `Reads` (`Hardware.Reads()`, the parts, the sites,
-the removable disks, the observables), `Views` (`Reads.Views()`, the
-omniscient and player views' reads) and, for the tests only, `Forces`
-(`force.go`: `Force…` methods, the D611 seam, held by
-`TestNoGameCodeCallsAForce`). A few exported functions take the
-`*Hardware` rather than being its methods: the array's reads `disks`
-calls (`ArrayRates`, `ArrayCapacityGB`, `rebuild.go`) and two commands
-on the shop's models (`ChangeModel`, `UnlockModels`, `views.go`). It
-exports the `Instant` the queue ranks (`Due`, `Apply`), and `Reacher`.
+A package of its own (chunk 12), split into types by cut 5 (chunk 23).
+The **front**, `Hardware` (`front.go`), owns the inner types and nothing
+the types own; it holds the facts and the table of instants and replans.
+The inner types, each holding its own fields and its own reads, commands,
+instants, saved part and force methods, are:
 
-Owns the hardware state (`hw`, nil without a hardware block: parts,
-arrays, power, the shop, reach, the player's place and trip, spares,
-orders, lines, suppliers, tickets, the known-state projection), its next
-instant, the hardware sensors' observables. Handed at build, read only:
-the scenario's hardware block and boxes, the seed, the clock, `*boxes.Fleet`,
+- `Shop` (`shop.go`): the scenario's models and the shop's price, lead
+  time, mark and reason now (`ChangeModel`, `UnlockModels`);
+- `Parts` (`parts.go`, `parts_codec.go`): the part list, each part's
+  model, generation, failure and fee, and each box's power supplies and
+  disks; `Arrays` (`arrays.go`): the site boxes' arrays, their level,
+  members in sync and loss, their state, rates and capacity, and the
+  replacement of a disk (`Arrays.ReplacePart`); `Inventory`
+  (`inventory.go`), which holds no state: what the part list says by kind,
+  model and place;
+- `Power` (`power.go`): the sites' power and network state, where each
+  box stands (`Place`), and what runs;
+- `Reach` (`reach.go`): what the network gear lets through, each box's
+  reach flag and the reach's revision;
+- `Work` (`rebuild.go`): the player's rebuilds and reinstalls on an array
+  and the boot that follows;
+- `Orders` (`orders.go`): the shelves, the orders in transit, the lines
+  subscribed and the player's swaps and installs of spares;
+- `Tickets` (`tickets.go`): the suppliers and the repair tickets;
+- `Player` (`location.go`): the player's place, their trip and the
+  actions waiting for its arrival;
+- `Known` (`known.go`): what the player can know of the hardware, its
+  projection and `hardware_rev`;
+- `View` (`view.go`), which holds no state: the one read type, giving the
+  inner types whose reads are exposed, and `Observable` by value.
+
+The front gives each inner type (`Shop()`, `Parts()`, …, `View()`); what
+lies above reads and commands through them: the coordinator, the
+subsystems under it and the tests call the type that owns the state.
+The package holds the facts' vocabulary (`facts.go`: `Fact`, `FactKind` and
+its seven kinds, `NoticeFact`, `ThenAction`); the joins that read it
+together with the boxes, the segments, the actions or the notices stay in
+`sim` (`site_joins.go`, `site_joins_view.go`, `site_joins_orders.go`), and
+the hardware section is `sim`'s `hardwareSection`, calling the front's
+`Encode` and `Decode`, each inner type writing and reading its own part.
+For the tests only, `Forces` (`force.go`) gives the types that have
+`Force…` methods, the D611 seam, held by `TestNoGameCodeCallsAForce`. The
+front exports the `Instant` the queue ranks (`Due`, `Apply`), and `Reacher`.
+
+An inner type reads a sibling through a concrete pointer handed when the
+game is built and changes a sibling's state only through the sibling's own
+methods (spec D628); none points back at a type that points at it. The
+direction is: `Shop`; `Parts` (reads `Shop`); `Arrays` and `Inventory`
+(read `Parts`, `Shop`); `Power` (`Parts`, `Arrays`, `Inventory`); `Player`
+(`Parts`, `Power`); `Reach` (`Inventory`, `Power`, `Player`); `Work`
+(`Parts`, `Arrays`); `Tickets` (`Parts`, `Arrays`, `Inventory`, `Power`,
+`Shop`); `Orders` (`Shop`, `Parts`, `Arrays`, `Inventory`, `Power`,
+`Player`, `Tickets`); `Known` (every other). Where a command crosses a
+knot, the front runs it: `FailPart` fails the part, then the array it
+loses, then turns a site off when its UPS fails on battery.
+
+Owns, through the inner types, the hardware state (parts, arrays, power,
+the shop, reach, the player's place and trip, spares, orders, lines,
+suppliers, tickets, the known-state projection), and itself its next
+instant. Handed at build, read only, to the types that read them: the
+scenario's hardware block and boxes, the seed, the clock, `*boxes.Fleet`,
 the part kinds' and actions' registries, the segments' ids (which a part
 installed in play does not take, `NewPartID`); `*books.Books` for trips
-and purchases, per call (`AddCash`, `Ledger`). Its instant kinds are a table, `hardwareKinds`
-(`due`, `apply`, `next`). State: the `hardware` section.
+and purchases, per call (`AddCash`, `Ledger`). Its instant kinds are a
+table, `hardwareKinds` (`due`, `apply`, `next`), each row calling the inner
+type that owns the kind. State: the `hardware` section.
 
 It calls nothing above it (v0.5.2 MS §6.1). A command changes the
 equipment and records **facts** (`facts.go`), in the order they happened,
@@ -254,7 +291,7 @@ notice, the player arrived with the actions waiting, a part failure to
 record for the validator. The coordinator takes them (`Facts`) and, once
 handed on, drops them (`Forget`); then the site **replans** (`Replan`:
 the reach flags, then the next instant); where it sets the reach flags
-its reach's revision moves (`Reads().Rev`), which the flow's marks
+its reach's revision moves (`Reach().Rev`), which the flow's marks
 compare before the next run (§3.6).
 The coordinator's table is in `sim`'s `facts.go`: `routes` by the site's
 fact kinds and `returns` by what `Boxlife.Settle` returns (its own type,
@@ -291,7 +328,7 @@ sections' wrappers staying in `sim`'s
 `disk.go`; the gauge is given as a percent and a flag, `sim` making the
 `Value`; the test seam is `force.go`. It is handed `*boxes.Fleet` and
 `*site.Hardware` at build and calls them downward only (the site's array
-through `site.ArrayRates` and `site.ArrayCapacityGB`); nothing below
+through `Work().ArrayRates` and `Arrays().ArrayCapacityGB`); nothing below
 calls it.
 The stored totals are recomputed by the disks from their holders
 (`holder.go`): `disks.Holder` is an interface the disks define, one
@@ -654,7 +691,7 @@ which `sim`'s `gates` and `back_edges` sections call part by part).
 **The marks** (MS v0.5.2 §7.1) are `traffic`'s alone (`marks`, in
 `marks.go`): each laid-out tree's classes, a call unreached when its
 box is restoring or its caller cannot reach the box, a class's lost
-share its box's. They read the site (`*site.Hardware`: `Reads().Rev()`, `CallReaches`;
+share its box's. They read the site (`*site.Hardware`: `Reach().Rev()`, `Reach().CallReaches`;
 nil without callers to check) and the boxes' life (`*boxlife.Boxlife`:
 `Rev`, `Restoring`; nil without hardware or backups) through the
 concrete pointers handed once at build (`MarkFrom`, the coordinator's

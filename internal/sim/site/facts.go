@@ -66,9 +66,23 @@ func noticeFactOf(kind notice.Kind, sev notice.Severity, text string, fields ...
 	return Fact{Kind: FactNotice, Notice: NoticeFact{Kind: kind, Sev: sev, Text: text, Fields: fields}}
 }
 
+// factLog is the facts the commands recorded and the coordinator has not
+// yet handed on, in the order they happened: one slice, reused, so a quiet
+// tick allocates nothing. The front owns it; the inner types record through
+// it.
+type factLog struct{ facts []Fact }
+
+// record appends facts, in order.
+func (l *factLog) record(f ...Fact) { l.facts = append(l.facts, f...) }
+
 // Facts are the facts the commands recorded and the coordinator has not yet
 // handed on, in the order they happened.
-func (s *Hardware) Facts() []Fact { return s.facts }
+func (h *Hardware) Facts() []Fact {
+	if h.log == nil {
+		return nil
+	}
+	return h.log.facts
+}
 
 // Forget drops the facts from n on, handed on, the slice kept for reuse.
-func (s *Hardware) Forget(n int) { s.facts = s.facts[:n] }
+func (h *Hardware) Forget(n int) { h.log.facts = h.log.facts[:n] }

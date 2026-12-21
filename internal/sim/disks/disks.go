@@ -99,7 +99,7 @@ func (d *Disks) Build(fleet *boxes.Fleet, hw *site.Hardware, sc *scenario.Scenar
 			d.dataAt[i] = len(d.data)
 			d.data = append(d.data, dataState{id: b.Data.ID, box: i, gb: b.Data.GB})
 		}
-		if hw.Place(i) == site.Outside && fleet.Stores(i) {
+		if hw.Power().Place(i) == site.Outside && fleet.Stores(i) {
 			d.clouds = append(d.clouds, i)
 		}
 	}
@@ -262,11 +262,11 @@ func (d *Disks) Input(i int, writes bool, fb *flow.Box) {
 // IoRates is box i's I/O capacity for the tick: a cloud size's iops and
 // mb_s; a site box's array's (arrayRates).
 func (d *Disks) IoRates(i int) (iops, mbs float64) {
-	if !d.site.SiteBox(i) {
+	if !d.site.Parts().SiteBox(i) {
 		z := d.boxes.CurrentSize(i)
 		return float64(z.IOPS), float64(z.MBs)
 	}
-	return site.ArrayRates(d.site, i)
+	return d.site.Work().ArrayRates(i)
 }
 
 // CapacityGB is box i's disk space in GB, and whether it is bounded: a
@@ -278,8 +278,8 @@ func (d *Disks) CapacityGB(i int) (float64, bool) {
 	switch {
 	case !prof.Space:
 		return 0, false
-	case d.site.SiteBox(i):
-		return site.ArrayCapacityGB(d.site, i), true
+	case d.site.Parts().SiteBox(i):
+		return d.site.Arrays().ArrayCapacityGB(i), true
 	case !prof.Data:
 		return 0, false
 	}
@@ -306,7 +306,7 @@ func (d *Disks) Full(i int) bool {
 // NAS, whose array bounds what it stores, or is a database when a backup
 // can run, since copies may be kept there.
 func (d *Disks) Observable(i int) bool {
-	return d.dataAt[i] >= 0 || (d.boxes.Stores(i) && d.site.SiteBox(i)) || (d.backups && d.boxes.Profile(i).Data)
+	return d.dataAt[i] >= 0 || (d.boxes.Stores(i) && d.site.Parts().SiteBox(i)) || (d.backups && d.boxes.Profile(i).Data)
 }
 
 // Gauge is box i's disk gauge, as an integer percent of its capacity

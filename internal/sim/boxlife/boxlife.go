@@ -82,7 +82,7 @@ func (l *Boxlife) Build(fleet *boxes.Fleet, hw *site.Hardware, dk *disks.Disks) 
 // run is not checked. player says the change is the player's own. It returns
 // the completion's tick, −1 for none.
 func (l *Boxlife) Change(i int, c registry.BoxChange, from int64, player bool) (pending int64) {
-	l.site.EndBoot(i)
+	l.site.Work().EndBoot(i)
 	if l.boxes.State(i) == registry.BoxRestoring {
 		// A restoring box leaves it by its recovery's end or failure only
 		// (MS v0.5 §15.5): never by a change.
@@ -125,7 +125,7 @@ func (l *Boxlife) Complete(i int, gen, t int64) (kind string, own bool) {
 	default:
 		panic(fmt.Sprintf("sim: box %s: a completion while %v", l.boxes.ID(i), st))
 	}
-	l.site.EndBoot(i)
+	l.site.Work().EndBoot(i)
 	if !l.Runs(i) {
 		l.Change(i, registry.BoxChange{To: registry.BoxDown}, t, false)
 		return "", false
@@ -241,7 +241,7 @@ func (l *Boxlife) ReinstallEnded(i int, t int64) {
 	if l.boxes.State(i) != registry.BoxDown || !l.Runs(i) {
 		return
 	}
-	l.site.AwaitBoot(i, l.Change(i, registry.BoxChange{To: registry.BoxRestarting, For: l.boxes.BootTime(i)}, t, false))
+	l.site.Work().AwaitBoot(i, l.Change(i, registry.BoxChange{To: registry.BoxRestarting, For: l.boxes.BootTime(i)}, t, false))
 }
 
 // The questions.
@@ -252,7 +252,7 @@ func (l *Boxlife) Runs(i int) bool {
 	if l.Encrypted(i) {
 		return false
 	}
-	return l.site.Runs(i)
+	return l.site.Power().Runs(i)
 }
 
 // Serves tells whether box i serves this tick: up and reached by one of its
@@ -275,27 +275,27 @@ func (l *Boxlife) ReachedByCallers(i int) bool {
 	if l.RegionBlocks(i) {
 		return false
 	}
-	return l.site.Reached(i)
+	return l.site.Reach().Reached(i)
 }
 
 // RegionBlocks tells whether a region outage in progress cuts box i off: a
 // box with no site, in the cloud.
 func (l *Boxlife) RegionBlocks(i int) bool {
-	return l.regionUntil > 0 && l.site.Place(i) == site.Outside
+	return l.regionUntil > 0 && l.site.Power().Place(i) == site.Outside
 }
 
 // HasPower tells whether box i has its power: a box with no site always; a
 // site box with its site on and a working power supply. A restoring box is
 // judged by it alone (MS v0.5 §15.5).
 func (l *Boxlife) HasPower(i int) bool {
-	return !l.site.SiteBox(i) || (l.site.SitePowered(i) && l.site.Powered(i))
+	return !l.site.Parts().SiteBox(i) || (l.site.Power().SitePowered(i) && l.site.Parts().Powered(i))
 }
 
 // PlayerReaches tells whether the player reaches box i, its metrics and a
 // remote action: not while a region outage cuts it off; then the hardware's
 // say. It answers the site hardware's Reacher.
 func (l *Boxlife) PlayerReaches(i int) bool {
-	return !l.RegionBlocks(i) && l.site.PlayerReaches(i)
+	return !l.RegionBlocks(i) && l.site.Reach().PlayerReaches(i)
 }
 
 // Encrypted tells whether box i is encrypted: it cannot run.

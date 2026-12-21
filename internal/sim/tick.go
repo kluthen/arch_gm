@@ -141,7 +141,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
-	g.hardware.FollowKnown()
+	g.hardware.Known().FollowKnown()
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -218,7 +218,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		if actionsOnly && e.class() != classAction {
 			continue
 		}
-		g.hardware.TouchKnown()
+		g.hardware.Known().TouchKnown()
 		switch e.class() {
 		case classBilling:
 			if e.kind == entryContract {
@@ -305,21 +305,21 @@ func (g *Game) serviceFees() []ledger.ServiceFee {
 // subscribed in play. A line's fee is labelled with its model's label and
 // its site's, a contract's with its model's and its box's.
 func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
-	r := g.hardware.Reads()
+	r := g.hardware
 	if !r.HasHardware() {
 		return nil
 	}
 	var fees []ledger.ComingFee
-	for i := range r.PartCount() {
+	for i := range r.Parts().Count() {
 		fee, ok := g.PartFee(i)
 		if !ok {
 			continue
 		}
-		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: r.PartID(i),
-			Label: r.PartModelLabel(i) + ", " + g.sc.Hardware.Sites[r.PartAt(i)].Label, Amount: fee}})
+		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: r.Parts().ID(i),
+			Label: r.Inventory().ModelLabel(i) + ", " + g.sc.Hardware.Sites[r.Parts().At(i)].Label, Amount: fee}})
 	}
 	if subscribed {
-		for _, l := range r.ComingLines() {
+		for _, l := range r.Orders().ComingLines() {
 			// Its part has no id until the provider installs it: the row's
 			// subject is its site.
 			fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: g.sc.Hardware.Sites[l.Site].ID,
@@ -330,8 +330,8 @@ func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
 		if b.Hardware == nil || b.Hardware.Support == "" {
 			continue
 		}
-		m, _ := r.ModelIndex(b.Hardware.Support)
-		label, price := r.Views().ModelLabelPrice(m)
+		m, _ := r.Shop().ModelIndex(b.Hardware.Support)
+		label, price := r.Shop().ModelLabelPrice(m)
 		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: b.ID, Label: label + ", " + b.Label, Amount: price}})
 	}
 	return fees
@@ -374,7 +374,7 @@ func (g *Game) flowPhase(t int64) error {
 	for b := range g.fleet.Count() {
 		if o := g.traffic.BoxOut(b); o != nil && o.OOM {
 			g.oom(b, t)
-			g.hardware.TouchKnown()
+			g.hardware.Known().TouchKnown()
 		}
 	}
 	g.traffic.Written()
@@ -465,7 +465,7 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.fleet.Sample()
-	g.hardware.MarkUnseen(&g.boxlife)
+	g.hardware.Known().MarkUnseen(&g.boxlife)
 	g.monitoring.minuteRan = true
 	g.market.Segs.recordMinute()
 	g.workloads.Minute()

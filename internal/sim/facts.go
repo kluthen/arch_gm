@@ -61,7 +61,7 @@ type returnRoute struct {
 // returns is the table of what boxlife returns, by its result.
 var returns = [settledKinds]returnRoute{
 	settledRestoringChanged: {toDurability, func(g *Game, at int) { g.front.SettleRecovery(at) }},
-	settledSwapBooted:       {toSite, func(g *Game, at int) { g.hardware.MarkPlayerBoot(at) }},
+	settledSwapBooted:       {toSite, func(g *Game, at int) { g.hardware.Work().MarkPlayerBoot(at) }},
 }
 
 // routeFact is the fact's row of the table: chosen by the fact alone.
