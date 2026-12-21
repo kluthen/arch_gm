@@ -254,9 +254,6 @@ type effectGame struct {
 	k      int
 	effect int
 	derive bool
-	// peek, when set, only reads the account an add_account effect adds,
-	// as decoding resolves an added account's fields from its origin.
-	peek func(segment string, a registry.Account)
 }
 
 var _ registry.EffectGame = (*effectGame)(nil)
@@ -289,14 +286,10 @@ func (e *effectGame) ActivateSegment(segment string) {
 	i := g.marketView.Offers().SegmentByID(segment)
 	g.market.ActivateSegment(i, e.k, g.tick, &g.traffic)
 	id := g.marketView.Segments().Seg(i).ID()
-	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", id), Field{Name: "segment", Value: id})
+	g.outbox.Notify(g.tick, NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", id), Field{Name: "segment", Value: id})
 }
 
 func (e *effectGame) AddAccount(segment string, a registry.Account) {
-	if e.peek != nil {
-		e.peek(segment, a)
-		return
-	}
 	if e.derive {
 		return
 	}

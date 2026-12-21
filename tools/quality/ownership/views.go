@@ -1,7 +1,8 @@
 package ownership
 
-// The view check (spec D613, D638): a method of a view type, a named type
-// called View or ending in View, changes no state and hands none out. It
+// The view check (spec D613, D638, D646): a method of a view type, a named type
+// called View or ending in View, or one a "view" record of the table names,
+// changes no state and hands none out. It
 // writes no field and assigns through no pointer, itself or down any method or
 // function of its own package it calls, and returns no pointer to the
 // package's state, and no slice or map of it (a value holding one counts). The
@@ -9,10 +10,11 @@ package ownership
 // in the call (slices.Clone, make, a literal, an append to nil) is not, so a
 // refusal built for the caller may be a pointer.
 //
-// Its stated limit: a call through an interface or a function value, and a
+// Its stated limits: a call through an interface or a function value, and a
 // call into another package, are taken to write nothing and to return nothing
 // of the state (slices.Clip and slices.Grow excepted, which return their
-// argument's memory).
+// argument's memory); and a value stored into an element or a field of a local
+// is not followed.
 //
 // Each function is walked with the taint of what it is handed: bit taintState
 // for what reaches the state, taintCaller for a pointer the caller handed in,
@@ -41,13 +43,17 @@ const (
 	viewHandsOutSome = "returns a slice or map of the state"
 )
 
-// isView tells whether a named type's name makes it a view type.
-func isView(name string) bool { return strings.HasSuffix(name, "View") }
+// isView tells whether a named type of the package is a view type: by its name,
+// or one of another package's by its name alone, or one the table names.
+func (w *viewWalk) isView(obj *types.TypeName) bool {
+	return strings.HasSuffix(obj.Name(), "View") || obj.Pkg() == w.pkg && w.named[obj.Name()]
+}
 
 // viewWalk is the view check of one package.
 type viewWalk struct {
 	info  *types.Info
 	pkg   *types.Package
+	named map[string]bool // the package's types the table holds to the rule
 	decls map[*types.Func]*ast.FuncDecl
 	memo  map[walkKey]*summary
 }
@@ -65,8 +71,8 @@ type summary struct {
 }
 
 // views checks the package's view types' methods.
-func (c *checker) views(files []*ast.File, info *types.Info, pkg *types.Package) {
-	w := &viewWalk{info: info, pkg: pkg, decls: map[*types.Func]*ast.FuncDecl{}, memo: map[walkKey]*summary{}}
+func (c *checker) views(dir string, files []*ast.File, info *types.Info, pkg *types.Package) {
+	w := &viewWalk{info: info, pkg: pkg, named: c.namedViews(dir), decls: map[*types.Func]*ast.FuncDecl{}, memo: map[walkKey]*summary{}}
 	var methods []*ast.FuncDecl
 	for _, f := range files {
 		for _, d := range f.Decls {
@@ -79,14 +85,27 @@ func (c *checker) views(files []*ast.File, info *types.Info, pkg *types.Package)
 				continue
 			}
 			w.decls[obj] = fn
-			if fn.Recv != nil && len(fn.Recv.List) > 0 && isView(recvName(fn.Recv.List[0].Type)) {
-				methods = append(methods, fn)
+			if fn.Recv != nil && len(fn.Recv.List) > 0 {
+				if tn, ok := pkg.Scope().Lookup(recvName(fn.Recv.List[0].Type)).(*types.TypeName); ok && w.isView(tn) {
+					methods = append(methods, fn)
+				}
 			}
 		}
 	}
 	for _, fn := range methods {
 		c.view(w, fn)
 	}
+}
+
+// namedViews are the types of the package in dir that the table names.
+func (c *checker) namedViews(dir string) map[string]bool {
+	out := map[string]bool{}
+	for _, k := range c.t.Views {
+		if d, name, _ := strings.Cut(k, " "); d == dir {
+			out[name] = true
+		}
+	}
+	return out
 }
 
 // view checks one view method.
@@ -533,7 +552,7 @@ func (f *frame) ret(n *ast.ReturnStmt) {
 func (w *viewWalk) holdsRef(t types.Type, seen map[*types.Named]bool) bool {
 	foreign := false
 	if n, ok := types.Unalias(t).(*types.Named); ok {
-		if isView(n.Obj().Name()) && n.NumMethods() > 0 {
+		if w.isView(n.Obj()) && n.NumMethods() > 0 {
 			return false
 		}
 		if seen[n] {

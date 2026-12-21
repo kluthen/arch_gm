@@ -1,8 +1,6 @@
 package sim
 
 import (
-	"time"
-
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/boxlife"
@@ -11,29 +9,12 @@ import (
 )
 
 // The joins between the site hardware (package site) and the rest of the game:
-// the Game methods that read the hardware together with the boxes, the
-// segments, the actions or the notices, and the hardware's section, ticket and
-// rebuild commands.
+// the coordinator's commands and builders that take the hardware together with
+// the boxes, the segments or the notices, and the hardware's section. The
+// reads are on the join types (player_reads.go).
 //
 // @spec-link [[specification_sim_site_api]]
 // @spec-link [[module_simulation]]
-
-// BoxCause is why box i is down or does not serve, read by the omniscient
-// view: array_lost when its array is lost, else part when every one of its
-// power supplies has failed, else power when its site is off, else crash;
-// unreachable for an up site box a caller cannot reach; empty otherwise.
-func (g *Game) BoxCause(i int) string {
-	if g.fleet.State(i) == registry.BoxUp && g.hardware.Power().Place(i) != outside && !g.boxlife.Serves(i) {
-		return site.CauseUnreachable
-	}
-	if g.fleet.State(i) != registry.BoxDown {
-		return ""
-	}
-	if g.boxlife.Encrypted(i) {
-		return site.CauseEncrypted
-	}
-	return g.hardware.Power().HardwareCause(i)
-}
 
 // hardwareSection is the hardware's optional state section
 // (specification_hardware_state_section), the site package's Encode and
@@ -68,7 +49,7 @@ func (g *Game) decodeHardware(d *decoder) {
 // that calls it for the others; then hands them to the hardware
 // (site.Hardware.OpenReach), which sets the boxes' reach flags as it
 // replans. It runs once the segments are built.
-func (g *Game) buildReach() {
+func buildReach(g *Game) {
 	if !g.hardware.HasHardware() {
 		return
 	}
@@ -87,7 +68,7 @@ func (g *Game) buildReach() {
 			}
 		}
 	}
-	g.addWorkloadCallers(callers)
+	addWorkloadCallers(g, callers)
 	n := len(g.hardware.Facts())
 	g.hardware.OpenReach(callers)
 	g.afterSite(n)
@@ -97,7 +78,7 @@ func (g *Game) buildReach() {
 // boxes' callers are known, a game with hardware; the boxes' life when a
 // box can be restoring for them, a game with hardware or backups. It runs
 // once the reach and the disks are built.
-func (g *Game) markFrom() {
+func markFrom(g *Game) {
 	var s *site.Hardware
 	var l *boxlife.Boxlife
 	if g.hardware.Reach().HasCallers() {
@@ -115,7 +96,7 @@ func (g *Game) markFrom() {
 func (g *Game) actionFailed(kind string, i int, reason string) {
 	id, label := g.fleet.ID(i), g.sc.Architecture.Boxes[i].Label
 	text := site.ActionFailedText(kind, label, reason)
-	g.notify(NoticeActionFailed, Warning, text, Field{Name: "kind", Value: kind}, Field{Name: "target", Value: id}, Field{Name: "reason", Value: reason})
+	g.outbox.Notify(g.tick, NoticeActionFailed, Warning, text, Field{Name: "kind", Value: kind}, Field{Name: "target", Value: id}, Field{Name: "reason", Value: reason})
 }
 
 // durabilitySite answers durability's site joins (durability.SiteAsks): a site box's
@@ -129,13 +110,6 @@ func (s durabilitySite) ConsoleAnswers(i int) bool {
 
 func (s durabilitySite) ActionFailed(kind string, i int, reason string) {
 	s.g.actionFailed(kind, i, reason)
-}
-
-// TicketTerms are what a ticket on part i opened at the tick the game is at
-// would be: its supplier and the instant it is expected by; false for a
-// part with no supplier.
-func (g *Game) TicketTerms(i int) (SupplierRef, time.Time, bool) {
-	return g.hardware.Tickets().TicketTerms(i, g.tick)
 }
 
 // appendNew appends v to s when s does not hold it yet.

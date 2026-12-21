@@ -81,7 +81,7 @@ func TestLineFeeOnTheSecondFirst(t *testing.T) {
 // @test-link [[rule_hardware_ledger_entry_kinds]]
 func TestSharedSiteLineNotBilled(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, append(slices.Clone(startOnTheFirst), "kind: office", "kind: shared")...)
-	if f := g.serviceFees(); f != nil {
+	if f := g.ServiceFees(); f != nil {
 		t.Fatalf("service fees %+v, want none", f)
 	}
 	feb := tickOf(t, g, "2027-02-01T00:00:00Z")

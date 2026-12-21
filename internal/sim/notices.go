@@ -65,10 +65,13 @@ type (
 	Field = notice.Field
 	// Notice is a player-visible, tick-stamped message (entity_notice).
 	Notice = notice.Notice
-	// noticeOutbox is the notices emitted and not yet taken: the
-	// coordinator's, handed to the market as its port to the notices.
-	noticeOutbox = notice.Outbox
 )
+
+// noticeOutbox is the notices emitted and not yet taken: the coordinator's,
+// the package's outbox with the wording of the coordinator's own kinds, the
+// tick handed per call. It is the port the market and durability emit
+// through.
+type noticeOutbox struct{ notice.Outbox }
 
 // The severities.
 const (
@@ -81,19 +84,15 @@ const (
 // order, and empties the outbox.
 func (g *Game) TakeNotices() []Notice { return g.outbox.Take() }
 
-func (g *Game) notify(kind NoticeKind, sev Severity, text string, fields ...Field) {
-	g.outbox.Notify(g.tick, kind, sev, text, fields...)
-}
-
 func intText(v int64) string { return strconv.FormatInt(v, 10) }
 
 // started emits game_started, at tick 0, with the briefing.
-func (g *Game) started() {
+func (o *noticeOutbox) started(t int64, briefing string) {
 	text := "The game has started."
-	if b := strings.TrimSpace(g.sc.Briefing); b != "" {
+	if b := strings.TrimSpace(briefing); b != "" {
 		text += " " + b
 	}
-	g.notify(NoticeGameStarted, Info, text, Field{Name: "briefing", Value: g.sc.Briefing})
+	o.Notify(t, NoticeGameStarted, Info, text, Field{Name: "briefing", Value: briefing})
 }
 
 // billed emits billing for a batch (MS v0.3 §11.1 item 6): its
@@ -102,7 +101,7 @@ func (g *Game) started() {
 // fees), the last two as what they cost, and the balance after it. With day-level cash (payments not nil)
 // it adds the batch's invoice payments, zero when nothing was paid;
 // without, the notice is v0.1's exactly.
-func (g *Game) billed(revenue money.Amount, payments *money.Amount, charges, expenses, balance money.Amount) {
+func (o *noticeOutbox) billed(t int64, revenue money.Amount, payments *money.Amount, charges, expenses, balance money.Amount) {
 	fields := []Field{{Name: "revenue", Value: registry.MoneyText(revenue)}}
 	text := "Billing: revenue " + revenue.Display()
 	if payments != nil {
@@ -111,7 +110,7 @@ func (g *Game) billed(revenue money.Amount, payments *money.Amount, charges, exp
 	}
 	fields = append(fields, Field{Name: "charges", Value: registry.MoneyText(charges)},
 		Field{Name: "expenses", Value: registry.MoneyText(expenses)}, Field{Name: "balance", Value: registry.MoneyText(balance)})
-	g.notify(NoticeBilling, Info,
+	o.Notify(t, NoticeBilling, Info,
 		fmt.Sprintf("%s, hosting charges %s, expenses %s; balance %s.",
 			text, charges.Display(), expenses.Display(), balance.Display()),
 		fields...)
@@ -120,7 +119,7 @@ func (g *Game) billed(revenue money.Amount, payments *money.Amount, charges, exp
 // actionStarted emits action_started for a player action applied: its kind
 // and target, the new size for a resize, and the instant the box is due up
 // when it is.
-func (g *Game) actionStarted(kind, target, size string, upAt int64) {
+func (o *noticeOutbox) actionStarted(t int64, c *clock, kind, target, size string, upAt int64) {
 	text := fmt.Sprintf("%s of %s started", kind, target)
 	fields := []Field{{Name: "kind", Value: kind}, {Name: "target", Value: target}}
 	if size != "" {
@@ -128,38 +127,38 @@ func (g *Game) actionStarted(kind, target, size string, upAt int64) {
 		fields = append(fields, Field{Name: "size", Value: size})
 	}
 	if upAt >= 0 {
-		at := g.clock.Instant(upAt)
+		at := c.Instant(upAt)
 		text += fmt.Sprintf("; %s is due up at %s", target, registry.InstantText(at))
 		fields = append(fields, Field{Name: "up_at", Value: registry.InstantText(at)})
 	}
-	g.notify(NoticeActionStarted, Info, capitalize(text)+".", fields...)
+	o.Notify(t, NoticeActionStarted, Info, capitalize(text)+".", fields...)
 }
 
 // actionCompleted emits action_completed when the player's restart or
 // resize has finished.
-func (g *Game) actionCompleted(kind, target string) {
-	g.notify(NoticeActionCompleted, Info, capitalize(fmt.Sprintf("%s of %s completed; %s is up.", kind, target, target)),
+func (o *noticeOutbox) actionCompleted(t int64, kind, target string) {
+	o.Notify(t, NoticeActionCompleted, Info, capitalize(fmt.Sprintf("%s of %s completed; %s is up.", kind, target, target)),
 		Field{Name: "kind", Value: kind}, Field{Name: "target", Value: target})
 }
 
-func (g *Game) objectiveMet(index int, kind string) {
-	g.notify(NoticeObjectiveMet, Info, fmt.Sprintf("Objective %d met: %s.", index, kind),
+func (o *noticeOutbox) objectiveMet(t int64, index int, kind string) {
+	o.Notify(t, NoticeObjectiveMet, Info, fmt.Sprintf("Objective %d met: %s.", index, kind),
 		Field{Name: "index", Value: intText(int64(index))}, Field{Name: "kind", Value: kind})
 }
 
-func (g *Game) objectiveFailed(index int, kind string) {
-	g.notify(NoticeObjectiveFailed, Critical, fmt.Sprintf("Objective %d failed: %s.", index, kind),
+func (o *noticeOutbox) objectiveFailed(t int64, index int, kind string) {
+	o.Notify(t, NoticeObjectiveFailed, Critical, fmt.Sprintf("Objective %d failed: %s.", index, kind),
 		Field{Name: "index", Value: intText(int64(index))}, Field{Name: "kind", Value: kind})
 }
 
 // gameEnded emits game_ended with the outcome and the reason: critical if
 // the game is lost, info if it is won.
-func (g *Game) gameEnded(outcome, reason string) {
+func (o *noticeOutbox) gameEnded(t int64, outcome, reason string) {
 	sev := Info
 	if outcome == OutcomeLost {
 		sev = Critical
 	}
-	g.notify(NoticeGameEnded, sev, fmt.Sprintf("The game has ended: %s (%s).", outcome, reason),
+	o.Notify(t, NoticeGameEnded, sev, fmt.Sprintf("The game has ended: %s (%s).", outcome, reason),
 		Field{Name: "outcome", Value: outcome}, Field{Name: "reason", Value: reason})
 }
 
