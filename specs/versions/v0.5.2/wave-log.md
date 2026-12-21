@@ -2411,3 +2411,37 @@ for its merge.
 
 Figures: 1 agents, 56 tool calls, 5.4M tokens in / 34k out, max
 context 128k, $2.38 at API prices.
+
+### Chunk 21a merged (705f3c3b, merge 68eb3ce6)
+
+Builder; the half's part of the Done when met: `signals`, `segments`,
+`accounts` own types with their logic, no `*Game`; split owners with
+`files` records; `market` ceiling 117 → 58; ownership and shape checks
+pass; goldens and the 8 reports unchanged; bench first-server 552.0
+vs 549.2 on the wave branch (+0.5 %, one pass after the last fix not
+repeated). Merged 28 first: one conflict, `losses_test.go`, resolved
+to `.Seam()`.
+
+- **Red for the gate:** `quality-chunk` worsens two complexity
+  entries, `accountsSave.checkAccount` and `segments.buildSegment`:
+  the old `market.checkAccount` and `market.buildSegments` under new
+  keys (a re-key like wave 8's D624). Dead code removed after the
+  run; the full chunk gate not re-run.
+- **Left for 21b:** pushes, offers, the front proper (`market` split);
+  the objectives' moves to `objectives.go`, the availability's to
+  `effects.go`, `consistency` to `decode.go`, the `StartPush` /
+  `OpenOffer` adapters to `boxes.go`; `encodePushCount` /
+  `decodePushCount`; `Game`'s count lowered by the market's share
+  (246 now); tests still reach the market's private fields.
+- **To the architect before 21b** (a report item that touches 21b and
+  22): signals and accounts read the segments (`Active()`, `people()`,
+  `seg(i)`) and the accounts command them (`setFigures`,
+  `addWonOffer`) through pointers handed at build, not through the
+  front; `addedAccount` handed to the accounts as a callback.
+- New files beyond the plan's: `market_sections.go`,
+  `segments_minute.go`, `segments_codec.go`, `accounts_step.go`,
+  `accounts_codec.go` (for the wave sync: the capture's file list).
+  `journeyMinute`'s fields exported for reads.
+
+Figures: 1 agents, 134 tool calls, 26.8M tokens in / 128k out, max
+context 285k, $4.64 at API prices.

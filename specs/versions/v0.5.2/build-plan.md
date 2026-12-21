@@ -1620,7 +1620,8 @@ Architecture doc: §2, §3.3
 
 ### Chunk 21 — The market's types
 
-Status: planned
+Status: in progress (21a merged, w9, 705f3c3b; 21b next)
+Record: 21a 705f3c3b (68eb3ce6): `signals`, `segments`, `accounts` own types (save types `segmentsSave`, `accountsSave` for the 40-method limit); split owners with `files` records; `market` ceiling 117 → 58; flow layout to `flow_layout.go`, `segmentsMinute` to `tick.go`, `addedAccount` to `effects.go` (a callback to the accounts); new files beyond the plan: `market_sections.go`, `segments_minute.go`, `segments_codec.go`, `accounts_step.go`, `accounts_codec.go`; siblings read and command the segments through pointers (to the architect, wave log); goldens and reports unchanged; quality-chunk red on two re-keyed complexity entries (`accountsSave.checkAccount`, `segments.buildSegment`): for the gate. `Game` still 246: the market's share is 21b's.
 Wave: 9
 Owner: builder
 Depends on: chunk 20; G6
