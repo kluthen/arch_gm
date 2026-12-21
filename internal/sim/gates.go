@@ -28,30 +28,14 @@ var gatesSection = &optionalSection{
 	present: (*scenario.Scenario).Requires,
 	encode: func(g *Game, e *encoder) {
 		traffic.EncodeSuccesses(&g.traffic, e, g.groups.segments)
-		encodePushCount(&g.market, e)
+		g.market.Psh.encodeCount(e)
 		traffic.EncodeSuccesses(&g.traffic, e, g.groups.pushes)
-		g.market.segs.save().encodeBlocked(e)
+		g.market.Segs.save().encodeBlocked(e)
 	},
 	decode: func(g *Game, d *decoder) {
-		if traffic.DecodeSuccesses(&g.traffic, d, g.groups.segments, "a gate journey's success") && decodePushCount(&g.market, d, "gates") &&
+		if traffic.DecodeSuccesses(&g.traffic, d, g.groups.segments, "a gate journey's success") && g.market.Psh.decodeCount(d, "gates") &&
 			traffic.DecodeSuccesses(&g.traffic, d, g.groups.pushes, "a push's gate journey's success") {
-			g.market.segs.save().decodeBlocked(d)
+			g.market.Segs.save().decodeBlocked(d)
 		}
 	},
-}
-
-// encodePushCount writes the running pushes' part's count, which the gates
-// and back_edges sections write ahead of one entry per running push, in the
-// running list's order, whatever the push's origin (the marketing_pushes
-// section, earlier, holds that list).
-func encodePushCount(m *market, e *encoder) { e.Int(int64(len(m.pushes))) }
-
-// decodePushCount reads what encodePushCount writes, refusing a count
-// other than the running list's length; false when the save is refused.
-func decodePushCount(m *market, d *decoder, section string) bool {
-	n := d.Int()
-	if d.Err() == nil && n != int64(len(m.pushes)) {
-		d.Fail("%s: %d running pushes' copies, and %d pushes running", section, n, len(m.pushes))
-	}
-	return d.Err() == nil
 }

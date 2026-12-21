@@ -147,10 +147,10 @@ func (g *Game) checks(t int64, cash books.TickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.objectivePushes(), Data: g.front.Reads().ObjectiveData()}
-	in.Renewals = g.market.acc.appendDecided(in.Renewals)
-	for i := range g.market.segs.Len() {
-		s := g.market.segs.seg(i)
+	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.Psh.objectivePushes(), Data: g.front.Reads().ObjectiveData()}
+	in.Renewals = g.market.Acc.appendDecided(in.Renewals)
+	for i := range g.market.Segs.Len() {
+		s := g.market.Segs.seg(i)
 		seg := registry.ObjectiveSegment{ID: s.ID, Customers: s.Customers, MRR: s.mrr(), LostUnhappy: s.LostUnhappy, LostOther: s.LostOther}
 		in.Customers += seg.Customers
 		in.MRR += seg.MRR
@@ -254,15 +254,15 @@ func (g *Game) Result() (r Result, ok bool) {
 	for i := range g.objectives {
 		r.Objectives = append(r.Objectives, ObjectiveResult{Index: i, Kind: g.objectives[i].kind, Status: g.objectives[i].status})
 	}
-	for i := range g.market.segs.Len() {
-		s := g.market.segs.seg(i)
+	for i := range g.market.Segs.Len() {
+		s := g.market.Segs.seg(i)
 		startCustomers, startMRR := s.Spec().InitialCustomers, money.Amount(s.Spec().InitialCustomers)*s.monthlyValue()
 		switch {
 		case !s.AtStart():
 			// a segment an offer activated had no customers at the start
 			startCustomers, startMRR = 0, 0
 		case s.IsContract():
-			startCustomers, startMRR = g.market.acc.start(i)
+			startCustomers, startMRR = g.market.Acc.start(i)
 		}
 		r.Segments = append(r.Segments, SegmentResult{
 			ID: s.ID, CustomersStart: startCustomers, CustomersEnd: s.Customers,

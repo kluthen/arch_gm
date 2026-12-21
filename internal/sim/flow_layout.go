@@ -22,7 +22,7 @@ func (g *Game) buildOrder() {
 	g.traffic.Build(&l, g.fleet.Count(), &g.fleet, &g.boxlife, &g.disk)
 	g.groups = flowGroups{segments: g.traffic.Group(), pushes: g.traffic.Group(), workloads: g.traffic.Group(),
 		transfers: g.traffic.Group()}
-	g.market.segs.addTrees(&g.traffic, g.groups.segments)
+	g.market.Segs.addTrees(&g.traffic, g.groups.segments)
 	g.workloads.AddTrees(&g.traffic, g.groups.workloads)
 }
 
@@ -60,29 +60,29 @@ func (g *Game) layoutFlow() {
 // scenario then file then step order (the server before the database),
 // then any other box in scenario order.
 func (g *Game) buildMeterOrder() {
-	g.meterOrder = append(g.meterOrder, g.market.segs.meterOrder(g.fleet.Count())...)
+	g.meterOrder = append(g.meterOrder, g.market.Segs.meterOrder(g.fleet.Count())...)
 }
 
 // addPushTrees adds push p's copies of its segment's journeys to the end of
 // the pushes' group, each on its journey's tree and gated as its journey
 // is, by p's own copies.
 func (g *Game) addPushTrees(p *push) {
-	js := p.journeys(&g.market.segs)
-	p.trees, p.beta = make([]handle, len(js)), make([]float64, len(js))
+	js := p.journeys(&g.market.Segs)
+	trees := make([]handle, len(js))
 	for k := range js {
-		p.trees[k] = g.traffic.Add(g.groups.pushes, callTree{ApdexT: js[k].ApdexT(), Timeout: js[k].Timeout(), Path: js[k].Path()})
+		trees[k] = g.traffic.Add(g.groups.pushes, callTree{ApdexT: js[k].ApdexT(), Timeout: js[k].Timeout(), Path: js[k].Path()})
 	}
 	for k := range js {
 		if r := js[k].Requires(); r >= 0 {
-			g.traffic.Require(p.trees[k], p.trees[r])
+			g.traffic.Require(trees[k], trees[r])
 		}
 	}
+	p.setTrees(trees)
 }
 
 // removePushTrees takes push p's copies out of the flow's plan.
 func (g *Game) removePushTrees(p *push) {
-	for _, h := range p.trees {
+	for _, h := range p.dropTrees() {
 		g.traffic.Remove(h)
 	}
-	p.trees = nil
 }

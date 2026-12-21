@@ -24,7 +24,7 @@ const (
 // journey k, and its journey's output.
 func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *flow.Output) {
 	t.Helper()
-	j := &g.market.segs.seg(seg).journeys[k]
+	j := &g.market.Segs.seg(seg).journeys[k]
 	for n, st := range j.path {
 		if g.fleet.ID(st.Box) == id {
 			return &g.traffic.Outputs()[g.place(j.tree)].Boxes[n], &g.traffic.Outputs()[g.place(j.tree)]

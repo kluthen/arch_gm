@@ -522,12 +522,14 @@ exported methods (v0.5.2 chunks 19, 20; D572, D577, D623).
 State: the `io_backlog`, `data` and `durability` sections; the
 `durability` section is a list of parts (§6).
 
-### 3.4 The market: `market` (`market.go`) and its types: signals, segments, accounts (pushes and offers, still the type `market`'s)
+### 3.4 The market: `market` (`market.go`) and its types: signals, segments, accounts, pushes, offers
 
-The market is five types in `sim` and a front (spec D622): `signals`, `segments`
-and `accounts` are types of their own (chunk 21a, split owners in the ownership
-table); the pushes' and the offers' state is still the type `market`'s, with
-the front, until chunk 21b.
+The market is five types in `sim` and a front (spec D622): `signals`,
+`segments`, `accounts`, `pushes` and `offers`, each a split owner in the
+ownership table. Inside the market a type reads and commands a sibling through
+a concrete pointer handed at build and changes another type's state only
+through that type's methods (spec D628); `segments` holds no pointer to any
+market type; a pair that would point at each other goes through the front.
 
 - `signals` (`signals.go`) owns each delayed_signals segment's delay lines
   (by segment index), the company's mentions (`social`) and the support
@@ -550,26 +552,46 @@ the front, until chunk 21b.
   segments and hands each its figures (customers, users, MRR). State: the
   `contract_accounts` section; the `contract_invoices` section is the books'
   list, checked here.
-- the type `market` (`market.go`, `market_front.go`) holds the three, the
-  pushes (`push.go`, `push_objective.go`) and the offers (`offers.go`) and
-  the ports handed once at build (`open`, `handEvents`): the scenario and
-  registry set (read only), a copy of the clock, `*books.Books`, the notice outbox,
-  the validator's reads, the events (read only, never grown). The front,
-  `market_front.go`, writes the minute's order once: the reputation recovers,
-  then each active segment in scenario order lives its whole minute through
-  the stage table (satisfaction, signals, churn, acquisition, conversion of a
-  push's visitors), so what one segment's stage does to the reputation
-  reaches the later segments the same minute. The signals and the accounts
-  read the segments, and the accounts hand them their figures, through a
-  pointer handed at build; the segments hold no pointer to either.
+- `pushes` (`push.go`, `push_codec.go`, `push_objective.go`) owns the running
+  marketing pushes in start order (`push`), the prospects not won of the
+  pushes the objectives name, the pushes' visitors, minute integrals,
+  conversion, announcements (event-class queue entries derived from the events)
+  and notices. It reads the segments, and the offers that started some
+  (the push an accepted offer's start_push starts), through pointers; a
+  customers_won from a push goes through the segments' methods. State: the
+  `marketing_pushes` and `push_prospects_lost` sections and the running count
+  the `gates` and `back_edges` sections write.
+- `offers` (`offers.go`, `offers_codec.go`) owns the offer list (`offer`):
+  opening, answering and lapsing, the offers' notices, their ids and terms, the
+  delayed pushes accepted offers start (queue entries), and the offers'
+  save and its checks. It reads the segments (an effect's segment id). An
+  accepted offer's effects are the coordinator's (`effects.go`); the
+  coordinator answers (`market_calls.go`). State: the `offers` section.
+- the type `market` (`market.go`, `market_front.go`) is the front: it holds
+  the five (fields `Sig`, `Segs`, `Acc`, `Psh`, `Ofr`, which the coordinator
+  reaches by name), hands each its ports once at build (`open`, `handEvents`:
+  the scenario and registry set read only, a copy of the clock,
+  `*books.Books`, the notice outbox, the validator's reads, the events read only,
+  never grown) and the pointers it reads, and writes the minute's order once
+  (`segmentsMinute`): the reputation recovers, then each active segment in
+  scenario order lives its whole minute through the stage table (satisfaction,
+  signals, churn, acquisition, conversion of a push's visitors), so what one
+  segment's stage does to the reputation reaches the later segments the same
+  minute. It also holds the checks that read several types: after every
+  section is read, the segments' active flags and the accounts the accepted
+  offers brought. The signals, the accounts and the pushes read the segments, the
+  pushes read the offers (the offers read no push),
+  and the accounts hand the segments their figures, through pointers handed
+  at build; the segments hold no pointer to any of them.
 - The market's exported reads are one line each in `market_reads.go`; the
   coordinator's save wiring of its sections is `market_sections.go`; the
   layout of the flow's trees (the segments', the pushes' copies) is the
-  coordinator's, in `flow_layout.go`. Per call: the tick, `*traffic.Traffic`
-  (`pushArrivals` asks each push's copies their arrivals, `addPushMinute`
+  coordinator's, in `flow_layout.go`; a push's start and end and an offer's answer, which
+  touch the flow's plan and the game, are the coordinator's, in `market_calls.go`. Per call: the tick, `*traffic.Traffic`
+  (`pushes.arrivals` asks each push's copies their arrivals, `addMinute`
   reads their results, through the handles), durability's shocks per
   segment, the boxes' lookup. A segment's journey and a push hold their
-  trees' handles (`journey.tree`, `push.trees`). State: section 4, the
+  trees' handles (`journey.tree`, `push.tree(k)`). State: section 4, the
   segments' part of 5, nine optional sections (`segments_active` to
   `anniversary`), and its parts of `gates` (the running pushes' count and
   the blocked requests) and of `back_edges` (the count).

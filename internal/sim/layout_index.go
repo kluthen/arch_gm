@@ -28,12 +28,12 @@ var backEdgesSection = &optionalSection{
 	},
 	encode: func(g *Game, e *encoder) {
 		traffic.EncodeBacks(&g.traffic, e, g.groups.segments)
-		encodePushCount(&g.market, e)
+		g.market.Psh.encodeCount(e)
 		traffic.EncodeBacks(&g.traffic, e, g.groups.pushes)
 		traffic.EncodeBacks(&g.traffic, e, g.groups.workloads)
 	},
 	decode: func(g *Game, d *decoder) {
-		if traffic.DecodeBacks(&g.traffic, d, g.groups.segments) && decodePushCount(&g.market, d, "back_edges") &&
+		if traffic.DecodeBacks(&g.traffic, d, g.groups.segments) && g.market.Psh.decodeCount(d, "back_edges") &&
 			traffic.DecodeBacks(&g.traffic, d, g.groups.pushes) {
 			traffic.DecodeBacks(&g.traffic, d, g.groups.workloads)
 		}

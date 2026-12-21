@@ -84,7 +84,7 @@ func (g *Game) buildReach() {
 		return
 	}
 	callers := make([][]int, g.fleet.Count())
-	g.market.segs.eachJourney(func(_, _ int, j *journey) {
+	g.market.Segs.eachJourney(func(_, _ int, j *journey) {
 		for _, st := range j.Path() {
 			callers[st.Box] = appendNew(callers[st.Box], traffic.CallerBox(j.Path(), st))
 		}
