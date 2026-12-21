@@ -208,8 +208,9 @@ type Game struct {
 	checkpoints []Checkpoint
 
 	stateEncoding
-	// packageViews are the packages' read-only views (views.go).
-	packageViews
+	// gameReads are the reads from outside sim: the joins and the packages'
+	// read-only views (views.go).
+	gameReads
 
 	// reads are what the validator reads of a run and the state does not
 	// hold (validator_reads.go): never encoded, never restored.
@@ -282,7 +283,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g := &Game{sc: s, set: set, hook: opt.LayerHook, clock: c}
-	if err := g.buildSensors(); err != nil {
+	if err := buildSensors(g); err != nil {
 		return nil, err
 	}
 	if err := g.fleet.Build(s.Catalogue.Sizes, s.Architecture.Boxes, set.Components); err != nil {
@@ -293,55 +294,53 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.boxlife.Build(&g.fleet, &g.hardware, &g.disk)
 	bindOwnTypes(g)
-	g.packageViews = viewsOf(g)
+	g.gameReads = readsOf(g)
 	g.availability.build()
-	g.market.Open(s, set, c, &g.books, &g.outbox, &g.reads)
+	g.market.Open(s, set, c, &g.books, &g.outbox.Outbox, &g.reads)
 	if err := g.market.BuildSegments(g.fleet.Index); err != nil {
 		return nil, err
 	}
-	if err := g.buildWorkloads(); err != nil {
+	if err := buildWorkloads(g); err != nil {
 		return nil, err
 	}
-	g.buildOrder()
-	g.buildReach()
+	buildOrder(g)
+	buildReach(g)
 	g.market.PlanContract()
-	g.buildMeterOrder()
+	buildMeterOrder(g)
 	g.disk.Build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || durability.PolicyActionReachable(g.sc, g.set))
 	g.front.Build(durability.Lower{Clock: &g.clock, Tick: &g.tick, Scenario: g.sc, Set: g.set, Disk: &g.disk, Fleet: &g.fleet, Hardware: &g.hardware,
-		Books: &g.books, Traffic: &g.traffic, TransferGroup: &g.groups.transfers, Boxlife: &g.boxlife, Outbox: &g.outbox}, durabilitySite{g})
-	g.markFrom()
+		Books: &g.books, Traffic: &g.traffic, TransferGroup: &g.groups.transfers, Boxlife: &g.boxlife, Outbox: &g.outbox.Outbox}, durabilitySite{g})
+	markFrom(g)
 	g.layoutFlow()
 	if err := g.objectives.build(); err != nil {
 		return nil, err
 	}
-	g.buildLedger()
+	buildLedger(g)
 	g.market.BuildInvoices()
 	if err := g.schedule.build(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
 	g.front.BuildLosses()
 	g.market.HandEvents(&g.schedule)
-	g.buildPushLost()
-	g.buildObservables()
+	buildPushLost(g)
+	buildObservables(g)
 	if err := g.schedule.buildConditionals(); err != nil {
 		return nil, err
 	}
-	g.buildOptional()
-	g.started()
+	buildOptional(g)
+	g.outbox.started(g.tick, g.sc.Briefing)
 	return g, nil
 }
 
 // bindOwnTypes hands the coordinator's own types what they read and write,
 // at build.
 func bindOwnTypes(g *Game) {
-	g.schedule = schedule{sc: g.sc, set: g.set, fleet: &g.fleet, hardware: &g.hardware, disk: &g.disk, front: &g.front,
-		market: market.ViewOf(&g.market), monitoring: &g.monitoring}
-	g.objectives = objectives{sc: g.sc, set: g.set, clock: g.clock, now: &g.tick, book: &g.schedule,
-		market: market.ViewOf(&g.market), money: &g.books, durable: &g.front}
-	g.availability = availability{sc: g.sc, set: g.set, fleet: &g.fleet}
+	g.schedule = newSchedule(g.sc, g.set, &g.fleet, &g.hardware, &g.disk, &g.front, market.ViewOf(&g.market), &g.monitoring)
+	g.objectives = newObjectives(g.sc, g.set, g.clock, &g.tick, &g.schedule, market.ViewOf(&g.market), &g.books, &g.front)
+	g.availability = newAvailability(g.sc, g.set, &g.fleet)
 }
 
-func (g *Game) buildSensors() error {
+func buildSensors(g *Game) error {
 	for _, e := range g.set.Sensors.Entries() {
 		if e.Impl == nil {
 			return fmt.Errorf("sim: sensor %q has no implementation", e.Name)
@@ -359,12 +358,12 @@ func (g *Game) buildSensors() error {
 // buildPushLost lays out the counts of the pushes the objectives name, all
 // at zero, and each push objective's period, once the events have their
 // ticks.
-func (g *Game) buildPushLost() {
+func buildPushLost(g *Game) {
 	g.market.BuildLost()
 	g.objectives.setPushPeriods()
 }
 
-func (g *Game) buildLedger() {
+func buildLedger(g *Game) {
 	ids := make([]string, g.fleet.Count())
 	var owned []bool // a box on a site is owned hardware, never metered
 	for i := range ids {
@@ -412,25 +411,6 @@ func (g *Game) EndTick() int64 { return g.clock.EndTick() }
 
 // Ended reports whether the game has ended.
 func (g *Game) Ended() bool { return g.status == ended }
-
-// NextCashCheck is the tick the cash checks next run at, as far as the
-// state and the queued answers tell: the earlier of the next cash batch and
-// the tick the queued answers apply at, when one of them accepts an offer
-// with a cash effect, whose payment runs them then (spec D245).
-func (g *Game) NextCashCheck() int64 {
-	next := g.NextCashBatch()
-	for _, a := range g.actions {
-		if a.route == routeOffer && a.impl.(registry.OfferAction).Accepts() && g.hasCashEffect(a.target) {
-			return min(next, g.tick)
-		}
-	}
-	return next
-}
-
-// hasCashEffect reports whether offer k has a cash effect.
-func (g *Game) hasCashEffect(k int) bool {
-	return slices.ContainsFunc(g.marketView.Offers().Terms(k).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
-}
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.
 func (g *Game) Checkpoints() []Checkpoint {

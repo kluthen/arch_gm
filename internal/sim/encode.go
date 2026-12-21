@@ -8,7 +8,6 @@ package sim
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"slices"
 
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
@@ -57,7 +56,7 @@ var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection,
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.
-func (g *Game) buildOptional() {
+func buildOptional(g *Game) {
 	for _, sec := range optionalSections {
 		if sec.present(g.sc) || (sec.presentIn != nil && sec.presentIn(g)) {
 			g.optional = append(g.optional, sec)
@@ -141,7 +140,3 @@ func (g *Game) encode() {
 		sec.encode(g, e)
 	}
 }
-
-// HasDurability tells whether the game has the durability section: the
-// scenario uses backups.
-func (g *Game) HasDurability() bool { return slices.Contains(g.optional, durabilitySection) }

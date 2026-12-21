@@ -38,8 +38,8 @@ type sources struct {
 	workloads workloadsSource
 }
 
-// sources builds the sources over the game's subsystems.
-func (g *Game) sources() sources {
+// sourcesOf builds the sources over the game's subsystems.
+func sourcesOf(g *Game) sources {
 	mon := &g.monitoring
 	return sources{
 		market:    marketSource{mk: g.marketView, mon: mon},

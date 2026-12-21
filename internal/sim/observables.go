@@ -147,9 +147,9 @@ func (b obsBuilder) addSeg(seg int, src monitoring.Source, name string, unit Uni
 // granted by their sensors; then the omniscient-only ones, without a
 // grant. The sensors' readings are integer percents: v0.1's one sensor,
 // host_metrics_basic, grants cpu and mem in percent.
-func (g *Game) buildObservables() {
+func buildObservables(g *Game) {
 	g.monitoring.Open(func(seg int) bool { return g.marketView.Segments().Seg(seg).Active() })
-	src := g.sources()
+	src := sourcesOf(g)
 	b := obsBuilder{mon: &g.monitoring, sc: g.sc, fleet: &g.fleet, hw: g.siteView, mk: g.marketView, disk: &g.disk, src: src}
 	mk, segs := src.market, g.marketView.Segments()
 	b.add(mk, "customers", UnitCount, GrantGame, obsCustomers, 0, 0)
@@ -184,7 +184,7 @@ func (g *Game) buildObservables() {
 			}
 		}
 	}
-	g.addWorkloadObservables(b, src.workloads)
+	addWorkloadObservables(g, b, src.workloads)
 	// v0.5's disk gauge, on each data-holding box, granted with its basic
 	// host metrics (MS v0.5 §21.1).
 	if len(g.fleet.SensorObservables()) > 0 {
@@ -329,29 +329,6 @@ type SegmentStatus struct {
 	// The hidden figures, for the omniscient view: the remembered
 	// satisfaction, the worst episode, the grievances, the customers not won.
 	Remembered, Worst, Grievances, NotWon float64
-}
-
-// Segments lists the segments, in scenario order.
-func (g *Game) Segments() []SegmentStatus {
-	out := make([]SegmentStatus, g.marketView.Segments().Len())
-	for i := range g.marketView.Segments().Len() {
-		s := g.marketView.Segments().Seg(i)
-		out[i] = SegmentStatus{
-			ID: s.ID(), Customers: s.State().Customers, PricePerMonth: s.Spec().PricePerMonth, Active: s.Active(), MRR: s.MRR(),
-			Won: s.State().Won, WonPush: s.WonPush(), WonOffer: s.WonOffer(), LostUnhappy: s.State().LostUnhappy, LostOther: s.State().LostOther,
-			Remembered: s.State().Remembered, Worst: s.State().Worst, Grievances: s.State().Grievances, NotWon: s.State().NotWon,
-		}
-		if s.HasGroups() {
-			out[i].Anniversary, out[i].Yearly = true, s.Plan().Yearly
-			if s.Plan().Yearly {
-				out[i].AnnualPrice = s.Plan().Price
-			}
-		}
-		if s.IsContract() {
-			out[i].Accounts = g.marketView.Accounts().Statuses(i)
-		}
-	}
-	return out
 }
 
 // BoxStatus is a box's whole state, for the omniscient view.

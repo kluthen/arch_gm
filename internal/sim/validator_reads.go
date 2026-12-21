@@ -4,12 +4,7 @@ package sim
 // @spec-link [[rule_validator_report_per_segment]]
 // @spec-link [[rule_validator_customer_warnings]]
 
-import (
-	"crypto/sha256"
-	"slices"
-
-	"github.com/kluthen/arch_gm/internal/flow"
-)
+import "github.com/kluthen/arch_gm/internal/sim/market"
 
 // validatorReads are what the validator reads of a run beyond its
 // observables and the state does not hold: the renewals' draws, each
@@ -46,92 +41,28 @@ const (
 	FailureNone            FailureEffect = "none"             // a power supply, a switch or a line with another working
 )
 
-// DrawnFailures are the parts' drawn failures so far, in the order they
-// happened; a scripted part_failure is an event, not among them.
-func (g *Game) DrawnFailures() []PartFailure { return slices.Clone(g.reads.failures) }
-
 // recordFailure records part i's drawn failure, at the tick the game is at.
 func (g *Game) recordFailure(i int) {
 	g.reads.failures = append(g.reads.failures, PartFailure{Tick: g.tick, Part: g.PartID(i), Effect: g.failureEffect(i)})
 }
 
-// failureEffect is the effect of failed part i on its array, its box or
-// its site, read from the parts' state just after it failed.
-func (g *Game) failureEffect(i int) FailureEffect {
-	r := g.siteView
-	kind := r.PartKind(i)
-	switch kind {
-	case kindDisk:
-		if r.ArrayLost(r.PartAt(i)) {
-			return FailureArrayLost
-		}
-		return FailureArrayDegraded
-	case kindUPS:
-		return FailureUPSDown
-	}
-	if r.HasWorkingPeer(i) {
-		return FailureNone
-	}
-	switch kind {
-	case kindPSU:
-		return FailureBoxDown
-	case kindSwitch:
-		return FailureSiteUnreachable
-	case kindLine:
-		return FailureSiteOffline
-	}
-	return FailureNone
-}
-
-// RenewalDraws are the renewals decided so far, in the order decided.
-func (g *Game) RenewalDraws() []RenewalDraw { return slices.Clone(g.reads.renewals) }
-
-// PushWon is the customers the marketing push event at index i, every
-// occurrence, has won so far.
-func (g *Game) PushWon(i int) int64 { return g.reads.pushWon[int64(i)] }
-
 // customerSections are the optional sections holding the customers' state:
 // which segments are active, their memories, the reputation, the signals'
 // delay lines, the contract accounts with their term means, the pushes.
-var customerSections = []*optionalSection{activeSection, memoriesSection, reputationSection, signalsSection,
-	accountsSection, pushesSection}
-
-// CustomerStateHash is the SHA-256 of the customers' whole state: every
-// segment's figures (satisfaction stock, accumulators, customers, won, lost
-// and not won), then the customer sections the game has, as the state
-// encoding writes them (rule_felt_on_whole_customer_state). Two runs of a
-// scenario whose customers' states are bit for bit the same have the same
-// hash.
-func (g *Game) CustomerStateHash() [sha256.Size]byte {
-	e := &g.enc
-	e.Reset()
-	g.market.Save().EncodeSegments(e)
-	for _, sec := range g.optional {
-		if slices.Contains(customerSections, sec) {
-			sec.encode(g, e)
-		}
-	}
-	return sha256.Sum256(e.Bytes())
+var customerSections = []customerSection{
+	{activeSection, market.SaveParts.EncodeActive},
+	{memoriesSection, market.SaveParts.EncodeMemories},
+	{reputationSection, market.SaveParts.EncodeReputation},
+	{signalsSection, market.SaveParts.EncodeSignals},
+	{accountsSection, market.SaveParts.EncodeAccounts},
+	{pushesSection, market.SaveParts.EncodePushes},
 }
 
-// SegmentMinuteApdex is segment i's last minute's Apdex as it felt it,
-// XE_s / E_s (MS v0.3 §6.4); false before a minute has ended, for a minute
-// without traffic and for a segment not active.
-func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
-	if !g.monitoring.MinuteRan() {
-		return 0, false
-	}
-	return g.marketView.Segments().MinuteApdex(i)
-}
-
-// SegmentTickResponse is segment i's last tick's requests and their
-// response time summed over its journeys, each weighted by its arrivals:
-// Σ arrivals · response time and Σ arrivals; zeros before a tick has run.
-func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
-	if !g.monitoring.FlowRan() {
-		return 0, 0
-	}
-	return g.marketView.Segments().TickResponse(i, &g.traffic)
+// customerSection is a section holding the customers' state, with its
+// encoding over the market's save parts, which the save's list calls too.
+type customerSection struct {
+	section *optionalSection
+	write   func(market.SaveParts, *encoder)
 }
 
 // ClassLoad is one call class's load at its box in the last tick's flow,
@@ -167,78 +98,4 @@ type BoxLoad struct {
 	// IOBusy is its I/O queue's busy share, min(ρ^io, 1), and IOBacklog its
 	// backlog, in calls; 0 without an I/O queue.
 	IOBusy, IOBacklog float64
-}
-
-// ClassLoads appends to dst the last tick's flow's call classes' loads, in
-// the flow's order; none before a tick has run.
-func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
-	if !g.monitoring.FlowRan() {
-		return dst
-	}
-	scen := make([]int, g.fleet.Count()) // each flow box's scenario index
-	for b := range g.fleet.Count() {
-		if k := g.traffic.BoxIndex(b); k >= 0 {
-			scen[k] = b
-		}
-	}
-	add := func(tree int, h handle) {
-		cls, out := g.traffic.Classes(h), g.traffic.Result(h)
-		if out == nil {
-			return
-		}
-		for k := range cls {
-			cl, o := &cls[k], &out.Boxes[k]
-			box, _ := g.traffic.BoxInput(scen[cl.Box])
-			l := ClassLoad{Tree: tree, Box: scen[cl.Box], Calls: o.Arrivals, IO: o.Arrivals * flow.IODemand(&box, cl)}
-			if !box.ObjectStorage {
-				m := cl.MemMB
-				if m == 0 {
-					m = box.MemPerInFlight
-				}
-				l.CPU, l.Mem = o.Arrivals*cl.CPU, o.Admitted*o.Hold*m
-			}
-			dst = append(dst, l)
-		}
-	}
-	segs := g.marketView.Segments()
-	first := make([]int, segs.Len()) // each segment's first journey's tree
-	tree := 0
-	for i := range segs.Len() {
-		first[i] = tree
-		sv := segs.Seg(i)
-		for k := range sv.JourneyCount() {
-			add(tree, sv.Journey(k).Tree())
-			tree++
-		}
-	}
-	pushes := g.Pushes()
-	for n := range pushes.PushCount() {
-		p := pushes.PushAt(n)
-		for k := range p.JourneyCount() {
-			add(first[p.Segment()]+k, p.Tree(k))
-		}
-	}
-	for i := range g.workloads.Len() {
-		add(tree+i, g.workloads.Workload(i).Tree())
-	}
-	return dst
-}
-
-// BoxLoads appends to dst each box's load in the last tick's flow, in the
-// scenario's order of the boxes.
-func (g *Game) BoxLoads(dst []BoxLoad) []BoxLoad {
-	for b := range g.fleet.Count() {
-		box, in := g.traffic.BoxInput(b)
-		o := g.traffic.BoxOut(b)
-		if !g.monitoring.FlowRan() || !in || o == nil {
-			dst = append(dst, BoxLoad{})
-			continue
-		}
-		l := BoxLoad{Reached: true, IOBusy: min(o.IOUtilisation, 1), IOBacklog: o.IOBacklog}
-		if !box.ObjectStorage {
-			l.VCPUs, l.RAM = float64(box.VCPUs), box.RAM
-		}
-		dst = append(dst, l)
-	}
-	return dst
 }

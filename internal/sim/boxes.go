@@ -38,7 +38,7 @@ func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 // with no return and nothing announced.
 func (g *Game) complete(i int, gen int64) {
 	if kind, own := g.boxlife.Complete(i, gen, g.tick); own {
-		g.actionCompleted(kind, g.fleet.ID(i))
+		g.outbox.actionCompleted(g.tick, kind, g.fleet.ID(i))
 	}
 }
 
@@ -101,7 +101,7 @@ func (g *Game) apply(i int) {
 		}
 		upAt = g.fleet.Pending(a.target)
 	}
-	g.actionStarted(a.Kind, a.Target, size, upAt)
+	g.outbox.actionStarted(g.tick, &g.clock, a.Kind, a.Target, size, upAt)
 }
 
 // Queue queues a player action, already checked by its caller, for the
@@ -141,14 +141,3 @@ func (g *Game) Queue(a Action) {
 
 // SensorObservables is one sensor's observables.
 type SensorObservables = boxes.SensorObservables
-
-// The disks' reads, as the game's (specification_sim_disks).
-
-// usedGB is the disk box i uses: its data, and the copies kept there.
-func (g *Game) usedGB(i int) float64 { return g.disk.UsedGB(i) }
-
-// capacityGB is box i's disk space in GB, and whether it is bounded.
-func (g *Game) capacityGB(i int) (float64, bool) { return g.disk.CapacityGB(i) }
-
-// ioRates is box i's I/O capacity for the tick.
-func (g *Game) ioRates(i int) (iops, mbs float64) { return g.disk.IoRates(i) }

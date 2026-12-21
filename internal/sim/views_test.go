@@ -14,31 +14,35 @@ import (
 	"testing"
 )
 
-// promoted are what the embedding of the views may not do, in the package's
-// Game: two views declaring one exported name (the compiler reports it only
-// where the name is used, and a method set drops it in silence), and a view's
-// name hidden by a shallower declaration of Game, of another of Game's
-// embedded structs, or by one of its fields, other than the names allowed.
-func promoted(game *types.Named, views string, allowed ...string) []string {
-	declared := map[string][]string{} // the view types declaring each name
-	var walk func(t types.Type)
-	walk = func(t types.Type) {
-		n, _ := types.Unalias(t).(*types.Named)
-		if n != nil {
-			for i := range n.NumMethods() {
-				if m := n.Method(i); m.Exported() {
-					declared[m.Name()] = append(declared[m.Name()], types.TypeString(n, func(p *types.Package) string { return p.Name() }))
-				}
-			}
-		}
-		if s, ok := t.Underlying().(*types.Struct); ok {
-			for i := range s.NumFields() {
-				if f := s.Field(i); f.Embedded() {
-					walk(f.Type())
-				}
+// declaring adds to declared the types declaring each exported name, t's and
+// those embedded in it.
+func declaring(t types.Type, declared map[string][]string) {
+	if n, _ := types.Unalias(t).(*types.Named); n != nil {
+		for i := range n.NumMethods() {
+			if m := n.Method(i); m.Exported() {
+				declared[m.Name()] = append(declared[m.Name()], types.TypeString(n, func(p *types.Package) string { return p.Name() }))
 			}
 		}
 	}
+	if s, ok := t.Underlying().(*types.Struct); ok {
+		for i := range s.NumFields() {
+			if f := s.Field(i); f.Embedded() {
+				declaring(f.Type(), declared)
+			}
+		}
+	}
+}
+
+// promoted are what the embedding of the reads may not do, in the package's
+// Game. The struct named reads holds the join types and, under it, the views:
+// two views, or two join types, declaring one exported name (the compiler
+// reports it only where the name is used, and a method set drops it in
+// silence); and a view's name hidden by a join type's, or a name of either by
+// a declaration of Game, of another of Game's embedded structs, or by one of
+// its fields, other than the names allowed.
+func promoted(game *types.Named, reads string, allowed ...string) []string {
+	views := map[string][]string{} // the view types declaring each name
+	joins := map[string][]string{} // the join types declaring each name
 	shallow := map[string]bool{}
 	for i := range game.NumMethods() {
 		shallow[game.Method(i).Name()] = true
@@ -50,8 +54,17 @@ func promoted(game *types.Named, views string, allowed ...string) []string {
 		if !f.Embedded() {
 			continue
 		}
-		if f.Name() == views {
-			walk(f.Type())
+		if f.Name() == reads {
+			s := f.Type().Underlying().(*types.Struct)
+			for j := range s.NumFields() {
+				switch e := s.Field(j); {
+				case !e.Embedded():
+				case e.Name() == "packageViews":
+					declaring(e.Type(), views)
+				default:
+					declaring(e.Type(), joins)
+				}
+			}
 			continue
 		}
 		if s, ok := f.Type().Underlying().(*types.Struct); ok {
@@ -66,13 +79,16 @@ func promoted(game *types.Named, views string, allowed ...string) []string {
 		}
 	}
 	var out []string
-	for name, by := range declared {
-		if len(by) > 1 {
-			slices.Sort(by)
-			out = append(out, fmt.Sprintf("%s promoted by %s", name, strings.Join(by, " and ")))
-		}
-		if shallow[name] && !slices.Contains(allowed, name) {
-			out = append(out, fmt.Sprintf("%s of %s hidden", name, by[0]))
+	for k, declared := range []map[string][]string{views, joins} {
+		for name, by := range declared {
+			if len(by) > 1 {
+				slices.Sort(by)
+				out = append(out, fmt.Sprintf("%s promoted by %s", name, strings.Join(by, " and ")))
+			}
+			underJoin := k == 0 && len(joins[name]) > 0
+			if (shallow[name] || underJoin) && !slices.Contains(allowed, name) {
+				out = append(out, fmt.Sprintf("%s of %s hidden", name, by[0]))
+			}
 		}
 	}
 	slices.Sort(out)
@@ -108,14 +124,14 @@ func TestTheViewsPromoteEachNameOnce(t *testing.T) {
 		files = append(files, f)
 	}
 	game := gameType(t, fset, files)
-	// Segments and Offers are the market view's getters, hidden by Game's
-	// own reads of those names (spec D643).
-	for _, x := range promoted(game, "packageViews", "Segments", "Offers") {
+	// Segments and Offers are the market view's getters, hidden by the
+	// player-facing joins of those names (spec D643, D646).
+	for _, x := range promoted(game, "gameReads", "Segments", "Offers") {
 		t.Error(x)
 	}
 	// The allowed two are hidden indeed.
 	want := []string{"Offers of market.View hidden", "Segments of market.View hidden"}
-	if got := promoted(game, "packageViews"); !slices.Equal(got, want) {
+	if got := promoted(game, "gameReads"); !slices.Equal(got, want) {
 		t.Errorf("hidden = %q, want %q", got, want)
 	}
 }
@@ -127,9 +143,16 @@ func (a) Twice() {}
 func (a) Hidden() {}
 type b struct{}
 func (b) Twice() {}
+func (a) Under() {}
 type deep struct{ a; b }
 type packageViews struct{ deep }
-type Game struct{ packageViews }
+type j struct{}
+func (j) Under() {}
+func (j) Both() {}
+type k struct{}
+func (k) Both() {}
+type gameReads struct{ j; k; packageViews }
+type Game struct{ gameReads }
 func (Game) Hidden() {}
 `
 	fset := token.NewFileSet()
@@ -137,8 +160,8 @@ func (Game) Hidden() {}
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"Hidden of sim.a hidden", "Twice promoted by sim.a and sim.b"}
-	if got := promoted(gameType(t, fset, []*ast.File{f}), "packageViews"); !slices.Equal(got, want) {
+	want := []string{"Both promoted by sim.j and sim.k", "Hidden of sim.a hidden", "Twice promoted by sim.a and sim.b", "Under of sim.a hidden"}
+	if got := promoted(gameType(t, fset, []*ast.File{f}), "gameReads"); !slices.Equal(got, want) {
 		t.Fatalf("found %q, want %q", got, want)
 	}
 }
@@ -165,20 +188,21 @@ func viewRead(m reflect.Value) (out string) {
 	return out
 }
 
-// The views are bound once, at build: a game just restored reads its own
-// state, the one saved.
+// The views and the joins are bound once, at build: a game just restored reads
+// its own state, the one saved.
 func TestTheViewsOfARestoredGameReadItsState(t *testing.T) {
 	games := map[string]*Game{"durability": durGame(t), "hardware": newHardwareGame(t, Options{})}
 	step(t, games["hardware"], 3600)
-	// CashChecked is what the last tick run found, not state.
-	skip := []string{"CashChecked"}
+	// CashChecked is what the last tick run found, not state, and the
+	// validator's records are never encoded.
+	skip := []string{"CashChecked", "DrawnFailures", "RenewalDraws", "PushWon"}
 	for name, g := range games {
 		r, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
 		if err != nil {
 			t.Fatal(err)
 		}
-		want, got := reflect.ValueOf(g.packageViews), reflect.ValueOf(r.packageViews)
-		full := reflect.ValueOf(&g.packageViews).Elem().Type()
+		want, got := reflect.ValueOf(g.gameReads), reflect.ValueOf(r.gameReads)
+		full := reflect.ValueOf(&g.gameReads).Elem().Type()
 		read := 0
 		for i := range full.NumMethod() {
 			m := full.Method(i)

@@ -27,6 +27,13 @@ const (
 	paramAccount = "account"
 )
 
+// newObjectives are a game's objectives, not yet built: now is the game's
+// tick and book its schedule.
+func newObjectives(sc *scenario.Scenario, set *registry.Set, c clock, now *int64, book *schedule, mk market.View,
+	money *books.Books, durable *durability.Front) objectives {
+	return objectives{sc: sc, set: set, clock: c, now: now, book: book, market: mk, money: money, durable: durable}
+}
+
 // objectiveReads are the objectives' reads from outside sim, embedded with
 // the packages' views.
 type objectiveReads struct{ os *objectives }
@@ -317,24 +324,6 @@ func (os *objectives) decodeStatuses(d *decoder) {
 	for i := range os.sc.Objectives {
 		os.list[i].status = ObjectiveStatus(d.Enum(uint8(ObjectiveUnresolved)+1, "objective status"))
 	}
-}
-
-// sinceSection is the counts the counting objectives took at their
-// period's start (specification_objective_mode), in index order: present
-// when the scenario has an objective of a counting kind (its Counts, read
-// from the registry at load) whose period starts after the start.
-var sinceSection = &optionalSection{
-	name: "objective counts",
-	present: func(s *scenario.Scenario) bool {
-		for _, o := range s.Objectives {
-			if o.Counts && o.Mode.Mode == registry.ModeDuring && o.Mode.From.After(s.Start) {
-				return true
-			}
-		}
-		return false
-	},
-	encode: func(g *Game, e *encoder) { g.objectives.encodeSince(e) },
-	decode: func(g *Game, d *decoder) { g.objectives.decodeSince(d) },
 }
 
 // encodeSince writes the counts taken at the periods' start.

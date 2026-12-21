@@ -29,6 +29,22 @@ func (s *state) clone() []int { return slices.Clone(s.ids) }
 // View is the fixture's view.
 type View struct{ s *state }
 
+// Reads is held to the view rule by the table's view record, its name not
+// ending in View; Writer, which the table does not name, is not held.
+type Reads struct{ s *state }
+
+// Writer writes by design.
+type Writer struct{ s *state }
+
+// Writes is a planted fault in a type the record names.
+func (r Reads) Writes() { r.s.n = 1 }
+
+// Held returns a view type the record names, which hands nothing out.
+func (v View) Held() Reads { return Reads{v.s} }
+
+// Records writes, in a type held to nothing.
+func (w Writer) Records() { w.s.n = 1 }
+
 // ItemView is a value view.
 type ItemView struct{ i *item }
 

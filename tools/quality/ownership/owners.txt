@@ -9,6 +9,10 @@
 # marked split or done names or reaches a value of them.
 coordinator internal/sim Game entryGame effectGame
 
+# The types held to the view rule (spec D646) beside those named View: they
+# change no state and hand none out.
+view internal/sim playerReads resultReads scheduleReads objectiveReads availabilityReads
+
 owner clock
 type  clock internal/sim/clock Clock
 files clock internal/sim/clock/clock.go
@@ -219,3 +223,32 @@ owner monitoring
 type  monitoring internal/sim/monitoring Monitoring observable alertRule View
 files monitoring internal/sim/monitoring/view.go internal/sim/monitoring/monitoring.go internal/sim/monitoring/observables.go internal/sim/monitoring/alerts.go internal/sim/monitoring/conditions.go internal/sim/monitoring/codec.go internal/sim/monitoring/force.go
 done  monitoring
+
+# The coordinator's own types (chunk 30, v0.5.2): the two join types (spec
+# D644) and the events' schedule, the objectives and the availability (chunk
+# 27), each split: they stay in sim and reach neither the game nor another
+# owner's state.
+owner playerreads
+type  playerreads internal/sim playerReads
+files playerreads internal/sim/player_reads.go
+split playerreads
+
+owner resultreads
+type  resultreads internal/sim resultReads
+files resultreads internal/sim/result_reads.go
+split resultreads
+
+owner schedule
+type  schedule internal/sim schedule event conditional scheduleReads
+files schedule internal/sim/schedule.go
+split schedule
+
+owner objectives
+type  objectives internal/sim objectives objective objectiveReads
+files objectives internal/sim/objectives.go
+split objectives
+
+owner availability
+type  availability internal/sim availability availabilityReads
+files availability internal/sim/availability.go
+split availability

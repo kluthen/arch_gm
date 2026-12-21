@@ -17,7 +17,7 @@ import (
 // segments' journeys, active or not, each segment saying whether its trees
 // are on, and the workloads in them, in scenario then file order: their
 // values exist from then on.
-func (g *Game) buildOrder() {
+func buildOrder(g *Game) {
 	l := traffic.NewLayout(g.sc)
 	g.traffic.Build(&l, g.fleet.Count(), &g.fleet, &g.boxlife, &g.disk)
 	g.groups = flowGroups{segments: g.traffic.Group(), pushes: g.traffic.Group(), workloads: g.traffic.Group(),
@@ -59,6 +59,6 @@ func (g *Game) layoutFlow() {
 // encoded in: the boxes as the segments' journeys first reach them, in
 // scenario then file then step order (the server before the database),
 // then any other box in scenario order.
-func (g *Game) buildMeterOrder() {
+func buildMeterOrder(g *Game) {
 	g.meterOrder = append(g.meterOrder, g.marketView.Segments().MeterOrder(g.fleet.Count())...)
 }

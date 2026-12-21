@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
@@ -41,6 +42,12 @@ type schedule struct {
 	monitoring *monitoring.Monitoring
 
 	events []event
+}
+
+// newSchedule is the schedule of a game, its events not yet built.
+func newSchedule(sc *scenario.Scenario, set *registry.Set, fleet *boxes.Fleet, hardware *site.Hardware, disk *disks.Disks,
+	front *durability.Front, mk market.View, mon *monitoring.Monitoring) schedule {
+	return schedule{sc: sc, set: set, fleet: fleet, hardware: hardware, disk: disk, front: front, market: mk, monitoring: mon}
 }
 
 // scheduleReads are the schedule's reads from outside sim, embedded with the
@@ -411,11 +418,22 @@ func (s *schedule) addedAccount(id string, ev, idx int64) (registry.Account, boo
 	}
 	var found registry.Account
 	ok := false
-	e.Impl.Apply(&effectGame{peek: func(segment string, a registry.Account) {
+	e.Impl.Apply(accountPeek{see: func(segment string, a registry.Account) {
 		found, ok = a, segment == id
 	}}, effects[idx].Params)
 	return found, ok
 }
+
+// accountPeek is the effect surface of a peek: it reads the account an
+// add_account effect adds, as decoding resolves an added account's fields
+// from its origin. That effect calls nothing else; another effect's call
+// panics on the embedded nil.
+type accountPeek struct {
+	registry.EffectGame
+	see func(segment string, a registry.Account)
+}
+
+func (p accountPeek) AddAccount(segment string, a registry.Account) { p.see(segment, a) }
 
 // encodeOutcomes writes each event's outcome, in file order.
 func (s *schedule) encodeOutcomes(e *encoder) {
@@ -491,4 +509,20 @@ func (s *schedule) drawDuration(o eventOrigin, d registry.DurationRange) int64 {
 	}
 	key := "power:" + OccurrenceID(s.events[o.index].id, int(o.sub)+1)
 	return rng.New(uint64(s.sc.Seed), key).Between(clk.Seconds(d.From), clk.Seconds(d.To))
+}
+
+// conditional is a conditional event's condition, on an omniscient
+// observable, and its progress (specification_conditional_event_state).
+type conditional struct {
+	cond    Condition
+	minutes int64 // for, in whole minutes
+	delay   int64 // delay, in seconds
+	count   int64 // the consecutive minute ends at which the condition held
+}
+
+func newConditional(ev scenario.Event) *conditional {
+	return &conditional{
+		minutes: int64(ev.Timing.Params[timingFor].Duration / time.Minute),
+		delay:   int64(ev.Timing.Delay / time.Second),
+	}
 }

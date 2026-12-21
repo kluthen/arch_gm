@@ -124,7 +124,7 @@ func TestATableNamingWhatIsGoneFails(t *testing.T) {
 // write through a pointer, a pointer and the state's slice or map handed out,
 // each also through a called method, and nothing a view may do.
 func TestAViewMethodMayNotWriteNorHandOutTheState(t *testing.T) {
-	tab, err := ParseTable(strings.NewReader(""))
+	tab, err := ParseTable(strings.NewReader("view view Reads\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,6 +145,7 @@ func TestAViewMethodMayNotWriteNorHandOutTheState(t *testing.T) {
 		"View.SortsState": viewWrites, "View.ReturnsPointer": viewPointer, "View.ReturnsSlice": viewHandsOutSome,
 		"View.ReturnsMap": viewHandsOutSome, "View.ReturnsThroughCall": viewHandsOutSome,
 		"View.ReturnsElement": viewHandsOutSome, "View.ReturnsClipped": viewHandsOutSome, "View.ReturnsItems": viewHandsOutSome,
+		"Reads.Writes": viewWrites,
 	}
 	if !maps.Equal(got, want) {
 		t.Fatalf("violations = %v, want %v", got, want)

@@ -11,7 +11,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
-	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // effectUnlockSizes is the effect kind, beside unlock_actions, whose
@@ -36,6 +35,11 @@ type availability struct {
 	sizes   [][]string
 }
 
+// newAvailability is a game's availability, not yet built.
+func newAvailability(sc *scenario.Scenario, set *registry.Set, fleet *boxes.Fleet) availability {
+	return availability{sc: sc, set: set, fleet: fleet}
+}
+
 // build sets the availability from the scenario's block, a size
 // marked more or hidden left out of every box's list (MS v0.4 §11).
 func (a *availability) build() {
@@ -51,14 +55,14 @@ func (a *availability) build() {
 }
 
 // AvailableActions are the action kinds the business can use now, in
-// availability.actions' order then the order they were unlocked in. The
-// caller must not change the slice.
-func (v availabilityReads) AvailableActions() []string { return v.a.actions }
+// availability.actions' order then the order they were unlocked in, a copy
+// of the state's.
+func (v availabilityReads) AvailableActions() []string { return slices.Clone(v.a.actions) }
 
 // AvailableSizes are the sizes box i may be resized to now, in
-// availability.sizes' order then the order they were unlocked in. The
-// caller must not change the slice.
-func (v availabilityReads) AvailableSizes(i int) []string { return v.a.sizes[i] }
+// availability.sizes' order then the order they were unlocked in, a copy of
+// the state's.
+func (v availabilityReads) AvailableSizes(i int) []string { return slices.Clone(v.a.sizes[i]) }
 
 // unlockActions adds each action kind not already listed.
 func (a *availability) unlockActions(kinds []string) {
@@ -105,23 +109,6 @@ func (a *availability) startsListed(id string) bool {
 // unlockable tells whether an accepted unlock_sizes adds the size to a
 // box's resize list: never when marked more.
 func (a *availability) unlockable(id string) bool { return a.sizeMark(id) != scenario.ShopMore }
-
-// availabilitySection is the availability as game state
-// (specification_availability_state), present when an offer may widen it:
-// the actions' count and each one's name, so a registry gaining an action
-// encodes a game as before, then per box its sizes' count and each size's
-// index in the scenario's catalogue. Decoding refuses a name the action
-// registry lacks, and checks the whole equals the scenario's block widened
-// by the accepted offers, which the offers section, read before it,
-// derived.
-var availabilitySection = &optionalSection{
-	name: "availability",
-	present: func(s *scenario.Scenario) bool {
-		return market.HasEffect(s, scenario.EffectUnlockActions, effectUnlockSizes)
-	},
-	encode: func(g *Game, e *encoder) { g.availability.encode(e) },
-	decode: func(g *Game, d *decoder) { g.availability.decode(d) },
-}
 
 // encode writes the availability's section.
 func (a *availability) encode(e *encoder) {
