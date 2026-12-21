@@ -2461,7 +2461,7 @@ Architecture doc: §2, §3.4
 
 ### Chunk 30 — The coordinator's joins, notices and builders
 
-Status: planned
+Status: merged (w11, 0b69f94a)
 Wave: 11
 Owner: builder
 Depends on: chunk 27
@@ -2640,6 +2640,11 @@ Architecture doc: §3, §7
 - Split rule: projected peak about 313k (v41), under the threshold; two
   new files. If split: 30a the two join types, the `view` record and
   the five owners; 30b the notices, the builders and the ceilings.
+- Record: 5739c750 (merge 0b69f94a), unsplit; `Game` 121 → 58 methods,
+  25 fields; `playerReads` 26/16, `resultReads` 11/18. Differs: seven
+  wording methods moved, not eight (no `notify` beside `Notify`);
+  `sources()` became `sourcesOf(g)`; `upcoming.go`, `calls.go`,
+  `site_joins_orders.go` emptied and deleted. G5 cut 6 awaits G8.
 
 ## Release gate
 

@@ -3213,3 +3213,40 @@ only if M1 fails. For the owner at G8: ~60 methods vs 40, fields up to
   30a join types, `view` record, owners; 30b notices, builders,
   ceilings). `specification_sim_join_reads` lags the plan's lists until
   its Revision: the builder told the plan's lists win.
+
+### Chunk 30 merged (5739c750, merge 0b69f94a)
+
+Builder, unsplit; Done when met: `Game` 121 → **58** declared methods
+(ceiling 58), 25 fields (ceiling 25); no join, notice wording or
+builder left on it; `playerReads` 26 methods / 16 fields,
+`resultReads` 11 / 18; five owners split with `files` (`playerreads`,
+`resultreads`, `schedule`, `objectives`, `availability`), each refusing
+a planted reach to `Game` and to another owner's field; the `view`
+record covers the five types (planted writes refused; fixture
+`Reads.Writes`); clones from `AvailableActions`/`AvailableSizes`;
+`effectGame` without `peek` (`accountPeek`); the names test covers the
+join types (only `Segments`, `Offers` hidden); restored-game joins read
+its own state; no diff outside `sim` in `internal/`, `testdata`,
+`scenarios`, `schema`, `web`; architecture §3 updated (the never-copied
+argument). Chunk checks pass, `quality-chunk` included; reports
+identical; nothing re-recorded.
+Choices: seven wording methods moved, not eight; `customerSections`
+pairs each with its `market.SaveParts` method; `comingFees` a free
+function, `serviceFees` gone; `sourcesOf(g)`; long constructor
+parameter lists (the check refuses a keyed literal in a coordinator
+file); `upcoming.go`, `calls.go`, `site_joins_orders.go` deleted.
+No new package dependency, no cycle. Risk: `AvailableActions`,
+`AvailableSizes` and the `HandsFree` adapter allocate on reads and
+queued actions only (the zero-allocation tests pass).
+**G5 cut 6: not met until G8.** The residual: methods 58 vs 40 —
+phases 19, queue handlers 5, commands across subsystems 15, save list
+8, entry points 11; fields 25 vs 20 — scenario/time/status 7,
+subsystems 7, coordinator's types 3, queue and journal 5, save and
+reads 3.
+Bench (load ~2): `archgm bench` first-server 512.2 vs base 512.3;
+`BenchmarkTick` 378.5 vs base 352.7 vs M0 343.9 (+7 %, read as code
+layout: `-randlayout` over 8 seeds, base 386–430, chunk 377–425):
+re-measure idle.
+
+Figures: 1 agents, 69 tool calls, 10.2M tokens in / 70k out, max
+context 240k, $2.30 at API prices.
