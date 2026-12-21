@@ -2474,3 +2474,20 @@ share") — met or short; and the exported fields against chunks 22, 26.
 
 Figures: 1 agents, 60 tool calls, 6.5M tokens in / 48k out, max
 context 152k, $1.48 at API prices.
+
+### Mid-wave: the architect on chunk 21 complete
+
+1. **Done when MET.** No coordinator method in the market owners'
+   files; `demand` on `journey`, `openOffer` folded into
+   `entryGame.OpenOffer`; the rest coordinator methods moved; the four
+   kept on `Game` (`answerOffer`, `startPush`, `endPushes`,
+   `segmentsMinute`) were already joins at base, 1–4 lines each, the
+   pattern of durability's joins in 19c. 246 → 245 confirmed.
+2. **Exported fields: SHORTFALL, for 22b**, no owner ruling (D622
+   settles front-only). 127 non-test calls `g.market.<Sig|Segs|Acc|
+   Psh|Ofr>.x`, among them the market's own per-tick order from
+   `tick.go`. 22b: front commands for the tick's order (ask, add the
+   minute, end the minute), save-part methods, reads one line in
+   `market_reads.go` (26's View), the five fields unexported. Not
+   accessors returning inner pointers (D613). Sent to spec-writer for
+   chunk 22's Scope and Done when.

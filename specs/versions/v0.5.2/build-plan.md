@@ -1620,8 +1620,8 @@ Architecture doc: §2, §3.3
 
 ### Chunk 21 — The market's types
 
-Status: in progress (21a merged, w9, 705f3c3b; 21b next)
-Record: 21a 705f3c3b (68eb3ce6): `signals`, `segments`, `accounts` own types (save types `segmentsSave`, `accountsSave` for the 40-method limit); split owners with `files` records; `market` ceiling 117 → 58; flow layout to `flow_layout.go`, `segmentsMinute` to `tick.go`, `addedAccount` to `effects.go` (a callback to the accounts); new files beyond the plan: `market_sections.go`, `segments_minute.go`, `segments_codec.go`, `accounts_step.go`, `accounts_codec.go`; siblings read and command the segments through pointers (to the architect, wave log); goldens and reports unchanged; quality-chunk red on two re-keyed complexity entries (`accountsSave.checkAccount`, `segments.buildSegment`): for the gate. `Game` still 246: the market's share is 21b's.
+Status: merged (w9, 16e62dae; 21a 705f3c3b, 21b 16e62dae)
+Record: 21a 705f3c3b (68eb3ce6): `signals`, `segments`, `accounts` own types (save types `segmentsSave`, `accountsSave` for the 40-method limit); split owners with `files` records; `market` ceiling 117 → 58; flow layout to `flow_layout.go`, `segmentsMinute` to `tick.go`, `addedAccount` to `effects.go` (a callback to the accounts); new files beyond the plan: `market_sections.go`, `segments_minute.go`, `segments_codec.go`, `accounts_step.go`, `accounts_codec.go`; siblings read and command the segments through pointers (to the architect, wave log); goldens and reports unchanged; quality-chunk red on two re-keyed complexity entries (`accountsSave.checkAccount`, `segments.buildSegment`): for the gate. `Game` still 246: the market's share is 21b's. 21b 16e62dae (ed44b6b8): `pushes`, `offers` own types, `market` the front, split; its exception line gone; `Game` 246 → 245 (the architect: met; `startPush`, `endPushes`, `answerOffer`, `segmentsMinute` are joins, as durability's in 19c); the front's five fields exported (`Sig`, `Segs`, `Acc`, `Psh`, `Ofr`), 127 coordinator calls into the inner types: undone in 22b (wave log).
 Wave: 9
 Owner: builder
 Depends on: chunk 20; G6
