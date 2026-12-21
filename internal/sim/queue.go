@@ -117,7 +117,7 @@ func (g *Game) due(t int64) []entry {
 	if g.books.DayCash() {
 		billing = g.books.NextBatch()
 	}
-	if g.market.nextContract == t {
+	if g.market.acc.contractDueAt(t) {
 		q = append(q, entry{kind: entryContract})
 	}
 	if billing == t {

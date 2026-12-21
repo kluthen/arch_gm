@@ -370,15 +370,15 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 			return func() { g.forceBoxBilled(0, "vm-1") }
 		},
 		"customers": func(g *Game) func() {
-			g.market.segments[0].Customers++
-			return func() { g.market.segments[0].Customers-- }
+			g.market.segs.seg(0).Customers++
+			return func() { g.market.segs.seg(0).Customers-- }
 		},
 		"bad minutes": func(g *Game) func() {
-			g.market.segments[0].badMinutes = 1
-			return func() { g.market.segments[0].badMinutes = 0 }
+			g.market.segs.seg(0).badMinutes = 1
+			return func() { g.market.segs.seg(0).badMinutes = 0 }
 		},
 		"minute E": func(g *Game) func() {
-			j := &g.market.segments[0].journeys[0]
+			j := &g.market.segs.seg(0).journeys[0]
 			e := j.e
 			j.e++
 			return func() { j.e = e }
@@ -408,7 +408,7 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 func TestNonFiniteAborts(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
 	step(t, g, 30)
-	g.market.segments[0].Satisfaction = nan()
+	g.market.segs.seg(0).Satisfaction = nan()
 	_, err := g.Step(100, false)
 	var nf *detmath.NonFiniteError
 	if !errors.As(err, &nf) {
@@ -949,7 +949,7 @@ func TestSeededRunsAreRepeatableAndConserve(t *testing.T) {
 			if got := int64(g.Balance()); got != int64(g.books.Ledger().Journal().StartingCash())+sum {
 				t.Fatalf("seed %d, tick %d: balance %d is not the starting cash plus the entries", seed, g.Tick(), got)
 			}
-			seg := g.market.segments[0]
+			seg := g.market.segs.seg(0)
 			if seg.Customers < 0 || seg.Customers != 10+seg.Won-seg.LostUnhappy-seg.LostOther {
 				t.Fatalf("seed %d, tick %d: %d customers, %+v", seed, g.Tick(), seg.Customers, seg.State)
 			}
@@ -1199,20 +1199,20 @@ func TestTwentySecondOutageInsideAMinute(t *testing.T) {
 	}
 	stepTo(t, clean, 180)
 	stepTo(t, hit, 180)
-	c, h := clean.market.segments[0].journeys[0].last, hit.market.segments[0].journeys[0].last
-	if !c.traffic || !h.traffic || c.e != h.e {
-		t.Fatalf("minute E %v and %v; want the same offered requests", c.e, h.e)
+	c, h := clean.market.segs.seg(0).journeys[0].last, hit.market.segs.seg(0).journeys[0].last
+	if !c.Traffic || !h.Traffic || c.E != h.E {
+		t.Fatalf("minute E %v and %v; want the same offered requests", c.E, h.E)
 	}
-	if !(h.apdex < c.apdex) || !(h.errorRate > c.errorRate) {
+	if !(h.Apdex < c.Apdex) || !(h.ErrorRate > c.ErrorRate) {
 		t.Errorf("minute Apdex %v → %v, error rate %v → %v; the outage must lower the first and raise the second",
-			c.apdex, h.apdex, c.errorRate, h.errorRate)
+			c.Apdex, h.Apdex, c.ErrorRate, h.ErrorRate)
 	}
 
 	quiet := defaults()
 	quiet.activity = "0," + strings.TrimSuffix(strings.Repeat("1,", 23), ",")
 	g := newGame(t, quiet, Options{})
 	stepTo(t, g, 60)
-	if j := g.market.segments[0].journeys[0].last; j.e != 0 || j.traffic {
-		t.Errorf("a minute without arrivals: E = %v, traffic %v; want 0, false", j.e, j.traffic)
+	if j := g.market.segs.seg(0).journeys[0].last; j.E != 0 || j.Traffic {
+		t.Errorf("a minute without arrivals: E = %v, traffic %v; want 0, false", j.E, j.Traffic)
 	}
 }

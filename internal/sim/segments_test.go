@@ -94,10 +94,10 @@ func TestTwoSegmentsThreeJourneys(t *testing.T) {
 	if v := valueOf(t, g, "bakeries.export.apdex"); !v.Data {
 		t.Errorf("bakeries.export.apdex %+v, want the last minute's", v)
 	}
-	if g.traffic.Outputs()[g.place(g.market.segments[1].journeys[0].tree)].Arrivals != 0 {
+	if g.traffic.Outputs()[g.place(g.market.segs.seg(1).journeys[0].tree)].Arrivals != 0 {
 		t.Error("the cafes send requests at 04:30 local")
 	}
-	if v := valueOf(t, g, "bakeries.mrr"); v.Int != int64(g.market.segments[0].Customers)*49_000_000 {
+	if v := valueOf(t, g, "bakeries.mrr"); v.Int != int64(g.market.segs.seg(0).Customers)*49_000_000 {
 		t.Errorf("bakeries.mrr %d", v.Int)
 	}
 
@@ -136,7 +136,7 @@ func TestSegmentsFeelACrashAtTheirLocalHours(t *testing.T) {
 	} {
 		g := twoSegmentsGame(t, "2027-01-06T10:00:00Z", c.at)
 		step(t, g, tickAt(6, 23, 0))
-		felt, not := &g.market.segments[c.felt], &g.market.segments[c.not]
+		felt, not := g.market.segs.seg(c.felt), g.market.segs.seg(c.not)
 		if felt.badMinutes <= 0 || not.badMinutes != 0 {
 			t.Errorf("crash at %s: %s %v and %s %v bad-service customer-minutes; want the first only",
 				c.at, felt.ID, felt.badMinutes, not.ID, not.badMinutes)
@@ -152,7 +152,7 @@ func TestSegmentsFeelACrashAtTheirLocalHours(t *testing.T) {
 func TestSegmentFeelsWeightedJourneys(t *testing.T) {
 	g := twoSegmentsGame(t)
 	step(t, g, tickAt(4, 9, 0)+30) // half a minute of the bakeries' 10:00
-	s := &g.market.segments[0]
+	s := g.market.segs.seg(0)
 	browse, export := &s.journeys[0], &s.journeys[1]
 	if browse.weight != 1 || export.weight != 3 {
 		t.Fatalf("weights %v and %v, want 1 and 3", browse.weight, export.weight)
@@ -177,9 +177,9 @@ func TestSegmentPipelineOrder(t *testing.T) {
 	var calls []string
 	for i := range segmentPipeline {
 		st := saved[i]
-		segmentPipeline[i].run = func(m *market, s *segment, t int64, in customers.MinuteInputs) {
-			calls = append(calls, s.ID+" "+st.name)
-			st.run(m, s, t, in)
+		segmentPipeline[i].run = func(m *market, seg int, t int64, in customers.MinuteInputs) {
+			calls = append(calls, m.segs.seg(seg).ID+" "+st.name)
+			st.run(m, seg, t, in)
 		}
 	}
 	g := twoSegmentsGame(t)
@@ -206,7 +206,7 @@ func TestInactiveSegment(t *testing.T) {
 	if n := len(g.traffic.Input().Journeys); n != 2 {
 		t.Fatalf("%d journeys in the flow input, want the bakeries' 2", n)
 	}
-	cafes := &g.market.segments[1]
+	cafes := g.market.segs.seg(1)
 	if cafes.active || cafes.Customers != 0 {
 		t.Fatalf("the cafes: active %v, %d customers", cafes.active, cafes.Customers)
 	}
@@ -233,7 +233,7 @@ func TestInactiveSegment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Hash() != g.Hash() || r.market.segments[1].active {
+	if r.Hash() != g.Hash() || r.market.segs.seg(1).active {
 		t.Error("the restored game differs")
 	}
 }

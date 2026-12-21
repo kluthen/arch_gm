@@ -13,12 +13,10 @@ import (
 	"time"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
-	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
@@ -125,7 +123,7 @@ func (e *effectGame) AddAccount(segment string, a registry.Account) {
 	if e.derive {
 		return
 	}
-	e.g.market.addAccount(e.g.market.segmentByID(segment), a, int64(e.g.market.offers[e.k].event), int64(e.effect), e.g.tick)
+	e.g.market.acc.addAccount(e.g.market.segmentByID(segment), a, int64(e.g.market.offers[e.k].event), int64(e.effect), e.g.tick)
 }
 
 // NoticeSegmentActivated is the notice of a segment an offer activated
@@ -145,52 +143,8 @@ const effectAddAccount = "add_account"
 // and segment_activated announces it; no customers_won notice.
 func (g *Game) activateSegment(i, k int) {
 	g.market.activateSegment(i, k, g.tick, &g.traffic)
-	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.segments[i].ID),
-		Field{Name: "segment", Value: g.market.segments[i].ID})
-}
-
-// activateSegment activates segment i at tick tick, offer k's effect: the
-// market's part of activateSegment, the segment telling tr its trees are on.
-func (m *market) activateSegment(i, k int, tick int64, tr *traffic.Traffic) {
-	s := &m.segments[i]
-	if s.active {
-		panic(fmt.Sprintf("sim: offer %s activates segment %s, already active", m.offerID(&m.offers[k]), s.ID))
-	}
-	s.active = true
-	s.treesOn(tr)
-	if s.contract != nil {
-		first := m.nextMidnight(tick)
-		for n := range s.contract.accounts {
-			m.startFirstTerm(&s.contract.accounts[n], first)
-		}
-		m.planContract()
-	} else {
-		n := s.spec.InitialCustomers
-		s.Customers = n
-		s.Won += n
-		s.wonOffer += n
-		if s.groups != nil {
-			s.groups = ledger.NewGroups(s.plan.Yearly, m.clock.Instant(tick), n)
-		}
-	}
-}
-
-// addAccount appends an account to contract segment i, its origin the
-// offer's event and the effect's index, its first term starting at the
-// next 00:00 UTC after tick tick; until then it counts in nothing
-// (specification_offer_effects_registry).
-func (m *market) addAccount(i int, a registry.Account, event, effect, tick int64) {
-	s := &m.segments[i]
-	if s.contract == nil || !s.active {
-		panic(fmt.Sprintf("sim: add_account %s on segment %s, not an active contract segment", a.ID, s.ID))
-	}
-	ac := account{
-		originEvent: event, originIndex: effect, spec: a, lostTick: -1, brought: true,
-		stream: rng.New(uint64(m.sc.Seed), streamKey(s.ID, a.ID)),
-	}
-	m.startFirstTerm(&ac, m.nextMidnight(tick))
-	s.contract.accounts = append(s.contract.accounts, ac)
-	m.planContract()
+	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.segs.seg(i).ID),
+		Field{Name: "segment", Value: g.market.segs.seg(i).ID})
 }
 
 // AddObjective adds the objective after the others, its offsets resolved
@@ -258,10 +212,8 @@ func (e *effectGame) StartPush(segment string, p registry.Push, delay time.Durat
 
 // segmentByID is the segment's index; stage 3 checked the id.
 func (m *market) segmentByID(id string) int {
-	for i := range m.segments {
-		if m.segments[i].ID == id {
-			return i
-		}
+	if i, ok := m.segs.indexOf(id); ok {
+		return i
 	}
 	panic(fmt.Sprintf("sim: no segment %q", id))
 }
@@ -361,8 +313,8 @@ func (n gameNames) StartingCustomers(segment string) int64 {
 }
 
 func (n gameNames) Account(segment, id string) string {
-	if s, a, ok := n.g.market.accountIndex(segment, id); ok {
-		return n.g.market.segments[s].contract.accounts[a].spec.Label
+	if s, a, ok := n.g.market.acc.accountIndex(segment, id); ok {
+		return n.g.market.acc.accountLabel(s, a)
 	}
 	label := id
 	n.g.sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
@@ -474,4 +426,28 @@ var availabilitySection = &optionalSection{
 			}
 		}
 	},
+}
+
+// addedAccount is the account the add_account effect idx of event ev adds
+// to segment i, or false when that effect is none: a peek reads the
+// effect's account and acts on no game.
+func (g *Game) addedAccount(i int, ev, idx int64) (registry.Account, bool) {
+	if ev < 0 || ev >= int64(len(g.events)) || g.events[ev].offer == nil {
+		return registry.Account{}, false
+	}
+	effects := g.events[ev].offer.Effects
+	if idx < 0 || idx >= int64(len(effects)) || effects[idx].Kind != effectAddAccount {
+		return registry.Account{}, false
+	}
+	e, err := g.set.Effects.Lookup(effects[idx].Kind)
+	if err != nil {
+		return registry.Account{}, false
+	}
+	var found registry.Account
+	ok := false
+	id := g.market.segs.seg(i).ID
+	e.Impl.Apply(&effectGame{peek: func(segment string, a registry.Account) {
+		found, ok = a, segment == id
+	}}, effects[idx].Params)
+	return found, ok
 }

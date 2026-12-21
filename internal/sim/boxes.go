@@ -319,7 +319,7 @@ func (g *Game) targetID(e *event) string {
 	case e.target < 0:
 		return ""
 	case e.impl.Target() == registry.TargetSegment:
-		return g.market.segments[e.target].ID
+		return g.market.segs.seg(e.target).ID
 	case e.impl.Target() == registry.TargetPart:
 		return g.hardware.Reads().PartID(e.target)
 	case e.impl.Target() == registry.TargetSite:

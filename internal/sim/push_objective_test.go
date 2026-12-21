@@ -64,8 +64,8 @@ func TestPushObjectiveCountsAndJudges(t *testing.T) {
 	// The other push, also during the outage, adds to the segment's not won
 	// and never to the count.
 	stepTo(t, g, pushTick+4*3600)
-	if got := g.market.objectivePushes()[0].NotWon; got != 60 || g.market.segments[0].NotWon < 60+29 {
-		t.Errorf("after the other push: %d counted, %v not won in the segment; want 60 and at least 89", got, g.market.segments[0].NotWon)
+	if got := g.market.objectivePushes()[0].NotWon; got != 60 || g.market.segs.seg(0).NotWon < 60+29 {
+		t.Errorf("after the other push: %d counted, %v not won in the segment; want 60 and at least 89", got, g.market.segs.seg(0).NotWon)
 	}
 
 	g = newGame(t, pushObjectiveSpec("10"), Options{})

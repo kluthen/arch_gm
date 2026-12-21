@@ -19,8 +19,6 @@ package sim
 import (
 	"fmt"
 
-	"github.com/kluthen/arch_gm/internal/detmath"
-	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -224,7 +222,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		switch e.class() {
 		case classBilling:
 			if e.kind == entryContract {
-				g.market.contractStep(t)
+				g.market.acc.contractStep(t)
 			} else if g.books.DayCash() {
 				g.batch(t)
 			} else {
@@ -262,7 +260,7 @@ func (g *Game) bill(t int64) {
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
 func (g *Game) month() books.Month {
-	return books.Month{Segments: g.market.monthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
+	return books.Month{Segments: g.market.segs.monthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -277,7 +275,7 @@ func (g *Game) batch(t int64) {
 		in := g.month()
 		m = &in
 	}
-	r, booked := g.books.Batch(t, m, g.market.anniversaryBills(g.clock.Instant(t)), g.market.paid)
+	r, booked := g.books.Batch(t, m, g.market.segs.anniversaryBills(g.clock.Instant(t)), g.market.acc.paid)
 	if !booked {
 		return
 	}
@@ -361,23 +359,7 @@ func (g *Game) flowPhase(t int64) error {
 	now := g.clock.Instant(t)
 	g.traffic.SetTick(t)
 	g.market.pushArrivals(t, &g.traffic)
-	first := true
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		if !s.active {
-			continue
-		}
-		s.activity = s.ActivityAt(now)
-		if first {
-			// The flow copies one activity into its outputs; each segment's
-			// own is read from the segment.
-			g.traffic.SetActivity(s.activity)
-			first = false
-		}
-		for k := range s.journeys {
-			g.demand(s, k, float64(s.people())*s.journeys[k].rate*s.activity)
-		}
-	}
+	g.market.segs.askDemands(now, &g.traffic)
 	g.workloads.Arrivals(now, &g.traffic, gameSegments{g})
 	g.front.AskTransfers()
 	if err := g.traffic.Run(); err != nil {
@@ -431,27 +413,8 @@ func (g *Game) addMinutes(t int64) error {
 //
 // @spec-link [[entity_flow_minute_integrals]]
 func (g *Game) addMinute(t int64) error {
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		if !s.active {
-			continue
-		}
-		s.asum += s.activity
-		for k := range s.journeys {
-			j := &s.journeys[k]
-			j.addJourneyMinute(g.traffic.Result(j.tree))
-			for _, q := range [...]struct {
-				name string
-				v    float64
-			}{{"E", j.e}, {"XE", j.xe}, {"ErrE", j.errE}} {
-				if !detmath.IsFinite(q.v) {
-					return detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral "+q.name, q.v)
-				}
-			}
-		}
-		if !detmath.IsFinite(s.asum) {
-			return detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral Asum", s.asum)
-		}
+	if err := g.market.segs.addMinute(t, &g.traffic); err != nil {
+		return err
 	}
 	for _, b := range g.meterOrder {
 		g.meterBox(b)
@@ -504,10 +467,10 @@ func (g *Game) minutePhase(t int64) error {
 	g.fleet.Sample()
 	g.hardware.MarkUnseen(&g.boxlife)
 	g.monitoring.minuteRan = true
-	g.market.recordMinute()
+	g.market.segs.recordMinute()
 	g.workloads.Minute()
 	g.evaluateConditionals(t)
-	g.market.resetMinute()
+	g.market.segs.resetMinute()
 	g.fleet.ClearMinutes()
 	g.market.resetPushMinute()
 	return nil
@@ -528,47 +491,22 @@ var dailyBatchSection = &optionalSection{
 	},
 }
 
-// anniversarySection is the anniversary segments' optional state section:
-// per such segment, in scenario order, its pending sign-ups and then its
-// billing-day groups, a fixed array, present only in a scenario with an
-// anniversary segment.
-var anniversarySection = &optionalSection{
-	name:    "anniversary",
-	present: (*scenario.Scenario).Anniversary,
-	encode:  func(g *Game, e *encoder) { g.market.encodeAnniversary(e) },
-	decode:  func(g *Game, d *decoder) { g.market.decodeAnniversary(d) },
-}
-
-func (m *market) encodeAnniversary(e *encoder) {
-	for i := range m.segments {
-		if gr := m.segments[i].groups; gr != nil {
-			e.Int(gr.Pending)
-			for _, c := range gr.Days {
-				e.Int(c)
+// segmentsMinute runs the market's minute, each active segment handed the
+// data losses' shocks on its call trees (durability's), then empties the
+// shocks.
+func (g *Game) segmentsMinute(t int64) error {
+	var shocks [][]float64
+	if g.front.Reads().AnyShock() {
+		shocks = make([][]float64, g.market.segs.Len())
+		for i := range shocks {
+			if s := g.market.segs.seg(i); s.Active() {
+				shocks[i] = g.front.Reads().ShocksFor(s.callsBox)
 			}
 		}
 	}
-}
-
-func (m *market) decodeAnniversary(d *decoder) {
-	for i := range m.segments {
-		s := &m.segments[i]
-		if s.groups == nil {
-			continue
-		}
-		s.groups.Pending = d.Int()
-		for k := range s.groups.Days {
-			s.groups.Days[k] = d.Int()
-		}
-		if d.Err() != nil {
-			return
-		}
-		negative := s.groups.Pending < 0
-		for _, c := range s.groups.Days {
-			negative = negative || c < 0
-		}
-		if negative || s.groups.Customers() != s.Customers {
-			d.Fail("segment %s: billing-day groups holding %d customers, not its %d", s.ID, s.groups.Customers(), s.Customers)
-		}
+	if err := g.market.segmentsMinute(t, shocks); err != nil {
+		return err
 	}
+	g.front.ClearShocks()
+	return nil
 }

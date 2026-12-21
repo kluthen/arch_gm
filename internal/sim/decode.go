@@ -64,23 +64,7 @@ func (g *Game) EncodeOutputs() []byte {
 		}
 	}
 	e.Bool(g.monitoring.minuteRan)
-	for i := range g.market.segments {
-		for k := range g.market.segments[i].journeys {
-			m := &g.market.segments[i].journeys[k].last
-			e.Bool(m.traffic)
-			e.Float(m.apdex)
-			e.Float(m.errorRate)
-		}
-	}
-	// v0.5's: each journey that requires another, its last minute's
-	// blocked requests; nothing in a scenario without one.
-	for i := range g.market.segments {
-		for k := range g.market.segments[i].journeys {
-			if j := &g.market.segments[i].journeys[k]; j.requires >= 0 {
-				e.Float(j.last.blocked)
-			}
-		}
-	}
+	g.market.segs.save().encodeLast(e)
 	// v0.5's: each workload's last minute's arrivals and successes, then
 	// each third party's lost events; nothing in a scenario without them.
 	workloads.EncodeOutputs(&g.workloads, e)
@@ -163,10 +147,10 @@ func (g *Game) decodeState(state []byte) error {
 	g.fleet.Decode(d)
 
 	// 4. Segments.
-	g.market.decodeSegments(d)
+	g.market.segs.save().decode(d)
 
 	// 5. The minute integrals.
-	g.market.decodeMinute(d)
+	g.market.segs.save().decodeMinute(d)
 	g.fleet.DecodeMinute(d, g.meterOrder)
 
 	// 6. Ledger.
@@ -238,9 +222,7 @@ func (g *Game) decodeState(state []byte) error {
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.
-	for i := range g.market.segments {
-		g.market.segments[i].Recall()
-	}
+	g.market.segs.save().recall()
 	return d.Done()
 }
 
@@ -280,21 +262,7 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 		}
 	}
 	g.monitoring.minuteRan = d.Bool()
-	for i := range g.market.segments {
-		for k := range g.market.segments[i].journeys {
-			m := &g.market.segments[i].journeys[k].last
-			m.traffic = d.Bool()
-			m.apdex = d.Float()
-			m.errorRate = d.Float()
-		}
-	}
-	for i := range g.market.segments {
-		for k := range g.market.segments[i].journeys {
-			if j := &g.market.segments[i].journeys[k]; j.requires >= 0 {
-				j.last.blocked = d.Float()
-			}
-		}
-	}
+	g.market.segs.save().decodeLast(d)
 	workloads.DecodeOutputs(&g.workloads, d)
 	return d.Done()
 }

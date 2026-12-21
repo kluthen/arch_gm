@@ -79,7 +79,7 @@ type push struct {
 
 // journeys is its segment's journeys, among the given segments; its
 // trees and beta follow their order.
-func (p *push) journeys(segments []segment) []journey { return segments[p.segment].journeys }
+func (p *push) journeys(segs *segments) []journey { return segs.seg(p.segment).Journeys() }
 
 // rate is the push's arrivals per second, prospects / duration.
 func (p *push) rate() float64 { return float64(p.p.Prospects) / p.p.Duration.Seconds() }
@@ -126,30 +126,6 @@ func (g *Game) startPush(o pushOrigin, segment int, p registry.Push) {
 	g.market.pushStartedAtStart(g.tick)
 }
 
-// addPushTrees adds push p's copies of its segment's journeys to the end of
-// the pushes' group, each on its journey's tree and gated as its journey
-// is, by p's own copies.
-func (g *Game) addPushTrees(p *push) {
-	js := p.journeys(g.market.segments)
-	p.trees, p.beta = make([]handle, len(js)), make([]float64, len(js))
-	for k := range js {
-		p.trees[k] = g.traffic.Add(g.groups.pushes, callTree{ApdexT: js[k].apdexT, Timeout: js[k].timeout, Path: js[k].path})
-	}
-	for k := range js {
-		if r := js[k].requires; r >= 0 {
-			g.traffic.Require(p.trees[k], p.trees[r])
-		}
-	}
-}
-
-// removePushTrees takes push p's copies out of the flow's plan.
-func (g *Game) removePushTrees(p *push) {
-	for _, h := range p.trees {
-		g.traffic.Remove(h)
-	}
-	p.trees = nil
-}
-
 // startPush puts a push on the running list from tick t.
 func (m *market) startPush(o pushOrigin, segment int, p registry.Push, t int64) {
 	m.pushes = append(m.pushes, push{origin: o, segment: segment, start: t, acc: 0.5, p: p})
@@ -160,7 +136,7 @@ func (m *market) startPush(o pushOrigin, segment int, p registry.Push, t int64) 
 func (m *market) pushStartedAtStart(t int64) {
 	ps := &m.pushes[len(m.pushes)-1]
 	if ps.p.Announce == registry.AnnounceAtStart {
-		m.pushStarted(t, m.segments[ps.segment].ID, m.clock.Instant(ps.arrivalEnd()))
+		m.pushStarted(t, m.segs.seg(ps.segment).ID, m.clock.Instant(ps.arrivalEnd()))
 	}
 }
 
@@ -192,9 +168,8 @@ func (m *market) pushArrivals(t int64, tr *traffic.Traffic) {
 	for i := range m.pushes {
 		p := &m.pushes[i]
 		v := p.visitors(t)
-		s := &m.segments[p.segment]
-		for k := range s.journeys {
-			p.beta[k] = tr.Ask(p.trees[k], v*s.journeys[k].rate)
+		for k, j := range p.journeys(&m.segs) {
+			p.beta[k] = tr.Ask(p.trees[k], v*j.Rate())
 		}
 	}
 }
@@ -206,21 +181,21 @@ func (m *market) pushArrivals(t int64, tr *traffic.Traffic) {
 func (m *market) addPushMinute(t int64, tr *traffic.Traffic) error {
 	for i := range m.pushes {
 		p := &m.pushes[i]
-		for k, j := range p.journeys(m.segments) {
+		for k, j := range p.journeys(&m.segs) {
 			o := tr.Result(p.trees[k])
-			if j.requires >= 0 {
+			if j.Requires() >= 0 {
 				// Blocked visitors' requests fail: in E_p, not in XE_p.
 				l, x := 0.0, 0.0
 				if o.Exposure {
 					l, x = o.Arrivals, o.Apdex
 				}
-				p.e += j.weight * (l + p.beta[k])
-				p.xe += j.weight * l * x
+				p.e += j.Weight() * (l + p.beta[k])
+				p.xe += j.Weight() * l * x
 				continue
 			}
 			if o.Exposure {
-				p.e += j.weight * o.Arrivals
-				p.xe += j.weight * o.Arrivals * o.Apdex
+				p.e += j.Weight() * o.Arrivals
+				p.xe += j.Weight() * o.Arrivals * o.Apdex
 			}
 		}
 		if !detmath.IsFinite(p.e) || !detmath.IsFinite(p.xe) {
@@ -245,10 +220,11 @@ func (m *market) resetPushMinute() {
 // with customers_won from the push; arrivals × conversion × (1 − q) add to
 // the segment's customers not won, and to the push's own count when an
 // objective names it. A minute without arrivals converts nothing.
-func conversionStage(m *market, s *segment, t int64, _ customers.MinuteInputs) {
+func (m *market) conversionStage(seg int, t int64, _ customers.MinuteInputs) {
+	s := m.segs.seg(seg)
 	for i := range m.pushes {
 		p := &m.pushes[i]
-		if &m.segments[p.segment] != s {
+		if p.segment != seg {
 			continue
 		}
 		a := p.minuteArrivals(t)
@@ -256,8 +232,8 @@ func conversionStage(m *market, s *segment, t int64, _ customers.MinuteInputs) {
 			continue
 		}
 		q := 0.0
-		if p.e >= customers.MinTraffic && s.adequacy > p.p.MinApdex {
-			q = min(1, max(0, (p.xe/p.e-p.p.MinApdex)/(s.adequacy-p.p.MinApdex)))
+		if p.e >= customers.MinTraffic && s.Adequacy() > p.p.MinApdex {
+			q = min(1, max(0, (p.xe/p.e-p.p.MinApdex)/(s.Adequacy()-p.p.MinApdex)))
 		}
 		p.acc += a * p.p.Conversion * q
 		s.NotWon += a * p.p.Conversion * (1 - q)
@@ -267,14 +243,9 @@ func conversionStage(m *market, s *segment, t int64, _ customers.MinuteInputs) {
 			continue
 		}
 		p.acc -= float64(won)
-		s.Customers += won
-		s.Won += won
-		s.wonPush += won
+		m.segs.addPushWon(seg, won)
 		m.recordPushWon(p.origin, won)
-		if s.groups != nil {
-			s.groups.Join(won)
-		}
-		m.customersWon(t, s.ID, won, sourcePush)
+		m.segs.customersWon(t, s.ID, won, sourcePush)
 	}
 }
 
@@ -344,7 +315,7 @@ func (m *market) announce(i, n int, t int64) {
 	if e.background {
 		tick = e.occTicks[n]
 	}
-	m.pushAnnounced(t, m.segments[e.target].ID, m.clock.Instant(tick))
+	m.pushAnnounced(t, m.segs.seg(e.target).ID, m.clock.Instant(tick))
 }
 
 // pushAnnounced emits marketing_push_announced at tick t: the segment and
@@ -396,8 +367,8 @@ var pushesSection = &optionalSection{
 }
 
 func (m *market) encodePushes(e *encoder) {
-	for i := range m.segments {
-		e.Int(m.segments[i].wonPush)
+	for i := range m.segs.Len() {
+		e.Int(m.segs.seg(i).WonPush())
 	}
 	e.Int(int64(len(m.pushes)))
 	for _, p := range m.pushes {
@@ -433,11 +404,12 @@ func (m *market) decodePushes(d *decoder, tick int64) {
 // decodeWonPush reads each segment's customers won from pushes, at most
 // its customers won.
 func (m *market) decodeWonPush(d *decoder) bool {
-	for i := range m.segments {
-		s := &m.segments[i]
-		s.wonPush = d.Int()
-		if d.Err() == nil && (s.wonPush < 0 || s.wonPush > s.Won) {
-			d.Fail("segment %s: %d customers won from pushes of %d won", s.ID, s.wonPush, s.Won)
+	for i := range m.segs.Len() {
+		s := m.segs.seg(i)
+		won := d.Int()
+		m.segs.setWonPush(i, won)
+		if d.Err() == nil && (won < 0 || won > s.Won) {
+			d.Fail("segment %s: %d customers won from pushes of %d won", s.ID, won, s.Won)
 			return false
 		}
 	}
@@ -484,7 +456,7 @@ func (m *market) placePush(d *decoder, p *push, seg, tick int64) bool {
 	if p.origin.kind == originOffer {
 		// The offers are read after this section: the consistency
 		// pass checks the origin and reads the parameters.
-		if seg < 0 || seg >= int64(len(m.segments)) || p.start < 0 || p.start >= tick {
+		if seg < 0 || seg >= int64(m.segs.Len()) || p.start < 0 || p.start >= tick {
 			d.Fail("a push from an offer on segment %d started at tick %d", seg, p.start)
 			return false
 		}
