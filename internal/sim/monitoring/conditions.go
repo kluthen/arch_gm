@@ -112,22 +112,26 @@ func ParseCondition(text string) (Condition, error) {
 // nameLength is the length of the observable's name text opens with, 0
 // when it opens with none.
 func nameLength(text string) int {
-	lower := func(b byte) bool { return b >= 'a' && b <= 'z' }
-	digit := func(b byte) bool { return b >= '0' && b <= '9' }
-	if text == "" || !lower(text[0]) {
+	if text == "" || !isLower(text[0]) {
 		return 0
 	}
-	i := 1
-	for i < len(text) && (lower(text[i]) || digit(text[i]) || text[i] == '-') {
-		i++
-	}
-	if i+1 < len(text) && text[i] == '.' && lower(text[i+1]) {
-		i += 2
-		for i < len(text) && (lower(text[i]) || digit(text[i]) || text[i] == '_') {
-			i++
-		}
+	i := 1 + run(text[1:], func(b byte) bool { return isLower(b) || isDigit(b) || b == '-' })
+	if i+1 < len(text) && text[i] == '.' && isLower(text[i+1]) {
+		i += 2 + run(text[i+2:], func(b byte) bool { return isLower(b) || isDigit(b) || b == '_' })
 	}
 	return i
+}
+
+func isLower(b byte) bool { return b >= 'a' && b <= 'z' }
+func isDigit(b byte) bool { return b >= '0' && b <= '9' }
+
+// run is the length of the prefix of s whose bytes all satisfy ok.
+func run(s string, ok func(byte) bool) int {
+	n := 0
+	for n < len(s) && ok(s[n]) {
+		n++
+	}
+	return n
 }
 
 // limitSyntax reports whether s is an optional minus sign, digits, and

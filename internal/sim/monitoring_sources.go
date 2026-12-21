@@ -47,7 +47,7 @@ func (g *Game) sources() sources {
 		flow:      flowSource{flow: &g.flowPlan, market: &g.market, mon: mon},
 		hardware:  hardwareSource{hw: &g.hardware},
 		disks:     disksSource{disk: &g.disk, hw: &g.hardware},
-		workloads: workloadsSource{w: &g.flowPlan.workloads, mon: mon},
+		workloads: workloadsSource{w: &g.workloads, mon: mon},
 	}
 }
 
