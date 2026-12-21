@@ -14,7 +14,7 @@
 # re-evaluated with the owner at the release's close.
 
 # The engine: each line names the cut that removes it.
-internal/sim Game methods 244 removed by cut 6, where the coordinator keeps only the tick's order (MS 10); falls with each cut before it
+internal/sim Game methods 154 removed by cut 6, where the coordinator keeps only the tick's order (MS 10); falls with each cut before it
 internal/sim Game fields 25 removed by cut 6 (MS 10.4): the subsystems leave its field list one cut at a time
 
 # Outside the engine.

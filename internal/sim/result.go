@@ -147,10 +147,10 @@ func (g *Game) checks(t int64, cash books.TickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.Pushes().ObjectivePushes(), Data: g.front.Reads().ObjectiveData()}
-	in.Renewals = g.market.Accounts().AppendDecided(in.Renewals)
-	for i := range g.market.Segments().Len() {
-		s := g.market.Segments().Seg(i)
+	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.marketView.Pushes().ObjectivePushes(), Data: g.front.Reads().ObjectiveData()}
+	in.Renewals = g.marketView.Accounts().AppendDecided(in.Renewals)
+	for i := range g.marketView.Segments().Len() {
+		s := g.marketView.Segments().Seg(i)
 		seg := registry.ObjectiveSegment{ID: s.ID(), Customers: s.State().Customers, MRR: s.MRR(), LostUnhappy: s.State().LostUnhappy, LostOther: s.State().LostOther}
 		in.Customers += seg.Customers
 		in.MRR += seg.MRR
@@ -158,9 +158,6 @@ func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
 	}
 	return in
 }
-
-// Balance is the company's cash.
-func (g *Game) Balance() money.Amount { return g.books.Ledger().Balance() }
 
 // Result is the end-of-game result (MS §11.6): its player part, then the
 // omniscient part.
@@ -254,15 +251,15 @@ func (g *Game) Result() (r Result, ok bool) {
 	for i := range g.objectives {
 		r.Objectives = append(r.Objectives, ObjectiveResult{Index: i, Kind: g.objectives[i].kind, Status: g.objectives[i].status})
 	}
-	for i := range g.market.Segments().Len() {
-		s := g.market.Segments().Seg(i)
+	for i := range g.marketView.Segments().Len() {
+		s := g.marketView.Segments().Seg(i)
 		startCustomers, startMRR := s.Spec().InitialCustomers, money.Amount(s.Spec().InitialCustomers)*s.MonthlyValue()
 		switch {
 		case !s.AtStart():
 			// a segment an offer activated had no customers at the start
 			startCustomers, startMRR = 0, 0
 		case s.IsContract():
-			startCustomers, startMRR = g.market.Accounts().Start(i)
+			startCustomers, startMRR = g.marketView.Accounts().Start(i)
 		}
 		r.Segments = append(r.Segments, SegmentResult{
 			ID: s.ID(), CustomersStart: startCustomers, CustomersEnd: s.State().Customers,

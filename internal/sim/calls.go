@@ -19,7 +19,7 @@ import (
 // in scenario then file order, then the workloads in file order.
 func (g *Game) CallCount() int {
 	n := 0
-	segs := g.market.Segments()
+	segs := g.marketView.Segments()
 	for i := range segs.Len() {
 		sv := segs.Seg(i)
 		for k := range sv.JourneyCount() {
@@ -49,7 +49,7 @@ func (g *Game) AddCallRates(offered, admitted []float64) {
 		}
 	}
 	at := 0
-	segs := g.market.Segments()
+	segs := g.marketView.Segments()
 	segAt := make([]int, segs.Len())
 	for i := range segs.Len() {
 		segAt[i] = at
@@ -60,9 +60,9 @@ func (g *Game) AddCallRates(offered, admitted []float64) {
 			at += j.PathLen()
 		}
 	}
-	pushes := g.market.Pushes()
-	for n := range pushes.Count() {
-		p := pushes.Push(n)
+	pushes := g.Pushes()
+	for n := range pushes.PushCount() {
+		p := pushes.PushAt(n)
 		jat := segAt[p.Segment()]
 		for k := range p.JourneyCount() {
 			add(jat, p.Tree(k))
@@ -75,11 +75,6 @@ func (g *Game) AddCallRates(offered, admitted []float64) {
 		at += len(w.Path())
 	}
 }
-
-// DiskCapacityGB is box i's disk capacity in GB, and whether it is
-// bounded: a site box's array's usable capacity, a cloud database's
-// size's disk; cloud object storage's is unbounded.
-func (g *Game) DiskCapacityGB(i int) (float64, bool) { return g.capacityGB(i) }
 
 // StorageSoFar is cloud object storage box i's charge so far this month,
 // the month-to-date estimate of its bill on the 1st (MS v0.5 §21.1): its

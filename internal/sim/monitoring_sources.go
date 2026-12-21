@@ -8,6 +8,7 @@ package sim
 import (
 	"fmt"
 
+	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/sim/books"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
@@ -41,10 +42,10 @@ type sources struct {
 func (g *Game) sources() sources {
 	mon := &g.monitoring
 	return sources{
-		market:    marketSource{mk: &g.market, mon: mon},
+		market:    marketSource{mk: g.marketView, mon: mon},
 		books:     booksSource{b: &g.books},
 		boxes:     boxesSource{fleet: &g.fleet, hw: &g.hardware},
-		flow:      flowSource{flow: &g.flowPlan, market: &g.market, mon: mon},
+		flow:      flowSource{flow: &g.flowPlan, market: g.marketView, mon: mon},
 		hardware:  hardwareSource{hw: &g.hardware},
 		disks:     disksSource{disk: &g.disk, hw: &g.hardware},
 		workloads: workloadsSource{w: &g.workloads, mon: mon},
@@ -63,7 +64,7 @@ func (s sources) boxFigure(k obsKind) monitoring.Source {
 // marketSource answers for the customers, the segments' figures, the
 // reputation and the signals.
 type marketSource struct {
-	mk  *market.Market
+	mk  market.View
 	mon *monitoring.Monitoring
 }
 
@@ -82,7 +83,7 @@ func (s marketSource) Read(o monitoring.Ref, _ int64, _ bool) Value {
 	case obsSegMRR:
 		return moneyValue(s.mk.Segments().Seg(o.Idx).MRR())
 	case obsReputation:
-		return floatValue(s.mk.Segments().ReputationLevel())
+		return floatValue(s.mk.Segments().Reputation())
 	case obsSegTickets:
 		return intValue(s.mk.Signals().TicketsLastHour(o.Idx))
 	case obsSocial:
@@ -222,7 +223,7 @@ func (s workloadsSource) Read(o monitoring.Ref, _ int64, _ bool) Value {
 // tick, the journeys', and a journey's arrival rate.
 type flowSource struct {
 	flow   *flowPlan
-	market *market.Market
+	market market.View
 	mon    *monitoring.Monitoring
 }
 
@@ -271,55 +272,70 @@ func (s flowSource) boxFlowValue(o monitoring.Ref) Value {
 // class's own with one class: the active segments' journeys' classes,
 // then the workloads', so that a box only a workload calls has its own.
 func (s flowSource) boxClassValue(b int, k obsKind) float64 {
-	var sum, calls, weighted float64
-	n := 0
-	var only float64
-	add := func(h handle, path []pathStep) {
-		out := s.flow.traffic.Result(h)
-		if out == nil {
-			return
-		}
-		for step, st := range path {
-			if st.Box != b {
-				continue
-			}
-			c := &out.Boxes[step]
-			n++
-			switch k {
-			case obsBoxCalls:
-				only, sum = c.Arrivals, sum+c.Arrivals
-			case obsBoxAdmitted:
-				only, sum = c.Admitted, sum+c.Admitted
-			case obsBoxResponse:
-				only = c.Response
-				calls += c.Arrivals
-				weighted += c.Arrivals * c.Response
-				sum += c.Response
-			}
-		}
-	}
+	c := classSum{box: b, kind: k}
 	for i := range s.market.Segments().Len() {
 		sv := s.market.Segments().Seg(i)
 		for k := range sv.JourneyCount() {
 			j := sv.Journey(k)
-			add(j.Tree(), j.Path())
+			if out := s.flow.traffic.Result(j.Tree()); out != nil {
+				for step := range j.PathLen() {
+					c.add(out, step, j.Step(step))
+				}
+			}
 		}
 	}
 	for i := range s.flow.workloads.Len() {
 		w := s.flow.workloads.Workload(i)
-		add(w.Tree(), w.Path())
+		if out := s.flow.traffic.Result(w.Tree()); out != nil {
+			for step, st := range w.Path() {
+				c.add(out, step, st)
+			}
+		}
 	}
+	return c.value()
+}
+
+// classSum sums a quantity over the classes at a box.
+type classSum struct {
+	box                        int
+	kind                       obsKind
+	n                          int
+	only, sum, calls, weighted float64
+}
+
+// add counts step of a call tree whose flow result is out, when it is at
+// the box.
+func (s *classSum) add(out *flow.Output, step int, st pathStep) {
+	if st.Box != s.box {
+		return
+	}
+	c := &out.Boxes[step]
+	s.n++
+	switch s.kind {
+	case obsBoxCalls:
+		s.only, s.sum = c.Arrivals, s.sum+c.Arrivals
+	case obsBoxAdmitted:
+		s.only, s.sum = c.Admitted, s.sum+c.Admitted
+	case obsBoxResponse:
+		s.only = c.Response
+		s.calls += c.Arrivals
+		s.weighted += c.Arrivals * c.Response
+		s.sum += c.Response
+	}
+}
+
+func (s *classSum) value() float64 {
 	switch {
-	case n == 1:
-		return only
-	case k != obsBoxResponse:
-		return sum
-	case calls > 0:
-		return weighted / calls
-	case n == 0:
+	case s.n == 1:
+		return s.only
+	case s.kind != obsBoxResponse:
+		return s.sum
+	case s.calls > 0:
+		return s.weighted / s.calls
+	case s.n == 0:
 		return 0 // only a transfer reaches the box: object storage during a run
 	}
-	return sum / float64(n)
+	return s.sum / float64(s.n)
 }
 
 // journeyValue is a quantity of the one journey of a game of one segment

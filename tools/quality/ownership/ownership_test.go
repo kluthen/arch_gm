@@ -1,6 +1,7 @@
 package ownership
 
 import (
+	"maps"
 	"os"
 	"strings"
 	"testing"
@@ -116,6 +117,37 @@ func TestATableNamingWhatIsGoneFails(t *testing.T) {
 	if _, err := Check("testdata", tab, []string{"leak"}); err == nil || !strings.Contains(err.Error(), "type leak gone") ||
 		!strings.Contains(err.Error(), "file leak/none.go") || !strings.Contains(err.Error(), "coordinator: type leak lost") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// The view check's planted faults (spec D613, D638): a write of a field, a
+// write through a pointer, a pointer and the state's slice or map handed out,
+// each also through a called method, and nothing a view may do.
+func TestAViewMethodMayNotWriteNorHandOutTheState(t *testing.T) {
+	tab, err := ParseTable(strings.NewReader(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := Check("testdata", tab, []string{"view"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, x := range v {
+		got[x.Function] = x.Field
+		if !strings.Contains(x.String(), "view method "+x.Function) {
+			t.Errorf("view violation said as %q", x)
+		}
+	}
+	want := map[string]string{
+		"View.WritesField": viewWrites, "View.AssignsPointer": viewWrites, "View.WritesMap": viewWrites,
+		"View.WritesThroughCall": viewWrites, "View.WritesPackage": viewWrites, "View.WritesCaller": viewWrites,
+		"View.SortsState": viewWrites, "View.ReturnsPointer": viewPointer, "View.ReturnsSlice": viewHandsOutSome,
+		"View.ReturnsMap": viewHandsOutSome, "View.ReturnsThroughCall": viewHandsOutSome,
+		"View.ReturnsElement": viewHandsOutSome, "View.ReturnsClipped": viewHandsOutSome, "View.ReturnsItems": viewHandsOutSome,
+	}
+	if !maps.Equal(got, want) {
+		t.Fatalf("violations = %v, want %v", got, want)
 	}
 }
 

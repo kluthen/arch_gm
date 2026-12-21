@@ -52,24 +52,24 @@ func (g *Game) DrawnFailures() []PartFailure { return slices.Clone(g.reads.failu
 
 // recordFailure records part i's drawn failure, at the tick the game is at.
 func (g *Game) recordFailure(i int) {
-	g.reads.failures = append(g.reads.failures, PartFailure{Tick: g.tick, Part: g.hardware.Parts().ID(i), Effect: g.failureEffect(i)})
+	g.reads.failures = append(g.reads.failures, PartFailure{Tick: g.tick, Part: g.PartID(i), Effect: g.failureEffect(i)})
 }
 
 // failureEffect is the effect of failed part i on its array, its box or
 // its site, read from the parts' state just after it failed.
 func (g *Game) failureEffect(i int) FailureEffect {
-	r := g.hardware
-	kind := r.Parts().Kind(i)
+	r := g.siteView
+	kind := r.PartKind(i)
 	switch kind {
 	case kindDisk:
-		if r.Arrays().ArrayLost(r.Parts().At(i)) {
+		if r.ArrayLost(r.PartAt(i)) {
 			return FailureArrayLost
 		}
 		return FailureArrayDegraded
 	case kindUPS:
 		return FailureUPSDown
 	}
-	if r.Inventory().HasWorkingPeer(i) {
+	if r.HasWorkingPeer(i) {
 		return FailureNone
 	}
 	switch kind {
@@ -121,7 +121,7 @@ func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
 	if !g.monitoring.MinuteRan() {
 		return 0, false
 	}
-	return g.market.Segments().MinuteApdex(i)
+	return g.marketView.Segments().MinuteApdex(i)
 }
 
 // SegmentTickResponse is segment i's last tick's requests and their
@@ -131,7 +131,7 @@ func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
 	if !g.monitoring.FlowRan() {
 		return 0, 0
 	}
-	return g.market.Segments().TickResponse(i, &g.traffic)
+	return g.marketView.Segments().TickResponse(i, &g.traffic)
 }
 
 // ClassLoad is one call class's load at its box in the last tick's flow,
@@ -200,7 +200,7 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 			dst = append(dst, l)
 		}
 	}
-	segs := g.market.Segments()
+	segs := g.marketView.Segments()
 	first := make([]int, segs.Len()) // each segment's first journey's tree
 	tree := 0
 	for i := range segs.Len() {
@@ -211,9 +211,9 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 			tree++
 		}
 	}
-	pushes := g.market.Pushes()
-	for n := range pushes.Count() {
-		p := pushes.Push(n)
+	pushes := g.Pushes()
+	for n := range pushes.PushCount() {
+		p := pushes.PushAt(n)
 		for k := range p.JourneyCount() {
 			add(first[p.Segment()]+k, p.Tree(k))
 		}

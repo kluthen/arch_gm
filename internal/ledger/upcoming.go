@@ -53,7 +53,7 @@ type ComingSegment struct {
 // at its period's price.
 type ComingGroups struct {
 	ID, Label string
-	Groups    *Groups
+	Groups    Groups
 	Price     money.Amount
 }
 

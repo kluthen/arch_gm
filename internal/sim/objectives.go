@@ -24,7 +24,7 @@ const (
 // decided reports whether the renewal objective's renewal was decided at
 // this tick.
 func (g *Game) decided(o *objective) bool {
-	return g.market.Accounts().DecidedAt(o.seg, o.acc)
+	return g.marketView.Accounts().DecidedAt(o.seg, o.acc)
 }
 
 // sinceStep takes, before tick t runs, the count of each pending counting

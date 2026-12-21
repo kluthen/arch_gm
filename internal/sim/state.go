@@ -8,7 +8,6 @@ package sim
 // @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
-	"cmp"
 	"fmt"
 	"github.com/kluthen/arch_gm/internal/sim/monitoring"
 	"slices"
@@ -261,16 +260,23 @@ type Game struct {
 	outbox      noticeOutbox
 	checkpoints []Checkpoint
 
-	enc encoder
-	// optional are the optional sections of the state encoding the game
-	// has, in registration order, fixed by its scenario at New.
-	optional []*optionalSection
+	stateEncoding
+	// packageViews are the packages' read-only views (views.go).
+	packageViews
 
 	// reads are what the validator reads of a run and the state does not
 	// hold (validator_reads.go): never encoded, never restored.
 	reads validatorReads
 
 	err error // the error that made the game unusable
+}
+
+// stateEncoding is what the state encoding works with.
+type stateEncoding struct {
+	enc encoder
+	// optional are the optional sections of the state encoding the game
+	// has, in registration order, fixed by its scenario at New.
+	optional []*optionalSection
 }
 
 // queuedAction is a player action: a box action resolved against the
@@ -339,6 +345,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g.boxlife.Build(&g.fleet, &g.hardware, &g.disk)
+	g.packageViews = viewsOf(g)
 	g.buildAvailability()
 	g.market.Open(s, set, c, &g.books, &g.outbox, &g.reads)
 	if err := g.market.BuildSegments(g.fleet.Index); err != nil {
@@ -421,7 +428,7 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 	case registry.ModeWholeGame:
 	case registry.ModeRenewal:
 		var ok bool
-		if ob.seg, ob.acc, ok = g.market.Accounts().AccountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+		if ob.seg, ob.acc, ok = g.marketView.Accounts().AccountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
 			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
 		}
 	case registry.ModePush:
@@ -542,8 +549,8 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			return i, nil
 		}
 	case registry.TargetSegment:
-		for i := range g.market.Segments().Len() {
-			if g.market.Segments().Seg(i).ID() == ev.Target {
+		for i := range g.marketView.Segments().Len() {
+			if g.marketView.Segments().Seg(i).ID() == ev.Target {
 				return i, nil
 			}
 		}
@@ -610,19 +617,6 @@ func (g *Game) EndTick() int64 { return g.clock.EndTick() }
 // Ended reports whether the game has ended.
 func (g *Game) Ended() bool { return g.status == ended }
 
-// CashChecked reports whether the last tick run ran its cash checks: its
-// batch booked entries, or an entry was booked outside a batch in it. The
-// cash objectives are judged after such a tick (MS v0.3 §9.1). It is
-// false before a tick has run in this process: what the cash checks found
-// is not game state.
-func (g *Game) CashChecked() bool { return g.books.Cash().Checked }
-
-// NextCashBatch is the tick the next cash batch is due at: the daily batch
-// with day-level cash, else the month's billing.
-func (g *Game) NextCashBatch() int64 {
-	return g.books.NextCashBatch()
-}
-
 // NextCashCheck is the tick the cash checks next run at, as far as the
 // state and the queued answers tell: the earlier of the next cash batch and
 // the tick the queued answers apply at, when one of them accepts an offer
@@ -639,22 +633,10 @@ func (g *Game) NextCashCheck() int64 {
 
 // hasCashEffect reports whether offer k has a cash effect.
 func (g *Game) hasCashEffect(k int) bool {
-	return slices.ContainsFunc(g.market.Offers().Terms(k).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
+	return slices.ContainsFunc(g.marketView.Offers().Terms(k).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
 }
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.
 func (g *Game) Checkpoints() []Checkpoint {
 	return append([]Checkpoint(nil), g.checkpoints...)
-}
-
-// LedgerEntries is a copy of the ledger journal's entries booked at or
-// after tick since, in booking order: the session's ledger journal, which
-// is game state and so is read here rather than kept beside the game.
-//
-// @spec-link [[api_game_reads]]
-func (g *Game) LedgerEntries(since int64) []ledger.Entry {
-	entries := g.books.Ledger().Journal().Entries(0)
-	// the first entry booked at or after since: the journal is in tick order
-	i, _ := slices.BinarySearchFunc(entries, since, func(e ledger.Entry, t int64) int { return cmp.Compare(e.Tick, t) })
-	return slices.Clip(entries[i:])
 }

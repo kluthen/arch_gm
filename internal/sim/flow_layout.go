@@ -60,5 +60,5 @@ func (g *Game) layoutFlow() {
 // scenario then file then step order (the server before the database),
 // then any other box in scenario order.
 func (g *Game) buildMeterOrder() {
-	g.meterOrder = append(g.meterOrder, g.market.Segments().MeterOrder(g.fleet.Count())...)
+	g.meterOrder = append(g.meterOrder, g.marketView.Segments().MeterOrder(g.fleet.Count())...)
 }
