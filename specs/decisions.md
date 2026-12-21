@@ -2630,3 +2630,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   re-worded, not reversed: `Offers()` stays a coordinator read, on the
   player-facing type. Now in: [MS §10.4](versions/v0.5.2/master-spec.md#104-the-coordinators-own-types),
   [build plan](versions/v0.5.2/build-plan.md) v39, chunks 26, 27, 30.
+- **D646 (2026-12-21): the architect's check after chunk 27 (its
+  structural call, no owner gate).** The market ↔ schedule reading,
+  `site.Hardware.Answers` and `applyEffects`/`deriveOffers` on `Game` are
+  accepted: `EventBook` is the market's read-only interface, with no call
+  or import cycle. Chunk 27's three types become split owners in chunk 30,
+  and the view rule covers types the ownership table names, since a `Reads`
+  suffix would catch `validatorReads`, which writes by design. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v41, chunk 30.
