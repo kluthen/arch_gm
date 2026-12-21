@@ -2917,3 +2917,71 @@ context 128k, $1.41 at API prices.
   ownership test) then 27 (F6); `make e2e` at wave 11's gate. G9 at
   the release's close. Branch `v0.5.2-c25-registry-ports` was left by
   its owner: removed with the wave's branches.
+
+### v0.5.2 wave 10
+
+- Time: 2026-12-21 15:52 → 2026-12-21 18:42 (2h50)
+- Agents: 15 · tool calls: 727 · model turns: 717
+- Tokens in: 70.6M (fresh 1k, cache write 1.7M, cache read 69.0M) · out: 459k
+- Max context: 214k (chunk-builder: Build chunk 22b)
+- Cost: $21.07 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 717ab7b1
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 5 | 397 | 43.6M | 258k | $8.72 | 41% | 214k |
+| driver (top level) | 1 | 52 | 7.8M | 47k | $3.80 | 18% | 190k |
+| architect | 2 | 86 | 6.9M | 47k | $3.32 | 16% | 135k |
+| spec-writer | 3 | 70 | 4.8M | 52k | $3.17 | 15% | 100k |
+| documentalist | 3 | 80 | 5.6M | 40k | $1.56 | 7% | 108k |
+| coding-executor | 1 | 42 | 2.0M | 15k | $0.51 | 2% | 66k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 22a | 1 | 71 | 7.3M | 50k | $1.61 | 8% | 160k |
+| 22b | 1 | 112 | 16.4M | 83k | $2.98 | 14% | 214k |
+| 24 | 1 | 67 | 6.3M | 48k | $1.41 | 7% | 128k |
+| 25 | 1 | 53 | 4.0M | 29k | $0.92 | 4% | 102k |
+| 29 | 1 | 94 | 9.6M | 48k | $1.80 | 9% | 154k |
+| outside chunks |  |  |  |  | $12.36 | 59% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 15 | 2% |  | 16k |
+| doc-get | 10 | 1% |  | 29k |
+| plan | 80 | 11% | 13 | 205k |
+| spec | 51 | 7% | 10 | 132k |
+| intent | 26 | 4% | 8 | 93k |
+| other docs | 12 | 2% | 1 | 170k |
+| source | 19 | 3% | 13 | 48k |
+| git | 57 | 8% |  | 170k |
+| shell other | 428 | 59% | 127 | 943k |
+| skills | 7 | 1% |  | 248 |
+| other files | 2 | 0% | 2 | 671 |
+| other tools | 20 | 3% |  | 2k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| chunk-builder | Build chunk 22b | 112 | 214k | $2.98 |
+| driver (top level) | driver session 6d5fa9c6 | 52 | 190k | $3.80 |
+| chunk-builder | Build chunk 22a | 71 | 160k | $1.61 |
+| chunk-builder | Build chunk 29 | 94 | 154k | $1.80 |
+| architect | v0.5.2 wave 10 structural review | 68 | 135k | $2.42 |
+
+#### Wave 10: merged (2026-12-21)
+
+- **The owner:** "ok commit merge push" with M1 left open: the
+  re-measure on an idle host carried to wave 11's gate (M1 there
+  against M0 and against wave 10's head). `v0.5.2-w10` merged into
+  `main` `--no-ff` and pushed (G3). Worktrees and the wave's branches
+  removed (`v0.5.2-c25-registry-ports` included).
+- **For the next driver (wave 11, fresh session):** read the model,
+  the plan's header, gates, waves and deltas, the wave 10 gate entry's
+  last bullets and this one. κ = 2. Open: M1 (above); the owner's end
+  review of D619–D641 and the reviewer's three points; G9 at the
+  release's close.

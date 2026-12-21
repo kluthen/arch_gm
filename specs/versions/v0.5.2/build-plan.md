@@ -125,7 +125,7 @@ corrected.
 | 7 | 17, 18 | wave 6 | merged into main (9bfd8c9b) — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
 | 8 | 19, 20 | wave 7 | merged into main (2026-12-17) — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
 | 9 | 21, 23, 28 | wave 8; G6 | merged into main (54c00046) — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28, then 23 once both are merged (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`) and in 21's (`segments.go`, `boxes.go`); 22 needs 21 |
-| 10 | 22, 29, 24, 25 | wave 9 | planned — 22b, then 29 (the third part of chunk 22, its move; spec D637), then 24 and 25 (κ = 2); the chain 22b → 29 → 24 is one chunk's parts in order, then one edge |
+| 10 | 22, 29, 24, 25 | wave 9 | merged into main (2026-12-21) — 22b, then 29 (the third part of chunk 22, its move; spec D637), then 24 and 25 (κ = 2); the chain 22b → 29 → 24 is one chunk's parts in order, then one edge |
 | 11 | 26, 27 | wave 10 | planned — two chunks: `Game`'s last reads and types; 27 needs 26's views |
 
 ```
