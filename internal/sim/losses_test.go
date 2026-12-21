@@ -281,7 +281,7 @@ func TestTierObjectivesJudgeSettledLosses(t *testing.T) {
 	rpo, _ := g.set.Objectives.Lookup("rpo_met")
 	rto, _ := g.set.Objectives.Lookup("rto_met")
 	holds := func(final bool) (bool, bool) {
-		in := g.objectiveInputs(false)
+		in := g.objectives.inputs(false)
 		in.Final = final
 		return rpo.Impl.Holds(*in, nil), rto.Impl.Holds(*in, nil)
 	}

@@ -71,8 +71,8 @@ func TestOfferEffectsApplyInOrder(t *testing.T) {
 	if len(g.books.Expenses()) != 2 || g.books.Expenses()[1].ID != "tool" {
 		t.Fatalf("expenses %+v", g.books.Expenses())
 	}
-	if len(g.objectives) != 2 || g.objectives[1].kind != "mrr_at_least" || g.objectives[1].due != at+30*86400-1 {
-		t.Fatalf("objectives %+v", g.objectives)
+	if len(g.objectives.list) != 2 || g.objectives.list[1].kind != "mrr_at_least" || g.objectives.list[1].due != at+30*86400-1 {
+		t.Fatalf("objectives %+v", g.objectives.list)
 	}
 	offers := g.Offers()
 	if len(offers[0].Effects) != 5 {
@@ -109,7 +109,7 @@ func TestOfferEffectsRestore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(r.Encode(), state) || !slices.Equal(r.AvailableSizes(0), g.AvailableSizes(0)) || len(r.objectives) != 2 {
+	if !bytes.Equal(r.Encode(), state) || !slices.Equal(r.AvailableSizes(0), g.AvailableSizes(0)) || len(r.objectives.list) != 2 {
 		t.Fatal("the restored game differs")
 	}
 	stepTo(t, g, offerTick+5000)
@@ -136,7 +136,7 @@ func TestOfferEffectsRestore(t *testing.T) {
 	stepTo(t, d, offerTick+1)
 	d.Queue(answer("decline_offer", "deal"))
 	stepTo(t, d, offerTick+10)
-	if len(d.AvailableSizes(0)) != 1 || len(d.objectives) != 1 || len(d.books.Expenses()) != 1 {
+	if len(d.AvailableSizes(0)) != 1 || len(d.objectives.list) != 1 || len(d.books.Expenses()) != 1 {
 		t.Fatal("a declined offer applied its effects")
 	}
 }
@@ -287,7 +287,7 @@ func TestAdaptersRefuseOutsideTheirPlace(t *testing.T) {
 	}
 	for name, f := range map[string]func(){
 		"a site box action by an event": func() { e.ActionFailed(0, registry.ReasonUnreachable) },
-		"unlock_sizes on no box":        func() { g.unlockSizes("nobox", []string{"vm-2"}) },
+		"unlock_sizes on no box":        func() { g.availability.unlockSizes("nobox", []string{"vm-2"}) },
 	} {
 		func() {
 			defer func() {

@@ -97,7 +97,7 @@ func TestDefaultModes(t *testing.T) {
 	for i, want := range []struct {
 		first, last, due int64
 	}{{0, 0, 0}, {0, 0, 7199}, {0, 7199, 0}} {
-		o := g.objectives[i]
+		o := g.objectives.list[i]
 		if o.first != want.first || o.last != want.last || o.due != want.due {
 			t.Errorf("objective %d: period [%d, %d], due %d; want %+v", i, o.first, o.last, o.due, want)
 		}
@@ -154,7 +154,7 @@ func TestCustomersLostInsideThePeriod(t *testing.T) {
 		"  - {kind: customers_lost_at_most, params: {count: 100000, cause: any, on: \"2027-01-04T01:00:00Z\"}}\n" +
 		"  - {kind: customers_lost_at_most, params: {count: 100000, cause: any, during: {from: \"2027-01-04T01:00:00Z\", to: \"2027-01-04T02:00:00Z\"}}}\n"
 	g := newGame(t, s, Options{})
-	if o := g.objectives[1]; o.mode != registry.ModeDuring || o.first != 0 || o.last != 3599 {
+	if o := g.objectives.list[1]; o.mode != registry.ModeDuring || o.first != 0 || o.last != 3599 {
 		t.Fatalf("with on: mode %v over [%d, %d], want during [0, 3599]", o.mode, o.first, o.last)
 	}
 	if !slices.Contains(g.optional, sinceSection) {
@@ -169,15 +169,15 @@ func TestCustomersLostInsideThePeriod(t *testing.T) {
 		t.Fatal("no customer lost in the first hour: the test needs some")
 	}
 	step(t, g, 1)
-	if g.objectives[2].since != lost {
-		t.Fatalf("count at the period's start %d, want %d", g.objectives[2].since, lost)
+	if g.objectives.list[2].since != lost {
+		t.Fatalf("count at the period's start %d, want %d", g.objectives.list[2].since, lost)
 	}
 	r, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.objectives[2].since != lost {
-		t.Errorf("restored count %d, want %d", r.objectives[2].since, lost)
+	if r.objectives.list[2].since != lost {
+		t.Errorf("restored count %d, want %d", r.objectives.list[2].since, lost)
 	}
 
 	// The bound: with on, every loss from the start counts; held during the

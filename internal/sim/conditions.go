@@ -6,10 +6,8 @@ package sim
 // @spec-link [[specification_conditional_event_state]]
 
 import (
-	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -69,54 +67,6 @@ const (
 	timingFor        = "for"
 )
 
-// buildConditionals checks each conditional event's condition in the
-// omniscient scope, as an alert condition is: the observable's name, and
-// the value in its unit (money exactly, a count or a percent a whole
-// number, a number as its float64).
-func (g *Game) buildConditionals() error {
-	for i := range g.events {
-		w := g.events[i].when
-		if w == nil {
-			continue
-		}
-		p := g.sc.Events[i].Timing.Params
-		text := p[timingObservable].Text + p[timingOp].Text + strconv.FormatFloat(p[timingValue].Decimal, 'f', -1, 64)
-		c, err := g.CheckConditionIn(text, true)
-		if err != nil {
-			var ce *ConditionError
-			if errors.As(err, &ce) {
-				return &ConditionalError{Event: i, Err: ce}
-			}
-			return err
-		}
-		w.cond = c
-	}
-	return nil
-}
-
-// evaluateConditionals judges, at the minute's end t, each conditional
-// event neither triggered nor left out, in file order, on its observable as
-// the minute leaves it: held, its count grows, else restarts from 0; once
-// the count reaches for, the event is due at t + 1 + delay and never judged
-// again. It draws nothing and announces nothing.
-func (g *Game) evaluateConditionals(t int64) {
-	for i := range g.events {
-		e := &g.events[i]
-		w := e.when
-		if w == nil || e.tick >= 0 || e.outcome == EventLeftOut {
-			continue
-		}
-		if !w.cond.Holds(g.value(w.cond.Observable, t+1)) {
-			w.count = 0
-			continue
-		}
-		w.count++
-		if w.count >= w.minutes {
-			e.tick, w.count = t+1+w.delay, 0
-		}
-	}
-}
-
 // conditionalSection is the conditional events' optional state section:
 // for each event with a when timing, in file order, without a length, its
 // count of consecutive minute ends held and its due tick, -1 until
@@ -126,25 +76,6 @@ var conditionalSection = &optionalSection{
 	present: func(s *scenario.Scenario) bool {
 		return slices.ContainsFunc(s.Events, func(e scenario.Event) bool { return e.Timing.Kind == scenario.TimingWhen })
 	},
-	encode: func(g *Game, e *encoder) {
-		for i := range g.events {
-			if w := g.events[i].when; w != nil {
-				e.Int(w.count)
-				e.Int(g.events[i].tick)
-			}
-		}
-	},
-	decode: func(g *Game, d *decoder) {
-		for i := range g.events {
-			ev := &g.events[i]
-			w := ev.when
-			if w == nil {
-				continue
-			}
-			w.count, ev.tick = d.Int(), d.Int()
-			if d.Err() == nil && (w.count < 0 || ev.tick < -1 || (w.count != 0 && ev.tick != -1)) {
-				d.Fail("conditional event %s: count %d and due tick %d", ev.id, w.count, ev.tick)
-			}
-		}
-	},
+	encode: func(g *Game, e *encoder) { g.schedule.encodeConditionals(e) },
+	decode: func(g *Game, d *decoder) { g.schedule.decodeConditionals(d) },
 }

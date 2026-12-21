@@ -157,18 +157,10 @@ func (g *Game) decodeState(state []byte) error {
 	g.books.Decode(d, &g.fleet)
 
 	// 7. Events.
-	for i := range g.events {
-		ev := &g.events[i]
-		ev.outcome = EventOutcome(d.Enum(uint8(EventLeftOut)+1, "event outcome"))
-		if d.Err() == nil && ev.background && ev.outcome != EventNotFired && ev.outcome != EventLeftOut {
-			d.Fail("event %s: a background event's outcome is %s; its firings are its occurrences'", ev.id, ev.outcome)
-		}
-	}
+	g.schedule.decodeOutcomes(d)
 
 	// 8. Objectives.
-	for i := range g.sc.Objectives {
-		g.objectives[i].status = ObjectiveStatus(d.Enum(uint8(ObjectiveUnresolved)+1, "objective status"))
-	}
+	g.objectives.decodeStatuses(d)
 
 	// 9. The final tick's failures.
 	for range d.Count(8) {
@@ -260,8 +252,8 @@ func (g *Game) consistency(d *decoder) {
 		return
 	}
 	for _, f := range g.failures {
-		if !f.Bankrupt && f.Objective >= len(g.objectives) {
-			d.Fail("failure of objective %d, of %d", f.Objective, len(g.objectives))
+		if !f.Bankrupt && f.Objective >= g.objectives.count() {
+			d.Fail("failure of objective %d, of %d", f.Objective, g.objectives.count())
 			return
 		}
 	}

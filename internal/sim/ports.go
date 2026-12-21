@@ -103,7 +103,7 @@ func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, mod
 // the event being fired and its occurrence.
 func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.Power().CutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	effect := e.g.hardware.Power().CutPower(site, e.g.schedule.drawDuration(e.origin, d), e.g.tick)
 	if effect {
 		e.g.afterSite(n)
 	}
@@ -114,7 +114,7 @@ func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 // on the stream of the event being fired and its occurrence.
 func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.Power().StartOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	effect := e.g.hardware.Power().StartOutage(site, e.g.schedule.drawDuration(e.origin, d), e.g.tick)
 	if effect {
 		e.g.afterSite(n)
 	}
@@ -173,7 +173,7 @@ func (e *entryGame) Ransomware() bool { return e.g.front.Ransomware() }
 // RegionOutage starts a cloud region's outage for a duration drawn from d
 // (MS v0.5 §17).
 func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
-	return e.g.front.RegionOutage(e.g.tick+e.g.drawDuration(e.origin, d), dataLost)
+	return e.g.front.RegionOutage(e.g.tick+e.g.schedule.drawDuration(e.origin, d), dataLost)
 }
 
 // The customers' port.
@@ -208,7 +208,7 @@ func (e *entryGame) GoOnSite(site int) {
 	e.g.afterSite(n)
 }
 
-func (e *entryGame) Answers(box int) bool { return e.g.answers(box) }
+func (e *entryGame) Answers(box int) bool { return e.g.hardware.Answers(box, &e.g.boxlife) }
 
 func (e *entryGame) ActionFailed(box int, reason string) {
 	e.g.actionFailed(e.mustAct(box), box, reason)
@@ -273,11 +273,23 @@ func (e *effectGame) AddExpense(l registry.ExpenseLine) {
 	e.g.books.AddExpense(scenario.Expense{ID: l.ID, Label: l.Label, Amount: l.Amount, Due: l.Due})
 }
 
+// ActivateSegment activates a segment inactive at the start, at the tick
+// being processed (specification_segment_activation): a contract segment's
+// accounts wait for their first term, starting at the next 00:00 UTC; any
+// other segment's initial customers join at once, counted in won and
+// won_offer, billing as customers present at the start do, an anniversary
+// segment's billing days spread from the activation's date. The segment
+// switches its trees on, laid out from the tick's layout step, and
+// segment_activated announces it; no customers_won notice.
 func (e *effectGame) ActivateSegment(segment string) {
 	if e.derive {
 		return
 	}
-	e.g.activateSegment(e.g.marketView.Offers().SegmentByID(segment), e.k)
+	g := e.g
+	i := g.marketView.Offers().SegmentByID(segment)
+	g.market.ActivateSegment(i, e.k, g.tick, &g.traffic)
+	id := g.marketView.Segments().Seg(i).ID()
+	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", id), Field{Name: "segment", Value: id})
 }
 
 func (e *effectGame) AddAccount(segment string, a registry.Account) {
@@ -292,12 +304,14 @@ func (e *effectGame) AddAccount(segment string, a registry.Account) {
 }
 
 func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
-	e.g.addOfferObjective(ov, e.g.marketView.Offers().AnsweredAt(e.k), e.derive)
+	e.g.objectives.add(ov, e.g.marketView.Offers().AnsweredAt(e.k), e.derive)
 }
 
-func (e *effectGame) UnlockActions(kinds []string) { e.g.avail.unlockActions(kinds) }
+func (e *effectGame) UnlockActions(kinds []string) { e.g.availability.unlockActions(kinds) }
 
-func (e *effectGame) UnlockSizes(boxID string, sizes []string) { e.g.unlockSizes(boxID, sizes) }
+func (e *effectGame) UnlockSizes(boxID string, sizes []string) {
+	e.g.availability.unlockSizes(boxID, sizes)
+}
 
 // UnlockModels marks the models shown; decoding leaves the shop to the
 // hardware section, which holds it.

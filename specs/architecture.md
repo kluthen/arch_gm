@@ -152,13 +152,44 @@ set, the clock and tick, the status, the error that made the game
 unusable; the queued player actions, the notice outbox (a
 `notice.Outbox`), the daily
 checkpoints; the state encoding and its list of optional sections; the
-validator's reads; the scenario's events, objectives and availability;
-the phase order; `entryGame` and `effectGame`, the adapters of the
+validator's reads; the final tick's failures; its own types (below); the
+phase order; `entryGame` and `effectGame`, the adapters of the
 registry's ports (`ports.go`, §7); and the reads `session`, `view`, `avail` and `validate`
 make of what joins several packages or of its own state, the packages' own
 reads being promoted from their views (below). An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
+
+**The coordinator's own types** (chunk 27, MS §10.4), rules of the game
+rather than of a subsystem, each with its state and its receivers, handed
+pointers to what it reads or writes once, at build (`bindOwnTypes`,
+`state.go`), never `Game`. Each is a named field; what is read from outside
+`sim` is on a small reads type over it (`scheduleReads`, `objectiveReads`,
+`availabilityReads`), embedded in `packageViews`, so callers read `Game`
+as before. These are no package's `View`: they give the availability's own
+slices and the objectives' parameter blocks, not to be changed.
+
+- `schedule` (`schedule.go`), a field: the events with their drawn ticks,
+  outcomes and conditionals' progress, their state sections, the
+  conditionals' judging, the draw of a drawn duration, and the added account
+  a decoded state names. By pointer it is the market's `EventBook`, so an
+  event added after build is seen (spec D641). It reads the boxes, the site,
+  the disks, durability's front, the market's view and monitoring. Its one
+  read from outside `sim` is `Events`.
+- `objectives` (`objectives.go`): each objective with its mode and
+  status, their building, the ones offers add, their judging on a tick's
+  state and their state sections. It reads the schedule, the market's view,
+  the books, durability's front and the tick; the one thing it writes
+  outside itself is an added cash objective's floor, to the books. The
+  coordinator's `checks` keeps what a judgment brings: the notices, the
+  failures and the end.
+- `availability` (`availability.go`): the actions and each box's
+  sizes, their build, the unlocks, the reads and the state section, reading
+  the scenario and the boxes' ids.
+
+The adapters hold the game, as the coordinator's types: a method of theirs
+is one command, what it decided being its owner's (the draw of a duration
+the schedule's, a console's answer the site's).
 
 Ten subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17,
 20, 24 and 29): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
@@ -185,7 +216,8 @@ exported field and no method that changes anything: `boxes`, `books`,
 answering from either alone. `Game` embeds them through one struct,
 `packageViews` (`views.go`), under unexported aliases, so a package's reads
 are `Game`'s without a forward and callers outside `sim` read as before;
-they are bound once, at build, and hold pointers into the game. The site's
+they are bound once, at build, and hold pointers into the game; the
+coordinator's own types' reads are among them. The site's
 and the market's views embed one read-only value view per inner type with
 reads, so those reads are promoted too. `views_test.go` fails on a name two
 views promote or a shallower declaration hides, but for `Segments` and
@@ -355,7 +387,8 @@ keeps. What its former ports answered: whether a box runs or is encrypted,
 decided by `boxlife` as it receives the fact; the player's own action
 (`OwnAction`) and a new part's id (`NewPartID`), inside it; a console's
 answer, checked by `Hardware.RebuildArray` itself (`ConsoleAnswers`,
-handed the `Reacher`), which returns its own reason; the player's reach, by its one-method interface
+handed the `Reacher`), which returns its own reason, and by
+`Hardware.Answers`, what the player's restart asks of a box; the player's reach, by its one-method interface
 `Reacher`, which `boxlife` answers, handed per call to `MarkUnseen` and
 `KeepKnown`, asked once a minute.
 

@@ -278,6 +278,16 @@ func (h *Hardware) ConsoleAnswers(i int, r Reacher) bool {
 	return r.PlayerReaches(i) && h.power.SitePowered(i) && h.parts.Powered(i)
 }
 
+// Answers tells whether site box i answers the player's restart: a box on
+// no site does; a site box on its site by hand; from afar when its console
+// answers and its array is not lost.
+func (h *Hardware) Answers(i int, r Reacher) bool {
+	if !h.parts.SiteBox(i) || h.player.At() == h.power.Place(i) {
+		return true
+	}
+	return h.ConsoleAnswers(i, r) && !h.arrays.ArrayLost(i)
+}
+
 // RebuildArray applies the player's rebuild_array on site box i at tick t,
 // whose work is not in progress: from afar it needs the console, checked
 // before the work is started, and says registry.ReasonUnreachable when it

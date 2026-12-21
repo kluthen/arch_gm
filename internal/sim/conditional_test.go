@@ -26,32 +26,32 @@ func TestConditionalFiresOnce(t *testing.T) {
 	s := defaults()
 	s.events = conditionalCrash("rush", "bakeries.customers", ">", "15", "3m", "1h")
 	g := newGame(t, s, Options{})
-	w := g.events[0].when
+	w := g.schedule.events[0].when
 
 	// Held at two minute ends, then broken: the count restarts.
 	stepTo(t, g, 600)
 	setCustomers(g, 20)
 	stepTo(t, g, 720)
-	if w.count != 2 || g.events[0].tick != -1 {
-		t.Fatalf("after two minute ends held: count %d, tick %d", w.count, g.events[0].tick)
+	if w.count != 2 || g.schedule.events[0].tick != -1 {
+		t.Fatalf("after two minute ends held: count %d, tick %d", w.count, g.schedule.events[0].tick)
 	}
 	setCustomers(g, 10)
 	stepTo(t, g, 780)
-	if w.count != 0 || g.events[0].tick != -1 {
-		t.Fatalf("after a break: count %d, tick %d", w.count, g.events[0].tick)
+	if w.count != 0 || g.schedule.events[0].tick != -1 {
+		t.Fatalf("after a break: count %d, tick %d", w.count, g.schedule.events[0].tick)
 	}
 
 	// Held from minute 13: triggered at the third minute's end, tick 959,
 	// due at 959 + 1 + 3600.
 	setCustomers(g, 20)
 	stepTo(t, g, 900)
-	if w.count != 2 || g.events[0].tick != -1 {
-		t.Fatalf("held again for two minute ends: count %d, tick %d", w.count, g.events[0].tick)
+	if w.count != 2 || g.schedule.events[0].tick != -1 {
+		t.Fatalf("held again for two minute ends: count %d, tick %d", w.count, g.schedule.events[0].tick)
 	}
 	stepTo(t, g, 960)
 	const due = 959 + 1 + 3600
-	if w.count != 0 || g.events[0].tick != due || g.Events()[0].Outcome != EventNotFired {
-		t.Fatalf("after three minute ends held: count %d, tick %d, %+v", w.count, g.events[0].tick, g.Events()[0])
+	if w.count != 0 || g.schedule.events[0].tick != due || g.Events()[0].Outcome != EventNotFired {
+		t.Fatalf("after three minute ends held: count %d, tick %d, %+v", w.count, g.schedule.events[0].tick, g.Events()[0])
 	}
 	stepTo(t, g, due)
 	wantBox(t, g, 0, registry.BoxUp, "vm-1")
@@ -63,16 +63,16 @@ func TestConditionalFiresOnce(t *testing.T) {
 
 	// Still held, never judged again, never fired again.
 	stepTo(t, g, due+2*3600)
-	if w.count != 0 || g.events[0].tick != due {
-		t.Errorf("after the firing: count %d, tick %d", w.count, g.events[0].tick)
+	if w.count != 0 || g.schedule.events[0].tick != due {
+		t.Errorf("after the firing: count %d, tick %d", w.count, g.schedule.events[0].tick)
 	}
 	wantBox(t, g, 0, registry.BoxUp, "vm-1")
 
 	left := newGame(t, s, Options{Without: []int{0}})
 	setCustomers(left, 20)
 	stepTo(t, left, 3600)
-	if left.events[0].tick != -1 || left.events[0].when.count != 0 {
-		t.Errorf("a left-out conditional is judged: %+v", left.events[0].when)
+	if left.schedule.events[0].tick != -1 || left.schedule.events[0].when.count != 0 {
+		t.Errorf("a left-out conditional is judged: %+v", left.schedule.events[0].when)
 	}
 }
 
@@ -143,9 +143,9 @@ func TestConditionalEncoding(t *testing.T) {
 	sameGame(t, r, g)
 
 	for name, corrupt := range map[string]func(*Game){
-		"a negative count":         func(c *Game) { c.events[0].when.count = -1 },
-		"a due tick below -1":      func(c *Game) { c.events[0].tick = -2 },
-		"a count beside a due one": func(c *Game) { c.events[0].when.count, c.events[0].tick = 1, 7000 },
+		"a negative count":         func(c *Game) { c.schedule.events[0].when.count = -1 },
+		"a due tick below -1":      func(c *Game) { c.schedule.events[0].tick = -2 },
+		"a count beside a due one": func(c *Game) { c.schedule.events[0].when.count, c.schedule.events[0].tick = 1, 7000 },
 	} {
 		c := newGame(t, s, Options{})
 		stepTo(t, c, 1) // a state at tick 0 restores only as the start

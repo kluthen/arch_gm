@@ -13,7 +13,6 @@ package sim
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
@@ -53,17 +52,13 @@ func (g *Game) oom(i int, t int64) {
 // fire fires event i on its target, or occurrence n of a background event,
 // and records whether it had an effect.
 func (g *Game) fire(i, n int) {
-	ev := &g.events[i]
+	impl, target, params := g.schedule.firing(i)
 	eg := &entryGame{g: g, origin: eventOrigin{index: int64(i), sub: int64(n)}, canPush: true}
 	o := EventFiredWithoutEffect
-	if ev.impl.Fire(eg, ev.target, ev.params) {
+	if impl.Fire(eg, target, params) {
 		o = EventFiredWithEffect
 	}
-	if ev.background {
-		ev.occOutcome[n] = o
-		return
-	}
-	ev.outcome = o
+	g.schedule.fired(i, n, o)
 }
 
 // apply applies queued player action i: an alert action, or a box action
@@ -146,80 +141,6 @@ func (g *Game) Queue(a Action) {
 
 // SensorObservables is one sensor's observables.
 type SensorObservables = boxes.SensorObservables
-
-// EventStatus is one scenario event's drawn tick and outcome. A background
-// event's Tick is its first occurrence's (-1 without one) and its Outcome
-// sums its occurrences': fired with effect if one was, else fired without
-// effect if one fired, else not fired, or left out.
-type EventStatus struct {
-	ID      string
-	Kind    string
-	Target  string // the box's, the segment's, the part's or the site's id; empty for a kind without target
-	Tick    int64  // drawn once, at New
-	Outcome EventOutcome
-	// Occurrences are a background event's, in time order; nil for
-	// another timing.
-	Occurrences []OccurrenceStatus
-}
-
-// OccurrenceStatus is one background occurrence: its id <event-id>:<n>,
-// counted from 1, its drawn tick and its outcome.
-type OccurrenceStatus struct {
-	ID      string
-	Tick    int64
-	Outcome EventOutcome
-}
-
-// Events lists each scenario event, in file order, with its drawn tick and
-// whether it has fired, with or without effect, or not yet, or was left
-// out.
-func (g *Game) Events() []EventStatus {
-	out := make([]EventStatus, len(g.events))
-	for i := range g.events {
-		e := &g.events[i]
-		s := EventStatus{ID: e.id, Kind: e.kind, Target: g.targetID(e), Tick: e.tick, Outcome: e.outcome}
-		if e.background {
-			s.Occurrences = make([]OccurrenceStatus, len(e.occTicks))
-			for n, t := range e.occTicks {
-				o := e.occOutcome[n]
-				s.Occurrences[n] = OccurrenceStatus{ID: OccurrenceID(e.id, n+1), Tick: t, Outcome: o}
-				switch {
-				case o == EventFiredWithEffect:
-					s.Outcome = o
-				case o == EventFiredWithoutEffect && s.Outcome != EventFiredWithEffect:
-					s.Outcome = o
-				}
-			}
-		}
-		out[i] = s
-	}
-	return out
-}
-
-// OccurrenceID is the id of a background event's occurrence n, counted
-// from 1 (specification_background_occurrences): anything it opens takes it.
-func OccurrenceID(event string, n int) string { return event + ":" + strconv.Itoa(n) }
-
-// targetID is the id of an event's target, empty for none.
-func (g *Game) targetID(e *event) string {
-	switch {
-	case e.target < 0:
-		return ""
-	case e.impl.Target() == registry.TargetSegment:
-		return g.marketView.Segments().Seg(e.target).ID()
-	case e.impl.Target() == registry.TargetPart:
-		return g.hardware.Parts().ID(e.target)
-	case e.impl.Target() == registry.TargetSite:
-		return g.sc.Hardware.Sites[e.target].ID
-	case e.impl.Target() == registry.TargetData:
-		return registry.WhatData + g.disk.DataID(e.target)
-	case e.impl.Target() == registry.TargetBackup && e.target < g.disk.DataCount():
-		return registry.WhatData + g.disk.DataID(e.target)
-	case e.impl.Target() == registry.TargetBackup:
-		return registry.WhatImage + g.fleet.ID(e.target-g.disk.DataCount())
-	}
-	return g.fleet.ID(e.target)
-}
 
 // The disks' reads, as the game's (specification_sim_disks).
 

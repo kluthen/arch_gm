@@ -11,9 +11,6 @@ func (g *Game) Value(i int) Value { return g.monitoring.Value(i, g.tick, true) }
 // omniscient view holds it: the readings whatever the player's reach.
 func (g *Game) OmniscientValue(i int) Value { return g.monitoring.Value(i, g.tick, false) }
 
-// value is observable i's value once ticks 0 … at−1 have run.
-func (g *Game) value(i int, at int64) Value { return g.monitoring.Value(i, at, false) }
-
 // TakeAlertChanges returns the alert changes since the last call, in the
 // order they happened, and empties the outbox.
 func (g *Game) TakeAlertChanges() []AlertChange { return g.monitoring.TakeChanges() }

@@ -7,7 +7,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/site"
 )
 
@@ -20,28 +19,6 @@ import (
 // order: each line in use but those on shared sites, then each support
 // contract. Nil without hardware.
 func (g *Game) ServiceFees() []ledger.ServiceFee { return g.serviceFees() }
-
-// sizeMark is the size's shop mark, empty when the scenario gives none. A
-// size's mark is the scenario's, never state.
-func (g *Game) sizeMark(id string) string {
-	for _, z := range g.sc.Catalogue.Sizes {
-		if z.ID == id {
-			return z.Shop
-		}
-	}
-	return ""
-}
-
-// startsListed tells whether a size starts in a box's resize list: not when
-// marked more or hidden.
-func (g *Game) startsListed(id string) bool {
-	m := g.sizeMark(id)
-	return m != scenario.ShopMore && m != scenario.ShopHidden
-}
-
-// unlockable tells whether an accepted unlock_sizes adds the size to a
-// box's resize list: never when marked more.
-func (g *Game) unlockable(id string) bool { return g.sizeMark(id) != scenario.ShopMore }
 
 // PlayerSite is the site the player is on, −1 when elsewhere or travelling,
 // a trip accepted for this tick included: what a precondition reads.
