@@ -15,8 +15,9 @@ import (
 )
 
 // RestoreRec is a restore or a test as its records keep it: what the tests
-// read and set of it, its mode and its phase by their names; the rest travels
-// with it unread.
+// read and set of it, its mode and its phase by their names, read from the
+// record and the phase and leg state split off it (restore_state.go); the
+// rest travels with it unread.
 type RestoreRec struct {
 	Box                  int
 	Test                 bool
@@ -30,17 +31,18 @@ type RestoreRec struct {
 }
 
 func restoreRec(r restoreState) RestoreRec {
-	return RestoreRec{Box: r.box, Test: r.test, Mode: restoreModeNames[r.mode], Phase: restorePhaseNames[r.phase], Policy: r.policy,
-		From: r.from, At: r.at, LossAt: r.lossAt, Share: r.share, CopyGB: r.copyGB, LogGB: r.logGB, Paused: r.paused, rest: r}
+	return RestoreRec{Box: r.box, Test: r.test, Mode: restoreModeNames[r.mode], Phase: restorePhaseNames[r.stage.phase], Policy: r.policy,
+		From: r.from, At: r.at, LossAt: r.lossAt, Share: r.share, CopyGB: r.legs.copyGB, LogGB: r.legs.logGB, Paused: r.stage.paused, rest: r}
 }
 
 // state is the record: the hidden state with what the fields say laid over
-// it. A mode or a phase the names do not hold, "" among them, panics naming
-// the field: a test says the mode and the phase it means.
+// it and over the state split off it. A mode or a phase the names do not
+// hold, "" among them, panics naming the field: a test says the mode and the
+// phase it means.
 func (r RestoreRec) state() restoreState {
 	s := r.rest
 	s.box, s.test, s.policy, s.from, s.at, s.lossAt = r.Box, r.Test, r.Policy, r.From, r.At, r.LossAt
-	s.share, s.copyGB, s.logGB, s.paused = r.Share, r.CopyGB, r.LogGB, r.Paused
+	s.share, s.legs.copyGB, s.legs.logGB, s.stage.paused = r.Share, r.CopyGB, r.LogGB, r.Paused
 	k := slices.Index(restoreModeNames, r.Mode)
 	if k < 0 {
 		panic(fmt.Sprintf("RestoreRec.Mode %q is not a restore mode", r.Mode))
@@ -50,7 +52,7 @@ func (r RestoreRec) state() restoreState {
 	if k < 0 {
 		panic(fmt.Sprintf("RestoreRec.Phase %q is not a restore phase", r.Phase))
 	}
-	s.phase = restorePhase(k)
+	s.stage.phase = restorePhase(k)
 	return s
 }
 
