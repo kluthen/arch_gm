@@ -2687,3 +2687,21 @@ wave 1: chunk 2 recorded" is kept.
   `deps_test` (`site` → `rng`, `hardware`; `disks` → `flow`, `ledger`);
   `ancestry_complete: false` on the market front atom unchanged.
 - **Order:** 22a, then 22b; then 24 ∥ 25, each its own owner.
+
+### Chunk 22a merged (1bce3472, merge 6b95b8fb)
+
+Builder; the half's part of the Done when met: no test reads the
+market's insides (the five fields), forced states through `Force…`
+methods (`TestNoGameCodeCallsAForce` passes), expectations unchanged.
+Chunk checks all pass, `quality-chunk` included; no bench (tests only).
+Choices where the spec is silent: test handles in `*_seam.go` as
+values over a hidden pointer (D613); `SegSeam` embeds
+`*customers.Segment`, `SignalLine`/`Social` return `*customers.*`
+(leaf types); `AccountsSeam` its own type (`accounts` at 40). Left for
+22b: private names the tests still use (`pushOrigin`, `originEvent`,
+`originOffer`, `OfferStatus`, `Receivable`). No dependency or cycle
+added. Sent to the architect before 22b (the seam's shape against
+22b's end state and 24–27).
+
+Figures: 1 agents, 71 tool calls, 7.3M tokens in / 50k out, max
+context 160k, $1.61 at API prices.
