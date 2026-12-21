@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v30 (2026-12-17): G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 inserted in wave 9 ahead of 23 for the architect's wave 8 findings, a restore's state within the limits and the front's test seam, the effect kind's one declaration in chunk 25 (spec D626); κ = 2 from wave 9.
+Status: v31 (2026-12-21): wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -124,7 +124,7 @@ corrected.
 | 6 | 15, 16 | wave 5 | merged into main (47eaa455) — two chunks: both change the flow phase after 14; 15 before 16 |
 | 7 | 17, 18 | wave 6 | merged into main (9bfd8c9b) — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
 | 8 | 19, 20 | wave 7 | merged into main (2026-12-17) — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
-| 9 | 21, 23, 28 | wave 8; G6 | planned — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28 then 23 (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`); 22 needs 21 |
+| 9 | 21, 23, 28 | wave 8; G6 | planned — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28, then 23 once both are merged (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`) and in 21's (`segments.go`, `boxes.go`); 22 needs 21 |
 | 10 | 22, 24, 25 | wave 9 | planned |
 | 11 | 26, 27 | wave 10 | planned — two chunks: `Game`'s last reads and types; 27 needs 26's views |
 
@@ -132,8 +132,9 @@ corrected.
 1 ─┬──────────────────────────────▶ (every later chunk: the checks)
 2 ─┴─▶ 7 ──▶ 8 ──▶ 9 ──▶ 10 ──▶ 11 ──▶ 12 ──▶ 13 ──▶ 14 ──▶ 15 ──▶ 16
 3,4 ──▶ 8          5 ──▶ 9                         6 ─(G4)─▶ 14
-16 ──▶ 17 ──▶ 18 ──▶ 19 ──▶ 20 ─(G6)─┬─▶ 21 ──▶ 22 ─┬─▶ 24
-                                     └─▶ 28 ──▶ 23 ─┴─▶ 25 ──▶ 26 ──▶ 27
+16 ──▶ 17 ──▶ 18 ──▶ 19 ──▶ 20 ─(G6)─┬─▶ 21 ─┬──────▶ 22 ─┬─▶ 24
+                                     │       └─▶ 23 ──────┴─▶ 25 ──▶ 26 ──▶ 27
+                                     └─▶ 28 ─────▲
 ```
 
 **Why so many thin waves.** The release is one chain: nearly every
@@ -146,7 +147,8 @@ fixed by a capture: 7 → 8 (the `codec` API), 9 → 10 (the `disks`
 commands), 11 → 12 (the `boxes` and `books` packages' API), 13 → 14 (the
 `disks` and `boxlife` packages' API), 15 → 16 (the plan's handles),
 17 → 18 (the `traffic` package's API), 19 → 20 (the durability types),
-28 → 23 (a restore's state and the front's seam), 22 → 24 and 22 → 25
+28 → 23 (a restore's state and the front's seam), 21 → 23 (the
+market's front), 22 → 24 and 22 → 25
 (the `market` package's API), 26 → 27 (the views).
 The probe (6) is in wave 2, well before cut 2, rather than wave 1,
 which holds the five guards cut 1 needs.
@@ -1641,19 +1643,54 @@ Architecture doc: §3.4
   to coordinator files, a move; the market's exported reads one line
   each in `market_reads.go` until chunk 26; marked split, with their
   `files` records. Out: the package.
-- Creates: `internal/sim/market_front.go`, `internal/sim/market_reads.go`.
+- Creates: `internal/sim/market_front.go`, `internal/sim/market_reads.go`,
+  `internal/sim/flow_layout.go`.
 - Changes: `internal/sim/gates.go`, `internal/sim/market.go`, `internal/sim/accounts.go`,
   `internal/sim/segments.go`, `internal/sim/push.go`,
   `internal/sim/push_objective.go`, `internal/sim/offers.go`,
-  `internal/sim/signals.go`; for the coordinator's moved methods
-  `internal/sim/objectives.go`, `internal/sim/boxes.go` (beside
-  `entryGame`'s others), and any other coordinator file the commit
-  names.
+  `internal/sim/signals.go`; the coordinator's moved methods, a
+  move: the flow's layout and the pushes' trees (`buildOrder`,
+  `layoutStep`, `layoutFlow`, `buildMeterOrder`, `addPushTrees`,
+  `removePushTrees`) to `internal/sim/flow_layout.go` (created), the
+  objectives' (`buildPushLost`, `pushPeriod`, `pushSpan`,
+  `eventIndex`, `ObjectivePush`, `encodeAddedObjectives`,
+  `decodeAddedObjectives`) to `internal/sim/objectives.go`, the
+  availability's (its type, `buildAvailability`, `AvailableActions`,
+  `AvailableSizes`) to `internal/sim/effects.go` beside the unlocks,
+  `consistency` to `internal/sim/decode.go`, the two `entryGame`
+  adapters (`StartPush`, `OpenOffer`) to `internal/sim/boxes.go`
+  beside `entryGame`'s others; the coordinator's calls of the market
+  (`g.market.…`): `internal/sim/calls.go`, `internal/sim/encode.go`,
+  `internal/sim/observables.go`, `internal/sim/queue.go`,
+  `internal/sim/result.go`, `internal/sim/site_joins.go`,
+  `internal/sim/state.go`, `internal/sim/tick.go`,
+  `internal/sim/upcoming.go`, `internal/sim/validator_reads.go`,
+  `internal/sim/workloads_game.go`; the tests that reach the market's
+  state: `internal/sim/accounts_test.go`,
+  `internal/sim/activation_test.go`, `internal/sim/alerts_test.go`,
+  `internal/sim/anniversary_test.go`, `internal/sim/cycles_test.go`,
+  `internal/sim/disk_test.go`, `internal/sim/effects_test.go`,
+  `internal/sim/gates_test.go`, `internal/sim/invoices_test.go`,
+  `internal/sim/layout_index_test.go`, `internal/sim/losses_test.go`,
+  `internal/sim/memories_test.go`,
+  `internal/sim/objective_modes_test.go`,
+  `internal/sim/offers_test.go`, `internal/sim/push_objective_test.go`,
+  `internal/sim/push_test.go`, `internal/sim/queue_order_test.go`,
+  `internal/sim/reach_test.go`, `internal/sim/renewal_test.go`,
+  `internal/sim/reputation_test.go`, `internal/sim/restore_test.go`,
+  `internal/sim/segments_test.go`, `internal/sim/signals_test.go`,
+  `internal/sim/sim_test.go` (the set at wave 9's start, from
+  `grep '\.market\.'`).
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
-  ownership table, the exceptions list.
+  ownership table, the exceptions list. `internal/sim/losses_test.go`
+  and `internal/sim/restore_test.go` are also chunk 28's (its seam
+  calls, other lines): whichever of 21 and 28 merges second rebases.
 - Interfaces: `traffic` — chunk 17; `books` — chunk 11.
 - Spec sections: [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
-- Atoms: `module_customer_segment`.
+- Atoms: `module_customer_segment`, `specification_segment_minute_pipeline`,
+  `specification_signal_delay_lines`, `specification_marketing_push_state`,
+  `specification_offer_state`, `specification_contract_account_state`,
+  `specification_sim_market_front`.
 - Done when (spec D622): the market's logic is on its five types'
   and its front's own receivers (signals, segments, accounts, pushes,
   offers; the front running the minute's stages), each handed
@@ -1716,7 +1753,7 @@ Architecture doc: §2, §3.4
 Status: planned
 Wave: 9
 Owner: builder
-Depends on: chunks 20, 28; G6
+Depends on: chunks 20, 21, 28; G6
 Architecture capture: the site's front: the facts and the table of instants; `site.View` and the inner types' reads and commands (spec D612)
 Architecture doc: §3.2
 
@@ -1767,9 +1804,14 @@ Architecture doc: §3.2
 - Shared: `specs/architecture.md`, the ownership table, the exceptions
   list.
 - Interfaces: `site` — chunk 12; a restore's state and the front's
-  seam — chunk 28.
+  seam — chunk 28; the market's front — chunk 21 (it changes
+  `internal/sim/segments.go` and `internal/sim/boxes.go` before this
+  chunk's site calls there).
 - Spec sections: [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
-- Atoms: `specification_spares_and_orders_state`.
+- Atoms: `specification_spares_and_orders_state`, `specification_sim_site_api`,
+  `specification_sim_site_facts`, `specification_hardware_instants_queue`,
+  `specification_hardware_state_section`, `specification_sim_site_front`,
+  `specification_sim_site_view`.
 - Done when: cut 5's condition holds (no site type over the limits;
   G5), in the code (spec D622): `Hardware`'s 132 methods and the
   hardware state's 27 fields are shared out to the inner types, each
@@ -1972,7 +2014,9 @@ Architecture doc: §3.3
   `internal/sim/durability restoreState fields` removed from the
   exceptions list; the new types in the ownership table under the
   restores' owner. `Front`'s twelve test accessors (`front_seam.go`:
-  the nine types', `ForceStartRun`, `ForceHoldersAsk`) moved to one
+  the ten types' (policies, copies, estimates, transfers, media,
+  shipping, choices, restores, losses, recovery), `ForceStartRun`,
+  `ForceHoldersAsk`) moved to one
   seam type returned by `Front.Seam()`, as 20a did for
   `TransferSeam`, `LossSeam` and `RestoreSeam`; the tests' calls
   (`g.front.X()`, a spoil's `f.X()`) become `….Seam().X()`, nothing
@@ -1998,7 +2042,9 @@ Architecture doc: §3.3
 - Interfaces: `durability` — chunk 20.
 - Spec sections: [MS §8](master-spec.md#8-durability-cut-3),
   [MS §13.1](master-spec.md#131-per-type).
-- Atoms: `module_internal_packages`.
+- Atoms: `module_internal_packages`, `specification_sim_restore`,
+  `specification_sim_durability_front`, `specification_durability_api`,
+  `specification_sim_restore_state`, `specification_sim_durability_seam`.
 - Done when: `restoreState` has at most 20 fields and each type split
   off it holds its own state and logic on its own receivers, in the
   ownership table under the restores' owner; the exceptions list has
@@ -2012,7 +2058,8 @@ Architecture doc: §3.3
 - Split rule: none: one package and its tests' call sites. Chunk 23
   follows it in the wave: it changes the site's calls in
   `restore.go`, `front.go` and `internal/sim/transfers_test.go` on
-  this chunk's code.
+  this chunk's code. `internal/sim/losses_test.go` and
+  `internal/sim/restore_test.go` are also chunk 21's (see its Shared).
 
 ## Release gate
 

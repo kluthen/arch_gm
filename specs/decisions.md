@@ -2501,3 +2501,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   in chunk 25, which already changes `sim/effects.go`. Chunk 23 changes
   the site's calls in 28's files, so it follows 28 in the wave. Now in:
   [build plan](versions/v0.5.2/build-plan.md) v30, chunks 23, 25, 28.
+- **D627 (2026-12-21): wave 9's preflight corrections.** Chunk 23 waits
+  for 21 as well as 28 (21 changes `segments.go` and `boxes.go`, where 23
+  changes the site's calls); the three chunks take the preflight's atoms;
+  chunk 21's open-ended file list is replaced by the files the code names,
+  its coordinator methods' homes chosen in the owner's stead (the flow's
+  layout to a new `flow_layout.go`, the availability to `effects.go`,
+  `consistency` to `decode.go`). Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v31, chunks 21, 23, 28.
