@@ -2650,3 +2650,40 @@ context 314k, $4.67 at API prices.
   the plan's header, gates, waves and deltas, the wave 9 gate entry's
   last bullets and this one. κ = 2. Open: the owner's end review of
   D619–D632 and the reviewer's three points; G9 at the release's close.
+
+## Wave 10 — chunks 22, 24, 25 (started 2026-12-21)
+
+Branch `v0.5.2-w10` in `/home/bastien/work/arch_gm-wt/v0.5.2-w10`, cut
+from `main` 1864213a (wave 9 merged and logged). Driven from a fresh
+owner's session, on the owner's word ("we're ready for wave 10"). κ = 2.
+Before it, on the owner's word: the old agent worktree
+`.claude/worktrees/agent-a4f270c3681cd4f34` (ux D492, v0.5 specimens,
+fully merged via `v0.5-prep`) removed with its branch; the merged
+branches `v0.5-prep` and `v05-more-boxes` deleted. The stash "v0.5.2
+wave 1: chunk 2 recorded" is kept.
+
+### Preflight (documentalist, 6577d11a)
+
+| Chunk | Verdict | Sign-off pending |
+|---|---|---|
+| 22 | PROCEED-WITH-SIGNOFF-PENDING | STABLE architecture atoms revised (`module_simulation`, `module_internal_packages`, `specification_package_dependencies`): covered by the plan's Revisions |
+| 24 | PROCEED-WITH-SIGNOFF-PENDING | `module_internal_packages`: covered by the plan's Revisions |
+| 25 | PROCEED-WITH-SIGNOFF-PENDING | `module_registry`: covered by the plan's Revisions |
+
+- **Captures** (DRAFT, architecture): `specification_sim_market_api`
+  (22), `specification_sim_monitoring_source` (24),
+  `specification_sim_registry_ports` (25).
+- **Plan corrections** to spec-writer, applied before any chunk: plan
+  v35 (a4efc624), spec D633 (the six corrections: atoms and Revisions
+  of 22, 24, 25; chunk 25's `scenario` constant export and durability's
+  constant removal made explicit) and D634, decided in the owner's
+  stead: `monitoring.Source` names no model or subsystem type; such a
+  source is an adapter in `sim`; its exact signature is the chunk
+  owner's. For the owner's end review.
+- **For the wave sync:** `specification_sim_market_front` rewritten
+  after 22b and checked against `specification_sim_market_api`;
+  `specification_sim_monitoring_source` brought to D634 (chunk 24's
+  Revision); `specification_package_dependencies` already behind
+  `deps_test` (`site` → `rng`, `hardware`; `disks` → `flow`, `ledger`);
+  `ancestry_complete: false` on the market front atom unchanged.
+- **Order:** 22a, then 22b; then 24 ∥ 25, each its own owner.
