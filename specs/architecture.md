@@ -59,7 +59,7 @@ package under `sim` lists only the ones below it.
   `clock`'s. The helper `seconds` (a duration in whole seconds) is
   `clock.Seconds`, the one copy, which every package calls there.
 - **Under `sim`, the site hardware** (chunks 12 and 23, v0.5.2): `sim/site`
-  (the front `Hardware` and its ten inner types, §3.2; imports `hardware`, `money`, `registry`, `rng`,
+  (the front `Hardware`, its eleven inner types and its `View`, §3.2; imports `hardware`, `money`, `registry`, `rng`,
   `scenario`, `boxes`, `books`, the codec, `clock` and `notice`). `sim`
   keeps its public types (`PartStatus`, `ShopModel`, `OwnAction`,
   `Location`, `Doer`, `Delivery`, `Supplier`, `SupplierRef`, `Ticket`,
@@ -225,8 +225,8 @@ instants, saved part and force methods, are:
 - `Parts` (`parts.go`, `parts_codec.go`): the part list, each part's
   model, generation, failure and fee, and each box's power supplies and
   disks; `Arrays` (`arrays.go`): the site boxes' arrays, their level,
-  members in sync and loss, their state, rates and capacity, and the
-  replacement of a disk (`Arrays.ReplacePart`); `Inventory`
+  members in sync, loss and capacity, and the replacement of a disk
+  (`Arrays.ReplacePart`); `Inventory`
   (`inventory.go`), which holds no state: what the part list says by kind,
   model and place;
 - `Power` (`power.go`): the sites' power and network state, where each
@@ -234,7 +234,8 @@ instants, saved part and force methods, are:
 - `Reach` (`reach.go`): what the network gear lets through, each box's
   reach flag and the reach's revision;
 - `Work` (`rebuild.go`): the player's rebuilds and reinstalls on an array
-  and the boot that follows;
+  and the boot that follows, and an array's state and rates, which read
+  the work in progress (`ArrayState`, `ArrayRates`);
 - `Orders` (`orders.go`): the shelves, the orders in transit, the lines
   subscribed and the player's swaps and installs of spares;
 - `Tickets` (`tickets.go`): the suppliers and the repair tickets;
@@ -249,7 +250,7 @@ The front gives each inner type (`Shop()`, `Parts()`, …, `View()`); what
 lies above reads and commands through them: the coordinator, the
 subsystems under it and the tests call the type that owns the state.
 The package holds the facts' vocabulary (`facts.go`: `Fact`, `FactKind` and
-its seven kinds, `NoticeFact`, `ThenAction`); the joins that read it
+its seven kinds, `NoticeFact`; `ThenAction` in `location.go`); the joins that read it
 together with the boxes, the segments, the actions or the notices stay in
 `sim` (`site_joins.go`, `site_joins_view.go`, `site_joins_orders.go`), and
 the hardware section is `sim`'s `hardwareSection`, calling the front's
@@ -266,9 +267,11 @@ direction is: `Shop`; `Parts` (reads `Shop`); `Arrays` and `Inventory`
 (`Parts`, `Power`); `Reach` (`Inventory`, `Power`, `Player`); `Work`
 (`Parts`, `Arrays`); `Tickets` (`Parts`, `Arrays`, `Inventory`, `Power`,
 `Shop`); `Orders` (`Shop`, `Parts`, `Arrays`, `Inventory`, `Power`,
-`Player`, `Tickets`); `Known` (every other). Where a command crosses a
-knot, the front runs it: `FailPart` fails the part, then the array it
-loses, then turns a site off when its UPS fails on battery.
+`Player`, `Tickets`); `Known` (`Parts`, `Power`, `Player`, `Reach`,
+`Work`, `Orders`, `Tickets`). Where a command crosses a knot, the front
+runs it: `FailPart` fails the part, then turns its site off when the part
+is a UPS failing on battery, then records the data lost when its array
+is lost.
 
 Owns, through the inner types, the hardware state (parts, arrays, power,
 the shop, reach, the player's place and trip, spares, orders, lines,
@@ -298,7 +301,7 @@ fact kinds and `returns` by what `Boxlife.Settle` returns (its own type,
 `boxlife.Settled`: "a restoring box changed" for durability, "the swap booted the
 box" for the site; spec D610). A receiver's nested command calls
 `afterSite` in the middle of its loop; that is safe only because the
-arrival fact is the last one `applyArrival` records, an order the move
+arrival fact is the last one the player's arrival (`Player.apply`) records, an order the move
 keeps. What its former ports answered: whether a box runs or is encrypted,
 decided by `boxlife` as it receives the fact; the player's own action
 (`OwnAction`) and a new part's id (`NewPartID`), inside it; a console's
