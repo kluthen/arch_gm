@@ -3190,3 +3190,26 @@ Report items touching chunk 30 sent to the architect before 30.
 
 Figures: 1 agents, 63 tool calls, 8.3M tokens in / 67k out, max
 context 216k, $2.00 at API prices.
+
+### Before chunk 30: the architect's check of 27's choices
+
+Structural, the architect's calls. ACCEPT: the market ↔ `schedule`
+reading (`EventBook` the market's read-only interface; no call or
+import cycle); `site.Hardware.Answers` (D631, D632 hold);
+`applyEffects`, `deriveOffers` on `Game` (coordinator commands).
+CHANGE in 30: 27's three `…Reads` under the view rule (the check
+matched the `View` suffix only; a scratch run fails `AvailableActions`
+and `AvailableSizes`, which return the state's own slice), through a
+`view` record in `owners.txt`; 27's three types marked split (24
+violations in a scratch run, four causes); `playerReads` and
+`resultReads` lists corrected (seven reads already on the views
+struck; reads and helpers added; `handsBy`'s `*Game` hand-out to an
+adapter); builders and test-only helpers. **`Game`'s target ≈ 60, not
+≈ 50.** Gate note: measure the `checks` layer on the idle host; a fix
+only if M1 fails. For the owner at G8: ~60 methods vs 40, fields up to
+25 vs 20. To spec-writer as plan v41.
+- **Plan v41** (spec-writer, dd59327e): **D646** (the architect's,
+  structural). Chunk 30 amended; peak ~313k, no split (halves named:
+  30a join types, `view` record, owners; 30b notices, builders,
+  ceilings). `specification_sim_join_reads` lags the plan's lists until
+  its Revision: the builder told the plan's lists win.
