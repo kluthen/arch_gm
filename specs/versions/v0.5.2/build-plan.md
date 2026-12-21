@@ -1991,7 +1991,8 @@ Architecture doc: §2, §3.7
 
 ### Chunk 25 — The registry's ports
 
-Status: planned
+Status: merged (w10, 210d6ba5)
+Record: 25 210d6ba5 (65b2afec): `registry.Game` as `BoxesPort`, `HardwarePort`, `DataPort`, `CustomersPort`, `PlayerPort` (same method set; the split the owner's choice, in the log); `entryGame`, `effectGame` in `internal/sim/ports.go`, one command per method (`drawDuration` kept in the adapter as argument preparation: the draw needs the event's origin); the array rebuild's console check to `site.Hardware.ConsoleAnswers`, `RebuildArray` (with `site.Reacher`); `scenario.EffectUnlockActions` exported, `sim`'s and durability's constants gone, guarded by `TestUnlockActionsDeclaredOnceInScenario`; a rebuild from afar with no console now also runs `afterSite` (no facts: `Forget`, `Replan`), goldens and sweep unchanged; no `content` change.
 Wave: 10
 Owner: builder
 Depends on: chunks 23, 29

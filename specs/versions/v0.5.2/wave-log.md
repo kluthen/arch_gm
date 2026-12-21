@@ -2792,3 +2792,24 @@ M1 by its method at the gate.
 
 Figures: 1 agents, 94 tool calls, 9.6M tokens in / 48k out, max
 context 154k, $1.80 at API prices.
+
+### Chunk 25 merged (210d6ba5, merge 65b2afec)
+
+Builder (beside 24, κ = 2); Done when met: no `content` entry changed;
+each adapter method one command (`ports.go`); `registry.Game` five
+ports, same methods; `unlock_actions` declared once in `scenario`
+(guard test fails on the old code); goldens, reports, streams
+unchanged. Chunk checks pass but the wave's known `quality-chunk` items
+(`sim` coverage 84.8, the two moved complexity entries); two tests
+added for the adapters' refusals and the one-declaration rule. Bench
+interleaved best of three: wave branch 607.0, chunk 599.7 (noisy runs,
+600–850: the machine was shared with chunk 24).
+Choices, for the gate's architect: the methods' split among the five
+ports; `drawDuration` left in the adapter for `CutPower`,
+`StartOutage`, `RegionOutage`; the rebuild's console check moved to
+`site` (`ConsoleAnswers`, `RebuildArray` taking `site.Reacher`, `sim`
+passing `&g.boxlife`); a rebuild from afar with no console now also
+runs `afterSite` (no facts; goldens and sweep unchanged);
+`durability` now imports `scenario` (allowed). No cycle.
+
+Figures: 1 agents, 53 tool calls, 4.0M tokens in / 29k out, max context 102k, $0.92 at API prices.
