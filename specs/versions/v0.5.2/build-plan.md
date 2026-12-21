@@ -2227,7 +2227,8 @@ Architecture doc: §3.3
 
 ### Chunk 29 — `market` becomes a package
 
-Status: planned
+Status: merged (w10, 1dbc3f91)
+Record: 29 1dbc3f91 (cb7ddd11): `internal/sim/market` (`Market`, `SeamOf`, the views, `SaveParts`), importing no `sim`; `sim` keeps `Game`'s field, `market_reads.go`, `market_calls.go`, `market_sections.go`, `market_aliases.go` (`RenewalDraw` aliased back; `SegmentStatus` never left); two consumer-defined ports `market.EventBook`, `market.Reads` (`market/names.go`), implemented in `sim`'s `market_events.go` (to the architect at the gate); `sim`'s own `eventOrigin` for a fired event; `sim.OfferInfo` embeds `market.OfferInfo`; nine of the ten listed tests stay in `sim` (they drive a `Game`; as durability's), `push_visitors_test.go` moved; six owners done; `rng` to `site` and `market` only; save bytes, goldens, reports unchanged; G5 cut 4 met (wave log). quality-chunk left failing at merge (`sim` coverage 84.7 vs 86.3, two moved complexity entries): for the gate. Bench first-server 4.5 % slower than the wave branch on one interleaved best of three (Go benchmarks equal): for the gate.
 Wave: 10
 Owner: builder
 Depends on: chunk 22

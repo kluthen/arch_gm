@@ -2760,3 +2760,35 @@ benchmarks not run: M1 at the gate.
 
 Figures: 1 agents, 112 tool calls, 16.4M tokens in / 83k out, max
 context 214k, $2.98 at API prices.
+
+### Chunk 29 merged (1dbc3f91, merge cb7ddd11)
+
+Builder; Done when met: the market's types, front, views and seam in
+`internal/sim/market`, which imports no `sim` (`go list`); `sim` holds
+the field, the front calls, the section wiring and the one-line reads
+(`Offers()` adds the effects' words, as before); no exported field;
+`SeamOf` called by no non-test file; no unexported type in an exported
+signature (`traffic.PathStep`, `traffic.Handle`); six owners done with
+`files`; `deps_test` widened (`flow`, `ledger`, `rng`, `scenario`); save
+bytes, goldens, the 8 reports unchanged. **G5, cut 4: met** by the
+chunk; to confirm at the gate.
+Deviations, for the gate's architect: nine of the ten listed tests stay
+in `sim` (they drive a `Game`; durability's precedent); two
+consumer-defined ports `market.EventBook` and `market.Reads` for what
+`sim` owns (the events, the validator's reads), an interface the
+preflight did not capture; `sim`'s own `eventOrigin` for a fired event
+(not a push); `sim.OfferInfo` embeds `market.OfferInfo`; `HasEffect`,
+`CustomersText`, two effect constants and `RenewalDraw` moved to
+`market`. Risk: `EventBook.Event(i)` copies a small struct per call in
+`dueAnnouncements`, per event per tick (no allocation).
+**For the gate:** `quality-chunk` fails at merge: `sim` coverage 84.7
+vs 86.3 (the market's coverage counts in its own package, as wave 8's
+durability, 29357419) and two moved complexity entries
+(`accountsSave.checkAccount`, `segments.buildSegment`; as 8dc3cc23).
+Bench: `archgm bench` first-server, interleaved with a `v0.5.2-w10`
+build, best of three 369.3 vs 353.3 ns/tick (+4.5 %); vs M0 343.9 the
+best run 360.8 is +4.9 %; the Go benchmarks equal, 0 allocations.
+M1 by its method at the gate.
+
+Figures: 1 agents, 94 tool calls, 9.6M tokens in / 48k out, max
+context 154k, $1.80 at API prices.
