@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v39 (2026-12-21): chunk 26 embeds the views, value views included, so `Game` keeps no forward (spec D643); chunk 30 inserted for the coordinator's joins, notices and builders, cut 6 and G8 now end there (spec D644). v38 (2026-12-21): wave 11's preflight corrections (spec D642): chunks 26 and 27's files, atoms and Revisions; 26's view files named, 27 moves the availability out of `effects.go`. v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637).
+Status: v40 (2026-12-21): chunk 30's peek: `TakeNotices` stays on `Game`, two Revisions and an atom added, the customers' hash takes a local encoder per call. v39 (2026-12-21): chunk 26 embeds the views, value views included, so `Game` keeps no forward (spec D643); chunk 30 inserted for the coordinator's joins, notices and builders, cut 6 and G8 now end there (spec D644). v38 (2026-12-21): wave 11's preflight corrections (spec D642): chunks 26 and 27's files, atoms and Revisions; 26's view files named, 27 moves the availability out of `effects.go`. v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637).
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -2481,7 +2481,11 @@ Architecture doc: §3, §7
   rule); filling a slice the caller hands in (`ClassLoads`, `BoxLoads`,
   `AddCallRates`) is no write of state. `CustomerStateHash` writes
   through `Game`'s encoder and the optional sections' functions, which
-  take a `*Game`, today: it gets an encoder of its own, and the six
+  take a `*Game`, today: it gets an encoder of its own, local to the
+  call (a scratch field on `resultReads` would be a write of state; the
+  allocation it costs is outside the zero-allocation rule, which holds
+  `Step`: the hash is read between steps, once a minute, by the
+  validator's runs only), and the six
   customer sections' encoding becomes one function each over the
   market's `SaveParts`, used by the save's list and by the hash, so
   the list of customer sections stays the only one. Recording a drawn
@@ -2490,10 +2494,13 @@ Architecture doc: §3, §7
   embeds in its place, so the joins sit one level above the views
   (`Segments` and `Offers` hide the market's getters) and `Game` gains
   no field.
-  In as well: the notices' wording (`notify` and its seven kinds,
-  `TakeNotices` beside them: nine methods) onto the outbox:
+  In as well: the notices' wording (`notify` and its seven kinds: eight
+  methods) onto the outbox:
   `noticeOutbox`, an alias of `notice.Outbox` today, becomes `sim`'s
-  own type embedding it, the tick handed per call; the package
+  own type embedding it, the tick handed per call. `TakeNotices` stays
+  declared on `Game`, an entry point `session` calls; `Game` holds the
+  outbox in a named field, never embedded, which would let a caller
+  outside `sim` emit through `Notify`. The package
   `notice` still knows no kind's wording. The builders `Game` still
   declares (about ten: the sensors, the ledger, the order, the reach,
   the workloads, the metering order, the pushes lost, the observables,
@@ -2531,19 +2538,23 @@ Architecture doc: §3, §7
   [MS §10.4](master-spec.md#104-the-coordinators-own-types),
   [MS §14.3](master-spec.md#143-the-cuts); definition of done items
   10–13.
-- Atoms: `module_simulation`, `specification_sim_package_views`,
+- Atoms: `module_simulation`, `specification_sim_join_reads`,
+  `specification_sim_package_views`,
   `specification_sim_notice_outbox`, `api_game_reads`,
   `rule_felt_on_whole_customer_state`.
 - Revisions: `specification_sim_package_views` (what joins several
   packages is on the two join types, not on `Game`);
   `specification_sim_notice_outbox` (`noticeOutbox` is `sim`'s type
   around the package's outbox and holds the wording);
-  `module_simulation` (the join types, `New`'s functions). The rules
-  and the reads themselves are unchanged.
+  `module_simulation` (the join types, `New`'s functions);
+  `api_game_reads` and `rule_felt_on_whole_customer_state`, their
+  Technical Interface sections only (the files and names the chunk
+  moves: `validator_reads.go`, `customerSections` and the like). The
+  rules and the reads themselves are unchanged.
 - Done when: cut 6's condition is put to the test (G5), in the code
   (spec D622, D644): `Game`'s declared methods are the phases', the
   queue's, the save list's and the entry points (`Step`, `StepOn`,
-  `Queue`, `QueueAlert`, `Encode`, `Hash`, the takes, the clock's
+  `Queue`, `QueueAlert`, `Encode`, `Hash`, `TakeNotices`, the clock's
   reads and the like), about 50, the figure in the commit: no read
   that joins owners, no notice's wording and no builder among them;
   the joins on `playerReads` and `resultReads`, each within the limits
