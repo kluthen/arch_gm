@@ -99,7 +99,7 @@ func compareEntries(a, b entry) int {
 
 // dueHardware appends the hardware instants due at t, in the site's order.
 func dueHardware(g *Game, t int64, q []entry) []entry {
-	if g.hardware.Reads().Next() != t {
+	if g.hardware.Next() != t {
 		return q
 	}
 	for _, h := range g.hardware.Due(t) {
@@ -117,7 +117,7 @@ func (g *Game) due(t int64) []entry {
 	if g.books.DayCash() {
 		billing = g.books.NextBatch()
 	}
-	if g.market.nextContract == t {
+	if g.market.Acc.contractDueAt(t) {
 		q = append(q, entry{kind: entryContract})
 	}
 	if billing == t {
@@ -143,9 +143,9 @@ func (g *Game) due(t int64) []entry {
 			q = append(q, entry{kind: entryEvent, seq: int64(i)})
 		}
 	}
-	q = g.market.dueAnnouncements(t, q)
-	if len(g.market.offers) > 0 {
-		q = g.market.dueOfferPushes(t, q)
+	q = g.market.Psh.dueAnnouncements(t, q)
+	if g.market.Ofr.count() > 0 {
+		q = g.market.Ofr.dueOfferPushes(t, q)
 	}
 	for i := range g.actions {
 		q = append(q, entry{kind: entryAction, seq: int64(i)})

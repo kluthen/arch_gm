@@ -47,7 +47,7 @@ func (t *Traffic) mark() {
 	m := &t.marks
 	var siteRev, lifeRev uint64
 	if m.site != nil {
-		siteRev = m.site.Reads().Rev()
+		siteRev = m.site.Reach().Rev()
 	}
 	if m.life != nil {
 		lifeRev = m.life.Rev()
@@ -83,5 +83,5 @@ func (m *marks) unreached(ts *treeState, st PathStep) bool {
 	if m.site == nil || (st.Caller < 0 && ts.Inside) {
 		return false
 	}
-	return !m.site.CallReaches(CallerBox(ts.Path, st), st.Box)
+	return !m.site.Reach().CallReaches(CallerBox(ts.Path, st), st.Box)
 }

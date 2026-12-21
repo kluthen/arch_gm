@@ -188,7 +188,7 @@ const (
 // box; within a site, its switch; between two cloud boxes, their cloud
 // line; otherwise each end's site's internet line.
 func (ts *transfers) lines(a, b int) []lineKey {
-	pa, pb := ts.hardware.Place(a), ts.hardware.Place(b)
+	pa, pb := ts.hardware.Power().Place(a), ts.hardware.Power().Place(b)
 	switch {
 	case a == b:
 		return nil

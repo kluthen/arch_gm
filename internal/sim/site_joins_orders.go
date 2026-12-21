@@ -13,7 +13,7 @@ import (
 
 // Models are the scenario's hardware models, in the block's order, as the
 // shop marks them now.
-func (g *Game) Models() []registry.ModelFacts { return g.hardware.Models() }
+func (g *Game) Models() []registry.ModelFacts { return g.hardware.Shop().ModelFacts() }
 
 // Holds tells whether site k may hold a part of the model: never network
 // gear on a site whose network is the landlord's; a box's housing (an
@@ -21,21 +21,21 @@ func (g *Game) Models() []registry.ModelFacts { return g.hardware.Models() }
 // D495).
 //
 // @spec-link [[specification_part_kind_enclosure]]
-func (g *Game) Holds(k int, model string) bool { return g.hardware.Holds(k, model) }
+func (g *Game) Holds(k int, model string) bool { return g.hardware.Orders().Holds(k, model) }
 
 // PartModel is the id of part i's current model.
 func (g *Game) PartModel(i int) string {
-	return g.hardware.Reads().Views().PartModel(i)
+	return g.hardware.Inventory().Model(i)
 }
 
 // Spares is site k's spares of the model less those the actions accepted
 // for this tick, or waiting for the player's arrival, will take.
 func (g *Game) Spares(k int, model string) int64 {
 	s := &g.hardware
-	m, _ := s.Reads().ModelIndex(model)
-	n := s.Reads().SpareCount(k, m)
+	m, _ := s.Shop().ModelIndex(model)
+	n := s.Orders().SpareCount(k, m)
 	take := func(impl registry.Action, tk registry.TargetKind, target int, p registry.Block) {
-		if id, ok := g.takesSpare(impl, p); ok && id == model && s.TargetSite(tk, target) == k {
+		if id, ok := g.takesSpare(impl, p); ok && id == model && s.Power().TargetSite(tk, target) == k {
 			n--
 		}
 	}
@@ -44,24 +44,24 @@ func (g *Game) Spares(k int, model string) int64 {
 			take(a.impl, a.targetKind, a.target, a.Params)
 		}
 	}
-	for _, a := range s.Reads().Views().Waiting() {
+	for _, a := range s.Player().Waiting() {
 		take(g.actionImpl(a.Kind), a.TargetKind, a.Target, a.Params)
 	}
 	return n
 }
 
 // Stock is site k's spares of the model plus its orders in transit.
-func (g *Game) Stock(k int, model string) int64 { return g.hardware.Stock(k, model) }
+func (g *Game) Stock(k int, model string) int64 { return g.hardware.Orders().Stock(k, model) }
 
 // Free is how many more parts of the part kind fit at a box or a site.
 func (g *Game) Free(kind registry.TargetKind, target int, partKind string) int {
-	return g.hardware.Free(kind, target, partKind)
+	return g.hardware.Orders().Free(kind, target, partKind)
 }
 
 // Awaiting tells whether an action on the target waits for the player's
 // arrival.
 func (g *Game) Awaiting(kind registry.TargetKind, target int) bool {
-	for _, a := range g.hardware.Reads().Views().Waiting() {
+	for _, a := range g.hardware.Player().Waiting() {
 		if a.TargetKind == kind && a.Target == target {
 			return true
 		}
@@ -106,14 +106,14 @@ func (g *Game) actionImpl(kind string) registry.Action {
 // OrderPart places an order of count parts of the model for site k.
 func (e *entryGame) OrderPart(k int, model string, count int64) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.OrderPart(k, model, count, e.g.tick, &e.g.books)
+	e.g.hardware.Orders().OrderPart(k, model, count, e.g.tick, &e.g.books)
 	e.g.afterSite(n)
 }
 
 // SwapPart replaces part i by a spare of the model from its site's shelf.
 func (e *entryGame) SwapPart(i int, model, by string) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.SwapPart(i, model, by, e.g.tick)
+	e.g.hardware.Orders().SwapPart(i, model, by, e.g.tick)
 	e.g.afterSite(n)
 }
 
@@ -121,7 +121,7 @@ func (e *entryGame) SwapPart(i int, model, by string) {
 // of the place, a site box or a site, under a new id.
 func (e *entryGame) InstallSpare(place registry.PartPlace, at int, model, by string) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.InstallSpare(place, at, model, by, e.g.tick)
+	e.g.hardware.Orders().InstallSpare(place, at, model, by, e.g.tick)
 	e.g.afterSite(n)
 }
 
@@ -129,6 +129,6 @@ func (e *entryGame) InstallSpare(place registry.PartPlace, at int, model, by str
 // shop's price now, installed by its provider after the shop's lead time.
 func (e *entryGame) SubscribeLine(k int, model string) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.SubscribeLine(k, model, e.g.tick)
+	e.g.hardware.Orders().SubscribeLine(k, model, e.g.tick)
 	e.g.afterSite(n)
 }

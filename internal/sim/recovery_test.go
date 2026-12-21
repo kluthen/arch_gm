@@ -186,24 +186,24 @@ func TestRestoreButtonAndRebuildArrayExcludeEachOther(t *testing.T) {
 func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 	g := siteImageGame(t)
 	loseArray(t, g, true)
-	copies := g.front.Copies().Count()
+	copies := g.front.Seam().Copies().Count()
 	act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, siteImage())})
 	step(t, g, 600)
-	if !g.hardware.CutPower(0, 3600, g.tick) {
+	if !g.hardware.Power().CutPower(0, 3600, g.tick) {
 		t.Fatal("no cut")
 	}
 	g.afterSite(0)
-	g.hardware.PowerOff(0)
+	g.hardware.Power().PowerOff(0)
 	g.afterSite(0)
 	ns := g.TakeNotices()
 	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "power_lost" {
 		t.Fatalf("notices %+v; want restore_failed power_lost", ns)
 	}
-	if g.BoxState(boxApp) != registry.BoxDown || g.RestoreRunning(boxApp) || g.front.Transfers().Count() != 0 || g.front.Copies().Count() != copies ||
+	if g.BoxState(boxApp) != registry.BoxDown || g.RestoreRunning(boxApp) || g.front.Seam().Transfers().Count() != 0 || g.front.Seam().Copies().Count() != copies ||
 		g.boxlife.Recovery(boxApp) != recoveryNone {
-		t.Errorf("box %v, restores %+v, transfers %d, copies %d", g.BoxState(boxApp), g.front.Restores().Recs(), g.front.Transfers().Count(), g.front.Copies().Count())
+		t.Errorf("box %v, restores %+v, transfers %d, copies %d", g.BoxState(boxApp), g.front.Seam().Restores().Recs(), g.front.Seam().Transfers().Count(), g.front.Seam().Copies().Count())
 	}
-	g.hardware.PowerReturns(0)
+	g.hardware.Power().PowerReturns(0)
 	g.afterSite(0)
 	step(t, g, 600)
 	if g.BoxState(boxApp) != registry.BoxDown {
@@ -257,11 +257,11 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	if g.BoxCause(app) != causeEncrypted || g.boxlife.Runs(app) {
 		t.Fatalf("cause %q, runs %v", g.BoxCause(app), g.boxlife.Runs(app))
 	}
-	g.hardware.CutPower(0, 600, g.tick)
+	g.hardware.Power().CutPower(0, 600, g.tick)
 	g.afterSite(0)
-	g.hardware.PowerOff(0)
+	g.hardware.Power().PowerOff(0)
 	g.afterSite(0)
-	g.hardware.PowerReturns(0)
+	g.hardware.Power().PowerReturns(0)
 	g.afterSite(0)
 	step(t, g, 3600)
 	if g.BoxState(app) != registry.BoxDown {
@@ -281,7 +281,7 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	}
 	for n := 0; g.RestoreRunning(app); n++ {
 		if step(t, g, 60); n > 200 {
-			t.Fatalf("the restore never ends: %+v, transfers %+v", g.front.Restores().Recs(), g.front.Transfers().Recs())
+			t.Fatalf("the restore never ends: %+v, transfers %+v", g.front.Seam().Restores().Recs(), g.front.Seam().Transfers().Recs())
 		}
 	}
 	if g.Encrypted(app) {
@@ -327,7 +327,7 @@ func TestReinstallOfACloudBox(t *testing.T) {
 		t.Error("a save mid-reinstall lost it")
 	}
 	h := roundTrip(t, g)
-	h.front.Recovery().ForceRegionOutage(i)
+	h.front.Seam().Recovery().ForceRegionOutage(i)
 	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || h.BoxState(i) != registry.BoxDown ||
 		fieldOf(n, "policy") != "" || fieldOf(n, "from") != "" || fieldOf(n, "at") != "" ||
 		!h.Encrypted(i) || h.boxlife.Reinstalling(i) {
@@ -424,7 +424,7 @@ func TestImageRestoreAndReinstallFromAfarNeedTheConsole(t *testing.T) {
 		if n.Kind != NoticeActionFailed || field(n, "reason") != registry.ReasonUnreachable || n.Text != "Could not reach App server." {
 			t.Errorf("%s from afar, line down: %+v; want action_failed unreachable", what, n)
 		}
-		g.forcePlayerAt(g.hardware.Place(boxApp))
+		g.forcePlayerAt(g.hardware.Power().Place(boxApp))
 		ns := act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, p)})
 		if _, ok := noticeOf(ns, NoticeRestoreStarted); !ok {
 			t.Errorf("%s on site: %+v; want it started", what, ns)
@@ -447,7 +447,7 @@ func TestRestoreFailuresNameTheRestoreAndTheReason(t *testing.T) {
 	h := siteImageGame(t)
 	b := restoreBlock(t, h, siteImage())
 	loseArray(t, h, true)
-	h.front.Copies().ForceSet()
+	h.front.Seam().Copies().ForceSet()
 	n = only(t, act(t, h, Action{Kind: "restore", Target: "app", Params: b}))
 	if field(n, "reason") != registry.ReasonCopyGone || strings.Contains(strings.ToLower(n.Text), "could not reach") || !strings.HasPrefix(n.Text, "Restore of App server") {
 		t.Errorf("copy_gone: %+v; want the restore's words, no 'could not reach'", n)

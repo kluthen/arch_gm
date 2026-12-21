@@ -33,8 +33,8 @@ func newTracer(t *testing.T, g *Game) *tracer {
 
 func (r *tracer) busy() bool {
 	f := &r.g.front
-	return f.Transfers().Count() > 0 || f.Restores().Count() > 0 || f.Transfers().LayoutPending() || r.g.boxlife.AnyReinstall() ||
-		f.Media().Away() > 0
+	return f.Seam().Transfers().Count() > 0 || f.Seam().Restores().Count() > 0 || f.Seam().Transfers().LayoutPending() || r.g.boxlife.AnyReinstall() ||
+		f.Seam().Media().Away() > 0
 }
 
 // to plays to tick n.
@@ -194,7 +194,7 @@ func playCouriers(t *testing.T) string {
 	r := newTracer(t, g)
 	g.Queue(Action{Kind: "backup", Target: "db-img"})
 	r.to(g.Tick() + 1)
-	for g.front.Transfers().Running("db-img") {
+	for g.front.Seam().Transfers().Running("db-img") {
 		r.to(g.Tick() + 1)
 	}
 	r.to(g.Tick() + 2*3600 + 1)
@@ -202,7 +202,7 @@ func playCouriers(t *testing.T) string {
 	b := restoreBlock(t, g, map[string]string{"what": "data.dbdata", "policy": "db-img", "at": copyAt, "from": "removable.db"})
 	g.Queue(Action{Kind: "restore", Target: "db", Params: b})
 	r.to(g.Tick() + 1)
-	for i := boxIndex(t, g, "db"); g.front.Restores().At(i) >= 0; {
+	for i := boxIndex(t, g, "db"); g.front.Seam().Restores().At(i) >= 0; {
 		r.to(g.Tick() + 1)
 	}
 	r.to(g.Tick() + 2*86400)
@@ -256,7 +256,7 @@ func TestOrderEgressBeforeFinish(t *testing.T) {
 	g := backupGame(t, mainToCloud)
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
-	g.front.Transfers().ForceEgressPair(150, 50, 20)
+	g.front.Seam().Transfers().ForceEgressPair(150, 50, 20)
 	before := len(g.books.Ledger().Journal().Entries(0))
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
 	es := g.books.Ledger().Journal().Entries(before)
@@ -285,11 +285,11 @@ func TestOrderFinishBeforeArrivals(t *testing.T) {
 	step(t, g, 2)
 	db := boxIndex(t, g, "db")
 	arrive := g.Tick() + 1
-	g.front.Media().ForceCarry(db, arrive)
-	g.front.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.KB = 0 })
+	g.front.Seam().Media().ForceCarry(db, arrive)
+	g.front.Seam().Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.KB = 0 })
 	g.TakeNotices()
 	g.runPhase(arrive)
-	home := slices.ContainsFunc(g.front.Media().RemovableIn(db), g.front.Media().Home)
+	home := slices.ContainsFunc(g.front.Seam().Media().RemovableIn(db), g.front.Seam().Media().Home)
 	if ns := kindsOf(g.TakeNotices()); ns != "backup_failed" || len(g.Copies()) != 0 || !home {
 		t.Errorf("notices %q, %d copies, a disk home %v; want backup_failed, none, true", ns, len(g.Copies()), home)
 	}
@@ -305,8 +305,8 @@ func TestOrderRunBeforeTest(t *testing.T) {
       test_every: 1d, test_into: db-auth-1, copies: [{at: "2027-01-03T00:00:00Z", target: backups-1}]}
 `)
 	runTo(t, g, tickOf(t, g, "2027-01-04T23:00:01Z"))
-	if g.front.Transfers().Count() != 1 || g.front.Restores().Count() != 0 {
-		t.Errorf("%d transfers, %d restores; want the run, no test", g.front.Transfers().Count(), g.front.Restores().Count())
+	if g.front.Seam().Transfers().Count() != 1 || g.front.Seam().Restores().Count() != 0 {
+		t.Errorf("%d transfers, %d restores; want the run, no test", g.front.Seam().Transfers().Count(), g.front.Seam().Restores().Count())
 	}
 }
 
@@ -321,8 +321,8 @@ func TestOrderWaysBeforeLayout(t *testing.T) {
 	step(t, g, 2)
 	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxDown)
 	g.runPhase(g.Tick() + 1)
-	if g.front.Transfers().Count() != 0 || g.front.Transfers().LayoutPending() {
-		t.Errorf("%d transfers, relayout pending %v; want the run failed and the flow laid out without it", g.front.Transfers().Count(), g.front.Transfers().LayoutPending())
+	if g.front.Seam().Transfers().Count() != 0 || g.front.Seam().Transfers().LayoutPending() {
+		t.Errorf("%d transfers, relayout pending %v; want the run failed and the flow laid out without it", g.front.Seam().Transfers().Count(), g.front.Seam().Transfers().LayoutPending())
 	}
 }
 
@@ -337,7 +337,7 @@ func TestOrderExpireBeforeGrow(t *testing.T) {
       copies: [{at: "2027-01-03T00:00:00Z", target: db-auth-1}]}
 `)
 	step(t, g, 120)
-	g.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Expires = g.Tick() })
+	g.front.Seam().Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Expires = g.Tick() })
 	g.forceWritesKB(1, 70*kbPerGB)
 	if err := g.minutePhase(g.Tick()); err != nil {
 		t.Fatal(err)

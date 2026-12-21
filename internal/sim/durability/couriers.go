@@ -33,15 +33,15 @@ type DiskInfo struct {
 // infos are the game's removable disks, in the part list's order.
 func (ms *media) infos() []DiskInfo {
 	var out []DiskInfo
-	if !ms.hardware.Reads().HasHardware() {
+	if !ms.hardware.HasHardware() {
 		return nil
 	}
-	for i := range ms.hardware.Reads().PartCount() {
-		if ms.hardware.Reads().PartKind(i) != kindRemovable {
+	for i := range ms.hardware.Parts().Count() {
+		if ms.hardware.Parts().Kind(i) != kindRemovable {
 			continue
 		}
 		m := ms.at(i)
-		id, at := ms.hardware.Reads().PartID(i), ms.hardware.Reads().PartAt(i)
+		id, at := ms.hardware.Parts().ID(i), ms.hardware.Parts().At(i)
 		d := DiskInfo{Part: id, Box: ms.fleet.ID(at), Policy: m.policy, Point: m.point, Arrives: m.arrives,
 			Carried: m.to != noTrip, Offline: !m.home()}
 		if m.at >= 0 {
@@ -51,7 +51,7 @@ func (ms *media) infos() []DiskInfo {
 		case m.to >= 0:
 			d.CarriedTo = ms.sc.Hardware.Sites[m.to].ID
 		case m.to == -1:
-			d.CarriedTo = ms.sc.Hardware.Sites[ms.hardware.Place(at)].ID
+			d.CarriedTo = ms.sc.Hardware.Sites[ms.hardware.Power().Place(at)].ID
 		}
 		out = append(out, d)
 	}
@@ -80,7 +80,7 @@ func (ms *media) set(m medium) {
 }
 
 // removable are the removable disks in box i, by index in the part list.
-func (ms *media) removable(i int) []int { return ms.hardware.Reads().RemovableIn(i) }
+func (ms *media) removable(i int) []int { return ms.hardware.Inventory().RemovableIn(i) }
 
 // choose is the disk in box i a copy of gb is written to: of the disks in
 // their box, with the room for it, a blank one first, else the one holding
@@ -95,7 +95,7 @@ func (ms *media) choose(i int, gb float64) (int, string) {
 			continue
 		}
 		home = true
-		if ms.hardware.Reads().RemovableGB(p) < gb {
+		if ms.hardware.Inventory().RemovableGB(p) < gb {
 			continue
 		}
 		if m.policy == "" {
@@ -144,7 +144,7 @@ func (ms *media) carryRun(policy string, point, t int64) {
 
 // siteAt is the index of the site with that id, −1 for none.
 func (ms *media) siteAt(id string) int {
-	if k, ok := ms.hardware.SiteIndex(id); ok {
+	if k, ok := ms.hardware.Power().SiteIndex(id); ok {
 		return k
 	}
 	return -1
@@ -157,12 +157,12 @@ func (ms *media) sendCourier(part, to int, t int64) {
 	m := ms.at(part)
 	dest := to
 	if to < 0 {
-		dest = ms.hardware.Place(ms.hardware.Reads().PartAt(part))
+		dest = ms.hardware.Power().Place(ms.hardware.Parts().At(part))
 	}
 	st := ms.sc.Hardware.Sites[dest]
 	m.to, m.arrives = to, t+clk.Seconds(st.Travel.Time)
 	ms.set(m)
-	_, failures := ms.books.Ledger().Courier(t, st.ID, st.Label, ms.hardware.Reads().PartID(part), st.Travel.Cost)
+	_, failures := ms.books.Ledger().Courier(t, st.ID, st.Label, ms.hardware.Parts().ID(part), st.Travel.Cost)
 	ms.books.AddCash(failures)
 }
 
@@ -190,7 +190,7 @@ func (ms *media) arrivals(t int64) {
 // (a blank one first) resting at the site disk m just reached, other than
 // m, when m's box has no disk in it nor coming back.
 func (ms *media) rotateBack(m medium, t int64) {
-	box := ms.hardware.Reads().PartAt(m.part)
+	box := ms.hardware.Parts().At(m.part)
 	back := -1
 	var backMedium medium
 	for _, p := range ms.removable(box) {
@@ -225,7 +225,7 @@ func (ms *media) tidy() {
 
 // diskCopy is the index of the copy disk m holds, −1 for none.
 func (ms *media) diskCopy(m medium) int {
-	target := registry.WhereRemovable + ms.fleet.ID(ms.hardware.Reads().PartAt(m.part))
+	target := registry.WhereRemovable + ms.fleet.ID(ms.hardware.Parts().At(m.part))
 	return slices.IndexFunc(*ms.copies, func(c copyState) bool {
 		return c.Policy() == m.policy && c.Point() == m.point && c.Target() == target
 	})
@@ -240,7 +240,7 @@ func (ms *media) encode(e *encoder) {
 	}
 	e.Int(int64(len(*ms.list)))
 	for _, m := range *ms.list {
-		e.String(ms.hardware.Reads().PartID(m.part))
+		e.String(ms.hardware.Parts().ID(m.part))
 		e.String(site(m.at))
 		e.String(m.policy)
 		e.Int(m.point)
@@ -253,7 +253,7 @@ func (ms *media) encode(e *encoder) {
 	}
 	e.Int(int64(len(trips)))
 	for _, m := range trips {
-		e.String(ms.hardware.Reads().PartID(m.part))
+		e.String(ms.hardware.Parts().ID(m.part))
 		e.String(site(m.to))
 		e.Int(m.arrives)
 	}
@@ -271,11 +271,11 @@ func (ms *media) decode(d *decoder) {
 			return
 		}
 		if k := len(*ms.list); k > 0 && (*ms.list)[k-1].part >= m.part {
-			d.Fail("durability: disk %s out of order or twice", ms.hardware.Reads().PartID(m.part))
+			d.Fail("durability: disk %s out of order or twice", ms.hardware.Parts().ID(m.part))
 			return
 		}
 		if m.policy != "" && ms.diskCopy(m) < 0 {
-			d.Fail("durability: disk %s holds a copy the section does not hold", ms.hardware.Reads().PartID(m.part))
+			d.Fail("durability: disk %s holds a copy the section does not hold", ms.hardware.Parts().ID(m.part))
 			return
 		}
 		*ms.list = append(*ms.list, m)
@@ -290,10 +290,10 @@ func (ms *media) decodeDisk(d *decoder) int {
 		return -1
 	}
 	i, ok := -1, false
-	if ms.hardware.Reads().HasHardware() {
-		i, ok = ms.hardware.Reads().PartIndex(id)
+	if ms.hardware.HasHardware() {
+		i, ok = ms.hardware.Parts().Index(id)
 	}
-	if !ok || ms.hardware.Reads().PartKind(i) != kindRemovable {
+	if !ok || ms.hardware.Parts().Kind(i) != kindRemovable {
 		d.Fail("durability: %q is no removable disk", id)
 		return -1
 	}
@@ -324,7 +324,7 @@ func (ms *media) decodeTrips(d *decoder) {
 		}
 		m := ms.at(p)
 		if m.to != noTrip || arrives < *ms.tick {
-			d.Fail("durability: disk %s's trip twice or landed", ms.hardware.Reads().PartID(p))
+			d.Fail("durability: disk %s's trip twice or landed", ms.hardware.Parts().ID(p))
 			return
 		}
 		m.to, m.arrives = to, arrives

@@ -101,13 +101,13 @@ func (g *Game) encode() {
 	g.fleet.Encode(e)
 
 	// 4. Segments, in scenario order.
-	g.market.encodeSegments(e)
+	g.market.Segs.save().encode(e)
 
 	// 5. The minute integrals: per segment in scenario order, each of its
 	// journeys' E, XE and ErrE in file order, then its Asum; then per box
 	// in metering order (the server, then the database), its sums. One
 	// segment with one journey writes v0.1's E, XE, ErrE, Asum and boxes.
-	g.market.encodeMinute(e)
+	g.market.Segs.save().encodeMinute(e)
 	g.fleet.EncodeMinute(e, g.meterOrder)
 
 	// 6. Ledger.

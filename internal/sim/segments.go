@@ -1,5 +1,6 @@
 package sim
 
+// @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_segment_minute_pipeline]]
 // @spec-link [[specification_flow_call_classes_from_journeys]]
 // @spec-link [[specification_segment_minute_integrals]]
@@ -8,14 +9,15 @@ package sim
 // @spec-link [[rule_inactive_segment]]
 // @spec-link [[req_segments_and_journeys]]
 // @spec-link [[rule_reputation]]
+// @spec-link [[module_customer_segment]]
 
 import (
 	"fmt"
-	"math"
 	"slices"
 
 	"github.com/kluthen/arch_gm/internal/customers"
-	"github.com/kluthen/arch_gm/internal/detmath"
+	"github.com/kluthen/arch_gm/internal/ledger"
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
@@ -50,78 +52,208 @@ type journey struct {
 }
 
 // journeyMinute is a journey's last minute: whether it had traffic, and
-// then its Apdex and error rate. An output, not state.
+// then its Apdex and error rate. An output, not state, and a plain record
+// the reads hand out.
 //
 // @spec-link [[entity_flow_minute_integrals]]
 // @spec-link [[rule_slow_layers_read_minute_integrals]]
 type journeyMinute struct {
-	traffic   bool
-	apdex     float64
-	errorRate float64
-	// e and xe are the minute's integrals, which the validator's
+	Traffic   bool
+	Apdex     float64
+	ErrorRate float64
+	// E and Xe are the minute's integrals, which the validator's
 	// per-segment figures weigh (SegmentMinuteApdex).
-	e, xe float64
-	// blocked is the minute's blocked requests, Σ β_j, behind .blocked.
-	blocked float64
+	E, Xe float64
+	// Blocked is the minute's blocked requests, Σ β_j, behind .blocked.
+	Blocked float64
 }
 
-// segmentStage is one stage of a segment's minute: it reads the segment's
-// minute inputs and changes its state, emitting its own notices.
-type segmentStage struct {
-	name string
-	run  func(m *market, s *segment, t int64, in customers.MinuteInputs)
+// segment is one customer segment.
+type segment struct {
+	*customers.Segment
+	spec registry.SegmentSpec
+	// active is false for a segment declared active: false until it is
+	// activated: it has no customers, no call class and no minute.
+	active bool
+	// activeAtStart is the scenario's active flag.
+	activeAtStart bool
+	// mix is a journey_mix segment's: its journeys have their own
+	// observables.
+	mix      bool
+	journeys []journey // in file order
+	adequacy float64
+	// asum is Σ A_s(t) over the minute's ticks, the minute integral of
+	// its own activity; activity is the last tick's A_s(t), an output.
+	asum     float64
+	activity float64
+	// badMinutes is the customer-minutes of bad service: per minute whose
+	// Apdex was below adequacy, the customers active in it.
+	badMinutes float64
+	// groups hold an anniversary segment's customers by billing day, paying
+	// per plan; nil for a segment billed on the 1st.
+	groups *ledger.Groups
+	plan   registry.AnniversaryPlan
+	// isContract is set for a contract segment, whose customers are
+	// accounts (the accounts' type holds them); users and contractMRR are
+	// the active accounts' figures, handed by the accounts whenever an
+	// account's status changes or one joins.
+	isContract  bool
+	users       int64
+	contractMRR money.Amount
+	// wonPush is the customers won from marketing pushes, a part of Won.
+	wonPush int64
+	// wonOffer is the customers offers brought, a part of Won: an activated
+	// segment's initial customers, an account an offer brought once its
+	// term has started. Derived from the offers and the accounts, never
+	// encoded.
+	wonOffer int64
 }
 
-// segmentPipeline is the per-segment minute pipeline's hook table
-// (specification_segment_minute_pipeline): the only place the order of a
-// segment's minute is written. A mechanic fills its stage by replacing
-// that entry and no other. The stubs run today's models: satisfaction,
-// churn and acquisition as the single segment's minute did; signals runs the
-// segment's delay lines (signals.go); conversion converts the prospects of
-// the marketing pushes on the segment (push.go).
-var segmentPipeline = [...]segmentStage{
-	{"satisfaction", satisfactionStage},
-	{"signals", signalsStage},
-	{"churn", churnStage},
-	{"acquisition", acquisitionStage},
-	{"conversion", conversionStage},
+// segments is the market's segments: each one's state, its activity, its
+// journeys and its minute's satisfaction, churn and acquisition, and the
+// company's reputation. It holds no game: what it reads is handed to it
+// when the game is built.
+type segments struct {
+	list []segment
+	// reputation is the company's reputation (MS v0.3 §7.4), kept in every
+	// game; only bass segments read it.
+	reputation *customers.Reputation
+
+	// Its ports, handed once and never encoded: the scenario and the
+	// registries, read only; the clock, a copy; the notice outbox.
+	sc          *scenario.Scenario
+	set         *registry.Set
+	clock       clock
+	out         *noticeOutbox
+	pushNotices bool
 }
 
-// satisfactionStage runs the satisfaction model, then a contract segment's
-// accounts take the minute's R into their R_term.
-func satisfactionStage(_ *market, s *segment, _ int64, in customers.MinuteInputs) {
-	s.SatisfactionMinute(in)
-	s.accumulateTerms(in)
+// open hands the segments their ports, pushNotices saying the scenario can
+// start a push, so customers_won gives its source.
+func (ss *segments) open(sc *scenario.Scenario, set *registry.Set, c clock, out *noticeOutbox, pushNotices bool) {
+	ss.sc, ss.set, ss.clock, ss.out, ss.pushNotices = sc, set, c, out, pushNotices
 }
 
-// churnStage takes the customers churn lost, then emits customers_lost;
-// an anniversary segment's billing-day groups follow, and a delayed_signals
-// segment's unhappy leavers ask for refunds, due refund_delay after the
-// minute's end.
-func churnStage(m *market, s *segment, t int64, in customers.MinuteInputs) {
-	lost := s.ChurnMinute(in)
-	if n := lost.Unhappy + lost.Other; n > 0 {
-		m.customersLost(t, s.ID, lost.Unhappy, lost.Other)
-		if s.groups != nil {
-			s.groups.Leave(n)
-		}
-		if s.signals != nil {
-			s.signals.RequestRefunds(lost.Unhappy, t+1+s.signals.RefundDelaySeconds())
+// Len is the number of segments.
+func (ss *segments) Len() int { return len(ss.list) }
+
+// seg is segment i.
+func (ss *segments) seg(i int) *segment { return &ss.list[i] }
+
+// indexOf is the index of the segment with the id.
+func (ss *segments) indexOf(id string) (int, bool) {
+	for i := range ss.list {
+		if ss.list[i].ID == id {
+			return i, true
 		}
 	}
+	return 0, false
 }
 
-// acquisitionStage adds the customers won, at the company's reputation as
-// it is now, then emits customers_won; an anniversary segment's sign-ups
-// join its groups.
-func acquisitionStage(m *market, s *segment, t int64, in customers.MinuteInputs) {
-	in.Reputation = m.reputation.Level
-	won := s.AcquisitionMinute(in)
+// The segment's reads: the private fields, for whoever reads them.
+
+// Active reports a segment's flag.
+func (s *segment) Active() bool { return s.active }
+
+// AtStart is the scenario's active flag.
+func (s *segment) AtStart() bool { return s.activeAtStart }
+
+// Mix reports a journey_mix segment.
+func (s *segment) Mix() bool { return s.mix }
+
+// Journeys are the segment's journeys, in file order.
+func (s *segment) Journeys() []journey { return s.journeys }
+
+// Spec is the kind's figures of the segment.
+func (s *segment) Spec() registry.SegmentSpec { return s.spec }
+
+// Activity is the last tick's A_s(t).
+func (s *segment) Activity() float64 { return s.activity }
+
+// BadMinutes are the customer-minutes of bad service.
+func (s *segment) BadMinutes() float64 { return s.badMinutes }
+
+// Groups are an anniversary segment's billing-day groups, nil for any
+// other.
+func (s *segment) Groups() *ledger.Groups { return s.groups }
+
+// Plan is an anniversary segment's plan.
+func (s *segment) Plan() registry.AnniversaryPlan { return s.plan }
+
+// IsContract reports a contract segment.
+func (s *segment) IsContract() bool { return s.isContract }
+
+// WonPush are the customers won from marketing pushes.
+func (s *segment) WonPush() int64 { return s.wonPush }
+
+// WonOffer are the customers offers brought.
+func (s *segment) WonOffer() int64 { return s.wonOffer }
+
+// The journey's reads.
+
+// ID is the journey's id, empty for a request_response segment's.
+func (j *journey) ID() string { return j.id }
+
+// Weight is w_j.
+func (j *journey) Weight() float64 { return j.weight }
+
+// Path is the journey's call steps.
+func (j *journey) Path() []pathStep { return j.path }
+
+// Tree is the journey's call tree's handle.
+func (j *journey) Tree() handle { return j.tree }
+
+// Requires is the index of the journey it requires, −1 for none.
+func (j *journey) Requires() int { return j.requires }
+
+// Last is what the last minute's end left of the journey.
+func (j *journey) Last() journeyMinute { return j.last }
+
+// ApdexT is the journey's Apdex threshold, in seconds.
+func (j *journey) ApdexT() float64 { return j.apdexT }
+
+// Timeout is the journey's timeout, in seconds.
+func (j *journey) Timeout() float64 { return j.timeout }
+
+// monthlyValue is what one of the segment's customers counts in the MRR:
+// its monthly price, or an annual plan's price / 12, rounded down.
+func (s *segment) monthlyValue() money.Amount {
 	if s.groups != nil {
-		s.groups.Join(won)
+		return s.plan.MonthlyValue
 	}
-	if won > 0 {
-		m.customersWon(t, s.ID, won, sourceAcquisition)
+	return s.spec.PricePerMonth
+}
+
+// people is who makes a segment's traffic: a contract segment's users, the
+// customers of any other.
+func (s *segment) people() int64 {
+	if s.isContract {
+		return s.users
+	}
+	return s.Customers
+}
+
+// mrr is the segment's monthly recurring revenue: a contract segment's
+// accounts', each other customer's monthly value.
+func (s *segment) mrr() money.Amount {
+	if s.isContract {
+		return s.contractMRR
+	}
+	return money.Amount(s.Customers) * s.monthlyValue()
+}
+
+// callsBox tells whether a step of one of segment s's journeys calls box.
+func (s *segment) callsBox(box int) bool {
+	return slices.ContainsFunc(s.journeys, func(j journey) bool {
+		return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.Box == box })
+	})
+}
+
+// treesOn tells traffic whether segment s's trees are laid out: while it is
+// active.
+func (s *segment) treesOn(tr *traffic.Traffic) {
+	for k := range s.journeys {
+		tr.SetOn(s.journeys[k].tree, s.active)
 	}
 }
 
@@ -138,348 +270,223 @@ func (s *segment) minuteInputs() customers.MinuteInputs {
 	return in
 }
 
-// segmentsMinute runs the market's minute, each active segment handed the
-// data losses' shocks on its call trees (durability's), then empties the
-// shocks.
-func (g *Game) segmentsMinute(t int64) error {
-	var shocks [][]float64
-	if g.front.Reads().AnyShock() {
-		shocks = make([][]float64, len(g.market.segments))
-		for i := range g.market.segments {
-			if s := &g.market.segments[i]; s.active {
-				shocks[i] = g.front.Reads().ShocksFor(s.callsBox)
-			}
-		}
-	}
-	if err := g.market.segmentsMinute(t, shocks); err != nil {
-		return err
-	}
-	g.front.ClearShocks()
-	return nil
+// contractBuild is what building the segments leaves for the accounts: a
+// contract segment's index, kind and parameters.
+type contractBuild struct {
+	seg     int
+	id      string
+	kind    registry.AccountKind
+	params  registry.Block
+	renewal customers.Renewal
 }
 
-// callsBox tells whether a step of one of segment s's journeys calls box.
-func (s *segment) callsBox(box int) bool {
-	return slices.ContainsFunc(s.journeys, func(j journey) bool {
-		return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.Box == box })
-	})
+// build builds the segments in scenario order, each with its trait models
+// and its journeys, on the boxes boxIndex finds. A segment declared
+// active: false starts with no customers: it has them once activated. It
+// returns each segment's delay lines (nil under signals none), for the
+// signals, and each contract segment's accounts to build, for the
+// accounts.
+func (ss *segments) build(boxIndex func(id string) (int, bool)) (lines []*customers.Signals, contracts []contractBuild, err error) {
+	if n := len(ss.sc.Customers.Segments); n < 1 || n > scenario.MaxSegments {
+		return nil, nil, fmt.Errorf("sim: %d segments: this engine plays 1 to %d", n, scenario.MaxSegments)
+	}
+	for _, sg := range ss.sc.Customers.Segments {
+		seg, line, cb, err := ss.buildSegment(sg, boxIndex)
+		if err != nil {
+			return nil, nil, err
+		}
+		if cb != nil {
+			cb.seg = len(ss.list)
+			contracts = append(contracts, *cb)
+		}
+		lines = append(lines, line)
+		ss.list = append(ss.list, seg)
+	}
+	return lines, contracts, nil
 }
 
-// segmentsMinute recovers the company's reputation by a minute, then runs
-// every active segment's minute, segment by segment in scenario order, each
-// its whole minute: its customer-minutes of bad service from its own felt
-// Apdex, then the pipeline's stages in order. What one segment's stage does
-// to the reputation reaches the segments after it the same minute. shocks
-// are each segment's data losses' shocks, by index, nil for none.
-func (m *market) segmentsMinute(t int64, shocks [][]float64) error {
-	m.reputation.Minute()
-	if err := detmath.CheckFinite(t, "minute", "reputation", m.reputation.Level); err != nil {
-		return err
+// buildSegment builds one segment of the scenario.
+func (ss *segments) buildSegment(sg scenario.Segment, boxIndex func(id string) (int, bool)) (seg segment, line *customers.Signals, cb *contractBuild, err error) {
+	kind, err := ss.set.SegmentKinds.Lookup(sg.Kind)
+	if err != nil {
+		return segment{}, nil, nil, fmt.Errorf("sim: segment %s: %w", sg.ID, err)
 	}
-	if m.social != nil {
-		m.social.Begin(t / secondsPerMinute)
+	seg = segment{spec: kind.Impl.Segment(sg.Params), active: sg.Active}
+	var models customers.Models
+	var journeys []registry.Journey
+	var anniversary bool
+	var renewal customers.Renewal
+	accounts, isContract := kind.Impl.(registry.AccountKind)
+	if isContract {
+		// Accounts leave only at renewal and join only through offers.
+		models.Churn, models.Acquisition = customers.NoChurn{}, customers.NoAcquisition{}
 	}
-	for i := range m.segments {
-		s := &m.segments[i]
-		if !s.active {
-			continue
+	for _, tr := range sg.Traits {
+		e, err := ss.set.TraitModel(sg.Kind, tr.Trait, tr.Model)
+		if err != nil {
+			return segment{}, nil, nil, fmt.Errorf("sim: segment %s: %w", sg.ID, err)
 		}
-		in := s.minuteInputs()
-		if shocks != nil {
-			in.Losses = shocks[i]
-		}
-		if in.HasTraffic() && in.Apdex() < s.adequacy {
-			s.badMinutes += float64(s.Customers) * in.ActiveShare()
-			if !detmath.IsFinite(s.badMinutes) {
-				return detmath.CheckFinite(t, "minute", "segment "+s.ID+" customer-minutes of bad service", s.badMinutes)
-			}
-		}
-		for _, st := range segmentPipeline {
-			st.run(m, s, t, in)
-		}
-		if err := s.CheckFinite(t); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// recordMinute keeps each journey's minute Apdex and error rate before the
-// minute layer empties the integrals.
-func (m *market) recordMinute() {
-	for i := range m.segments {
-		for k := range m.segments[i].journeys {
-			j := &m.segments[i].journeys[k]
-			j.last = journeyMinute{traffic: j.e >= customers.MinTraffic, e: j.e, xe: j.xe, blocked: j.blocked}
-			if j.last.traffic {
-				j.last.apdex = j.xe / j.e
-				j.last.errorRate = j.errE / j.e
-			}
-		}
-	}
-}
-
-// resetMinute empties every minute integral for the next minute.
-func (m *market) resetMinute() {
-	for i := range m.segments {
-		s := &m.segments[i]
-		s.asum = 0
-		for k := range s.journeys {
-			j := &s.journeys[k]
-			j.e, j.xe, j.errE, j.blocked = 0, 0, 0, 0
-		}
-	}
-}
-
-// buildOrder fixes the boxes' order the flow indexes them in, whose back
-// edges traffic marks on each tree it is given, and what it fills the
-// boxes' inputs from, then registers traffic's groups (the segments', the
-// pushes', the workloads', the transfers') and describes the
-// segments' journeys, active or not, each segment saying whether its trees
-// are on, and the workloads in them, in scenario then file order: their
-// values exist from then on.
-func (g *Game) buildOrder() {
-	l := traffic.NewLayout(g.sc)
-	g.traffic.Build(&l, g.fleet.Count(), &g.fleet, &g.boxlife, &g.disk)
-	g.groups = flowGroups{segments: g.traffic.Group(), pushes: g.traffic.Group(), workloads: g.traffic.Group(),
-		transfers: g.traffic.Group()}
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		js := s.journeys
-		for k := range js {
-			js[k].tree = g.traffic.Add(g.groups.segments, callTree{ApdexT: js[k].apdexT, Timeout: js[k].timeout, Path: js[k].path, OwnsBoxes: true})
-		}
-		for k := range js {
-			if r := js[k].requires; r >= 0 {
-				g.traffic.Require(js[k].tree, js[r].tree)
-			}
-		}
-		s.treesOn(&g.traffic)
-	}
-	g.workloads.AddTrees(&g.traffic, g.groups.workloads)
-}
-
-// treesOn tells traffic whether segment s's trees are laid out: while it is
-// active.
-func (s *segment) treesOn(tr *traffic.Traffic) {
-	for k := range s.journeys {
-		tr.SetOn(s.journeys[k].tree, s.active)
-	}
-}
-
-// layoutStep is the tick's one layout, once the run phase has run: the
-// flow's input laid out again when a tree was added, removed or switched on
-// or off, or a transfer started or ended (takeRelayout, which a transfer
-// without a tree asks for too), since the last.
-func (g *Game) layoutStep() {
-	if g.traffic.NeedsLayout() || g.front.TakeRelayout() {
-		g.layoutFlow()
-	}
-}
-
-// layoutFlow lays out the flow's input from traffic's trees: the active
-// segments' journeys in scenario then file order, each step a call class
-// at its box's index among the boxes some class reaches, in the boxes'
-// order (the server before the database), then the running marketing
-// pushes' journeys, then the workloads, then the transfers' trees in
-// their visiting order; then the class index and the back edges; the next
-// run marks the classes. Each box's own fields are read once, from the
-// first output whose path crosses it, among the segments', the workloads'
-// and the transfers' trees. It runs at the tick's layout step, and outside
-// a tick once when the game is built and once when a save is loaded,
-// before its outputs are read.
-func (g *Game) layoutFlow() {
-	reached := make([]bool, g.fleet.Count())
-	g.traffic.Reach(reached)
-	g.traffic.Layout(reached)
-	g.traffic.Index()
-	g.front.TakeRelayout()
-}
-
-// buildJourneys reads a segment's journeys, their call trees and what each
-// requires. A step's box is one of the scenario's, by boxIndex, its caller
-// an earlier step; a box may be on a tree more than once.
-func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, boxIndex func(id string) (int, bool)) error {
-	if len(js) == 0 {
-		return fmt.Errorf("sim: segment %s: no journey", id)
-	}
-	for _, rj := range js {
-		j := journey{
-			id: rj.ID, weight: rj.Weight, rate: rj.RequestsPerCustomerPerSecond,
-			apdexT: rj.ApdexT.Seconds(), timeout: rj.Timeout.Seconds(),
-			requires: rj.Requires,
-		}
-		if j.requires >= len(js) {
-			return fmt.Errorf("sim: segment %s: journey %q requires journey %d of %d", id, rj.ID, j.requires+1, len(js))
-		}
-		for n, st := range rj.Steps {
-			b, ok := boxIndex(st.Box)
-			if !ok {
-				return fmt.Errorf("sim: segment %s: journey step %d: unknown box %q", id, n+1, st.Box)
-			}
-			if st.Caller >= n || (n > 0 && st.Caller < 0) {
-				return fmt.Errorf("sim: segment %s: journey step %d: caller %d is not an earlier step", id, n+1, st.Caller+1)
-			}
-			calls := float64(st.Calls)
-			if n == 0 {
-				calls = 1
-			}
-			j.path = append(j.path, traffic.StepCosts(pathStep{Box: b, CPU: st.CPUms / 1000, Calls: calls, Caller: st.Caller}, st))
-		}
-		if len(j.path) == 0 {
-			return fmt.Errorf("sim: segment %s: a journey has no step", id)
-		}
-		seg.journeys = append(seg.journeys, j)
-	}
-	return nil
-}
-
-// buildMeterOrder fixes the order the boxes' minute sums are kept and
-// encoded in: the boxes as the segments' journeys first reach them, in
-// scenario then file then step order (the server before the database),
-// then any other box in scenario order.
-func (g *Game) buildMeterOrder() {
-	placed := make([]bool, g.fleet.Count())
-	for i := range g.market.segments {
-		for _, j := range g.market.segments[i].journeys {
-			for _, st := range j.path {
-				if !placed[st.Box] {
-					placed[st.Box] = true
-					g.meterOrder = append(g.meterOrder, st.Box)
-				}
-			}
+		switch impl := e.Impl.(type) {
+		case registry.ActivityModel:
+			models.Activity = impl.Activity(tr.Params)
+		case registry.JourneyModel:
+			journeys = impl.Journeys(tr.Params)
+			seg.mix = tr.Model == modelJourneyMix
+		case registry.SatisfactionModel:
+			models.Satisfaction, seg.adequacy = impl.Satisfaction(tr.Params)
+		case registry.ChurnModel:
+			models.Churn = impl.Churn(tr.Params)
+		case registry.AcquisitionModel:
+			models.Acquisition = impl.Acquisition(tr.Params)
+		case registry.AnniversaryModel:
+			seg.plan, anniversary = impl.Anniversary(tr.Params, seg.spec.PricePerMonth), true
+		case registry.BillingModel:
+			// the monthly calendar is the ledger's
+		case registry.DelayedSignalsModel:
+			line = customers.NewSignals(impl.DelayedSignals(tr.Params))
+		case registry.RenewalModel:
+			renewal = impl.Renewal(tr.Params)
+		case registry.SignalsModel:
+			// none raises nothing
+		default:
+			return segment{}, nil, nil, fmt.Errorf("sim: segment %s: trait model %q implements no trait interface", sg.ID, tr.Model)
 		}
 	}
-	for b := range g.fleet.Count() {
-		if !placed[b] {
-			g.meterOrder = append(g.meterOrder, b)
-		}
+	if models.Activity == nil || models.Satisfaction == nil || models.Churn == nil || models.Acquisition == nil || journeys == nil ||
+		isContract != (renewal != nil) {
+		return segment{}, nil, nil, fmt.Errorf("sim: segment %s: a trait without a model", sg.ID)
 	}
-}
-
-// activeSection is the segments' active flags, one per segment in scenario
-// order, present only in a scenario declaring a segment active: false.
-var activeSection = &optionalSection{
-	name: "segments_active",
-	present: func(s *scenario.Scenario) bool {
-		for _, g := range s.Customers.Segments {
-			if !g.Active {
-				return true
-			}
-		}
-		return false
-	},
-	encode: func(g *Game, e *encoder) { g.market.encodeActive(e) },
-	decode: func(g *Game, d *decoder) { g.market.decodeActive(d, &g.traffic) },
-}
-
-func (m *market) encodeActive(e *encoder) {
-	for i := range m.segments {
-		e.Bool(m.segments[i].active)
+	if err := buildJourneys(&seg, sg.ID, journeys, boxIndex); err != nil {
+		return segment{}, nil, nil, err
 	}
-}
-
-// decodeActive reads the active flags, each segment telling tr whether its
-// trees are on.
-func (m *market) decodeActive(d *decoder, tr *traffic.Traffic) {
-	for i := range m.segments {
-		s := &m.segments[i]
-		s.active = d.Bool()
-		if d.Err() != nil {
-			return
-		}
-		s.treesOn(tr)
+	initial := seg.spec.InitialCustomers
+	if !seg.active {
+		initial = 0
 	}
-}
-
-// memoriesSection is every segment's peak_end memories, in scenario order:
-// its worst episode, its grievances and whether an incident is in progress
-// (zero under asymmetric_stock). Present only in a scenario with a peak_end
-// segment. The remembered satisfaction is not encoded: restoring gives it
-// back from the state.
-var memoriesSection = &optionalSection{
-	name: "segments_memories",
-	present: func(s *scenario.Scenario) bool {
-		for _, g := range s.Customers.Segments {
-			for _, t := range g.Traits {
-				if t.Trait == registry.TraitSatisfaction && t.Model == customers.ModelPeakEnd {
-					return true
-				}
-			}
-		}
-		return false
-	},
-	encode: func(g *Game, e *encoder) { g.market.encodeMemories(e) },
-	decode: func(g *Game, d *decoder) { g.market.decodeMemories(d) },
-}
-
-func (m *market) encodeMemories(e *encoder) {
-	for i := range m.segments {
-		s := &m.segments[i]
-		e.Float(s.Worst)
-		e.Float(s.Grievances)
-		e.Bool(s.Incident)
+	seg.Segment = customers.New(sg.ID, initial, seg.spec.UTCOffset, models)
+	seg.activeAtStart = seg.active
+	if anniversary {
+		seg.groups = ledger.NewGroups(seg.plan.Yearly, ss.sc.Start, initial)
 	}
-}
-
-func (m *market) decodeMemories(d *decoder) {
-	for i := range m.segments {
-		s := &m.segments[i]
-		s.Worst = d.Float()
-		s.Grievances = d.Float()
-		s.Incident = d.Bool()
-		if d.Err() != nil {
-			return
-		}
-		if !(s.Worst >= 0 && s.Worst <= 1) || !(s.Grievances >= 0 && !math.IsInf(s.Grievances, 1)) {
-			d.Fail("segment %s: worst episode %v or grievances %v out of range", s.ID, s.Worst, s.Grievances)
-			return
-		}
+	if isContract {
+		seg.isContract = true
+		cb = &contractBuild{id: sg.ID, kind: accounts, params: sg.Params, renewal: renewal}
 	}
+	return seg, line, cb, nil
 }
 
-// buildReputation starts the company's reputation from the block
-// customers.reputation, its defaults when the scenario has none.
-func (m *market) buildReputation() {
-	b := m.sc.Customers.Reputation
-	if b == nil {
-		b = scenario.ReputationDefaults()
-	}
-	m.reputation = customers.NewReputation(customers.ReputationParams{
-		Initial:          b["initial"].Decimal,
-		SpikeDamage:      b["spike_damage"].Decimal,
-		RecoveryHalfLife: b["recovery_half_life"].Duration,
-	})
+// setFigures hands segment i a contract segment's figures, from its
+// accounts: its customers, its users and its MRR.
+func (ss *segments) setFigures(i int, customers, users int64, mrr money.Amount) {
+	s := &ss.list[i]
+	s.Customers, s.users, s.contractMRR = customers, users, mrr
 }
 
-// reputationSection is the company's reputation. Only a social spike moves
-// it off its initial value, and only a segment whose signals model is not
-// none raises spikes: present only in a scenario with such a segment.
-// Without one the reputation stays at its initial value, which the
-// scenario gives back.
-var reputationSection = &optionalSection{
-	name: "reputation",
-	present: func(s *scenario.Scenario) bool {
-		for _, g := range s.Customers.Segments {
-			for _, t := range g.Traits {
-				if t.Trait == registry.TraitSignals && t.Model != scenario.ModelNoSignals {
-					return true
-				}
-			}
-		}
-		return false
-	},
-	encode: func(g *Game, e *encoder) { g.market.encodeReputation(e) },
-	decode: func(g *Game, d *decoder) { g.market.decodeReputation(d) },
-}
+// addWonOffer counts n more customers an offer brought to segment i.
+func (ss *segments) addWonOffer(i int, n int64) { ss.list[i].wonOffer += n }
 
-func (m *market) encodeReputation(e *encoder) { e.Float(m.reputation.Level) }
+// setWonOffer sets the customers offers brought to segment i, derived from
+// the offers and the accounts when a state is read.
+func (ss *segments) setWonOffer(i int, n int64) { ss.list[i].wonOffer = n }
 
-func (m *market) decodeReputation(d *decoder) {
-	r := d.Float()
-	if d.Err() == nil && !(r >= 0 && r <= 1) {
-		d.Fail("reputation %v is outside 0 to 1", r)
+// activate makes segment i active at tick, offer k's effect, the segment
+// telling tr its trees are on: a contract segment's accounts start their
+// first terms, the accounts' part; any other segment's initial customers
+// join at once, counted in won and won_offer, billing as customers present
+// at the start do, an anniversary segment's billing days spread from the
+// activation's date.
+func (ss *segments) activate(i int, tick int64, tr *traffic.Traffic) {
+	s := &ss.list[i]
+	s.active = true
+	s.treesOn(tr)
+	if s.isContract {
 		return
 	}
-	m.reputation.Level = r
+	n := s.spec.InitialCustomers
+	s.Customers = n
+	s.Won += n
+	s.wonOffer += n
+	if s.groups != nil {
+		s.groups = ledger.NewGroups(s.plan.Yearly, ss.clock.Instant(tick), n)
+	}
+}
+
+// Adequacy is the Apdex below which the segment's customers are unhappy.
+func (s *segment) Adequacy() float64 { return s.adequacy }
+
+// minuteApdex is segment i's last minute's Apdex as it felt it, XE_s / E_s
+// (MS v0.3 §6.4); false for a minute without traffic and for a segment not
+// active.
+func (ss *segments) minuteApdex(i int) (float64, bool) {
+	s := &ss.list[i]
+	if !s.active {
+		return 0, false
+	}
+	in := customers.MinuteInputs{}
+	for k := range s.journeys {
+		j := &s.journeys[k]
+		in.E += j.weight * j.last.E
+		in.XE += j.weight * j.last.Xe
+	}
+	if !in.HasTraffic() {
+		return 0, false
+	}
+	return in.Apdex(), true
+}
+
+// tickResponse is segment i's last tick's requests and their response time
+// summed over its journeys, each weighted by its arrivals: Σ arrivals ·
+// response time and Σ arrivals, read from tr.
+func (ss *segments) tickResponse(i int, tr *traffic.Traffic) (weighted, arrivals float64) {
+	js := ss.list[i].journeys
+	for k := range js {
+		out := tr.Result(js[k].tree)
+		if out == nil {
+			continue
+		}
+		if out.Arrivals > 0 {
+			weighted += out.RTot * out.Arrivals
+			arrivals += out.Arrivals
+		}
+	}
+	return weighted, arrivals
+}
+
+// eachJourney calls f for every journey of every segment, in scenario then
+// file order, with its segment's index and its own.
+func (ss *segments) eachJourney(f func(seg, k int, j *journey)) {
+	for i := range ss.list {
+		for k := range ss.list[i].journeys {
+			f(i, k, &ss.list[i].journeys[k])
+		}
+	}
+}
+
+// addPushWon adds the customers a marketing push won to segment i: its
+// customers and its won, the push's part, and an anniversary segment's
+// sign-ups.
+func (ss *segments) addPushWon(i int, won int64) {
+	s := &ss.list[i]
+	s.Customers += won
+	s.Won += won
+	s.wonPush += won
+	if s.groups != nil {
+		s.groups.Join(won)
+	}
+}
+
+// setWonPush sets segment i's customers won from marketing pushes, in a
+// state being read.
+func (ss *segments) setWonPush(i int, n int64) { ss.list[i].wonPush = n }
+
+// Rate is the journey's requests per customer per second.
+func (j *journey) Rate() float64 { return j.rate }
+
+// customers is the customers of every segment.
+func (ss *segments) customers() int64 {
+	var n int64
+	for i := range ss.list {
+		n += ss.list[i].Customers
+	}
+	return n
 }

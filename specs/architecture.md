@@ -58,8 +58,8 @@ package under `sim` lists only the ones below it.
   aliases of the leaves' names, `MaxTicks` declared again from
   `clock`'s. The helper `seconds` (a duration in whole seconds) is
   `clock.Seconds`, the one copy, which every package calls there.
-- **Under `sim`, the site hardware** (chunk 12, v0.5.2): `sim/site`
-  (the `Hardware`, whole; imports `hardware`, `money`, `registry`, `rng`,
+- **Under `sim`, the site hardware** (chunks 12 and 23, v0.5.2): `sim/site`
+  (the front `Hardware`, its eleven inner types and its `View`, §3.2; imports `hardware`, `money`, `registry`, `rng`,
   `scenario`, `boxes`, `books`, the codec, `clock` and `notice`). `sim`
   keeps its public types (`PartStatus`, `ShopModel`, `OwnAction`,
   `Location`, `Doer`, `Delivery`, `Supplier`, `SupplierRef`, `Ticket`,
@@ -212,37 +212,77 @@ constants, `Settled`) live in the package; the test seam
 `force.go`. The coordinator keeps what crosses further: the notices, the
 restore's abort, and `changeBox`, a thin delegation to it.
 
-### 3.2 The site hardware: `site.Hardware` (`sim/site`), whole
+### 3.2 The site hardware: the front `site.Hardware` and its inner types (`sim/site`)
 
-A package of its own (chunk 12), still one type, `Hardware`, whose
-split is cut 5. The package holds the hardware files and the facts'
-vocabulary (`facts.go`: `Fact`, `FactKind` and its seven kinds,
-`NoticeFact`, `ThenAction`); the joins that read it together with the
-boxes, the segments, the actions or the notices stay in `sim`
-(`site_joins.go`, `site_joins_view.go`, `site_joins_orders.go`, the
-`Game` and `entryGame` methods the moved files held), and the
-hardware section is `sim`'s `hardwareSection`, calling the package's
-`Encode` and `Decode`. Its reads for the coordinator, the subsystems
-under it and the tests sit on three small types, so that `Hardware`'s
-method count holds: `Reads` (`Hardware.Reads()`, the parts, the sites,
-the removable disks, the observables), `Views` (`Reads.Views()`, the
-omniscient and player views' reads) and, for the tests only, `Forces`
-(`force.go`: `Force…` methods, the D611 seam, held by
-`TestNoGameCodeCallsAForce`). A few exported functions take the
-`*Hardware` rather than being its methods: the array's reads `disks`
-calls (`ArrayRates`, `ArrayCapacityGB`, `rebuild.go`) and two commands
-on the shop's models (`ChangeModel`, `UnlockModels`, `views.go`). It
-exports the `Instant` the queue ranks (`Due`, `Apply`), and `Reacher`.
+A package of its own (chunk 12), split into types by cut 5 (chunk 23).
+The **front**, `Hardware` (`front.go`), owns the inner types and nothing
+the types own; it holds the facts and the table of instants and replans.
+The inner types, each holding its own fields and its own reads, commands,
+instants, saved part and force methods, are:
 
-Owns the hardware state (`hw`, nil without a hardware block: parts,
-arrays, power, the shop, reach, the player's place and trip, spares,
-orders, lines, suppliers, tickets, the known-state projection), its next
-instant, the hardware sensors' observables. Handed at build, read only:
-the scenario's hardware block and boxes, the seed, the clock, `*boxes.Fleet`,
+- `Shop` (`shop.go`): the scenario's models and the shop's price, lead
+  time, mark and reason now (`ChangeModel`, `UnlockModels`);
+- `Parts` (`parts.go`, `parts_codec.go`): the part list, each part's
+  model, generation, failure and fee, and each box's power supplies and
+  disks; `Arrays` (`arrays.go`): the site boxes' arrays, their level,
+  members in sync, loss and capacity, and the replacement of a disk
+  (`Arrays.ReplacePart`); `Inventory`
+  (`inventory.go`), which holds no state: what the part list says by kind,
+  model and place;
+- `Power` (`power.go`): the sites' power and network state, where each
+  box stands (`Place`), and what runs;
+- `Reach` (`reach.go`): what the network gear lets through, each box's
+  reach flag and the reach's revision;
+- `Work` (`rebuild.go`): the player's rebuilds and reinstalls on an array
+  and the boot that follows, and an array's state and rates, which read
+  the work in progress (`ArrayState`, `ArrayRates`);
+- `Orders` (`orders.go`): the shelves, the orders in transit, the lines
+  subscribed and the player's swaps and installs of spares;
+- `Tickets` (`tickets.go`): the suppliers and the repair tickets;
+- `Player` (`location.go`): the player's place, their trip and the
+  actions waiting for its arrival;
+- `Known` (`known.go`): what the player can know of the hardware, its
+  projection and `hardware_rev`;
+- `View` (`view.go`), which holds no state: the one read type, giving the
+  inner types whose reads are exposed, and `Observable` by value.
+
+The front gives each inner type (`Shop()`, `Parts()`, …, `View()`); what
+lies above reads and commands through them: the coordinator, the
+subsystems under it and the tests call the type that owns the state.
+The package holds the facts' vocabulary (`facts.go`: `Fact`, `FactKind` and
+its seven kinds, `NoticeFact`; `ThenAction` in `location.go`); the joins that read it
+together with the boxes, the segments, the actions or the notices stay in
+`sim` (`site_joins.go`, `site_joins_view.go`, `site_joins_orders.go`), and
+the hardware section is `sim`'s `hardwareSection`, calling the front's
+`Encode` and `Decode`, each inner type writing and reading its own part.
+For the tests only, `Forces` (`force.go`) gives the types that have
+`Force…` methods, the D611 seam, held by `TestNoGameCodeCallsAForce`. The
+front exports the `Instant` the queue ranks (`Due`, `Apply`), and `Reacher`.
+
+An inner type reads a sibling through a concrete pointer handed when the
+game is built and changes a sibling's state only through the sibling's own
+methods (spec D628); none points back at a type that points at it. The
+direction is: `Shop`; `Parts` (reads `Shop`); `Arrays` and `Inventory`
+(read `Parts`, `Shop`); `Power` (`Parts`, `Arrays`, `Inventory`); `Player`
+(`Parts`, `Power`); `Reach` (`Inventory`, `Power`, `Player`); `Work`
+(`Parts`, `Arrays`); `Tickets` (`Parts`, `Arrays`, `Inventory`, `Power`,
+`Shop`); `Orders` (`Shop`, `Parts`, `Arrays`, `Inventory`, `Power`,
+`Player`, `Tickets`); `Known` (`Parts`, `Power`, `Player`, `Reach`,
+`Work`, `Orders`, `Tickets`). Where a command crosses a knot, the front
+runs it: `FailPart` fails the part, then turns its site off when the part
+is a UPS failing on battery, then records the data lost when its array
+is lost.
+
+Owns, through the inner types, the hardware state (parts, arrays, power,
+the shop, reach, the player's place and trip, spares, orders, lines,
+suppliers, tickets, the known-state projection), and itself its next
+instant. Handed at build, read only, to the types that read them: the
+scenario's hardware block and boxes, the seed, the clock, `*boxes.Fleet`,
 the part kinds' and actions' registries, the segments' ids (which a part
 installed in play does not take, `NewPartID`); `*books.Books` for trips
-and purchases, per call (`AddCash`, `Ledger`). Its instant kinds are a table, `hardwareKinds`
-(`due`, `apply`, `next`). State: the `hardware` section.
+and purchases, per call (`AddCash`, `Ledger`). Its instant kinds are a
+table, `hardwareKinds` (`due`, `apply`, `next`), each row calling the inner
+type that owns the kind. State: the `hardware` section.
 
 It calls nothing above it (v0.5.2 MS §6.1). A command changes the
 equipment and records **facts** (`facts.go`), in the order they happened,
@@ -254,14 +294,14 @@ notice, the player arrived with the actions waiting, a part failure to
 record for the validator. The coordinator takes them (`Facts`) and, once
 handed on, drops them (`Forget`); then the site **replans** (`Replan`:
 the reach flags, then the next instant); where it sets the reach flags
-its reach's revision moves (`Reads().Rev`), which the flow's marks
+its reach's revision moves (`Reach().Rev`), which the flow's marks
 compare before the next run (§3.6).
 The coordinator's table is in `sim`'s `facts.go`: `routes` by the site's
 fact kinds and `returns` by what `Boxlife.Settle` returns (its own type,
 `boxlife.Settled`: "a restoring box changed" for durability, "the swap booted the
 box" for the site; spec D610). A receiver's nested command calls
 `afterSite` in the middle of its loop; that is safe only because the
-arrival fact is the last one `applyArrival` records, an order the move
+arrival fact is the last one the player's arrival (`Player.apply`) records, an order the move
 keeps. What its former ports answered: whether a box runs or is encrypted,
 decided by `boxlife` as it receives the fact; the player's own action
 (`OwnAction`) and a new part's id (`NewPartID`), inside it; a console's
@@ -291,7 +331,7 @@ sections' wrappers staying in `sim`'s
 `disk.go`; the gauge is given as a percent and a flag, `sim` making the
 `Value`; the test seam is `force.go`. It is handed `*boxes.Fleet` and
 `*site.Hardware` at build and calls them downward only (the site's array
-through `site.ArrayRates` and `site.ArrayCapacityGB`); nothing below
+through `Work().ArrayRates` and `Arrays().ArrayCapacityGB`); nothing below
 calls it.
 The stored totals are recomputed by the disks from their holders
 (`holder.go`): `disks.Holder` is an interface the disks define, one
@@ -395,7 +435,15 @@ refused, the removable disk holding a copy) and the **restores**
 start to its outcome, its phases, legs, way and asked rate, the restore
 tests a policy is due, its part of the section) are types of the front
 too (chunk 19b), bound by `Front.Build` the same way, never handed the
-game. The restores call the choices, the transfers, the estimates and
+game. A restore's record (`restoreState`, `restore_state.go`, at most 20
+fields) holds its phase state (`restoreStage`: the phase, the start's end
+tick, whether the copy is paused), its leg state (`restoreLegs`: the GB
+the copy and the log legs move) and its way state (`restoreWay`: the
+log's target, whether a dump's, the carried removable disk), each with
+its logic on its own receiver and no pointer outside durability's types;
+the restores read the site, the boxes and the disks and hand each the
+values it needs, and the restores' encoder and decoder write them field
+by field in the order the record had (chunk 28). The restores call the choices, the transfers, the estimates and
 the media; the choices call the shipping (a window), the estimates and
 the media (a disk's trip), never the restores: whether a restore runs on
 the box a request restores into is handed to the choices' `refusal` and
@@ -456,8 +504,13 @@ a type with no state of its own, holding the front, whose exported
 methods are the reads the game's own read the coordinator's. The front's
 and the view's files (`front.go`, `coordinator.go`, `reads.go`,
 `parts.go`, `presence.go`, `names.go`, `holders.go`,
-`durability_view.go`) are the package's, listed by no owner: they hold no
-game and reach the types through their methods. What stays in `sim` of
+`durability_view.go`, `front_seam.go`) are the package's, listed by no owner: they hold no
+game and reach the types through their methods. The tests reach the
+types through the front's one test method, `Front.Seam()`, which returns
+the seam (`Seam`, `front_seam.go`, holding the front and nothing else):
+the ten types' accessors, the transfers', restores' and losses' own seams
+among them, and the two forces (`ForceStartRun`, `ForceHoldersAsk`), so
+the front declares no accessor or force (chunk 28). What stays in `sim` of
 durability is `Game`'s one field, the section's registration
 (`durabilitySection`, `durability.go`: what makes it present and its
 calls of `Front.EncodeParts` and `DecodeParts`, the parts and their byte
@@ -509,23 +562,79 @@ exported methods (v0.5.2 chunks 19, 20; D572, D577, D623).
 State: the `io_backlog`, `data` and `durability` sections; the
 `durability` section is a list of parts (§6).
 
-### 3.4 The market: `market` (`market.go`, segments, pushes, offers, accounts, signals)
+### 3.4 The market: `market` (`market.go`) and its types: signals, segments, accounts, pushes, offers
 
-Owns the segments, reputation, mentions (`social`), marketing pushes and
-their lost prospects, offers, the tick's decided renewals, the contract
-step's next tick. Handed once at build (`open`, `handEvents`), never
-encoded: the scenario and registry set (read only), a copy of the clock,
-`*books.Books` (refunds, contract invoices), the notice outbox, the validator's
-reads, the events (read only, never grown). Per call: the tick,
-`*traffic.Traffic` (`pushArrivals` asks each push's copies their arrivals,
-`addPushMinute` reads their results, through the handles), durability's
-shocks per segment, the boxes' lookup. A segment's journey and a push
-hold their trees' handles (`journey.tree`, `push.trees`) and keep their
-description (`requires`) and what they make of a result (the minute's
-sums, the blocked requests `beta` and `blocked`). State: section 4, the
-segments' part of 5, nine optional sections (`segments_active` to
-`anniversary`), and its parts of `gates` (the running pushes' count and
-the blocked requests) and of `back_edges` (the count).
+The market is five types in `sim` and a front (spec D622): `signals`,
+`segments`, `accounts`, `pushes` and `offers`, each a split owner in the
+ownership table. Inside the market a type reads and commands a sibling through
+a concrete pointer handed at build and changes another type's state only
+through that type's methods (spec D628); `segments` holds no pointer to any
+market type; a pair that would point at each other goes through the front.
+
+- `signals` (`signals.go`) owns each delayed_signals segment's delay lines
+  (by segment index), the company's mentions (`social`) and the support
+  tickets, social spike and refund notices. It reads the segments (a pointer,
+  read only), damages the reputation on a spike, and books the refunds
+  (`*books.Books`). State: the `signals` section.
+- `segments` (`segments.go`, `segments_minute.go`, `segments_codec.go`) owns
+  the segments (`segment`, its `journey`s and their minute integrals), the
+  company's reputation, the minute's satisfaction, churn and acquisition of a
+  segment, the minute's demands of the journeys (handed `*traffic.Traffic`),
+  the minute integrals, the bills (monthly and anniversary), the
+  customers_lost and customers_won notices. State: section 4, the segments'
+  part of 5, the optional sections `segments_active`, `segments_memories`,
+  `reputation`, `anniversary`, the segments' parts of `gates` (the blocked
+  requests) and of the outputs (the last minute).
+- `accounts` (`accounts.go`, `accounts_step.go`, `accounts_codec.go`) owns
+  each contract segment's accounts (`contract`, `account`), the renewals
+  decided in the tick, the tick the contract step is next due at, the terms,
+  invoices (into `*books.Books`), receivables and the account notices. It reads the
+  segments and hands each its figures (customers, users, MRR). State: the
+  `contract_accounts` section; the `contract_invoices` section is the books'
+  list, checked here.
+- `pushes` (`push.go`, `push_codec.go`, `push_objective.go`) owns the running
+  marketing pushes in start order (`push`), the prospects not won of the
+  pushes the objectives name, the pushes' visitors, minute integrals,
+  conversion, announcements (event-class queue entries derived from the events)
+  and notices. It reads the segments, and the offers that started some
+  (the push an accepted offer's start_push starts), through pointers; a
+  customers_won from a push goes through the segments' methods. State: the
+  `marketing_pushes` and `push_prospects_lost` sections and the running count
+  the `gates` and `back_edges` sections write.
+- `offers` (`offers.go`, `offers_codec.go`) owns the offer list (`offer`):
+  opening, answering and lapsing, the offers' notices, their ids and terms, the
+  delayed pushes accepted offers start (queue entries), and the offers'
+  save and its checks. It reads the segments (an effect's segment id). An
+  accepted offer's effects are the coordinator's (`effects.go`); the
+  coordinator answers (`market_calls.go`). State: the `offers` section.
+- the type `market` (`market.go`, `market_front.go`) is the front: it holds
+  the five (fields `Sig`, `Segs`, `Acc`, `Psh`, `Ofr`, which the coordinator
+  reaches by name), hands each its ports once at build (`open`, `handEvents`:
+  the scenario and registry set read only, a copy of the clock,
+  `*books.Books`, the notice outbox, the validator's reads, the events read only,
+  never grown) and the pointers it reads, and writes the minute's order once
+  (`segmentsMinute`): the reputation recovers, then each active segment in
+  scenario order lives its whole minute through the stage table (satisfaction,
+  signals, churn, acquisition, conversion of a push's visitors), so what one
+  segment's stage does to the reputation reaches the later segments the same
+  minute. It also holds the checks that read several types: after every
+  section is read, the segments' active flags and the accounts the accepted
+  offers brought. The signals, the accounts and the pushes read the segments, the
+  pushes read the offers (the offers read no push),
+  and the accounts hand the segments their figures, through pointers handed
+  at build; the segments hold no pointer to any of them.
+- The market's exported reads are one line each in `market_reads.go`; the
+  coordinator's save wiring of its sections is `market_sections.go`; the
+  layout of the flow's trees (the segments', the pushes' copies) is the
+  coordinator's, in `flow_layout.go`; a push's start and end and an offer's answer, which
+  touch the flow's plan and the game, are the coordinator's, in `market_calls.go`. Per call: the tick, `*traffic.Traffic`
+  (`pushes.arrivals` asks each push's copies their arrivals, `addMinute`
+  reads their results, through the handles), durability's shocks per
+  segment, the boxes' lookup. A segment's journey and a push hold their
+  trees' handles (`journey.tree`, `push.tree(k)`). State: section 4, the
+  segments' part of 5, nine optional sections (`segments_active` to
+  `anniversary`), and its parts of `gates` (the running pushes' count and
+  the blocked requests) and of `back_edges` (the count).
 
 ### 3.5 The books: `books.Books` (`sim/books`)
 
@@ -585,7 +694,7 @@ which `sim`'s `gates` and `back_edges` sections call part by part).
 **The marks** (MS v0.5.2 §7.1) are `traffic`'s alone (`marks`, in
 `marks.go`): each laid-out tree's classes, a call unreached when its
 box is restoring or its caller cannot reach the box, a class's lost
-share its box's. They read the site (`*site.Hardware`: `Reads().Rev()`, `CallReaches`;
+share its box's. They read the site (`*site.Hardware`: `Reach().Rev()`, `Reach().CallReaches`;
 nil without callers to check) and the boxes' life (`*boxlife.Boxlife`:
 `Rev`, `Restoring`; nil without hardware or backups) through the
 concrete pointers handed once at build (`MarkFrom`, the coordinator's

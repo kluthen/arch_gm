@@ -19,8 +19,6 @@ package sim
 import (
 	"fmt"
 
-	"github.com/kluthen/arch_gm/internal/detmath"
-	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -106,7 +104,7 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 		if fired && on.Alert {
 			return Stop{Reason: StopAlert, Ticks: ran}, nil
 		}
-		if g.market.offerOpened && !fired && on.Offer && g.status == running {
+		if g.market.Ofr.openedThisTick() && !fired && on.Offer && g.status == running {
 			return Stop{Reason: StopOffer, Ticks: ran}, nil
 		}
 		if on.Arrival && g.status == running && g.LastArrival() == g.tick-1 {
@@ -143,7 +141,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
-	g.hardware.FollowKnown()
+	g.hardware.Known().FollowKnown()
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -210,7 +208,7 @@ func (g *Game) opening() {
 func (g *Game) queuePhase(t int64) {
 	g.applyDue(t, t == 0)
 	g.actions = g.actions[:0]
-	g.market.lapseOffers(t)
+	g.market.Ofr.lapse(t)
 }
 
 // applyDue applies the entries due at t, in the queue's order:
@@ -220,11 +218,11 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		if actionsOnly && e.class() != classAction {
 			continue
 		}
-		g.hardware.TouchKnown()
+		g.hardware.Known().TouchKnown()
 		switch e.class() {
 		case classBilling:
 			if e.kind == entryContract {
-				g.market.contractStep(t)
+				g.market.Acc.contractStep(t)
 			} else if g.books.DayCash() {
 				g.batch(t)
 			} else {
@@ -241,7 +239,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 			case entryOfferPush:
 				g.startOfferPush(int(e.seq), int(e.gen))
 			case entryAnnouncement:
-				g.market.announce(int(e.seq), int(e.gen), g.tick)
+				g.market.Psh.announce(int(e.seq), int(e.gen), g.tick)
 			default:
 				g.fire(int(e.seq), int(e.gen))
 			}
@@ -262,7 +260,7 @@ func (g *Game) bill(t int64) {
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
 func (g *Game) month() books.Month {
-	return books.Month{Segments: g.market.monthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
+	return books.Month{Segments: g.market.Segs.monthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -277,7 +275,7 @@ func (g *Game) batch(t int64) {
 		in := g.month()
 		m = &in
 	}
-	r, booked := g.books.Batch(t, m, g.market.anniversaryBills(g.clock.Instant(t)), g.market.paid)
+	r, booked := g.books.Batch(t, m, g.market.Segs.anniversaryBills(g.clock.Instant(t)), g.market.Acc.paid)
 	if !booked {
 		return
 	}
@@ -307,21 +305,21 @@ func (g *Game) serviceFees() []ledger.ServiceFee {
 // subscribed in play. A line's fee is labelled with its model's label and
 // its site's, a contract's with its model's and its box's.
 func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
-	r := g.hardware.Reads()
+	r := g.hardware
 	if !r.HasHardware() {
 		return nil
 	}
 	var fees []ledger.ComingFee
-	for i := range r.PartCount() {
+	for i := range r.Parts().Count() {
 		fee, ok := g.PartFee(i)
 		if !ok {
 			continue
 		}
-		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: r.PartID(i),
-			Label: r.PartModelLabel(i) + ", " + g.sc.Hardware.Sites[r.PartAt(i)].Label, Amount: fee}})
+		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: r.Parts().ID(i),
+			Label: r.Inventory().ModelLabel(i) + ", " + g.sc.Hardware.Sites[r.Parts().At(i)].Label, Amount: fee}})
 	}
 	if subscribed {
-		for _, l := range r.ComingLines() {
+		for _, l := range r.Orders().ComingLines() {
 			// Its part has no id until the provider installs it: the row's
 			// subject is its site.
 			fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: g.sc.Hardware.Sites[l.Site].ID,
@@ -332,8 +330,8 @@ func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
 		if b.Hardware == nil || b.Hardware.Support == "" {
 			continue
 		}
-		m, _ := r.ModelIndex(b.Hardware.Support)
-		label, price := r.Views().ModelLabelPrice(m)
+		m, _ := r.Shop().ModelIndex(b.Hardware.Support)
+		label, price := r.Shop().ModelLabelPrice(m)
 		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: b.ID, Label: label + ", " + b.Label, Amount: price}})
 	}
 	return fees
@@ -360,24 +358,8 @@ func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, a
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.Instant(t)
 	g.traffic.SetTick(t)
-	g.market.pushArrivals(t, &g.traffic)
-	first := true
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		if !s.active {
-			continue
-		}
-		s.activity = s.ActivityAt(now)
-		if first {
-			// The flow copies one activity into its outputs; each segment's
-			// own is read from the segment.
-			g.traffic.SetActivity(s.activity)
-			first = false
-		}
-		for k := range s.journeys {
-			g.demand(s, k, float64(s.people())*s.journeys[k].rate*s.activity)
-		}
-	}
+	g.market.Psh.arrivals(t, &g.traffic)
+	g.market.Segs.askDemands(now, &g.traffic)
 	g.workloads.Arrivals(now, &g.traffic, gameSegments{g})
 	g.front.AskTransfers()
 	if err := g.traffic.Run(); err != nil {
@@ -392,7 +374,7 @@ func (g *Game) flowPhase(t int64) error {
 	for b := range g.fleet.Count() {
 		if o := g.traffic.BoxOut(b); o != nil && o.OOM {
 			g.oom(b, t)
-			g.hardware.TouchKnown()
+			g.hardware.Known().TouchKnown()
 		}
 	}
 	g.traffic.Written()
@@ -416,7 +398,7 @@ func (g *Game) addMinutes(t int64) error {
 	if err := g.addMinute(t); err != nil {
 		return err
 	}
-	if err := g.market.addPushMinute(t, &g.traffic); err != nil {
+	if err := g.market.Psh.addMinute(t, &g.traffic); err != nil {
 		return err
 	}
 	return g.workloads.AddMinute(t, &g.traffic)
@@ -431,27 +413,8 @@ func (g *Game) addMinutes(t int64) error {
 //
 // @spec-link [[entity_flow_minute_integrals]]
 func (g *Game) addMinute(t int64) error {
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		if !s.active {
-			continue
-		}
-		s.asum += s.activity
-		for k := range s.journeys {
-			j := &s.journeys[k]
-			j.addJourneyMinute(g.traffic.Result(j.tree))
-			for _, q := range [...]struct {
-				name string
-				v    float64
-			}{{"E", j.e}, {"XE", j.xe}, {"ErrE", j.errE}} {
-				if !detmath.IsFinite(q.v) {
-					return detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral "+q.name, q.v)
-				}
-			}
-		}
-		if !detmath.IsFinite(s.asum) {
-			return detmath.CheckFinite(t, flow.Layer, "segment "+s.ID+" minute integral Asum", s.asum)
-		}
+	if err := g.market.Segs.addMinute(t, &g.traffic); err != nil {
+		return err
 	}
 	for _, b := range g.meterOrder {
 		g.meterBox(b)
@@ -502,14 +465,14 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.fleet.Sample()
-	g.hardware.MarkUnseen(&g.boxlife)
+	g.hardware.Known().MarkUnseen(&g.boxlife)
 	g.monitoring.minuteRan = true
-	g.market.recordMinute()
+	g.market.Segs.recordMinute()
 	g.workloads.Minute()
 	g.evaluateConditionals(t)
-	g.market.resetMinute()
+	g.market.Segs.resetMinute()
 	g.fleet.ClearMinutes()
-	g.market.resetPushMinute()
+	g.market.Psh.resetMinute()
 	return nil
 }
 
@@ -528,47 +491,22 @@ var dailyBatchSection = &optionalSection{
 	},
 }
 
-// anniversarySection is the anniversary segments' optional state section:
-// per such segment, in scenario order, its pending sign-ups and then its
-// billing-day groups, a fixed array, present only in a scenario with an
-// anniversary segment.
-var anniversarySection = &optionalSection{
-	name:    "anniversary",
-	present: (*scenario.Scenario).Anniversary,
-	encode:  func(g *Game, e *encoder) { g.market.encodeAnniversary(e) },
-	decode:  func(g *Game, d *decoder) { g.market.decodeAnniversary(d) },
-}
-
-func (m *market) encodeAnniversary(e *encoder) {
-	for i := range m.segments {
-		if gr := m.segments[i].groups; gr != nil {
-			e.Int(gr.Pending)
-			for _, c := range gr.Days {
-				e.Int(c)
+// segmentsMinute runs the market's minute, each active segment handed the
+// data losses' shocks on its call trees (durability's), then empties the
+// shocks.
+func (g *Game) segmentsMinute(t int64) error {
+	var shocks [][]float64
+	if g.front.Reads().AnyShock() {
+		shocks = make([][]float64, g.market.Segs.Len())
+		for i := range shocks {
+			if s := g.market.Segs.seg(i); s.Active() {
+				shocks[i] = g.front.Reads().ShocksFor(s.callsBox)
 			}
 		}
 	}
-}
-
-func (m *market) decodeAnniversary(d *decoder) {
-	for i := range m.segments {
-		s := &m.segments[i]
-		if s.groups == nil {
-			continue
-		}
-		s.groups.Pending = d.Int()
-		for k := range s.groups.Days {
-			s.groups.Days[k] = d.Int()
-		}
-		if d.Err() != nil {
-			return
-		}
-		negative := s.groups.Pending < 0
-		for _, c := range s.groups.Days {
-			negative = negative || c < 0
-		}
-		if negative || s.groups.Customers() != s.Customers {
-			d.Fail("segment %s: billing-day groups holding %d customers, not its %d", s.ID, s.groups.Customers(), s.Customers)
-		}
+	if err := g.market.segmentsMinute(t, shocks); err != nil {
+		return err
 	}
+	g.front.ClearShocks()
+	return nil
 }

@@ -197,7 +197,7 @@ func describe(g *Game, e entry) string {
 		on := fmt.Sprint(e.seq)
 		switch e.kind {
 		case entryFailure:
-			on = g.hardware.Reads().PartID(int(e.seq))
+			on = g.hardware.Parts().ID(int(e.seq))
 		case entryPower:
 			on = "site " + on
 		case entryTicket:
@@ -210,7 +210,7 @@ func describe(g *Game, e entry) string {
 		switch e.kind {
 		case entryOfferPush:
 			k := int(e.seq)
-			return fmt.Sprintf("offer push %s effect %d", g.events[g.market.offers[k].event].id, e.gen)
+			return fmt.Sprintf("offer push %s effect %d", g.events[g.market.Ofr.list[k].event].id, e.gen)
 		case entryAnnouncement:
 			return "announcement " + g.events[e.seq].id
 		}

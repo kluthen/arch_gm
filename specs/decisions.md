@@ -2501,3 +2501,48 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   in chunk 25, which already changes `sim/effects.go`. Chunk 23 changes
   the site's calls in 28's files, so it follows 28 in the wave. Now in:
   [build plan](versions/v0.5.2/build-plan.md) v30, chunks 23, 25, 28.
+- **D627 (2026-12-21): wave 9's preflight corrections.** Chunk 23 waits
+  for 21 as well as 28 (21 changes `segments.go` and `boxes.go`, where 23
+  changes the site's calls); the three chunks take the preflight's atoms;
+  chunk 21's open-ended file list is replaced by the files the code names,
+  its coordinator methods' homes chosen in the owner's stead (the flow's
+  layout to a new `flow_layout.go`, the availability to `effects.go`,
+  `consistency` to `decode.go`). Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v31, chunks 21, 23, 28.
+- **D628 (2026-12-21): the market's types may call each other (the
+  architect's ruling, mid-wave 9).** Structural, the architect's call,
+  no owner gate: inside the market a type reads and commands its siblings
+  through concrete pointers handed at build, changing another's state
+  only through that type's methods; `segments` at the bottom, holding no
+  market pointer; a pair that would point at each other goes through the
+  front. For chunk 22: `market` exports the added-account callback's type,
+  keyed by the segment's ID, so `sim` reads no market internals. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v32, chunks 21, 22.
+- **D629 (2026-12-21): the front's exported fields go in 22b (the
+  architect's mid-wave check on chunk 21).** Structural, no owner gate
+  (D622 already settles a front-only API): the 161 coordinator uses of
+  the market front's five exported fields become front commands (the
+  tick's order, the save parts) and one-line reads in `market_reads.go`,
+  the fields unexported, no inner pointers (D613). Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v33, chunk 22.
+- **D630 (2026-12-21): the site's reads reach read-only callers through
+  one value view per inner type (the architect's wave 9 gate, F1).**
+  Structural, no owner gate: `site.View` handed out inner-type pointers
+  against D612 and D613, so its nine accessors went (cbc30143); outside
+  callers use about 45 reads, too many to forward on `View` (40 methods),
+  so chunk 26 extends `View` with one read-only value view per inner
+  type, no pointer in any result. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v34, chunk 26.
+- **D631 (2026-12-21): the site's inner types are its API (the
+  architect's wave 9 gate).** Structural, no owner gate: 182 calls
+  outside `site` reach an inner type through `hardware.X()`, every write
+  through the owning type's method, all pointing down; a front-only API
+  as the market's (D629) would put about 95 pass-throughs on `Hardware`,
+  which D612 refused. Callers name the type that owns the state; writes
+  only through its methods. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v34, chunks 26, 27.
+- **D632 (2026-12-21): `Parts` stays at 40 methods (the architect's wave
+  9 gate).** Structural, no owner gate: a new read on the parts goes on
+  `Inventory` (stateless), never on `Parts`; anything else is an
+  exception the owner grants (G8). Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v34, chunks 24–27.

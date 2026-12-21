@@ -24,7 +24,7 @@ const (
 // journey k, and its journey's output.
 func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *flow.Output) {
 	t.Helper()
-	j := &g.market.segments[seg].journeys[k]
+	j := &g.market.Segs.seg(seg).journeys[k]
 	for n, st := range j.path {
 		if g.fleet.ID(st.Box) == id {
 			return &g.traffic.Outputs()[g.place(j.tree)].Boxes[n], &g.traffic.Outputs()[g.place(j.tree)]
@@ -280,7 +280,7 @@ func TestEnclosureOnlyForAHousedBoxWithoutOne(t *testing.T) {
 		}
 	}
 	// Without its enclosure, the NAS takes one, and the office may hold it.
-	e1, _ := g.hardware.Reads().PartIndex("e1")
+	e1, _ := g.hardware.Parts().Index("e1")
 	g.forcePartAt(e1, app)
 	if g.Free(registry.TargetBox, nas, kindEnclosure) != 1 || !g.Holds(0, "nas-2bay") {
 		t.Error("a NAS without its enclosure takes none")

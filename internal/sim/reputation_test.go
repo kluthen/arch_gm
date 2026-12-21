@@ -32,10 +32,10 @@ func TestBassAndReputationInTheGame(t *testing.T) {
 		t.Fatalf("reputation at the start %+v; want 0.8", v)
 	}
 	stepTo(t, g, 14*86400)
-	s := &g.market.segments[0]
+	s := g.market.Segs.seg(0)
 	if s.Won == 0 || s.NotWon != 0 || valueOf(t, g, "reputation").Float != 0.8 {
 		t.Errorf("two happy weeks: won %d, not won %v, reputation %v; want customers won, none turned away, 0.8",
-			s.Won, s.NotWon, g.market.reputation.Level)
+			s.Won, s.NotWon, g.market.Segs.reputation.Level)
 	}
 
 	// The same game at reputation 0 wins nobody; at a damaged reputation
@@ -44,21 +44,21 @@ func TestBassAndReputationInTheGame(t *testing.T) {
 	zero.reputation = "{initial: 0}"
 	z := newGame(t, zero, Options{})
 	stepTo(t, z, 14*86400)
-	if z.market.segments[0].Won != 0 {
-		t.Errorf("at reputation 0, %d customers won", z.market.segments[0].Won)
+	if z.market.Segs.seg(0).Won != 0 {
+		t.Errorf("at reputation 0, %d customers won", z.market.Segs.seg(0).Won)
 	}
 	d := newGame(t, bassSpec(), Options{})
-	d.market.reputation.Spike()
+	d.market.Segs.reputation.Spike()
 	if v := valueOf(t, d, "reputation"); !near(v.Float, 0.7, 1e-15) {
 		t.Fatalf("after a spike %v; want 0.7", v.Float)
 	}
 	stepTo(t, d, 86400)
-	if !near(d.market.reputation.Level, 0.75, 1e-9) {
-		t.Errorf("a day after the spike %v; want 0.75", d.market.reputation.Level)
+	if !near(d.market.Segs.reputation.Level, 0.75, 1e-9) {
+		t.Errorf("a day after the spike %v; want 0.75", d.market.Segs.reputation.Level)
 	}
 	stepTo(t, d, 14*86400)
-	if d.market.segments[0].Won > s.Won {
-		t.Errorf("a damaged reputation won %d, more than %d", d.market.segments[0].Won, s.Won)
+	if d.market.Segs.seg(0).Won > s.Won {
+		t.Errorf("a damaged reputation won %d, more than %d", d.market.Segs.seg(0).Won, s.Won)
 	}
 }
 
@@ -89,15 +89,15 @@ func TestReputationSection(t *testing.T) {
 	always.present = func(*scenario.Scenario) bool { return true }
 	withSections(t, memoriesSection, &always)
 	g = newGame(t, bassSpec(), Options{})
-	g.market.reputation.Spike()
+	g.market.Segs.reputation.Spike()
 	stepTo(t, g, 3*3600)
 	r, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
 	if err != nil {
 		t.Fatal(err)
 	}
 	sameGame(t, r, g)
-	if r.market.reputation.Level != g.market.reputation.Level || r.market.reputation.Level >= 0.8 {
-		t.Errorf("restored reputation %v; want %v, below its initial value", r.market.reputation.Level, g.market.reputation.Level)
+	if r.market.Segs.reputation.Level != g.market.Segs.reputation.Level || r.market.Segs.reputation.Level >= 0.8 {
+		t.Errorf("restored reputation %v; want %v, below its initial value", r.market.Segs.reputation.Level, g.market.Segs.reputation.Level)
 	}
 	enc := g.Encode()
 	bad := append(slices.Clone(enc[:len(enc)-8]), 0, 0, 0, 0, 0, 0, 0, 0x40) // 2.0

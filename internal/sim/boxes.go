@@ -67,12 +67,12 @@ func (e *entryGame) FailPart(part int) bool {
 }
 func (e *entryGame) ReplacePart(part int, model string) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.ReplacePart(part, model, e.g.tick, false)
+	e.g.hardware.Arrays().ReplacePart(part, model, e.g.tick, false)
 	e.g.afterSite(n)
 }
 func (e *entryGame) RestorePart(part int) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.RestorePart(part, e.g.tick)
+	e.g.hardware.Parts().RestorePart(part, e.g.tick)
 	e.g.afterSite(n)
 }
 
@@ -83,7 +83,7 @@ func (e *entryGame) Restore(box int, p registry.Block) {
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
 	n := len(e.g.hardware.Facts())
-	i := e.g.hardware.InstallPart(id, place, at, model, e.g.tick)
+	i := e.g.hardware.Orders().InstallPart(id, place, at, model, e.g.tick)
 	e.g.afterSite(n)
 	return i
 }
@@ -92,7 +92,7 @@ func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, mod
 // the event being fired and its occurrence.
 func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.CutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	effect := e.g.hardware.Power().CutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
 	if effect {
 		e.g.afterSite(n)
 	}
@@ -103,7 +103,7 @@ func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 // on the stream of the event being fired and its occurrence.
 func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.StartOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	effect := e.g.hardware.Power().StartOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
 	if effect {
 		e.g.afterSite(n)
 	}
@@ -207,7 +207,7 @@ func (g *Game) Queue(a Action) {
 	}
 	switch route := registry.RouteOf(e.Impl); route {
 	case registry.RouteOffer:
-		k, open := g.market.openOfferIndex(a.Target)
+		k, open := g.market.Ofr.openIndex(a.Target)
 		if !open {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
@@ -215,7 +215,7 @@ func (g *Game) Queue(a Action) {
 	case registry.RoutePolicy:
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routePolicy})
 	case registry.RouteHardware:
-		kind, i, found := g.hardware.HardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
+		kind, i, found := g.hardware.Player().HardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
 		if !found {
 			panic(fmt.Sprintf("sim: Queue: no target %q for %s", a.Target, a.Kind))
 		}
@@ -319,9 +319,9 @@ func (g *Game) targetID(e *event) string {
 	case e.target < 0:
 		return ""
 	case e.impl.Target() == registry.TargetSegment:
-		return g.market.segments[e.target].ID
+		return g.market.Segs.seg(e.target).ID
 	case e.impl.Target() == registry.TargetPart:
-		return g.hardware.Reads().PartID(e.target)
+		return g.hardware.Parts().ID(e.target)
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
 	case e.impl.Target() == registry.TargetData:
@@ -364,3 +364,24 @@ func (g *Game) DataGB(i int) float64 { return g.disk.UsedGB(i) }
 // the ransom note is given until an image restore or a reinstall clears it
 // (boxlife's record).
 func (g *Game) Encrypted(i int) bool { return g.boxlife.Encrypted(i) }
+
+// StartPush starts a push from the event being fired.
+func (e *entryGame) StartPush(segment int, p registry.Push) {
+	if !e.canPush {
+		panic("sim: StartPush outside an event")
+	}
+	e.g.startPush(e.origin, segment, p)
+}
+
+// OpenOffer opens the offer of the event being fired, or of its background
+// occurrence, at the tick being processed, with offer_received. In an
+// accept run (Options.Accept) the offer is accepted at once.
+func (e *entryGame) OpenOffer() {
+	if !e.canPush {
+		panic("sim: OpenOffer outside an event")
+	}
+	g := e.g
+	if k, accept := g.market.Ofr.receive(int(e.origin.index), e.origin.sub, g.tick); accept {
+		g.answerOffer(k, true)
+	}
+}

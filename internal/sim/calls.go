@@ -19,11 +19,7 @@ import (
 // in scenario then file order, then the workloads in file order.
 func (g *Game) CallCount() int {
 	n := 0
-	for i := range g.market.segments {
-		for _, j := range g.market.segments[i].journeys {
-			n += len(j.path)
-		}
-	}
+	g.market.Segs.eachJourney(func(_, _ int, j *journey) { n += len(j.Path()) })
 	for i := range g.workloads.Len() {
 		n += len(g.workloads.Workload(i).Path())
 	}
@@ -47,22 +43,21 @@ func (g *Game) AddCallRates(offered, admitted []float64) {
 		}
 	}
 	at := 0
-	segAt := make([]int, len(g.market.segments))
-	for i := range g.market.segments {
-		segAt[i] = at
-		for _, j := range g.market.segments[i].journeys {
-			add(at, j.tree)
-			at += len(j.path)
+	segAt := make([]int, g.market.Segs.Len())
+	g.market.Segs.eachJourney(func(i, k int, j *journey) {
+		if k == 0 {
+			segAt[i] = at
 		}
-	}
-	for i := range g.market.pushes {
-		p := &g.market.pushes[i]
-		jat := segAt[p.segment]
-		for k, j := range p.journeys(g.market.segments) {
-			add(jat, p.trees[k])
-			jat += len(j.path)
+		add(at, j.Tree())
+		at += len(j.Path())
+	})
+	g.market.Psh.each(func(p *push) {
+		jat := segAt[p.seg()]
+		for k, j := range p.journeys(&g.market.Segs) {
+			add(jat, p.tree(k))
+			jat += len(j.Path())
 		}
-	}
+	})
 	for i := range g.workloads.Len() {
 		w := g.workloads.Workload(i)
 		add(at, w.Tree())

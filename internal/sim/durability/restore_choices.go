@@ -313,7 +313,7 @@ func (cs *restoreChoices) refusal(i int, req restoreReq, gb float64, busy bool) 
 	switch {
 	case busy:
 		return state(registry.RefusalRestoreRunning, fmt.Sprintf("a restore, a test or a reinstall is already running on box %s", id))
-	case req.Image && cs.hardware.OwnWorkInProgress(dest):
+	case req.Image && cs.hardware.Work().OwnWorkInProgress(dest):
 		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	case req.Image && !cs.asks.downForRecovery(dest):
 		return invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s is not down for a lost array or encryption", id))
@@ -321,7 +321,7 @@ func (cs *restoreChoices) refusal(i int, req restoreReq, gb float64, busy bool) 
 		return nil
 	case cs.fleet.State(dest) != registry.BoxUp:
 		return state(registry.RefusalBoxDown, fmt.Sprintf("box %s is %s: data is restored only into a box that is up", id, cs.fleet.State(dest)))
-	case cs.hardware.OwnWorkInProgress(dest):
+	case cs.hardware.Work().OwnWorkInProgress(dest):
 		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	}
 	if c, bounded := cs.disk.CapacityGB(dest); bounded && req.Mode != restorePartial {
@@ -342,7 +342,7 @@ func gbText(gb float64) string { return strconv.FormatFloat(math.Ceil(gb*10)/10,
 // copyDisk is the removable disk holding copy c, −1 for none.
 func (cs *restoreChoices) copyDisk(c copyState) int {
 	for _, m := range *cs.media {
-		if m.Policy() == c.Policy() && m.Point() == c.Point() && registry.WhereRemovable+cs.fleet.ID(cs.hardware.Reads().PartAt(m.Part())) == c.Target() {
+		if m.Policy() == c.Policy() && m.Point() == c.Point() && registry.WhereRemovable+cs.fleet.ID(cs.hardware.Parts().At(m.Part())) == c.Target() {
 			return m.Part()
 		}
 	}
@@ -401,7 +401,7 @@ func (cs *restoreChoices) expectedEnd(p restorePlan) int64 {
 		case m.To() != noTrip:
 			end += max(m.Arrives()-tick, 0)
 		case m.At() >= 0:
-			end += clk.Seconds(cs.sc.Hardware.Sites[cs.hardware.Place(cs.hardware.Reads().PartAt(p.Disk))].Travel.Time)
+			end += clk.Seconds(cs.sc.Hardware.Sites[cs.hardware.Power().Place(cs.hardware.Parts().At(p.Disk))].Travel.Time)
 		}
 	}
 	none := false
@@ -438,7 +438,7 @@ func (cs *restoreChoices) nominalMBs(p restorePlan, from string, dest int) float
 	src := cs.estimates.targetBox(from)
 	rate := cs.estimates.writeMBs(from, src)
 	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable && p.Disk >= 0 && from == p.From {
-		rate = cs.hardware.Reads().RemovableMBs(p.Disk)
+		rate = cs.hardware.Inventory().RemovableMBs(p.Disk)
 	}
 	rate = min(rate, cs.estimates.boxMBs(dest))
 	if src != dest {

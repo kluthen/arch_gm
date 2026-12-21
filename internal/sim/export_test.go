@@ -31,7 +31,7 @@ func UseTickSection(t *testing.T, present func(*scenario.Scenario) bool) {
 
 // HardwareNext is the hardware's next instant, the tick of the earliest
 // pending completion, −1 for none.
-func (g *Game) HardwareNext() int64 { return g.hardware.Reads().Next() }
+func (g *Game) HardwareNext() int64 { return g.hardware.Next() }
 
 // ForceRebuildHit makes the rebuild in progress on box i hit an unreadable
 // sector at its end, whatever its draw was.
@@ -46,7 +46,7 @@ func (g *Game) DurabilityFacts() string {
 		fmt.Fprintf(&b, "%s stored=%.3f enc=%v; ", g.fleet.ID(i), g.disk.StoredOn(i), g.Encrypted(i))
 	}
 	for k := range g.disk.DataCount() {
-		fmt.Fprintf(&b, "%s gb=%.3f losses=%+v; ", g.disk.DataID(k), g.disk.DataGB(k), g.front.Losses().Facts(k))
+		fmt.Fprintf(&b, "%s gb=%.3f losses=%+v; ", g.disk.DataID(k), g.disk.DataGB(k), g.front.Seam().Losses().Facts(k))
 	}
 	return b.String()
 }

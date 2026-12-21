@@ -60,6 +60,7 @@ dependents:
   - [[specification_durability_api]]
   - [[specification_sim_disks]]
   - [[specification_sim_disks_api]]
+  - [[specification_sim_durability_seam]]
   - [[specification_ui_v05_durability_slices]]
   - [[specification_v05_durability_view]]
 type: REQUIREMENT

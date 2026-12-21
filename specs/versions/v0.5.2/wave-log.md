@@ -2342,3 +2342,301 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   plan's header, gates, waves and deltas, and this entry. κ = 2 (21 ∥
   28, then 23). Open: the owner's end review of D619–D626; G9 at the
   release's close.
+
+## Wave 9 — chunks 21, 28, 23 (started 2026-12-21)
+
+Branch `v0.5.2-w9` in `/home/bastien/work/arch_gm-wt/v0.5.2-w9`, cut
+from `main` c4681ff4 (the status fix: waves 5 and 7 marked merged, the
+versions index brought to the code; pushed on the owner's word).
+Driven from the owner's session, which started it on the owner's word
+("we will continue with the next waves"). κ = 2.
+
+### Preflight (documentalist, c6193793)
+
+| Chunk | Verdict | Sign-off pending |
+|---|---|---|
+| 21 | PROCEED | none |
+| 28 | PROCEED | none |
+| 23 | PROCEED | none |
+
+- **Captures** (DRAFT, architecture): `specification_sim_market_front`
+  (21); `specification_sim_restore_state`,
+  `specification_sim_durability_seam` (28);
+  `specification_sim_site_front`, `specification_sim_site_view` (23).
+  The 28 → 23 interface: every site call in durability stays on the
+  concrete `*site.Hardware`; no type split off `restoreState`, nor the
+  seam type, holds a site pointer.
+- **Plan corrections** to spec-writer, applied before any chunk: plan
+  v31, spec D627 (4797ab18): 23 also depends on 21 (both change
+  `segments.go`, `boxes.go`); the three chunks' Atoms lines; chunk 28's
+  ten accessors; chunk 21's file list made explicit (its coordinator
+  method moves are spec-writer's calls under the hand-over, in D627,
+  for the owner's end review).
+- **Drift for the wave sync:** `specification_durability_api` (the
+  front's accessors become `Seam()`), `specification_sim_site_api`
+  (23 changes `Reads`, `Views`, `Forces`), and
+  `specification_spares_and_orders_state` (stale paths since chunk 12).
+- **Order:** 21a ∥ 28; 21b after 21a (21's split rule); 23 after 21b
+  and 28. 21 and 28 both touch `losses_test.go` and `restore_test.go`
+  on different lines: the second to merge resolves.
+
+### Review of D619–D626 (reviewer, at the owner's request)
+
+OKAY for the set; nothing blocks waves 9–11. D619, D620, D622–D626
+sound; D621 a concern, not blocking. Three points for the owner's end
+review:
+
+1. D621 reworded MS §4 item 9, an owner-approved acceptance item (M0
+   "never re-measured between cuts" → M0's revision re-run interleaved
+   beside each wave's): confirm or restore.
+2. D622 reads cut 3's "nothing on `Game`" as allowing one-line exported
+   reads until chunk 26: confirm (G5: no cut narrowed by a log entry).
+3. Cut 3 was recorded met under G5 with its exception line
+   (`restoreState`, "removed by cut 3") still open (chunk 28 fixes it).
+   **For G9 at the release gate:** check every "removed by cut N" line
+   was removed by its cut.
+
+### Chunk 28 merged (6526aa3c, merge 33f65452)
+
+Senior owner; Done when met item by item: `restoreState` 19 fields;
+no `restoreState` exception line (shape check exits 0); `Front` 29
+methods, the test accessors and forces on `Seam`; no expectation
+changed, save bytes and goldens unchanged. Chunk checks all pass,
+`quality-chunk` included (`restore.go` excess 438 → 358).
+Deviations: a new file `durability/restore_state.go` against "Creates:
+none" (the split types kept out of the size offender `restore.go`);
+the bench left for the wave gate. No port, callback or cycle added.
+The `.Seam()` rewrite of the tests' calls was passed to 21a's owner
+for its merge.
+
+Figures: 1 agents, 56 tool calls, 5.4M tokens in / 34k out, max
+context 128k, $2.38 at API prices.
+
+### Chunk 21a merged (705f3c3b, merge 68eb3ce6)
+
+Builder; the half's part of the Done when met: `signals`, `segments`,
+`accounts` own types with their logic, no `*Game`; split owners with
+`files` records; `market` ceiling 117 → 58; ownership and shape checks
+pass; goldens and the 8 reports unchanged; bench first-server 552.0
+vs 549.2 on the wave branch (+0.5 %, one pass after the last fix not
+repeated). Merged 28 first: one conflict, `losses_test.go`, resolved
+to `.Seam()`.
+
+- **Red for the gate:** `quality-chunk` worsens two complexity
+  entries, `accountsSave.checkAccount` and `segments.buildSegment`:
+  the old `market.checkAccount` and `market.buildSegments` under new
+  keys (a re-key like wave 8's D624). Dead code removed after the
+  run; the full chunk gate not re-run.
+- **Left for 21b:** pushes, offers, the front proper (`market` split);
+  the objectives' moves to `objectives.go`, the availability's to
+  `effects.go`, `consistency` to `decode.go`, the `StartPush` /
+  `OpenOffer` adapters to `boxes.go`; `encodePushCount` /
+  `decodePushCount`; `Game`'s count lowered by the market's share
+  (246 now); tests still reach the market's private fields.
+- **To the architect before 21b** (a report item that touches 21b and
+  22): signals and accounts read the segments (`Active()`, `people()`,
+  `seg(i)`) and the accounts command them (`setFigures`,
+  `addWonOffer`) through pointers handed at build, not through the
+  front; `addedAccount` handed to the accounts as a callback.
+- New files beyond the plan's: `market_sections.go`,
+  `segments_minute.go`, `segments_codec.go`, `accounts_step.go`,
+  `accounts_codec.go` (for the wave sync: the capture's file list).
+  `journeyMinute`'s fields exported for reads.
+
+Figures: 1 agents, 134 tool calls, 26.8M tokens in / 128k out, max
+context 285k, $4.64 at API prices.
+
+### Mid-wave: the architect on 21a (spec D628, plan v32, 1b9ed6fe)
+
+ALLOWED: inside the market a type reads and commands a sibling through
+pointers handed at build, changing its state only through its own
+methods; `segments` at the bottom; a knot goes through the front.
+`addedAccountOf` acceptable (a peek, decode only). For chunk 22: the
+callback keyed by the segment's ID, its type exported by `market`
+(added to 22 by spec-writer).
+
+### Chunk 21b merged (16e62dae, merge ed44b6b8)
+
+Builder; checks green, `quality-chunk` passing but for 21a's two
+re-keys (for the gate); goldens, reports unchanged; bench first-server
+522–527 vs 507–520 on the wave branch (noise; not against M0).
+`pushes`, `offers` own types, `market` the front and split; the
+`market` exception line deleted; `Game` 246 → 245 (exceptions line
+lowered to 245). Coordinator moves done; `startPush`, `endPushes`,
+`answerOffer` kept on `Game` in a new `market_calls.go`. Choices: the
+front's five fields exported (`Sig`, `Segs`, `Acc`, `Psh`, `Ofr`) for
+the coordinator's reads; `pushOrigin` in no owner's list. Pointers:
+`pushes` → `offers` → `segments`; no cycle.
+
+**To the architect before 23:** `Game` lowered by 1 against a scope of
+27 market methods on `Game` (Done when: "lower by the market's
+share") — met or short; and the exported fields against chunks 22, 26.
+
+Figures: 1 agents, 60 tool calls, 6.5M tokens in / 48k out, max
+context 152k, $1.48 at API prices.
+
+### Mid-wave: the architect on chunk 21 complete
+
+1. **Done when MET.** No coordinator method in the market owners'
+   files; `demand` on `journey`, `openOffer` folded into
+   `entryGame.OpenOffer`; the rest coordinator methods moved; the four
+   kept on `Game` (`answerOffer`, `startPush`, `endPushes`,
+   `segmentsMinute`) were already joins at base, 1–4 lines each, the
+   pattern of durability's joins in 19c. 246 → 245 confirmed.
+2. **Exported fields: SHORTFALL, for 22b**, no owner ruling (D622
+   settles front-only). 127 non-test calls `g.market.<Sig|Segs|Acc|
+   Psh|Ofr>.x`, among them the market's own per-tick order from
+   `tick.go`. 22b: front commands for the tick's order (ask, add the
+   minute, end the minute), save-part methods, reads one line in
+   `market_reads.go` (26's View), the five fields unexported. Not
+   accessors returning inner pointers (D613). Sent to spec-writer for
+   chunk 22's Scope and Done when.
+
+### Plan v33 (spec D629, a41b662e)
+
+Chunk 22 (wave 10) takes the market front's exported fields as counted
+work: 161 reaches (127 `g.market.<field>.x`, 31 `m.market.<field>.x`
+in `observables.go`, 3 `&g.market.Segs` handed out); the front runs
+the tick's order, save parts, one-line reads; fields unexported; Done
+when: no exported field on the front, the coordinator calls no inner
+type's method. 22 projected 237.5k peak (split 22a/22b holds); the
+chain 22 → 24 → 25 377k: **24 and 25 get their own owners.**
+
+### Chunk 23 merged (dd255aff, merge b83caae2)
+
+Builder; Done when met item by item (site's 132 methods and 27 fields
+shared out among ten inner types and the front; `Reads`, `Views`
+gone, one `site.View`; owners done; both exception lines gone; no
+behaviour change: goldens, 8 reports, save bytes unchanged). Checks
+green but for 21a's two re-keys. Bench first-server parity (563–569
+base vs 561–567; the machine slower than at M0's 343.9).
+
+- Deviations: one commit, not 23a/23b (the halves interlock); `Arrays`
+  and stateless `Inventory` beyond the plan's types (`Parts` would
+  have had 67 methods; it sits at 40); constructors free functions in
+  each owner's files; files outside the lists (`disks`, `boxlife`,
+  durability's site calls, `traffic/marks.go`, `sim` callers).
+- **For the gate's structural review:** callers outside `site` reach
+  the inner types through accessors (`hardware.Parts().X()`), the
+  pattern D629 refused for the market's front (D613: no accessor
+  returning an inner pointer); `Forces` a struct of inner-type
+  pointers. Chunk 26 (views) depends on the answer.
+- For the sync: `specification_sim_site_api`,
+  `specification_hardware_instants_queue`,
+  `specification_spares_and_orders_state` stale.
+- Context: the builder reached 314k at 100 tool calls (past the
+  ~250k watch line, under 350k).
+
+Figures: 1 agents, 100 tool calls, 21.6M tokens in / 177k out, max
+context 314k, $4.67 at API prices.
+
+### Wave 9 gate (2026-12-21)
+
+| Wave 9 results (D599), 2026-12-21 | Wave 9 | Wave 8 |
+|---|---|---|
+| Subsystems done as packages | 10 (unchanged: wave 9 made types, no package; the site's eleven inner owners and `sitefront` done inside `site`; the market's six owners split inside `sim`) | 10 |
+| `Game`'s methods | 245, ceiling 245 (fields 25/25) | 246 |
+| Cycles among subsystems | carried: 0 (not a re-measure gate; the architect: `deps_test.go` unchanged, no cycle among the site's or the market's pointers) | 0 |
+| Types over the limit | 9 lines, all at ceiling; removed: `site.Hardware` methods 132, `market` methods 117, `site.hardwareState` fields 27, `durability.restoreState` fields 24 | 12 lines |
+| Bench vs M0 | M1 met: means, three interleaved rounds, M0 a227d13a vs wave 8dc3cc23 (`go version -m`, unmodified): first-server +1.4 %, v03-reference +4.1 % (worst), v04-reference +2.4 %, api-gateway +2.8 %, caps 0.0 %; `BenchmarkTick` 429.8 vs 442.2 (+2.9 %), 0 allocs; the host loaded (absolute figures above M0's recorded) | M1 met |
+
+- **Checks** (wave worktree; AMD Ryzen 5 PRO 8640HS, host, go1.27.5,
+  `GOAMD64=v1`; a coding-executor): `make lint`, `make quality` (three
+  runs; one vitest `ECONNREFUSED :3000`, passed on rerun: transient),
+  `make test-race`, `make generate` no diff, M2 `make check-reports`
+  (8 identical, no re-record this wave), `doc-ids lint spec`: pass.
+  Fix 8dc3cc23: two baseline entries re-keyed under D624's precedent,
+  same or lower (`(*market).checkAccount` 27 → `(accountsSave).checkAccount`
+  27; `(*market).buildSegments` 29 → `(*segments).buildSegment` 25); no
+  other figure moved. M3: every line at its ceiling.
+- **G5, cut 5: met** (the architect): no `site` type over a limit
+  (`Parts` 40, `Power` 33, `Work` 29, `Orders` 29, …); `reads.go`,
+  `views.go` gone; eleven owners and `sitefront` done. Cut 4 closes
+  at chunk 22.
+- **Architect: DRIFT, one finding.** **F1** `site.View`'s nine
+  accessors returned inner-type pointers (D613, D612; chunk 26's test
+  would fail): fixed cbc30143 (accessors deleted, `Observable` kept;
+  the stale `applyArrival` comment fixed); chunk 26 revised. Rulings
+  (plan v34, 9b0218e5): **D630** the site's reads to read-only callers
+  through one value view per inner type on `site.View`; **D631** the
+  site's inner types are its API (182 calls, all downward, writes
+  through owners' methods), not the market's D629 shortfall; **D632**
+  `Parts` stays at 40, new parts reads on `Inventory`. 51ef3d89 fixed
+  architecture.md §2, §3.2 (false statements); §3.3, §3.4 true.
+- **Wave sync** (documentalist, 1671fc4e): nine DRAFT atoms brought to
+  the code (the five captures; `_sim_site_api` rewritten to D631, its
+  read list for a human's read; `_durability_api` to `Seam()`;
+  `_hardware_instants_queue`, `_spares_and_orders_state` paths); tags
+  on twelve files; no Revisions due (21, 23, 28 carry none); no status
+  change; `atd lint` passes. Drift left: `_sim_site_view` against
+  `Hardware`'s eleven exported accessors (D631 for commanders; chunk
+  26's value views for read-only callers: the atom to say so at 26);
+  `_sim_market_front` records D629's temporary exported fields (22b);
+  `ancestry_complete: false` on the market and site front atoms.
+  Candidates for REVIEW: `_restore_state`, `_durability_seam`,
+  `_site_front`.
+- `doc-ids compare main v0.5.2-w9`: 0 collisions.
+- **For the owner:** the merge (G3); the end review now holds D619–D632
+  (D627 spec-writer's file calls for chunk 21, D628–D632 the
+  architect's structural rulings) and the reviewer's three points
+  (above); nothing blocks wave 10.
+- **For the next driver (wave 10):** chunks 22 (22a, 22b; D629: the
+  161 reaches into the market's inner types undone, fields
+  unexported; the `addedAccountOf` callback keyed by segment ID,
+  D628), then 24 and 25 **each with its own owner** (the chain is
+  377k). D632 binds 24–27. κ = 2.
+
+### v0.5.2 wave 9
+
+- Time: 2026-12-21 11:14 → 2026-12-21 14:01 (2h47)
+- Agents: 16 · tool calls: 621 · model turns: 620
+- Tokens in: 80.6M (fresh 1k, cache write 1.8M, cache read 78.8M) · out: 544k
+- Max context: 314k (chunk-builder: Build chunk 23)
+- Cost: $23.42 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 623fcfa0
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 3 | 294 | 54.9M | 353k | $10.79 | 46% | 314k |
+| driver (top level) | 1 | 51 | 7.7M | 46k | $3.67 | 16% | 180k |
+| spec-writer | 4 | 63 | 3.7M | 32k | $2.62 | 11% | 85k |
+| senior-executor | 1 | 56 | 5.4M | 34k | $2.38 | 10% | 128k |
+| architect | 3 | 55 | 3.3M | 31k | $2.25 | 10% | 90k |
+| documentalist | 2 | 54 | 3.4M | 34k | $1.12 | 5% | 92k |
+| coding-executor | 2 | 48 | 2.3M | 14k | $0.59 | 3% | 66k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 21a | 1 | 134 | 26.8M | 128k | $4.64 | 20% | 285k |
+| 21b | 1 | 60 | 6.5M | 48k | $1.48 | 6% | 152k |
+| 23 | 1 | 100 | 21.6M | 177k | $4.67 | 20% | 314k |
+| 28 | 1 | 56 | 5.4M | 34k | $2.38 | 10% | 128k |
+| outside chunks |  |  |  |  | $10.26 | 44% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 17 | 3% |  | 17k |
+| doc-get | 14 | 2% |  | 35k |
+| plan | 62 | 10% | 11 | 201k |
+| spec | 47 | 8% | 7 | 128k |
+| intent | 16 | 3% | 4 | 59k |
+| other docs | 11 | 2% | 4 | 118k |
+| source | 21 | 3% | 16 | 27k |
+| git | 51 | 8% |  | 157k |
+| shell other | 349 | 56% | 120 | 782k |
+| skills | 8 | 1% |  | 285 |
+| other files | 9 | 1% | 4 | 89k |
+| other tools | 16 | 3% |  | 1k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| chunk-builder | Build chunk 23 | 100 | 314k | $4.67 |
+| chunk-builder | Build chunk 21a | 134 | 285k | $4.64 |
+| driver (top level) | driver session 717ab7b1 | 51 | 180k | $3.67 |
+| chunk-builder | Build chunk 21b | 60 | 152k | $1.48 |
+| senior-executor | Build chunk 28 | 56 | 128k | $2.38 |

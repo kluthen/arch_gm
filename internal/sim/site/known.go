@@ -8,11 +8,15 @@ package site
 // @spec-link [[req_hardware_player_view]]
 // @spec-link [[rule_player_reaches_site_box]]
 // @spec-link [[rule_absent_data_is_data]]
+// @spec-link [[specification_sim_site_front]]
 
 import (
 	"slices"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
 // HwObservable is one observable a hardware sensor grants, on every
@@ -24,27 +28,40 @@ type HwObservable struct {
 	On     registry.TargetKind
 }
 
-// knownState is what follows the player's knowledge of the hardware
-// (specification_known_hardware_projection): the sites the hardware
-// sensor covers; hardware_rev, encoded last in the hardware section; the
+// Known is what follows the player's knowledge of the hardware
+// (specification_known_hardware_projection): the sites the hardware sensor
+// covers; hardware_rev, encoded last in the hardware section; the
 // projection kept from the last tick that computed it, and a buffer for
-// the next, both derived; dirty, set by a tick that may have changed
-// the projection; and, per box, whether its latest minute ended while the
-// player could not reach it.
-type knownState struct {
-	sensed  []bool
-	rev     int64
-	kept    []int64
-	scratch []int64
-	dirty   bool
-	unseen  []bool
+// the next, both derived; dirty, set by a tick that may have changed the
+// projection; and, per box, whether its latest minute ended while the player
+// could not reach it. It reads every other type, none reads it.
+type Known struct {
+	parts   *Parts
+	power   *Power
+	reach   *Reach
+	player  *Player
+	orders  *Orders
+	tickets *Tickets
+	work    *Work
+	// Handed when the game is built, read only.
+	block *scenario.Hardware
+	boxes *boxes.Fleet
+
+	on bool
+	// observables are the hardware sensors' observables, sensors in
+	// registry order.
+	observables []HwObservable
+	sensed      []bool
+	rev         int64
+	kept        []int64
+	scratch     []int64
+	dirty       bool
+	unseen      []bool
 }
 
-// The power states in words, as the view and the sensor name them.
-var powerWords = map[PowerState]string{PowerOn: "on", PowerBattery: "battery", PowerOff: "off"}
-
-// arrayCodes and workCodes are an array's state and a box action's kind
-// as a projection's values; a kind out of workCodes is not the hardware's.
+// The power states in words are the power's; the array states and the box
+// actions are a projection's values; a kind out of workCodes is not the
+// hardware's.
 var (
 	arrayCodes = map[ArrayState]int64{ArrayOK: 1, ArrayDegraded: 2, ArrayRebuilding: 3, ArrayLost: 4}
 	workCodes  = map[string]int64{ActionRebuild: 1, ActionReinstall: 2, ActionBoot: 3}
@@ -56,101 +73,124 @@ const (
 	statusFailed  = "failed"
 )
 
-// Attended tells whether someone is on site k: the player, or its remote
-// hands.
-func (s *Hardware) Attended(k int) bool {
-	return s.hw.playerAt == k || s.block.Sites[k].RemoteHands != nil
+// newKnown makes the known state, reading every other inner type.
+func newKnown(parts *Parts, power *Power, reach *Reach, player *Player, orders *Orders, tickets *Tickets, work *Work) *Known {
+	return &Known{parts: parts, power: power, reach: reach, player: player, orders: orders, tickets: tickets, work: work}
 }
+
+// hand takes what the known state reads of the scenario and the boxes.
+func (k *Known) hand(sc *scenario.Scenario, bx *boxes.Fleet) { k.block, k.boxes = sc.Hardware, bx }
+
+// addObservables lists the hardware sensors' observables, sensors in
+// registry order. A hardware sensor grants nothing on a box: its
+// observables are its targets' (the game's observables).
+func (k *Known) addObservables(set *registry.Set) {
+	for _, e := range set.Sensors.Entries() {
+		if hs, ok := e.Impl.(registry.HardwareSensor); ok {
+			for _, o := range hs.HardwareObservables() {
+				k.observables = append(k.observables, HwObservable{Sensor: hs, Grant: e.Name, Name: o.Name, On: o.On})
+			}
+		}
+	}
+}
+
+// build sets which sites a hardware sensor covers, from each site's
+// sensors (stage 3 admits only hardware sensors there), and the boxes'
+// reach at the minute's end.
+func (k *Known) build() {
+	k.on = true
+	k.sensed = make([]bool, len(k.block.Sites))
+	for i, st := range k.block.Sites {
+		k.sensed[i] = len(st.Sensors) > 0
+	}
+	k.unseen = make([]bool, k.boxes.Count())
+}
+
+// Observable is the hardware sensors' observable at, in registry order, and
+// ObservableCount their number.
+func (k *Known) Observable(at int) HwObservable { return k.observables[at] }
+func (k *Known) ObservableCount() int           { return len(k.observables) }
+
+// Rev is the frame's hardware_rev, and false in a game without a hardware
+// block.
+func (k *Known) Rev() (int64, bool) { return k.rev, k.on }
+
+// Unseen tells whether box i's latest minute ended while the player could
+// not reach it; false without hardware.
+func (k *Known) Unseen(i int) bool { return k.on && k.unseen[i] }
 
 // SensorReaches tells whether the hardware sensor's data reach the player
 // from site k: the sensor covers it and the player reaches it.
-func (s *Hardware) SensorReaches(k int) bool {
-	return s.hw.known.sensed[k] && s.Reaches(s.hw.playerAt, k)
+func (k *Known) SensorReaches(site int) bool {
+	return k.sensed[site] && k.reach.Reaches(k.player.At(), site)
 }
 
 // KnownSite tells whether the state of site k's hardware is known to the
 // player: the site attended, or covered by the hardware sensor and reached
 // by the player.
-func (s *Hardware) KnownSite(k int) bool {
-	return s.Attended(k) || s.SensorReaches(k)
+func (k *Known) KnownSite(site int) bool {
+	return k.player.Attended(site) || k.SensorReaches(site)
 }
 
 // ShownAction is the box action the player view shows on box i: the
 // player's own (OwnAction); else, on a site box, the boot after the
 // player's swap wherever the site, and any other boot where the site is
 // known.
-func (s *Hardware) ShownAction(i int) (OwnAction, bool) {
-	if a, ok := s.OwnAction(i); ok {
+func (k *Known) ShownAction(i int) (OwnAction, bool) {
+	if a, ok := k.work.OwnAction(i); ok {
 		return a, true
 	}
-	if s.SiteBox(i) && s.boxes.State(i) == registry.BoxRestarting && !s.boxes.Own(i) &&
-		(s.work(i).playerBoot || s.KnownSite(s.Place(i))) {
-		return OwnAction{Kind: ActionBoot, UpAt: s.boxes.Pending(i), Started: s.bootStart(i)}, true
+	if k.parts.SiteBox(i) && k.boxes.State(i) == registry.BoxRestarting && !k.boxes.Own(i) &&
+		(k.work.State(i).PlayerBoot || k.KnownSite(k.power.Place(i))) {
+		return OwnAction{Kind: ActionBoot, UpAt: k.boxes.Pending(i), Started: k.work.BootStart(i)}, true
 	}
 	return OwnAction{}, false
 }
 
-// partWord is part i's status in words.
-func (s *Hardware) partWord(i int) string {
-	if s.hw.parts[i].failed {
-		return statusFailed
-	}
-	return statusWorking
-}
-
 // HardwareWord is the state in words of the target an observable of the
 // kind watches.
-func (s *Hardware) HardwareWord(on registry.TargetKind, target int) string {
+func (k *Known) HardwareWord(on registry.TargetKind, target int) string {
 	switch on {
 	case registry.TargetPart:
-		return s.partWord(target)
+		if k.parts.Failed(target) {
+			return statusFailed
+		}
+		return statusWorking
 	case registry.TargetBox:
-		return string(s.ArrayState(target))
+		return string(k.work.ArrayState(target))
 	}
-	return powerWords[s.hw.sites[target].power]
-}
-
-// buildKnown sets which sites a hardware sensor covers, from each site's
-// sensors (stage 3 admits only hardware sensors there), and the boxes'
-// reach at the minute's end.
-func (s *Hardware) buildKnown() {
-	hw := s.hw
-	hw.known.sensed = make([]bool, len(s.block.Sites))
-	for k, st := range s.block.Sites {
-		hw.known.sensed[k] = len(st.Sensors) > 0
-	}
-	hw.known.unseen = make([]bool, s.boxes.Count())
+	words, _ := k.power.SitePower(target)
+	return words
 }
 
 // MarkUnseen records, at a minute's end, which boxes the player cannot
 // reach, as r answers: their readings for that minute are no data in the
 // player view.
-func (s *Hardware) MarkUnseen(r Reacher) {
-	if s.hw == nil {
+func (k *Known) MarkUnseen(r Reacher) {
+	if !k.on {
 		return
 	}
-	for i := range s.boxes.Count() {
-		s.hw.known.unseen[i] = !r.PlayerReaches(i)
+	for i := range k.boxes.Count() {
+		k.unseen[i] = !r.PlayerReaches(i)
 	}
 }
 
 // TouchKnown marks the tick as one that may have changed what the player
 // can know: a hardware instant, an event, an action or a box change.
-func (s *Hardware) TouchKnown() {
-	if s.hw != nil {
-		s.hw.known.dirty = true
+func (k *Known) TouchKnown() {
+	if k.on {
+		k.dirty = true
 	}
 }
 
 // FollowKnown computes the projection after a tick that may have changed
 // it, and moves hardware_rev by one when it differs from the one kept.
-func (s *Hardware) FollowKnown() {
-	if s.hw == nil || !s.hw.known.dirty {
+func (k *Known) FollowKnown() {
+	if !k.on || !k.dirty {
 		return
 	}
-	k := &s.hw.known
 	k.dirty = false
-	k.scratch = s.Project(k.scratch[:0])
+	k.scratch = k.Project(k.scratch[:0])
 	if !slices.Equal(k.scratch, k.kept) {
 		k.rev++
 		k.kept, k.scratch = k.scratch, k.kept
@@ -160,14 +200,13 @@ func (s *Hardware) FollowKnown() {
 // KeepKnown keeps the projection of the state as it is, at the game's
 // start and at a restore, with the boxes' reach for the minute that ended
 // last, as r answers.
-func (s *Hardware) KeepKnown(r Reacher) {
-	if s.hw == nil {
+func (k *Known) KeepKnown(r Reacher) {
+	if !k.on {
 		return
 	}
-	k := &s.hw.known
 	k.dirty = false
-	k.kept = s.Project(k.kept[:0])
-	s.MarkUnseen(r)
+	k.kept = k.Project(k.kept[:0])
+	k.MarkUnseen(r)
 }
 
 // Project appends the known-state projection to p: the player's place and
@@ -179,71 +218,38 @@ func (s *Hardware) KeepKnown(r Reacher) {
 // of the rebuild, reinstall or boot the view shows. Lists are prefixed
 // with their length, so two projections are equal exactly when the player
 // could tell no difference.
-func (s *Hardware) Project(p []int64) []int64 {
-	hw := s.hw
-	p = append(p, int64(hw.playerAt))
-	if tr := hw.trip; tr != nil {
-		p = append(p, 1, int64(tr.dest), tr.arrive, int64(len(tr.then)))
-		for _, a := range tr.then {
-			p = append(p, int64(a.TargetKind), int64(a.Target))
-		}
-	} else {
-		p = append(p, 0)
-	}
-	known := make([]bool, len(hw.sites))
-	for k := range hw.sites {
-		known[k] = s.KnownSite(k)
-		if !known[k] {
+func (k *Known) Project(p []int64) []int64 {
+	p = k.player.project(p)
+	known := make([]bool, len(k.block.Sites))
+	for site := range known {
+		known[site] = k.KnownSite(site)
+		if !known[site] {
 			p = append(p, 0)
 			continue
 		}
-		st := &hw.sites[k]
-		p = append(p, 1, int64(st.power), st.batteryEnd)
+		p = append(p, 1, int64(k.power.powerOf(site)), k.power.SiteBatteryEnd(site))
 	}
-	p = append(p, int64(len(hw.parts)))
-	for i := range hw.parts {
-		pt := &hw.parts[i]
-		p = append(p, int64(pt.model), pt.installed)
-		if known[s.TargetSite(registry.TargetPart, i)] {
-			p = append(p, boolCode(pt.failed))
+	p = append(p, int64(k.parts.Count()))
+	for i := range k.parts.Count() {
+		p = append(p, int64(k.parts.ModelOf(i)), k.parts.Installed(i))
+		if known[k.power.TargetSite(registry.TargetPart, i)] {
+			p = append(p, boolCode(k.parts.Failed(i)))
 		}
 	}
-	for i := range s.boxes.Count() {
-		if s.SiteBox(i) && known[s.Place(i)] {
-			p = append(p, arrayCodes[s.ArrayState(i)])
+	for i := range k.boxes.Count() {
+		if k.parts.SiteBox(i) && known[k.power.Place(i)] {
+			p = append(p, arrayCodes[k.work.ArrayState(i)])
 		}
 	}
-	p = s.projectSupplies(p)
-	for i := range s.boxes.Count() {
-		a, ok := s.ShownAction(i)
+	p = k.orders.project(p)
+	p = k.tickets.project(p)
+	for i := range k.boxes.Count() {
+		a, ok := k.ShownAction(i)
 		if code := workCodes[a.Kind]; ok && code > 0 {
 			p = append(p, code, a.UpAt)
 			continue
 		}
 		p = append(p, 0)
-	}
-	return p
-}
-
-// projectSupplies appends the spares, the orders in transit, the lines
-// subscribed and each ticket's status and instants to p, each list
-// prefixed with its length.
-func (s *Hardware) projectSupplies(p []int64) []int64 {
-	hw := s.hw
-	for _, shelf := range hw.spares {
-		p = append(p, shelf...)
-	}
-	p = append(p, int64(len(hw.orders)))
-	for _, o := range hw.orders {
-		p = append(p, int64(o.site), int64(o.model), o.count, o.at)
-	}
-	p = append(p, int64(len(hw.lines)))
-	for _, l := range hw.lines {
-		p = append(p, int64(l.site), int64(l.model), l.at)
-	}
-	p = append(p, int64(len(hw.tickets)))
-	for _, t := range hw.tickets {
-		p = append(p, int64(t.status), t.expected, t.knownAt, t.closed)
 	}
 	return p
 }
@@ -254,4 +260,15 @@ func boolCode(b bool) int64 {
 		return 1
 	}
 	return 0
+}
+
+// encode writes hardware_rev, last in the hardware section.
+func (k *Known) encode(e *codec.Encoder) { e.Int(k.rev) }
+
+// decode reads hardware_rev, refusing a negative one.
+func (k *Known) decode(d *codec.Decoder) {
+	k.rev = d.Int()
+	if d.Err() == nil && k.rev < 0 {
+		d.Fail("hardware_rev %d", k.rev)
+	}
 }

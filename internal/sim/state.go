@@ -17,7 +17,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/sim/site"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
-	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -93,54 +92,6 @@ const (
 	running status = iota
 	ended
 )
-
-// segment is one customer segment.
-type segment struct {
-	*customers.Segment
-	spec registry.SegmentSpec
-	// active is false for a segment declared active: false until it is
-	// activated: it has no customers, no call class and no minute.
-	active bool
-	// activeAtStart is the scenario's active flag.
-	activeAtStart bool
-	// mix is a journey_mix segment's: its journeys have their own
-	// observables.
-	mix      bool
-	journeys []journey // in file order
-	adequacy float64
-	// asum is Σ A_s(t) over the minute's ticks, the minute integral of
-	// its own activity; activity is the last tick's A_s(t), an output.
-	asum     float64
-	activity float64
-	// badMinutes is the customer-minutes of bad service: per minute whose
-	// Apdex was below adequacy, the customers active in it.
-	badMinutes float64
-	// groups hold an anniversary segment's customers by billing day, paying
-	// per plan; nil for a segment billed on the 1st.
-	groups *ledger.Groups
-	plan   registry.AnniversaryPlan
-	// signals is a delayed_signals segment's delay lines and their state,
-	// nil under signals none.
-	signals *customers.Signals
-	// contract holds a contract segment's accounts; nil for any other kind.
-	contract *contract
-	// wonPush is the customers won from marketing pushes, a part of Won.
-	wonPush int64
-	// wonOffer is the customers offers brought, a part of Won: an activated
-	// segment's initial customers, an account an offer brought once its
-	// term has started. Derived from the offers and the accounts, never
-	// encoded.
-	wonOffer int64
-}
-
-// monthlyValue is what one of the segment's customers counts in the MRR:
-// its monthly price, or an annual plan's price / 12, rounded down.
-func (s *segment) monthlyValue() money.Amount {
-	if s.groups != nil {
-		return s.plan.MonthlyValue
-	}
-	return s.spec.PricePerMonth
-}
 
 // EventOutcome is an event's outcome so far.
 type EventOutcome uint8
@@ -365,7 +316,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.opening()
-	g.hardware.KeepKnown(&g.boxlife)
+	g.hardware.Known().KeepKnown(&g.boxlife)
 	return g, nil
 }
 
@@ -397,8 +348,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.buildOrder()
 	g.buildReach()
-	g.market.buildReputation()
-	g.market.planContract()
+	g.market.Acc.planContract()
 	g.buildMeterOrder()
 	g.disk.Build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || durability.PolicyActionReachable(g.sc, g.set))
 	g.front.Build(durability.Lower{Clock: &g.clock, Tick: &g.tick, Scenario: g.sc, Set: g.set, Disk: &g.disk, Fleet: &g.fleet, Hardware: &g.hardware,
@@ -409,7 +359,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g.buildLedger()
-	g.market.buildInvoices()
+	g.market.Acc.buildInvoices()
 	if err := g.buildEvents(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
@@ -475,7 +425,7 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 	case registry.ModeWholeGame:
 	case registry.ModeRenewal:
 		var ok bool
-		if ob.seg, ob.acc, ok = g.market.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+		if ob.seg, ob.acc, ok = g.market.Acc.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
 			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
 		}
 	case registry.ModePush:
@@ -596,19 +546,19 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			return i, nil
 		}
 	case registry.TargetSegment:
-		for i := range g.market.segments {
-			if g.market.segments[i].ID == ev.Target {
+		for i := range g.market.Segs.Len() {
+			if g.market.Segs.seg(i).ID == ev.Target {
 				return i, nil
 			}
 		}
 	case registry.TargetPart:
-		if g.hardware.Reads().HasHardware() {
-			if i, ok := g.hardware.Reads().PartIndex(ev.Target); ok {
+		if g.hardware.HasHardware() {
+			if i, ok := g.hardware.Parts().Index(ev.Target); ok {
 				return i, nil
 			}
 		}
 	case registry.TargetSite:
-		if k, ok := g.hardware.SiteIndex(ev.Target); ok {
+		if k, ok := g.hardware.Power().SiteIndex(ev.Target); ok {
 			return k, nil
 		}
 	case registry.TargetData, registry.TargetBackup:
@@ -693,7 +643,7 @@ func (g *Game) NextCashCheck() int64 {
 
 // hasCashEffect reports whether offer k has a cash effect.
 func (g *Game) hasCashEffect(k int) bool {
-	return slices.ContainsFunc(g.market.terms(&g.market.offers[k]).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
+	return slices.ContainsFunc(g.market.Ofr.termsOf(k).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
 }
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.

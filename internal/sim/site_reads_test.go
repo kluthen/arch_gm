@@ -9,13 +9,13 @@ type siteNow struct {
 
 func siteNowOf(g *Game, k int) siteNow {
 	h := &g.hardware
-	n := siteNow{cutEnd: h.Reads().SiteCutEnd(k), batteryEnd: h.Reads().SiteBatteryEnd(k), outageEnd: h.Reads().SiteOutageEnd(k)}
+	n := siteNow{cutEnd: h.Power().SiteCutEnd(k), batteryEnd: h.Power().SiteBatteryEnd(k), outageEnd: h.Power().SiteOutageEnd(k)}
 	switch {
-	case h.Reads().SiteOnMains(k):
+	case h.Power().SiteOnMains(k):
 		n.power = "on"
-	case h.Reads().SiteOnBattery(k):
+	case h.Power().SiteOnBattery(k):
 		n.power = "battery"
-	case h.Reads().SiteDark(k):
+	case h.Power().SiteDark(k):
 		n.power = "off"
 	}
 	return n

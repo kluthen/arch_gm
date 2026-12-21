@@ -102,7 +102,7 @@ func TestOrderOfARestoreStartAndEnd(t *testing.T) {
 	got = append(got, durPointOf(h)) // 4: the test ended, the copy proved
 
 	u := durGame(t)
-	u.front.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Usable = false })
+	u.front.Seam().Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Usable = false })
 	u.hand().DeleteData(0, 0.3, true)
 	step(t, u, 60)
 	u.TakeNotices()

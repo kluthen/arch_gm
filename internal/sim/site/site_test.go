@@ -6,18 +6,27 @@ import (
 	"github.com/kluthen/arch_gm/internal/sim/notice"
 )
 
+// newFront is a hardware front with its inner types made and no hardware
+// block: nothing stands on a site, nothing is pending.
+func newFront() *Hardware {
+	var h Hardware
+	h.init()
+	h.next = -1
+	return &h
+}
+
 // A hardware with no hardware block is a working hardware: nothing stands on
 // a site, nothing is pending, nothing replans, and its facts are empty.
 //
 // @test-link [[specification_sim_site_api]]
 func TestAHardwareWithoutABlockIsQuiet(t *testing.T) {
-	var s Hardware
-	if s.Reads().HasHardware() || s.Place(0) != Outside || s.Place(-1) != Outside {
-		t.Errorf("without a block: hardware %v, place %d; want none, outside", s.Reads().HasHardware(), s.Place(0))
+	h := newFront()
+	if h.HasHardware() || h.Power().Place(0) != Outside || h.Power().Place(-1) != Outside {
+		t.Errorf("without a block: hardware %v, place %d; want none, outside", h.HasHardware(), h.Power().Place(0))
 	}
-	s.Replan()
-	if s.Reads().Rev() != 0 || s.Reads().Next() != -1 || len(s.Facts()) != 0 {
-		t.Errorf("without a block: reach revision %d, next %d, %d facts; want none", s.Reads().Rev(), s.Reads().Next(), len(s.Facts()))
+	h.Replan()
+	if h.Reach().Rev() != 0 || h.Next() != -1 || len(h.Facts()) != 0 {
+		t.Errorf("without a block: reach revision %d, next %d, %d facts; want none", h.Reach().Rev(), h.Next(), len(h.Facts()))
 	}
 }
 
@@ -26,14 +35,14 @@ func TestAHardwareWithoutABlockIsQuiet(t *testing.T) {
 //
 // @test-link [[specification_sim_site_facts]]
 func TestFactsKeepTheirOrderAndAreForgotten(t *testing.T) {
-	var s Hardware
-	s.facts = append(s.facts, Fact{Kind: FactBoxChanged, At: 1},
+	h := newFront()
+	h.log.record(Fact{Kind: FactBoxChanged, At: 1},
 		noticeFactOf("k", notice.Info, "text"), Fact{Kind: FactDataLost, At: 1})
-	if f := s.Facts(); len(f) != 3 || f[0].Kind != FactBoxChanged || f[1].Kind != FactNotice || f[1].Notice.Text != "text" || f[2].Kind != FactDataLost {
+	if f := h.Facts(); len(f) != 3 || f[0].Kind != FactBoxChanged || f[1].Kind != FactNotice || f[1].Notice.Text != "text" || f[2].Kind != FactDataLost {
 		t.Fatalf("facts %+v; want a change, a notice, a loss", f)
 	}
-	s.Forget(1)
-	if f := s.Facts(); len(f) != 1 || f[0].Kind != FactBoxChanged {
+	h.Forget(1)
+	if f := h.Facts(); len(f) != 1 || f[0].Kind != FactBoxChanged {
 		t.Errorf("after forgetting from 1: %+v; want the change alone", f)
 	}
 }

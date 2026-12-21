@@ -154,8 +154,8 @@ func TestInternalAndOnlineOverEveryCombination(t *testing.T) {
 							gearOn := power == powerOn || power == powerBattery && kind == "office"
 							wantInternal := sw.none || sw.works && gearOn
 							wantOnline := wantInternal && ln.works && gearOn && !out
-							if g.hardware.Internal(1) != wantInternal || g.hardware.Online(1) != wantOnline {
-								t.Errorf("internal %v, online %v; want %v, %v", g.hardware.Internal(1), g.hardware.Online(1), wantInternal, wantOnline)
+							if g.hardware.Reach().Internal(1) != wantInternal || g.hardware.Reach().Online(1) != wantOnline {
+								t.Errorf("internal %v, online %v; want %v, %v", g.hardware.Reach().Internal(1), g.hardware.Reach().Online(1), wantInternal, wantOnline)
 							}
 						})
 					}
@@ -304,8 +304,8 @@ func TestANetworkOutage(t *testing.T) {
 	if !outage(g, 0, 30*time.Minute) {
 		t.Fatal("an outage with none in progress: no effect")
 	}
-	if siteNowOf(g, 0).outageEnd != start+1800 || g.hardware.Reads().Next() != start+1800 {
-		t.Fatalf("outage: ends %d, next %d; want %d", siteNowOf(g, 0).outageEnd, g.hardware.Reads().Next(), start+1800)
+	if siteNowOf(g, 0).outageEnd != start+1800 || g.hardware.Next() != start+1800 {
+		t.Fatalf("outage: ends %d, next %d; want %d", siteNowOf(g, 0).outageEnd, g.hardware.Next(), start+1800)
 	}
 	if g.BoxState(boxApp) != registry.BoxUp || g.boxlife.Serves(boxApp) || !g.boxlife.Serves(boxDB) || g.BoxCause(boxApp) != causeUnreachable {
 		t.Fatalf("during: server %v serving %v (cause %q), database serving %v; want up, unreachable, database serving",
@@ -452,7 +452,7 @@ func TestReachIsPerCall(t *testing.T) {
 	g := powerGame(t, reachPerCall()...)
 	web := boxIndex(t, g, "web")
 	step(t, g, 10*3600-3600) // 11:00 local, Monday
-	bakeries, cafes := g.place(g.market.segments[0].journeys[0].tree), g.place(g.market.segments[1].journeys[0].tree)
+	bakeries, cafes := g.place(g.market.Segs.seg(0).journeys[0].tree), g.place(g.market.Segs.seg(1).journeys[0].tree)
 	if g.traffic.Outputs()[cafes].ErrorRate != 0 || g.traffic.Outputs()[bakeries].ErrorRate != 0 {
 		t.Fatalf("online: error rates %v, %v; want 0", g.traffic.Outputs()[bakeries].ErrorRate, g.traffic.Outputs()[cafes].ErrorRate)
 	}

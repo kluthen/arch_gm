@@ -29,7 +29,7 @@ What sits on a site's shelf, what is on its way, and what a line subscribed in p
 - Encoded inside the hardware section after the player's location (specification_player_location_state): the spares, per site in file order and per model in the block's order, each a count (a fixed shape); the orders in transit, then the lines subscribed, each a length-prefixed list. The installed parts' fee is part of the installed parts' sub-list.
 
 ## TECHNICAL INTERFACE
-internal/sim/orders.go: spares, orders, lines subscribed, deliveries and their part of the hardware section; internal/sim/hardware.go: the installed parts' fee; internal/sim/tick.go: serviceFees and comingFees read the fees kept (the 1st's entries, and the upcoming rows with the lines subscribed and not yet installed); internal/registry/engine.go: ModelAction, and HardwareView's Spares, Stock, Free and Awaiting; internal/content/order_part.go, swap_part.go, install_part.go: the entries.
+internal/sim/site/orders.go: spares, orders, lines subscribed, deliveries and their part of the hardware section; internal/sim/site/parts.go: the installed parts' fee; internal/sim/tick.go: serviceFees and comingFees read the fees kept (the 1st's entries, and the upcoming rows with the lines subscribed and not yet installed); internal/registry/engine.go: ModelAction, and HardwareView's Spares, Stock, Free and Awaiting; internal/content/order_part.go, swap_part.go, install_part.go: the entries.
 
 ## EXPECTATION
 - An order of two disks at 110.00 with a 3-day lead time books 220.00 at once and adds two spares 259,200 ticks later, with parts_delivered.

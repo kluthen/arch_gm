@@ -31,7 +31,7 @@ func TestPeakEndMemoriesInTheGame(t *testing.T) {
 	if !slices.Contains(g.optional, memoriesSection) {
 		t.Fatal("a peak_end game has no memories section")
 	}
-	s := &g.market.segments[0]
+	s := g.market.Segs.seg(0)
 	if r := valueOf(t, g, "bakeries.remembered"); !r.Data || r.Float != s.Remembered || r.Float <= s.Satisfaction {
 		t.Errorf("remembered at the start %+v; want R %v, above the stock %v", r, s.Remembered, s.Satisfaction)
 	}
@@ -52,8 +52,8 @@ func TestPeakEndMemoriesInTheGame(t *testing.T) {
 		t.Fatal(err)
 	}
 	sameGame(t, r, g)
-	if r.market.segments[0].Remembered != s.Remembered {
-		t.Errorf("restored R %v; want %v", r.market.segments[0].Remembered, s.Remembered)
+	if r.market.Segs.seg(0).Remembered != s.Remembered {
+		t.Errorf("restored R %v; want %v", r.market.Segs.seg(0).Remembered, s.Remembered)
 	}
 
 	// A truncated memories section is refused.
@@ -78,7 +78,7 @@ func TestNoMemoriesWithoutPeakEnd(t *testing.T) {
 	if slices.Contains(g.optional, memoriesSection) {
 		t.Error("a game without peak_end has the memories section")
 	}
-	s := &g.market.segments[0]
+	s := g.market.Segs.seg(0)
 	stepTo(t, g, 3600)
 	if v := valueOf(t, g, "bakeries.remembered"); v.Float != s.Satisfaction {
 		t.Errorf("remembered %v under asymmetric_stock; want the stock %v", v.Float, s.Satisfaction)

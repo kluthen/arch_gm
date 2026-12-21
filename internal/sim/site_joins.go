@@ -26,7 +26,7 @@ import (
 // power supplies has failed, else power when its site is off, else crash;
 // unreachable for an up site box a caller cannot reach; empty otherwise.
 func (g *Game) BoxCause(i int) string {
-	if g.fleet.State(i) == registry.BoxUp && g.hardware.Place(i) != outside && !g.boxlife.Serves(i) {
+	if g.fleet.State(i) == registry.BoxUp && g.hardware.Power().Place(i) != outside && !g.boxlife.Serves(i) {
 		return site.CauseUnreachable
 	}
 	if g.fleet.State(i) != registry.BoxDown {
@@ -35,16 +35,16 @@ func (g *Game) BoxCause(i int) string {
 	if g.boxlife.Encrypted(i) {
 		return site.CauseEncrypted
 	}
-	return g.hardware.Reads().HardwareCause(i)
+	return g.hardware.Power().HardwareCause(i)
 }
 
 // Parts lists the game's parts, in the part list's order; nil without
 // hardware.
-func (g *Game) Parts() []PartStatus { return g.hardware.Parts() }
+func (g *Game) Parts() []PartStatus { return g.hardware.Parts().Status() }
 
 // ArrayState is box i's array state, empty for a box with no site:
 // rebuilding while the player's rebuild runs on an array not lost.
-func (g *Game) ArrayState(i int) ArrayState { return g.hardware.ArrayState(i) }
+func (g *Game) ArrayState(i int) ArrayState { return g.hardware.Work().ArrayState(i) }
 
 // hardwareSection is the hardware's optional state section
 // (specification_hardware_state_section), the site package's Encode and
@@ -70,7 +70,7 @@ func (g *Game) decodeHardware(d *decoder) {
 	}
 	g.afterSite(len(g.hardware.Facts()))
 	if d.Err() == nil {
-		g.hardware.KeepKnown(&g.boxlife)
+		g.hardware.Known().KeepKnown(&g.boxlife)
 	}
 }
 
@@ -80,17 +80,15 @@ func (g *Game) decodeHardware(d *decoder) {
 // (site.Hardware.OpenReach), which sets the boxes' reach flags as it
 // replans. It runs once the segments are built.
 func (g *Game) buildReach() {
-	if !g.hardware.Reads().HasHardware() {
+	if !g.hardware.HasHardware() {
 		return
 	}
 	callers := make([][]int, g.fleet.Count())
-	for i := range g.market.segments {
-		for _, j := range g.market.segments[i].journeys {
-			for _, st := range j.path {
-				callers[st.Box] = appendNew(callers[st.Box], traffic.CallerBox(j.path, st))
-			}
+	g.market.Segs.eachJourney(func(_, _ int, j *journey) {
+		for _, st := range j.Path() {
+			callers[st.Box] = appendNew(callers[st.Box], traffic.CallerBox(j.Path(), st))
 		}
-	}
+	})
 	g.addWorkloadCallers(callers)
 	n := len(g.hardware.Facts())
 	g.hardware.OpenReach(callers)
@@ -104,10 +102,10 @@ func (g *Game) buildReach() {
 func (g *Game) markFrom() {
 	var s *site.Hardware
 	var l *boxlife.Boxlife
-	if g.hardware.Reads().Views().HasCallers() {
+	if g.hardware.Reach().HasCallers() {
 		s = &g.hardware
 	}
-	if g.hardware.Reads().HasHardware() || g.disk.BackupsCanRun() {
+	if g.hardware.HasHardware() || g.disk.BackupsCanRun() {
 		l = &g.boxlife
 	}
 	g.traffic.MarkFrom(s, l)
@@ -120,20 +118,20 @@ func (g *Game) PlayerReaches(i int) bool { return g.boxlife.PlayerReaches(i) }
 // OwnWorkInProgress tells whether the player's own rebuild or reinstall,
 // its boot included, is in progress on box i: what rebuild_array's
 // precondition reads.
-func (g *Game) OwnWorkInProgress(i int) bool { return g.hardware.OwnWorkInProgress(i) }
+func (g *Game) OwnWorkInProgress(i int) bool { return g.hardware.Work().OwnWorkInProgress(i) }
 
 // SiteBox tells whether box i stands on a site, with an array.
-func (g *Game) SiteBox(i int) bool { return g.hardware.SiteBox(i) }
+func (g *Game) SiteBox(i int) bool { return g.hardware.Parts().SiteBox(i) }
 
 // answers tells whether site box i answers the player's restart: on its
 // site by hand; from afar when reached, powered, with a working power
 // supply and its array not lost.
 func (g *Game) answers(i int) bool {
 	s := &g.hardware
-	if !s.SiteBox(i) || s.Reads().Views().PlayerAt() == s.Place(i) {
+	if !s.Parts().SiteBox(i) || s.Player().At() == s.Power().Place(i) {
 		return true
 	}
-	return g.consoleAnswers(i) && !s.Reads().ArrayLost(i)
+	return g.consoleAnswers(i) && !s.Arrays().ArrayLost(i)
 }
 
 // consoleAnswers tells whether site box i's console answers the player:
@@ -141,10 +139,10 @@ func (g *Game) answers(i int) bool {
 // supply on a powered site, whatever its array.
 func (g *Game) consoleAnswers(i int) bool {
 	s := &g.hardware
-	if s.Reads().Views().PlayerAt() == s.Place(i) {
+	if s.Player().At() == s.Power().Place(i) {
 		return true
 	}
-	return g.PlayerReaches(i) && s.SitePowered(i) && s.Powered(i)
+	return g.PlayerReaches(i) && s.Power().SitePowered(i) && s.Parts().Powered(i)
 }
 
 // actionFailed emits action_failed for the player's action of that kind on
@@ -185,7 +183,7 @@ func (e *entryGame) RebuildArray(box int) {
 		return
 	}
 	n := len(e.g.hardware.Facts())
-	if reason := e.g.hardware.RebuildArray(box, e.g.tick); reason != "" {
+	if reason := e.g.hardware.Work().RebuildArray(box, e.g.tick); reason != "" {
 		e.g.actionFailed(kind, box, reason)
 	}
 	e.g.afterSite(n)
@@ -202,31 +200,31 @@ func (e *entryGame) mustAct(box int) string {
 
 // Supplied tells whether part i has a supplier: what open_ticket's
 // precondition reads.
-func (g *Game) Supplied(i int) bool { return g.hardware.Reads().Views().Supplied(i) }
+func (g *Game) Supplied(i int) bool { return g.hardware.Tickets().Supplied(i) }
 
 // TicketOpen tells whether a ticket on part i is not closed yet, a known
 // incident's included.
-func (g *Game) TicketOpen(i int) bool { return g.hardware.TicketOpen(i) }
+func (g *Game) TicketOpen(i int) bool { return g.hardware.Tickets().TicketOpen(i) }
 
 // TicketTerms are what a ticket on part i opened at the tick the game is at
 // would be: its supplier and the instant it is expected by; false for a
 // part with no supplier.
 func (g *Game) TicketTerms(i int) (SupplierRef, time.Time, bool) {
-	return g.hardware.TicketTerms(i, g.tick)
+	return g.hardware.Tickets().TicketTerms(i, g.tick)
 }
 
 // Suppliers lists the suppliers in their derived order; nil without
 // hardware.
-func (g *Game) Suppliers() []Supplier { return g.hardware.Suppliers() }
+func (g *Game) Suppliers() []Supplier { return g.hardware.Tickets().Suppliers() }
 
 // Tickets lists every ticket of the game, in opening order; nil without
 // hardware.
-func (g *Game) Tickets() []Ticket { return g.hardware.Tickets() }
+func (g *Game) Tickets() []Ticket { return g.hardware.Tickets().List() }
 
 // OpenTicket opens the player's ticket on the part.
 func (e *entryGame) OpenTicket(part int, about string) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.OpenTicket(part, about, e.g.tick)
+	e.g.hardware.Tickets().OpenTicket(part, about, e.g.tick)
 	e.g.afterSite(n)
 }
 

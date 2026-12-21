@@ -85,7 +85,7 @@ func (rc *recovery) downForRecovery(i int) bool {
 
 // arrayLost tells whether site box i's array is lost.
 func (rc *recovery) arrayLost(i int) bool {
-	return rc.hardware.Reads().ArrayLost(i)
+	return rc.hardware.Arrays().ArrayLost(i)
 }
 
 // recoverable tells whether the restore button offers box i an image
@@ -99,7 +99,7 @@ func (rc *recovery) needsSwap(i int) bool {
 	if !rc.arrayLost(i) {
 		return false
 	}
-	return rc.hardware.Reads().ArrayHasFailedDisk(i)
+	return rc.hardware.Arrays().ArrayHasFailedDisk(i)
 }
 
 // reinstallSeconds is the time of box i's reinstall: its hardware's on a
@@ -153,8 +153,8 @@ func (rc *recovery) phase(t int64) {
 // encryption is cleared and the box boots when it can run.
 func (rc *recovery) finishReinstall(i int) {
 	box := rc.fleet.ID(i)
-	if rc.hardware.SiteBox(i) {
-		rc.hardware.RemakeArray(i)
+	if rc.hardware.Parts().SiteBox(i) {
+		rc.hardware.Arrays().RemakeArray(i)
 		if rc.arrayLost(i) {
 			rc.endFailed(i, reasonArrayLost)
 			return
