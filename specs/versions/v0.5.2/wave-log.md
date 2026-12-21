@@ -3160,3 +3160,33 @@ M0: M1 on an idle host at the gate.
 
 Figures: 1 agents, 71 tool calls, 12.8M tokens in / 87k out, max
 context 294k, $2.86 at API prices.
+
+### Chunk 27 merged (5e3d8cd4, merge cca8400f)
+
+Builder; Done when met: `schedule` (28 methods, 9 fields),
+`objectives` (22, 9), `availability` (8, 5), each with its own
+receivers; adapters one command each; the schedule the market's
+`EventBook` by pointer with `drawDuration` (`schedule_test.go`: a
+later event seen; its red was a compile failure only); `Game` 154 →
+121 methods (ceiling 121), 25 fields. Chunk checks pass,
+`quality-chunk` included; reports, goldens, save bytes unchanged.
+Choices and deviations: `scheduleReads`, `objectiveReads`,
+`availabilityReads` embedded in `packageViews` instead of the types
+(embedding `schedule` would export `EventBook`'s methods on `Game`;
+by-value embedding ~30 staticcheck findings), not named `…View`
+(`AvailableActions`, `ObjectiveTerms` return slices/maps as before);
+`site.Hardware.Answers(i, Reacher)` added (a join over four site inner
+types, read as allowed by D631); `buildConditionals`,
+`buildObjectives`, `buildEvents` moved onto their types (one fewer for
+30); `applyEffects`, `deriveOffers` kept on `Game` (a judgement call);
+`front.BuildLosses()` reordered on the error path only; `Game.value`
+to `export_test.go`; the three types not added as owners to the
+ownership table. **Cycle:** market → `schedule` (`EventBook`) and
+`schedule` → market (its view, segment ids), previously hidden
+through `Game`. **Bench:** +0.7 % over its base (350.1 / 352.6),
++2.5 % over M0; the `checks` layer slower (~25–33 ns/tick, non-inlined
+`judge`/`verdict`?): look at the gate, `api-gateway` especially.
+Report items touching chunk 30 sent to the architect before 30.
+
+Figures: 1 agents, 63 tool calls, 8.3M tokens in / 67k out, max
+context 216k, $2.00 at API prices.

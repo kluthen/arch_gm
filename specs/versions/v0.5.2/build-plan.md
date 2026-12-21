@@ -2234,7 +2234,7 @@ Architecture doc: §3
 
 ### Chunk 27 — The coordinator's own types
 
-Status: planned
+Status: merged (w11, cca8400f)
 Wave: 11
 Owner: builder
 Depends on: chunk 26
@@ -2299,6 +2299,14 @@ Architecture doc: §3, §4, §6, §7
   embedded, its callers unchanged); its fields at most 25; both figures
   in the commit; everything passes.
 - Verification: chunk checks.
+- Record: 5e3d8cd4 (merge cca8400f); `Game` 154 → 121 methods, 25
+  fields; `schedule` 28, `objectives` 22, `availability` 8 methods.
+  Differs: the three types are named fields, their `…Reads` embedded
+  in `packageViews` (not the types); `site.Hardware.Answers` added;
+  `buildConditionals`, `buildObjectives`, `buildEvents` moved onto
+  their types (30's); `applyEffects`, `deriveOffers` kept on `Game`; a
+  market ↔ `schedule` cycle made visible (wave log; to the architect
+  before chunk 30).
 
 ### Chunk 28 — A restore's state within the limits; the front's test seam
 
