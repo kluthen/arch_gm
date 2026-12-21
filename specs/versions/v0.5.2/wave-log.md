@@ -2733,3 +2733,30 @@ context 160k, $1.61 at API prices.
 - 22a's Record line corrected: the private names are chunk 29's to
   export.
 - For the owner's end review: D633, D634, D636, D637.
+
+### Chunk 22b merged (250fe6ed, merge d4be7243)
+
+Builder; Done when met item by item: fields unexported, the coordinator
+reaches no inner method or front field (ownership check, owners split);
+front 31 methods (`MarketSeam` 26, `SaveParts` 31; `accounts` 39,
+`segments` 39, `pushes` 38); five value views, one line per read in
+`market_reads.go`; one save-parts entry; `seamOf` guarded by
+`TestNoGameCodeCallsAForce`; named Force writes, `SegSeam` by value;
+no callback or hand-over gives out an inner pointer; `JourneyMinute`,
+`PushOriginKind`; `ContractOf` gone; `AddedAccountOf` keyed by segment
+ID; save bytes, goldens and reports unchanged. Chunk checks pass,
+`quality-chunk` included (three dead functions removed).
+Choices and deviations, for the gate's architect: ending the minute
+stays two commands (`RecordMinute`, `ResetMinute`: the conditionals and
+`workloads.Minute()` read between them); `AddMinute` reorders the
+pushes' and segments' integrals before the boxes' metering, commuting
+(proof in the commit); `seg(i)` kept between sibling types (D628);
+`market_save.go` added; the signals seam returns copies; architecture
+§3.4 updated. For chunk 29: `pushOrigin` in `StartPush`'s signature
+(already in 29's exports); `encoder`/`decoder` are `sim`'s aliases of
+`codec`'s, renamed by the move as `durability` did (driver checked).
+Bench: one run 345.5 vs M0 343.9 ns/tick, two noisy runs after; the Go
+benchmarks not run: M1 at the gate.
+
+Figures: 1 agents, 112 tool calls, 16.4M tokens in / 83k out, max
+context 214k, $2.98 at API prices.
