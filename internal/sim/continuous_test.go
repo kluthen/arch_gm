@@ -18,11 +18,11 @@ const mainPITR = mainToCloud + `  - {id: main-pitr, what: data.main, kind: conti
 // shipOf is the continuous policy's log.
 func shipOf(t *testing.T, g *Game, id string) durability.ShipRec {
 	t.Helper()
-	k := g.front.Shipping().Index(id)
+	k := g.front.Seam().Shipping().Index(id)
 	if k < 0 {
 		t.Fatalf("no log for %s", id)
 	}
-	return g.front.Shipping().Recs()[k]
+	return g.front.Seam().Shipping().Recs()[k]
 }
 
 // noticed tells whether a notice of that kind was given since the last
@@ -135,7 +135,7 @@ func TestSaveWithAContinuousBacklogResumesIdentically(t *testing.T) {
 		x.forceBoxState(boxIndex(t, x, "backups-1"), registry.BoxUp)
 		step(t, x, 20*secondsPerMinute)
 	}
-	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.front.Shipping().Recs(), g.front.Shipping().Recs()) {
+	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.front.Seam().Shipping().Recs(), g.front.Seam().Shipping().Recs()) {
 		t.Error("after catching up, the restored game differs")
 	}
 }
@@ -173,8 +173,8 @@ func TestContinuousChangedAndDeleted(t *testing.T) {
 	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 		"delete": {Kind: registry.RawBool, Text: "true"}})})
 	step(t, g, 1)
-	if g.front.Shipping().Count() != 0 || slices.ContainsFunc(g.front.Transfers().Recs(), func(x durability.TransferRec) bool { return x.Shipping }) {
-		t.Errorf("after a delete: logs %+v, transfers %+v", g.front.Shipping().Recs(), g.front.Transfers().Recs())
+	if g.front.Seam().Shipping().Count() != 0 || slices.ContainsFunc(g.front.Seam().Transfers().Recs(), func(x durability.TransferRec) bool { return x.Shipping }) {
+		t.Errorf("after a delete: logs %+v, transfers %+v", g.front.Seam().Shipping().Recs(), g.front.Seam().Transfers().Recs())
 	}
 }
 
@@ -200,7 +200,7 @@ func pitrGame(t *testing.T, policies string, events string) *Game {
 // instant is found: the refusal the request meets, nil when none.
 func pointInTimeAt(t *testing.T, g *Game, at string) *registry.Refusal {
 	t.Helper()
-	return g.front.Choices().FindPointInTime("main-pitr", "backups-1", "data.main", tickOf(t, g, at))
+	return g.front.Seam().Choices().FindPointInTime("main-pitr", "backups-1", "data.main", tickOf(t, g, at))
 }
 
 // After ransomware a continuous policy with no object lock has no window

@@ -70,10 +70,12 @@ type  market internal/sim market account contract offer push
 # each held apart by this check alone, each marked done with the files of its
 # free functions. The front (records, the nine's records side by side; Front,
 # which binds the types, holds the phases' order and the routines and hands a
-# run's outcomes on; frontAsks, which answers the types' asks), the view (View)
-# and the save parts are the package's files, listed by no owner: they hold no
-# game and reach the types through their methods. The restore button's image
-# restore and reinstall (recovery.go) are the restores'.
+# run's outcomes on; frontAsks, which answers the types' asks), the view (View),
+# the front's test seam (Seam, front_seam.go) and the save parts are the
+# package's files, listed by no owner: they hold no game and reach the types
+# through their methods. The restore button's image restore and reinstall
+# (recovery.go) and a restore's split state (restore_state.go: restoreStage,
+# restoreLegs, restoreWay, chunk 28) are the restores'.
 owner policies
 type  policies internal/sim/durability policies policyList policyState runReport PolicyRec
 files policies internal/sim/durability/policies.go internal/sim/durability/policies_seam.go
@@ -115,8 +117,8 @@ files restorechoices internal/sim/durability/restore_choices.go internal/sim/dur
 done  restorechoices
 
 owner restores
-type  restores internal/sim/durability restores restoreState restoreOutcome recovery RestoreRec RestoreReq RestoreSeam
-files restores internal/sim/durability/restore.go internal/sim/durability/recovery.go internal/sim/durability/restore_seam.go
+type  restores internal/sim/durability restores restoreState restoreStage restoreLegs restoreWay restoreOutcome recovery RestoreRec RestoreReq RestoreSeam
+files restores internal/sim/durability/restore.go internal/sim/durability/restore_state.go internal/sim/durability/recovery.go internal/sim/durability/restore_seam.go
 done  restores
 
 owner monitoring

@@ -29,7 +29,7 @@ func TestRestoreRecStateFailsLoudOnAnUnnamedModeOrPhase(t *testing.T) {
 		}()
 	}
 	s := RestoreRec{Mode: registry.ModePartial, Phase: "copy", Box: 3}.state()
-	if s.mode != restorePartial || s.phase != restorePhase(2) || s.box != 3 {
+	if s.mode != restorePartial || s.stage.phase != restorePhase(2) || s.box != 3 {
 		t.Errorf("state = %+v", s)
 	}
 }

@@ -395,7 +395,15 @@ refused, the removable disk holding a copy) and the **restores**
 start to its outcome, its phases, legs, way and asked rate, the restore
 tests a policy is due, its part of the section) are types of the front
 too (chunk 19b), bound by `Front.Build` the same way, never handed the
-game. The restores call the choices, the transfers, the estimates and
+game. A restore's record (`restoreState`, `restore_state.go`, at most 20
+fields) holds its phase state (`restoreStage`: the phase, the start's end
+tick, whether the copy is paused), its leg state (`restoreLegs`: the GB
+the copy and the log legs move) and its way state (`restoreWay`: the
+log's target, whether a dump's, the carried removable disk), each with
+its logic on its own receiver and no pointer outside durability's types;
+the restores read the site, the boxes and the disks and hand each the
+values it needs, and the restores' encoder and decoder write them field
+by field in the order the record had (chunk 28). The restores call the choices, the transfers, the estimates and
 the media; the choices call the shipping (a window), the estimates and
 the media (a disk's trip), never the restores: whether a restore runs on
 the box a request restores into is handed to the choices' `refusal` and
@@ -456,8 +464,13 @@ a type with no state of its own, holding the front, whose exported
 methods are the reads the game's own read the coordinator's. The front's
 and the view's files (`front.go`, `coordinator.go`, `reads.go`,
 `parts.go`, `presence.go`, `names.go`, `holders.go`,
-`durability_view.go`) are the package's, listed by no owner: they hold no
-game and reach the types through their methods. What stays in `sim` of
+`durability_view.go`, `front_seam.go`) are the package's, listed by no owner: they hold no
+game and reach the types through their methods. The tests reach the
+types through the front's one test method, `Front.Seam()`, which returns
+the seam (`Seam`, `front_seam.go`, holding the front and nothing else):
+the ten types' accessors, the transfers', restores' and losses' own seams
+among them, and the two forces (`ForceStartRun`, `ForceHoldersAsk`), so
+the front declares no accessor or force (chunk 28). What stays in `sim` of
 durability is `Game`'s one field, the section's registration
 (`durabilitySection`, `durability.go`: what makes it present and its
 calls of `Front.EncodeParts` and `DecodeParts`, the parts and their byte

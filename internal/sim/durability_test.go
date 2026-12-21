@@ -118,7 +118,7 @@ func TestSetPolicyCreatesChangesDeletes(t *testing.T) {
 	if p := g.Policies()[2]; p.ID != "auth" || p.Settings.Every != 7*24*time.Hour || p.Settings.Retention != 10*24*time.Hour {
 		t.Fatalf("auth after its change: %+v", p)
 	}
-	if c := g.front.Copies().Recs()[0]; c.Expires != c.Point+10*86400 {
+	if c := g.front.Seam().Copies().Recs()[0]; c.Expires != c.Point+10*86400 {
 		t.Errorf("the copy expires at %d; want its point plus the new 10 days", c.Expires)
 	}
 	resumes()
@@ -126,18 +126,18 @@ func TestSetPolicyCreatesChangesDeletes(t *testing.T) {
 	del := map[string]registry.Raw{"delete": {Kind: registry.RawBool, Text: "true"}}
 	g.Queue(Action{Kind: "set_policy", Target: "auth", Params: setPolicyBlock(t, g, del)})
 	step(t, g, 1)
-	if len(g.Policies()) != 3 || g.front.Policies().Index("auth") >= 0 {
+	if len(g.Policies()) != 3 || g.front.Seam().Policies().Index("auth") >= 0 {
 		t.Fatalf("auth not deleted: %+v", g.Policies())
 	}
 	// The other policies' runs keep copies too: the auth database holds
 	// its data, the deleted policy's copy, and theirs.
 	others := 0.0
-	for _, c := range g.front.Copies().Recs() {
+	for _, c := range g.front.Seam().Copies().Recs() {
 		if c.Policy != "auth" && c.Target == "db-auth-1" {
 			others += c.GB
 		}
 	}
-	for _, x := range g.front.Transfers().Recs() {
+	for _, x := range g.front.Seam().Transfers().Recs() {
 		if x.To == "db-auth-1" {
 			others += x.Reserved
 		}
@@ -195,7 +195,7 @@ func TestSetPolicyRefusals(t *testing.T) {
 		})
 	}
 	for k := len(g.Policies()); k < registry.MaxPolicies; k++ {
-		g.front.Policies().ForceAppend(0, func(p *durability.PolicyRec) { p.ID = "p" + string(rune('a'+k)) })
+		g.front.Seam().Policies().ForceAppend(0, func(p *durability.PolicyRec) { p.ID = "p" + string(rune('a'+k)) })
 	}
 	r := g.CheckPolicyAction("set_policy", "one-more", setPolicyBlock(t, g, with(weekly("7d"), "create", yes)), nil)
 	if r == nil || r.Code != registry.RefusalTooManyPolicies || r.Path != "target" {
@@ -215,27 +215,29 @@ func TestDurabilityDecodeRefuses(t *testing.T) {
 		spoil func(f *durability.Front)
 	}{
 		{"seventeen policies", func(f *durability.Front) {
-			for k := len(f.Policies().Recs()); k <= registry.MaxPolicies; k++ {
-				f.Policies().ForceAppend(0, func(p *durability.PolicyRec) { p.ID = "p" + string(rune('a'+k)) })
+			for k := len(f.Seam().Policies().Recs()); k <= registry.MaxPolicies; k++ {
+				f.Seam().Policies().ForceAppend(0, func(p *durability.PolicyRec) { p.ID = "p" + string(rune('a'+k)) })
 			}
 		}},
 		{"a policy twice", func(f *durability.Front) {
-			f.Policies().ForceEdit(1, func(p *durability.PolicyRec) { p.ID = f.Policies().Recs()[0].ID })
+			f.Seam().Policies().ForceEdit(1, func(p *durability.PolicyRec) { p.ID = f.Seam().Policies().Recs()[0].ID })
 		}},
 		{"a policy on no data", func(f *durability.Front) {
-			f.Policies().ForceEdit(0, func(p *durability.PolicyRec) { p.Set.What = "data.nope" })
+			f.Seam().Policies().ForceEdit(0, func(p *durability.PolicyRec) { p.Set.What = "data.nope" })
 		}},
 		{"no target", func(f *durability.Front) {
-			f.Policies().ForceEdit(0, func(p *durability.PolicyRec) { p.Set.Where = nil })
+			f.Seam().Policies().ForceEdit(0, func(p *durability.PolicyRec) { p.Set.Where = nil })
 		}},
 		{"a throttle not finite", func(f *durability.Front) {
-			f.Policies().ForceEdit(0, func(p *durability.PolicyRec) { p.Set.ThrottleMBs = math.Inf(1) })
+			f.Seam().Policies().ForceEdit(0, func(p *durability.PolicyRec) { p.Set.ThrottleMBs = math.Inf(1) })
 		}},
 		{"a copy nowhere", func(f *durability.Front) {
-			f.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Target = "nowhere" })
+			f.Seam().Copies().ForceEdit(0, func(c *durability.CopyRec) { c.Target = "nowhere" })
 		}},
-		{"a copy's size not finite", func(f *durability.Front) { f.Copies().ForceEdit(0, func(c *durability.CopyRec) { c.GB = math.NaN() }) }},
-		{"a negative sequence number", func(f *durability.Front) { f.Transfers().ForceBookNext(-1) }},
+		{"a copy's size not finite", func(f *durability.Front) {
+			f.Seam().Copies().ForceEdit(0, func(c *durability.CopyRec) { c.GB = math.NaN() })
+		}},
+		{"a negative sequence number", func(f *durability.Front) { f.Seam().Transfers().ForceBookNext(-1) }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := fixtureGame(t, sixBoxes, withBackups(twoPolicies+`  - {id: auth, what: data.accounts, kind: full, every: 1d, where: [db-auth-1], retention: 3d,
@@ -295,7 +297,7 @@ customers:
 	if orders.EgressPerRun != money.Amount(900_000) || orders.LineSeconds != 103 {
 		t.Errorf("the orders to the removable disks: %+v", orders)
 	}
-	if got := g.front.Estimates().LineMBs(app, app); got != 125 {
+	if got := g.front.Seam().Estimates().LineMBs(app, app); got != 125 {
 		t.Errorf("a line within the office at %v MB/s; want its switch's 1,000 Mbit/s", got)
 	}
 }
@@ -342,18 +344,18 @@ func TestStoredTotalsAskHoldersInOrder(t *testing.T) {
 	g := backupGame(t, mainPITR)
 	backups, other := boxIndex(t, g, "backups-1"), boxIndex(t, g, "db-auth-1")
 	held := []float64{0.1, 0.2, 2.2, 0.3} // copies, transfers, tests, logs
-	g.front.Copies().ForceSet(durability.CopyRec{Policy: "main-full", What: "data.main", Target: "backups-1", GB: held[0], LockEnd: -1, Usable: true})
-	if ts := g.front.Transfers().Recs(); len(ts) != 1 || ts[0].To != "backups-1" {
+	g.front.Seam().Copies().ForceSet(durability.CopyRec{Policy: "main-full", What: "data.main", Target: "backups-1", GB: held[0], LockEnd: -1, Usable: true})
+	if ts := g.front.Seam().Transfers().Recs(); len(ts) != 1 || ts[0].To != "backups-1" {
 		t.Fatalf("transfers %+v, want main-pitr's standing one to backups-1", ts)
 	}
-	g.front.Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.Reserved = held[1] })
-	g.front.Restores().ForceSet(durability.RestoreRec{Box: backups, Test: true, Mode: registry.ModeFull, Phase: "start", CopyGB: held[2]})
-	g.front.Shipping().ForceEdit(g.front.Shipping().Index("main-pitr"), func(s *durability.ShipRec) {
+	g.front.Seam().Transfers().ForceEdit(0, func(x *durability.TransferRec) { x.Reserved = held[1] })
+	g.front.Seam().Restores().ForceSet(durability.RestoreRec{Box: backups, Test: true, Mode: registry.ModeFull, Phase: "start", CopyGB: held[2]})
+	g.front.Seam().Shipping().ForceEdit(g.front.Seam().Shipping().Index("main-pitr"), func(s *durability.ShipRec) {
 		s.Waiting, s.Log = nil, []durability.LogDayRec{{KB: held[3] * kbPerGB}}
 	})
 	g.forceStored(other, 5)
 
-	g.front.ForceHoldersAsk()
+	g.front.Seam().ForceHoldersAsk()
 
 	var want float64
 	for _, v := range held {
