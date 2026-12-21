@@ -2546,3 +2546,20 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `Inventory` (stateless), never on `Parts`; anything else is an
   exception the owner grants (G8). Now in:
   [build plan](versions/v0.5.2/build-plan.md) v34, chunks 24–27.
+- **D633 (2026-12-21): wave 10's preflight corrections.** Chunk 22 takes
+  `specification_package_dependencies` with a Revision (`market`'s
+  imports outside `sim`, `rng` among them); chunk 24 takes
+  `module_internal_packages` (Revision: `monitoring` joins the list) and
+  its capture; chunk 25 takes the `Game`/`EffectGame` atoms (no
+  Revision) and states that exporting `scenario`'s unexported
+  `effectUnlockActions` and removing durability's copy are its work.
+  Now in: [build plan](versions/v0.5.2/build-plan.md) v35, chunks 22,
+  24, 25.
+- **D634 (2026-12-21): `monitoring.Source` names no model or subsystem
+  type; adapters in `sim` (decided in the owner's stead).** Keeps
+  `specification_package_dependencies` true unchanged ("monitoring
+  imports only the leaves") and `monitoring` free of model packages, as
+  design §2 has it; `Source` names `monitoring`'s own types, Go's and
+  `money`/`registry`/`scenario`'s. The exact signature is the chunk
+  owner's, recorded at the capture. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v35, chunk 24, deltas.

@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v34 (2026-12-21): the architect's wave 9 gate: chunk 26 exposes the site's reads as one value view per inner type (spec D630); the site's inner types are its API (spec D631); `Parts` takes no new method (spec D632). v33: chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
+Status: v35 (2026-12-21): wave 10's preflight corrections (spec D633); `monitoring.Source` names no model or subsystem type, adapters in `sim` (spec D634). v34: the architect's wave 9 gate: chunk 26 exposes the site's reads as one value view per inner type (spec D630); the site's inner types are its API (spec D631); `Parts` takes no new method (spec D632). v33: chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -211,7 +211,8 @@ which holds the five guards cut 1 needs.
   `workloads`
   `scenario`, `flow`, `customers` (17); `durability` `scenario`,
   `flow`, `ledger` (20); `market` `scenario`, `flow`, `ledger`,
-  `customers`, `rng` (22); `monitoring` `scenario`, `ledger` (24).
+  `customers`, `rng` (22); `monitoring` `scenario` and no model
+  package (24, spec D634).
   `rng` is allowed only to `site` and `market`; any other import
   outside this list is a stop.
 - **Chunk checks,** beyond the model's: `make check-env`; `make
@@ -1773,8 +1774,13 @@ Architecture doc: §2, §3.4
   added-account callback type, `func(segmentID string, ev, idx int64)
   (registry.Account, bool)` (spec D628).
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
-- Atoms: `module_simulation`, `module_internal_packages`.
-- Revisions: both.
+- Atoms: `module_simulation`, `module_internal_packages`,
+  `specification_package_dependencies`, `specification_sim_market_api`.
+- Revisions: `module_simulation`; `module_internal_packages` (`market`
+  joins the packages under `sim`); `specification_package_dependencies`
+  (its layering already places `market`; the line of imports outside
+  `sim` names `market`'s, `rng` among them, and that `rng` is allowed
+  only to `site` and `market`) (spec D633).
 - Done when: cut 4's condition holds (G5), in the code: the market's
   types and front are in `internal/sim/market`; `sim` holds of the
   market only `Game`'s field for it, the coordinator's calls into its
@@ -1892,22 +1898,35 @@ Architecture doc: §2, §3.7
   move in a second), its `deps_test.go` entry widened (workflow
   deltas); `Value`, `ObservableInfo` and the alert types kept reachable
   in `sim` (Read first); a new read on the parts goes on `Inventory`,
-  never on `Parts` (spec D632); `monitoring.Source` names only leaf and model
-  types, or each source is an adapter in `sim` over its subsystem's
-  reads (the chunk says which in its commit; `disks.Gauge` returns a
-  percent and a flag and `sim` builds the `Value`, since chunk 13);
-  `monitoring` marked split
+  never on `Parts` (spec D632); `monitoring.Source` names only
+  `monitoring`'s own types, Go's and those of the lowest packages it
+  already imports (`money`, `registry`, `scenario`), never a model
+  package's or a subsystem's: a source whose figures come in its
+  subsystem's or a model type is an adapter in `sim` over that
+  subsystem's reads, deciding nothing (`disks.Gauge` returns a percent
+  and a flag and `sim` builds the `Value`, since chunk 13); the
+  method's exact signature is the chunk owner's, recorded at the
+  capture (spec D634); `monitoring` marked split
   and done, with its `files` records. Out: the alert step's place in
   the tick.
 - Creates: `internal/sim/monitoring/` and its tests.
-- Changes: `internal/sim/monitoring.go`, `internal/sim/observables.go`,
+- Changes: `internal/sim/monitoring.go` (its `books`, `boxes` and
+  `site` reads become the adapters), `internal/sim/observables.go`,
   `internal/sim/alerts.go`, `internal/sim/conditions.go`,
   `internal/sim/alerts_test.go`, `internal/sim/conditions_test.go`.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `specs/architecture.md`, the ownership table.
 - Interfaces: `market` — chunk 22.
 - Spec sections: [MS §10.1](master-spec.md#101-monitorings-sources).
-- Atoms: `module_alert_engine`.
+- Atoms: `module_alert_engine`, `module_internal_packages`,
+  `specification_package_dependencies`,
+  `specification_sim_monitoring_source`.
+- Revisions: `module_internal_packages` (`monitoring` joins the
+  packages under `sim`); `specification_sim_monitoring_source` (`Source`
+  names no model or subsystem type, per spec D634)
+  (spec D633). `specification_package_dependencies` holds unchanged
+  ("monitoring imports only the leaves"; outside `sim` only the lowest
+  packages).
 - Done when (spec D622): the alert engine's state and logic (the
   rules, their conditions' evaluation, the observables' list) are in
   `internal/sim/monitoring` on its own types; `obsPorts` gone; `sim`
@@ -1915,8 +1934,10 @@ Architecture doc: §2, §3.7
   subsystem's reads, deciding nothing), the coordinator's call of the
   alert step and `Game`'s exported reads, one line each (chunk 26);
   `monitoring.go` and `alerts.go` hold no `Game` method that decides;
-  monitoring imports none of the subsystems;
-  `monitoring.Source` names only leaf and model types; `monitoring`
+  monitoring imports none of the subsystems, of `sim` only the leaves,
+  and no model package; `monitoring.Source` names no model or
+  subsystem type (spec D634); `monitoring` joins the packages under
+  `sim` in `module_internal_packages`; `monitoring`
   marked done in the ownership table, with
   its `files` records; everything passes.
 - Verification: chunk checks.
@@ -1936,18 +1957,28 @@ Architecture doc: §5, §7
   method set; `entryGame` and `effectGame` as small adapters in `sim`,
   each method one command of one subsystem, then the facts handed on;
   the array rebuild checks moved to `site`; the effect kind
-  `"unlock_actions"` declared once, exported from `scenario`, and
-  `sim`'s and durability's own constants for it gone, both using
-  `scenario`'s (spec D626); a new read on the parts goes on
+  `"unlock_actions"` declared once, exported from `scenario`: today
+  `effectUnlockActions` is unexported in `scenario`'s const block of
+  effect kinds (`internal/scenario/effects.go`), so the chunk exports
+  it (an exported name, e.g. `EffectUnlockActions`, its stage-3 use
+  renamed with it); `sim`'s `effectUnlockActions`
+  (`internal/sim/effects.go`) and durability's own
+  (`internal/sim/durability/presence.go`, with its doc comment) gone,
+  both naming `scenario`'s (spec D626, D633); `content`'s entry name
+  `"unlock_actions"` stays (a registry name); a new read on the parts goes on
   `Inventory`, never on `Parts` (spec D632). Out: `content` (unchanged).
 - Creates: `internal/sim/ports.go`.
 - Changes: `internal/registry/engine.go`, `internal/sim/boxes.go`,
   `internal/sim/effects.go`, `internal/sim/effects_test.go`,
-  `internal/scenario/effects.go`, `internal/sim/durability/presence.go`.
+  `internal/scenario/effects.go` (the constant exported),
+  `internal/sim/durability/presence.go` (its constant removed).
 - Shared: `specs/architecture.md`, the ownership table.
 - Interfaces: `site` — chunk 23; `market` — chunk 22.
 - Spec sections: [MS §10.2](master-spec.md#102-the-registrys-port).
-- Atoms: `module_registry`, `module_content`.
+- Atoms: `module_registry`, `module_content`,
+  `specification_sim_registry_ports`, `api_registry_entry_interfaces`,
+  `specification_offer_effects_registry` (the `Game` and `EffectGame`
+  surfaces; their method sets unchanged, no Revision) (spec D633).
 - Done when: no entry of `content` changed; each adapter method calls
   one command; of `scenario`, `sim` and `durability`, only
   `scenario` declares `"unlock_actions"`, exported, the other two
