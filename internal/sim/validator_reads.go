@@ -52,24 +52,24 @@ func (g *Game) DrawnFailures() []PartFailure { return slices.Clone(g.reads.failu
 
 // recordFailure records part i's drawn failure, at the tick the game is at.
 func (g *Game) recordFailure(i int) {
-	g.reads.failures = append(g.reads.failures, PartFailure{Tick: g.tick, Part: g.hardware.Reads().PartID(i), Effect: g.failureEffect(i)})
+	g.reads.failures = append(g.reads.failures, PartFailure{Tick: g.tick, Part: g.hardware.Parts().ID(i), Effect: g.failureEffect(i)})
 }
 
 // failureEffect is the effect of failed part i on its array, its box or
 // its site, read from the parts' state just after it failed.
 func (g *Game) failureEffect(i int) FailureEffect {
-	r := g.hardware.Reads()
-	kind := r.PartKind(i)
+	r := g.hardware
+	kind := r.Parts().Kind(i)
 	switch kind {
 	case kindDisk:
-		if r.ArrayLost(r.PartAt(i)) {
+		if r.Arrays().ArrayLost(r.Parts().At(i)) {
 			return FailureArrayLost
 		}
 		return FailureArrayDegraded
 	case kindUPS:
 		return FailureUPSDown
 	}
-	if r.HasWorkingPeer(i) {
+	if r.Inventory().HasWorkingPeer(i) {
 		return FailureNone
 	}
 	switch kind {

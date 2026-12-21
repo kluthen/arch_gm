@@ -7,6 +7,7 @@ package site
 // @spec-link [[rule_wait_returns_on_arrival]]
 // @spec-link [[api_hardware_action_entries]]
 // @spec-link [[api_hardware_listing_options]]
+// @spec-link [[specification_sim_site_front]]
 
 import (
 	"fmt"
@@ -15,7 +16,9 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/books"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
 	"github.com/kluthen/arch_gm/internal/sim/notice"
 )
@@ -54,51 +57,141 @@ type Doer struct {
 	Cost  money.Amount
 }
 
+// Waiting is an action waiting for the player's arrival: its kind, its
+// target's kind and index, and the target's id.
+type Waiting struct {
+	Kind       string
+	TargetKind registry.TargetKind
+	Target     int
+	TargetID   string
+}
+
+// Location is the player's place: the site they are on, −1 when elsewhere
+// or travelling; their trip's destination and arrival tick, Dest −1 when
+// they are not travelling; and the actions waiting for the arrival, in the
+// order they will apply.
+type Location struct {
+	Site   int
+	Dest   int
+	Arrive int64
+	Then   []Waiting
+}
+
+// Player is the player's place and trip (specification_player_location_state):
+// the site they are on, the trip under way with the actions waiting for its
+// arrival, and the tick of their last arrival. It reads the parts and the
+// power.
+type Player struct {
+	parts *Parts
+	power *Power
+	log   *factLog
+	// Handed when the game is built, read only.
+	block   *scenario.Hardware
+	boxes   *boxes.Fleet
+	actions *registry.Registry[registry.Action]
+
+	// playerAt is the player's site, outside for elsewhere or travelling;
+	// trip is the player's trip under way, nil for none; lastArrival is the
+	// tick of their last arrival, −1 for none.
+	playerAt    int
+	trip        *trip
+	lastArrival int64
+}
+
+// newPlayer makes the player's place, reading the parts and the power and
+// recording facts in log; the player starts elsewhere, with no arrival.
+func newPlayer(parts *Parts, power *Power, log *factLog) *Player {
+	return &Player{parts: parts, power: power, log: log, playerAt: Outside, lastArrival: -1}
+}
+
+// hand takes what the player's place reads of the scenario, the registries
+// and the boxes.
+func (p *Player) hand(sc *scenario.Scenario, set *registry.Set, bx *boxes.Fleet) {
+	p.block, p.boxes, p.actions = sc.Hardware, bx, set.Actions
+}
+
+// start puts the player on the scenario's site.
+func (p *Player) start() {
+	p.playerAt = Outside
+	if k, ok := p.power.SiteIndex(p.block.PlayerAt); ok {
+		p.playerAt = k
+	}
+}
+
+// At is the player's site, outside for elsewhere or travelling, or without
+// hardware: the trip under way not counted.
+func (p *Player) At() int { return p.playerAt }
+
+// Trip is the trip under way, if there is one: its destination and arrival
+// tick.
+func (p *Player) Trip() (dest int, arrive int64, ok bool) {
+	if p.trip == nil {
+		return 0, 0, false
+	}
+	return p.trip.dest, p.trip.arrive, true
+}
+
+// Waiting are the actions waiting for the player's arrival, in acceptance
+// order; none without a trip.
+func (p *Player) Waiting() []ThenAction {
+	if p.trip == nil {
+		return nil
+	}
+	return p.trip.then
+}
+
 // LastArrival is the tick of the player's last arrival on a site, −1 for
 // none: what the wait's reason arrived reads.
-func (s *Hardware) LastArrival() int64 {
-	if s.hw == nil {
-		return -1
-	}
-	return s.hw.lastArrival
+func (p *Player) LastArrival() int64 { return p.lastArrival }
+
+// Attended tells whether someone is on site k: the player, or its remote
+// hands.
+func (p *Player) Attended(k int) bool {
+	return p.playerAt == k || p.block.Sites[k].RemoteHands != nil
 }
 
 // TravelTicks is site k's travel time in ticks.
-func (s *Hardware) TravelTicks(k int) int64 {
-	return int64(s.block.Sites[k].Travel.Time.Seconds())
+func (p *Player) TravelTicks(k int) int64 {
+	return int64(p.block.Sites[k].Travel.Time.Seconds())
 }
 
-// TargetSite is the site of a hardware action's target: the site itself,
-// a part's site or its box's, a box's, outside for a box with no site.
-func (s *Hardware) TargetSite(kind registry.TargetKind, target int) int {
-	switch kind {
-	case registry.TargetSite:
-		return target
-	case registry.TargetBox:
-		return s.Place(target)
-	case registry.TargetPart:
-		p := &s.hw.parts[target]
-		if p.place == registry.PlaceSite {
-			return p.at
+// Location is the player's place and trip as the game is at.
+func (p *Player) Location() Location {
+	l := Location{Site: p.playerAt, Dest: -1}
+	if tr := p.trip; tr != nil {
+		l.Dest, l.Arrive = tr.dest, tr.arrive
+		for _, a := range tr.then {
+			l.Then = append(l.Then, Waiting{Kind: a.Kind, TargetKind: a.TargetKind, Target: a.Target,
+				TargetID: p.targetID(a.TargetKind, a.Target)})
 		}
-		return s.Place(p.at)
 	}
-	panic(fmt.Sprintf("sim: a hardware target of kind %v", kind))
+	return l
+}
+
+// targetID is the id of a hardware target: a box's, a site's or a part's.
+func (p *Player) targetID(kind registry.TargetKind, target int) string {
+	switch kind {
+	case registry.TargetBox:
+		return p.boxes.ID(target)
+	case registry.TargetSite:
+		return p.block.Sites[target].ID
+	}
+	return p.parts.ID(target)
 }
 
 // HardwareTarget finds a hardware action's target by its id, among the
 // kinds the action takes: a box, a site or a part.
-func (s *Hardware) HardwareTarget(id string, kinds []registry.TargetKind) (registry.TargetKind, int, bool) {
-	if s.hw == nil {
+func (p *Player) HardwareTarget(id string, kinds []registry.TargetKind) (registry.TargetKind, int, bool) {
+	if p.block == nil {
 		return 0, 0, false
 	}
-	if i, ok := s.boxes.Index(id); ok && slices.Contains(kinds, registry.TargetBox) {
+	if i, ok := p.boxes.Index(id); ok && slices.Contains(kinds, registry.TargetBox) {
 		return registry.TargetBox, i, true
 	}
-	if k, ok := s.SiteIndex(id); ok && slices.Contains(kinds, registry.TargetSite) {
+	if k, ok := p.power.SiteIndex(id); ok && slices.Contains(kinds, registry.TargetSite) {
 		return registry.TargetSite, k, true
 	}
-	if i, ok := s.hw.partByID[id]; ok && slices.Contains(kinds, registry.TargetPart) {
+	if i, ok := p.parts.Index(id); ok && slices.Contains(kinds, registry.TargetPart) {
 		return registry.TargetPart, i, true
 	}
 	return 0, 0, false
@@ -108,76 +201,90 @@ func (s *Hardware) HardwareTarget(id string, kinds []registry.TargetKind) (regis
 // at tick t, starting the trip when none is under way (started), and
 // reports waits; not, the trip left as it is, when the player is on site k
 // already and the action applies at once.
-func (s *Hardware) AwaitArrival(k int, a ThenAction, t int64, b *books.Books) (waits, started bool) {
-	hw := s.hw
-	if hw.trip == nil && hw.playerAt == k {
+func (p *Player) AwaitArrival(k int, a ThenAction, t int64, b *books.Books) (waits, started bool) {
+	if p.trip == nil && p.playerAt == k {
 		return false, false
 	}
-	if hw.trip == nil {
-		s.StartTrip(k, t, b)
+	if p.trip == nil {
+		p.StartTrip(k, t, b)
 		started = true
 	}
-	if hw.trip.dest != k {
-		panic(fmt.Sprintf("sim: %s by self on site %d while travelling to %d", a.Kind, k, hw.trip.dest))
+	if p.trip.dest != k {
+		panic(fmt.Sprintf("sim: %s by self on site %d while travelling to %d", a.Kind, k, p.trip.dest))
 	}
-	hw.trip.then = append(hw.trip.then, a)
+	p.trip.then = append(p.trip.then, a)
 	return true, started
 }
 
 // StartTrip starts the player's trip to site k at tick t: its travel cost
 // booked in the books, the player elsewhere, the arrival the travel time
 // later. A trip under way is a bug: the listing offers none.
-func (s *Hardware) StartTrip(k int, t int64, b *books.Books) {
-	hw := s.hw
-	if hw.trip != nil {
-		panic(fmt.Sprintf("sim: a trip to site %d while travelling to %d", k, hw.trip.dest))
+func (p *Player) StartTrip(k int, t int64, b *books.Books) {
+	if p.trip != nil {
+		panic(fmt.Sprintf("sim: a trip to site %d while travelling to %d", k, p.trip.dest))
 	}
-	st := &s.block.Sites[k]
+	st := &p.block.Sites[k]
 	_, failures := b.Ledger().Travel(t, st.ID, st.Label, st.Travel.Cost)
 	b.AddCash(failures)
-	hw.trip = &trip{dest: k, start: t, arrive: t + s.TravelTicks(k)}
-	hw.playerAt = Outside
+	p.trip = &trip{dest: k, start: t, arrive: t + p.TravelTicks(k)}
+	p.playerAt = Outside
 }
 
-func dueArrival(s *Hardware, t int64, q []Instant) []Instant {
-	if tr := s.hw.trip; tr != nil && tr.arrive == t {
+// due appends the arrival when the trip's falls at t.
+func (p *Player) due(t int64, q []Instant) []Instant {
+	if tr := p.trip; tr != nil && tr.arrive == t {
 		q = append(q, Instant{Kind: InstantArrival})
 	}
 	return q
 }
 
-// applyArrival puts the player on the trip's destination. Its facts: the
+// apply puts the player on the trip's destination. Its facts: the
 // notice, then the player arrived with the actions waiting for it, which the
 // coordinator applies in acceptance order, by the player on site.
-func applyArrival(s *Hardware, t, _ int64) {
-	hw := s.hw
-	tr := hw.trip
+func (p *Player) apply(t int64) {
+	tr := p.trip
 	if tr == nil || tr.arrive != t {
 		return
 	}
-	hw.trip, hw.playerAt, hw.lastArrival = nil, tr.dest, t
-	st := &s.block.Sites[tr.dest]
-	s.facts = append(s.facts, noticeFactOf(NoticeArrivedOnSite, notice.Info, "You are on site at "+st.Label+".", notice.Field{Name: "site", Value: st.ID}),
+	p.trip, p.playerAt, p.lastArrival = nil, tr.dest, t
+	st := &p.block.Sites[tr.dest]
+	p.log.record(noticeFactOf(NoticeArrivedOnSite, notice.Info, "You are on site at "+st.Label+".", notice.Field{Name: "site", Value: st.ID}),
 		Fact{Kind: FactArrived, At: tr.dest, Then: tr.then})
 }
 
-func nextArrival(s *Hardware) int64 {
-	if tr := s.hw.trip; tr != nil {
+// nextInstant is the trip's arrival, −1 for none.
+func (p *Player) nextInstant() int64 {
+	if tr := p.trip; tr != nil {
 		return tr.arrive
 	}
 	return -1
 }
 
-// encodeLocation writes the location's part of the hardware section: the
+// project appends the player's place and trip to the known-state projection
+// p: the place, then whether a trip is under way and, when one is, its
+// destination, arrival and the target of each action waiting.
+func (p *Player) project(out []int64) []int64 {
+	out = append(out, int64(p.playerAt))
+	if tr := p.trip; tr != nil {
+		out = append(out, 1, int64(tr.dest), tr.arrive, int64(len(tr.then)))
+		for _, a := range tr.then {
+			out = append(out, int64(a.TargetKind), int64(a.Target))
+		}
+	} else {
+		out = append(out, 0)
+	}
+	return out
+}
+
+// encode writes the location's part of the hardware section: the
 // player's site (−1 for elsewhere), then whether a trip is under way and,
 // when one is, its destination, start and arrival ticks and its actions on
 // arrival, length-prefixed, each its kind, its target's kind and index
 // and its parameters; then the last arrival's tick (−1 for none).
-func (s *Hardware) encodeLocation(e *codec.Encoder) {
-	hw := s.hw
-	e.Int(int64(hw.playerAt))
-	e.Bool(hw.trip != nil)
-	if tr := hw.trip; tr != nil {
+func (p *Player) encode(e *codec.Encoder) {
+	e.Int(int64(p.playerAt))
+	e.Bool(p.trip != nil)
+	if tr := p.trip; tr != nil {
 		e.Int(int64(tr.dest))
 		e.Int(tr.start)
 		e.Int(tr.arrive)
@@ -186,18 +293,18 @@ func (s *Hardware) encodeLocation(e *codec.Encoder) {
 			e.String(a.Kind)
 			e.Byte(uint8(a.TargetKind))
 			e.Int(int64(a.Target))
-			s.EncodeActionParams(e, a.Kind, a.Params)
+			p.EncodeActionParams(e, a.Kind, a.Params)
 		}
 	}
-	e.Int(hw.lastArrival)
+	e.Int(p.lastArrival)
 }
 
 // EncodeActionParams writes an action's parameters in its specification's
 // order: per parameter whether it is given and, when it is, its canonical
 // text, an integer in decimal and any other value as it is written.
-func (s *Hardware) EncodeActionParams(e *codec.Encoder, kind string, p registry.Block) {
-	for _, sp := range s.actionSpec(kind) {
-		v, ok := p[sp.Name]
+func (p *Player) EncodeActionParams(e *codec.Encoder, kind string, params registry.Block) {
+	for _, sp := range p.actionSpec(kind) {
+		v, ok := params[sp.Name]
 		e.Bool(ok)
 		if !ok {
 			continue
@@ -216,42 +323,41 @@ func (s *Hardware) EncodeActionParams(e *codec.Encoder, kind string, p registry.
 }
 
 // actionSpec is the action kind's parameter specification.
-func (s *Hardware) actionSpec(kind string) registry.Spec {
-	e, err := s.actions.Lookup(kind)
+func (p *Player) actionSpec(kind string) registry.Spec {
+	e, err := p.actions.Lookup(kind)
 	if err != nil {
 		panic(fmt.Sprintf("sim: %v", err))
 	}
 	return e.Params
 }
 
-// decodeLocation reads the location's part of the hardware section at tick
+// decode reads the location's part of the hardware section at tick
 // now, refusing a site, a tick, an action or a parameter out of range.
-func (s *Hardware) decodeLocation(d *codec.Decoder, now int64) {
-	hw := s.hw
-	sites := int64(len(s.block.Sites))
+func (p *Player) decode(d *codec.Decoder, now int64) {
+	sites := int64(len(p.block.Sites))
 	at := d.Int()
 	if d.Err() == nil && (at < Outside || at >= sites) {
 		d.Fail("the player on site %d", at)
 		return
 	}
-	hw.playerAt, hw.trip = int(at), nil
+	p.playerAt, p.trip = int(at), nil
 	if d.Bool() {
-		tr, ok := s.decodeTrip(d, at, sites, now)
+		tr, ok := p.decodeTrip(d, at, sites, now)
 		if !ok {
 			return
 		}
-		hw.trip = tr
+		p.trip = tr
 	}
-	hw.lastArrival = d.Int()
-	if d.Err() == nil && (hw.lastArrival < -1 || hw.lastArrival > now) {
-		d.Fail("the last arrival at %d", hw.lastArrival)
+	p.lastArrival = d.Int()
+	if d.Err() == nil && (p.lastArrival < -1 || p.lastArrival > now) {
+		d.Fail("the last arrival at %d", p.lastArrival)
 	}
 }
 
 // decodeTrip reads the player's trip, with the player at at (outside on a
 // trip), and the actions waiting for its arrival. It reports false when
 // decoding stopped before its end.
-func (s *Hardware) decodeTrip(d *codec.Decoder, at, sites, now int64) (*trip, bool) {
+func (p *Player) decodeTrip(d *codec.Decoder, at, sites, now int64) (*trip, bool) {
 	tr := &trip{dest: int(d.Int()), start: d.Int(), arrive: d.Int()}
 	if d.Err() == nil && (tr.dest < 0 || int64(tr.dest) >= sites || at != Outside ||
 		tr.start > now || tr.start < 0 || tr.arrive < now || tr.arrive <= tr.start) {
@@ -260,7 +366,7 @@ func (s *Hardware) decodeTrip(d *codec.Decoder, at, sites, now int64) (*trip, bo
 	}
 	n := d.Count(1)
 	for range n {
-		a, ok := s.decodeThen(d, tr.dest)
+		a, ok := p.decodeThen(d, tr.dest)
 		if !ok {
 			return nil, false
 		}
@@ -271,15 +377,15 @@ func (s *Hardware) decodeTrip(d *codec.Decoder, at, sites, now int64) (*trip, bo
 
 // decodeThen reads an action waiting for the player's arrival on site
 // dest: a hardware action needing hands, by the player, on a target there.
-func (s *Hardware) decodeThen(d *codec.Decoder, dest int) (ThenAction, bool) {
+func (p *Player) decodeThen(d *codec.Decoder, dest int) (ThenAction, bool) {
 	a := ThenAction{Kind: d.String(), TargetKind: registry.TargetKind(d.Byte()), Target: int(d.Int())}
 	if d.Err() != nil {
 		return a, false
 	}
-	e, err := s.actions.Lookup(a.Kind)
+	e, err := p.actions.Lookup(a.Kind)
 	if err != nil || registry.RouteOf(e.Impl) != registry.RouteHardware ||
-		!slices.Contains(e.Impl.(registry.HardwareAction).Targets(), a.TargetKind) || !s.inRange(a.TargetKind, a.Target) ||
-		s.TargetSite(a.TargetKind, a.Target) != dest {
+		!slices.Contains(e.Impl.(registry.HardwareAction).Targets(), a.TargetKind) || !p.inRange(a.TargetKind, a.Target) ||
+		p.power.TargetSite(a.TargetKind, a.Target) != dest {
 		d.Fail("an action %q on arrival, on %v %d", a.Kind, a.TargetKind, a.Target)
 		return a, false
 	}
@@ -300,25 +406,25 @@ func (s *Hardware) decodeThen(d *codec.Decoder, dest int) (ThenAction, bool) {
 	if d.Err() != nil {
 		return a, false
 	}
-	p, errs := e.Params.Check(raw)
-	if len(errs) > 0 || p[registry.ParamBy].Text != registry.DoerSelf {
+	params, errs := e.Params.Check(raw)
+	if len(errs) > 0 || params[registry.ParamBy].Text != registry.DoerSelf {
 		d.Fail("an action %q on arrival: its parameters", a.Kind)
 		return a, false
 	}
-	a.Params = p
+	a.Params = params
 	return a, true
 }
 
 // inRange tells whether target is an index of its kind's list.
-func (s *Hardware) inRange(kind registry.TargetKind, target int) bool {
+func (p *Player) inRange(kind registry.TargetKind, target int) bool {
 	var n int
 	switch kind {
 	case registry.TargetBox:
-		n = s.boxes.Count()
+		n = p.boxes.Count()
 	case registry.TargetSite:
-		n = len(s.block.Sites)
+		n = len(p.block.Sites)
 	case registry.TargetPart:
-		n = len(s.hw.parts)
+		n = p.parts.Count()
 	}
 	return target >= 0 && target < n
 }

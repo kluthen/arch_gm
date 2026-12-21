@@ -290,21 +290,21 @@ func (m *monitoring) buildObservables(co obsPorts) {
 // site boxes, the sites, each in its list's order. A part installed in
 // play has none (spec D369).
 func (m *monitoring) addHardwareObservables(add func(name string, unit Unit, grant string, kind obsKind, idx, at int)) {
-	r := m.hardware.Reads()
+	r := m.hardware
 	if !r.HasHardware() {
 		return
 	}
-	for at := range r.ObservableCount() {
-		o := r.Observable(at)
+	for at := range r.Known().ObservableCount() {
+		o := r.Known().Observable(at)
 		var ids []string
 		switch o.On {
 		case registry.TargetPart:
-			for i := range r.FixedParts() {
-				ids = append(ids, r.PartID(i))
+			for i := range r.Parts().Fixed() {
+				ids = append(ids, r.Parts().ID(i))
 			}
 		case registry.TargetBox:
 			for i := range m.fleet.Count() {
-				if m.hardware.SiteBox(i) {
+				if m.hardware.Parts().SiteBox(i) {
 					ids = append(ids, m.fleet.ID(i))
 				}
 			}
@@ -315,7 +315,7 @@ func (m *monitoring) addHardwareObservables(add func(name string, unit Unit, gra
 		}
 		for _, id := range ids {
 			idx := m.hardwareIndex(o.On, id)
-			if slices.Contains(m.sc.Hardware.Sites[m.hardware.TargetSite(o.On, idx)].Sensors, o.Grant) {
+			if slices.Contains(m.sc.Hardware.Sites[m.hardware.Power().TargetSite(o.On, idx)].Sensors, o.Grant) {
 				add(id+"."+o.Name, UnitCount, o.Grant, obsHardware, idx, at)
 			}
 		}
@@ -326,13 +326,13 @@ func (m *monitoring) addHardwareObservables(add func(name string, unit Unit, gra
 func (m *monitoring) hardwareIndex(on registry.TargetKind, id string) int {
 	switch on {
 	case registry.TargetPart:
-		i, _ := m.hardware.Reads().PartIndex(id)
+		i, _ := m.hardware.Parts().Index(id)
 		return i
 	case registry.TargetBox:
 		i, _ := m.fleet.Index(id)
 		return i
 	}
-	k, _ := m.hardware.SiteIndex(id)
+	k, _ := m.hardware.Power().SiteIndex(id)
 	return k
 }
 
@@ -367,9 +367,9 @@ func (m *monitoring) lookup(name string) (int, bool) {
 func (m *monitoring) playerValue(i int, at int64, co obsPorts) Value {
 	o := &m.observables[i]
 	switch {
-	case (o.kind == obsSensor || o.kind == obsDisk) && m.hardware.Reads().Unseen(o.idx):
+	case (o.kind == obsSensor || o.kind == obsDisk) && m.hardware.Known().Unseen(o.idx):
 		return Value{}
-	case o.kind == obsHardware && !m.hardware.SensorReaches(m.hardware.TargetSite(m.hardware.Reads().Observable(o.at).On, o.idx)):
+	case o.kind == obsHardware && !m.hardware.Known().SensorReaches(m.hardware.Power().TargetSite(m.hardware.Known().Observable(o.at).On, o.idx)):
 		return Value{}
 	}
 	return m.value(i, at, co)
@@ -437,8 +437,8 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 	case obsSocial:
 		return intValue(m.market.Sig.socialLastHour())
 	case obsHardware:
-		h := m.hardware.Reads().Observable(o.at)
-		r := h.Sensor.Read(h.Name, m.hardware.HardwareWord(h.On, o.idx))
+		h := m.hardware.Known().Observable(o.at)
+		r := h.Sensor.Read(h.Name, m.hardware.Known().HardwareWord(h.On, o.idx))
 		return Value{Data: r.Data, Int: r.Value}
 	}
 	if o.kind >= obsBoxCalls && o.kind <= obsBoxMem {
@@ -651,7 +651,7 @@ func (g *Game) Segments() []SegmentStatus {
 // else their rebuild, reinstall or the boot after it, and false when there
 // is none: never a crash, a recovery or an out-of-memory restart, which
 // are no one's.
-func (g *Game) OwnAction(i int) (OwnAction, bool) { return g.hardware.OwnAction(i) }
+func (g *Game) OwnAction(i int) (OwnAction, bool) { return g.hardware.Work().OwnAction(i) }
 
 // BoxStatus is a box's whole state, for the omniscient view.
 type BoxStatus struct {

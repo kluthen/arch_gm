@@ -580,7 +580,7 @@ func TestNinthOrCloudRemovableDiskRefused(t *testing.T) {
 	if got := g.Free(registry.TargetBox, db, kindRemovable); got != 0 {
 		t.Errorf("the cloud database takes %d removable disks; want none", got)
 	}
-	rm, _ := g.hardware.Reads().ModelIndex("removable-hdd-2tb")
+	rm, _ := g.hardware.Shop().ModelIndex("removable-hdd-2tb")
 	g.forceSpares(0, rm, 3)
 	e, err := g.set.Actions.Lookup("install_part")
 	if err != nil {

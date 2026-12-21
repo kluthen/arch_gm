@@ -3,7 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's nine types are done (chunk 20); the others are not yet split.
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); the site's ten types and its front are done (chunk 23, v0.5.2); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's nine types are done (chunk 20); the others are not yet split.
 
 # The coordinator's types (spec D622): no declaration in the files of an owner
 # marked split or done names or reaches a value of them.
@@ -31,10 +31,72 @@ type  books internal/sim/books Books TickCash Month BillTally
 files books internal/sim/books/books.go internal/sim/books/force.go
 done  books
 
-owner site
-type  site internal/sim/site Hardware hardwareState hwPart hwArray sitePower shopModel hwWork hwSupplier hwTicket trip knownState HwObservable Reads Views Forces
-files site internal/sim/site/facts.go internal/sim/site/force.go internal/sim/site/hardware.go internal/sim/site/hardware_codec.go internal/sim/site/hardware_view.go internal/sim/site/known.go internal/sim/site/location.go internal/sim/site/orders.go internal/sim/site/power.go internal/sim/site/reach.go internal/sim/site/reads.go internal/sim/site/reads_game.go internal/sim/site/rebuild.go internal/sim/site/shop.go internal/sim/site/site_hardware.go internal/sim/site/tickets.go internal/sim/site/views.go
-done  site
+# The site (chunk 12, then chunk 23, v0.5.2): ten inner types and a front, each
+# held apart by this check alone and done. The shop holds the models and their
+# state; the parts the part list; the arrays the site boxes' disk arrays; the power the sites' power
+# and where each box stands; the reach the callers' reach flags; the work the
+# player's work on an array; the orders the shelves, the orders in transit and
+# the lines subscribed; the tickets the suppliers and the repair tickets;
+# the player the player's place and trip; the known state what the player can
+# know. The front (Hardware, factLog; front.go holds the table of instants)
+# owns them and the facts. View (view.go) and Inventory (inventory.go, the
+# reads by kind and place) hold no state, so no owner lists them. The inner
+# types' logic is on their own receivers; the files listed hold each type's
+# constructor and the free functions that read no sibling's state.
+owner shop
+type  shop internal/sim/site Shop shopModel
+files shop internal/sim/site/shop.go
+done  shop
+
+owner parts
+type  parts internal/sim/site Parts hwPart
+files parts internal/sim/site/parts.go internal/sim/site/parts_codec.go
+done  parts
+
+owner arrays
+type  arrays internal/sim/site Arrays hwArray
+files arrays internal/sim/site/arrays.go
+done  arrays
+
+owner power
+type  power internal/sim/site Power sitePower
+files power internal/sim/site/power.go
+done  power
+
+owner reach
+type  reach internal/sim/site Reach
+files reach internal/sim/site/reach.go
+done  reach
+
+owner work
+type  work internal/sim/site Work hwWork
+files work internal/sim/site/rebuild.go
+done  work
+
+owner orders
+type  orders internal/sim/site Orders order subscription
+files orders internal/sim/site/orders.go
+done  orders
+
+owner tickets
+type  tickets internal/sim/site Tickets hwSupplier hwTicket
+files tickets internal/sim/site/tickets.go
+done  tickets
+
+owner player
+type  player internal/sim/site Player trip
+files player internal/sim/site/location.go
+done  player
+
+owner known
+type  known internal/sim/site Known HwObservable
+files known internal/sim/site/known.go
+done  known
+
+owner sitefront
+type  sitefront internal/sim/site Hardware factLog
+files sitefront internal/sim/site/front.go internal/sim/site/facts.go
+done  sitefront
 
 owner disks
 type  disks internal/sim/disks Disks dataState Stored

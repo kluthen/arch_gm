@@ -101,63 +101,67 @@ const (
 func (g *Game) forces() site.Forces { return site.ForcesOf(&g.hardware) }
 
 // forcePartPending sets part i's drawn failure's tick.
-func (g *Game) forcePartPending(i int, at int64) { g.forces().ForcePartPending(i, at) }
+func (g *Game) forcePartPending(i int, at int64) { g.forces().Parts.ForcePartPending(i, at) }
 
 // forcePartFailed sets whether part i has failed.
-func (g *Game) forcePartFailed(i int, failed bool) { g.forces().ForcePartFailed(i, failed) }
+func (g *Game) forcePartFailed(i int, failed bool) { g.forces().Parts.ForcePartFailed(i, failed) }
 
 // forcePartAt sets the site or the box part i is at.
-func (g *Game) forcePartAt(i, at int) { g.forces().ForcePartAt(i, at) }
+func (g *Game) forcePartAt(i, at int) { g.forces().Parts.ForcePartAt(i, at) }
 
 // forcePartFee sets part i's monthly fee.
-func (g *Game) forcePartFee(i int, fee money.Amount) { g.forces().ForcePartFee(i, fee) }
+func (g *Game) forcePartFee(i int, fee money.Amount) { g.forces().Parts.ForcePartFee(i, fee) }
 
 // forceAddRemovable appends a removable disk id in box at, of the scenario's
 // first removable model, to the part list.
-func (g *Game) forceAddRemovable(id string, at int) { g.forces().ForceAddRemovable(id, at) }
+func (g *Game) forceAddRemovable(id string, at int) { g.forces().Parts.ForceAddRemovable(id, at) }
 
 // forceNoRemovableRate makes the removable model of each part read and write
 // at no rate.
-func (g *Game) forceNoRemovableRate() { g.forces().ForceNoRemovableRate() }
+func (g *Game) forceNoRemovableRate() { g.forces().Shop.ForceNoRemovableRate() }
 
 // forceInSync sets whether member k of box i's array is in sync.
-func (g *Game) forceInSync(i, k int, v bool) { g.forces().ForceInSync(i, k, v) }
+func (g *Game) forceInSync(i, k int, v bool) { g.forces().Arrays.ForceInSync(i, k, v) }
 
 // forceSitePower sets site k's power state.
-func (g *Game) forceSitePower(k int, p powerState) { g.forces().ForceSitePower(k, p) }
+func (g *Game) forceSitePower(k int, p powerState) { g.forces().Power.ForceSitePower(k, p) }
 
 // forceSiteCutEnd and forceSiteOutageEnd set site k's cut's and outage's end.
-func (g *Game) forceSiteCutEnd(k int, at int64)    { g.forces().ForceSiteCutEnd(k, at) }
-func (g *Game) forceSiteOutageEnd(k int, at int64) { g.forces().ForceSiteOutageEnd(k, at) }
+func (g *Game) forceSiteCutEnd(k int, at int64)    { g.forces().Power.ForceSiteCutEnd(k, at) }
+func (g *Game) forceSiteOutageEnd(k int, at int64) { g.forces().Power.ForceSiteOutageEnd(k, at) }
 
 // forceOpenTicket appends an open ticket on part p, expected at the tick.
-func (g *Game) forceOpenTicket(p int, expected int64) { g.forces().ForceOpenTicket(p, expected) }
+func (g *Game) forceOpenTicket(p int, expected int64) {
+	g.forces().Tickets.ForceOpenTicket(p, expected)
+}
 
 // forceTicketExpected and forceTicketSupplier set ticket n's expected tick
 // and its supplier.
-func (g *Game) forceTicketExpected(n int, at int64) { g.forces().ForceTicketExpected(n, at) }
-func (g *Game) forceTicketSupplier(n, supplier int) { g.forces().ForceTicketSupplier(n, supplier) }
+func (g *Game) forceTicketExpected(n int, at int64) { g.forces().Tickets.ForceTicketExpected(n, at) }
+func (g *Game) forceTicketSupplier(n, supplier int) {
+	g.forces().Tickets.ForceTicketSupplier(n, supplier)
+}
 
 // forceOrder appends an order of one spare arriving at the tick.
-func (g *Game) forceOrder(at int64) { g.forces().ForceOrder(at) }
+func (g *Game) forceOrder(at int64) { g.forces().Orders.ForceOrder(at) }
 
 // forceTrip puts the player on a trip arriving at the tick.
-func (g *Game) forceTrip(arrive int64) { g.forces().ForceTrip(arrive) }
+func (g *Game) forceTrip(arrive int64) { g.forces().Player.ForceTrip(arrive) }
 
 // forcePlayerAt puts the player at site k, outside for elsewhere.
-func (g *Game) forcePlayerAt(k int) { g.forces().ForcePlayerAt(k) }
+func (g *Game) forcePlayerAt(k int) { g.forces().Player.ForcePlayerAt(k) }
 
 // forceRebuildWork puts site box i's array under a rebuild ending at the tick.
-func (g *Game) forceRebuildWork(i int, end int64) { g.forces().ForceRebuildWork(i, end) }
+func (g *Game) forceRebuildWork(i int, end int64) { g.forces().Work.ForceRebuildWork(i, end) }
 
 // forceWorkKind sets the kind of the work on site box i's array.
-func (g *Game) forceWorkKind(i int, k workKind) { g.forces().ForceWorkKind(i, k) }
+func (g *Game) forceWorkKind(i int, k workKind) { g.forces().Work.ForceWorkKind(i, k) }
 
 // forceHit sets site box i's rebuild's unrecoverable-read-error draw.
-func (g *Game) forceHit(i int, hit bool) { g.forces().ForceHit(i, hit) }
+func (g *Game) forceHit(i int, hit bool) { g.forces().Work.ForceHit(i, hit) }
 
 // forceSpares sets site k's spares of model m.
-func (g *Game) forceSpares(k, m int, n int64) { g.forces().ForceSpares(k, m, n) }
+func (g *Game) forceSpares(k, m int, n int64) { g.forces().Orders.ForceSpares(k, m, n) }
 
 // No game code calls a Force method: SetState stays the one state assignment
 // the game makes, boxlife its only caller. Every non-test Go file of the

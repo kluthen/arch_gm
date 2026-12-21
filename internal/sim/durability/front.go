@@ -346,7 +346,7 @@ func (f *Front) spared(c copyState) bool {
 }
 
 // cloudBox tells whether box i is rented in the cloud: it stands on no site.
-func (f *Front) cloudBox(i int) bool { return f.lo.Hardware.Place(i) == outside }
+func (f *Front) cloudBox(i int) bool { return f.lo.Hardware.Power().Place(i) == outside }
 
 // RegionOutage starts a cloud region's outage until end (MS v0.5 §17), a
 // routine of durability, the outage's state boxlife's: every cloud box stops

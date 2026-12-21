@@ -542,7 +542,7 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 			t.Fatalf("restore stuck: %+v disk %+v transfers %+v", g.front.Seam().Restores().Recs()[0], diskInfo(t, g, "r1"), g.front.Seam().Transfers().Recs())
 		}
 	}
-	if want := start + 2700 + clk.Seconds(g.sc.Hardware.Sites[g.hardware.Place(boxIndex(t, g, "db"))].Travel.Time); copying != want {
+	if want := start + 2700 + clk.Seconds(g.sc.Hardware.Sites[g.hardware.Power().Place(boxIndex(t, g, "db"))].Travel.Time); copying != want {
 		t.Errorf("the copy phase began at tick %d; want %d, after the start and the courier's trip back to the box's site", copying, want)
 	}
 	if d := diskInfo(t, g, "r1"); d.Offline || d.At != "" {

@@ -99,7 +99,7 @@ func compareEntries(a, b entry) int {
 
 // dueHardware appends the hardware instants due at t, in the site's order.
 func dueHardware(g *Game, t int64, q []entry) []entry {
-	if g.hardware.Reads().Next() != t {
+	if g.hardware.Next() != t {
 		return q
 	}
 	for _, h := range g.hardware.Due(t) {

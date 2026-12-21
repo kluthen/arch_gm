@@ -280,7 +280,7 @@ func TestEnclosureOnlyForAHousedBoxWithoutOne(t *testing.T) {
 		}
 	}
 	// Without its enclosure, the NAS takes one, and the office may hold it.
-	e1, _ := g.hardware.Reads().PartIndex("e1")
+	e1, _ := g.hardware.Parts().Index("e1")
 	g.forcePartAt(e1, app)
 	if g.Free(registry.TargetBox, nas, kindEnclosure) != 1 || !g.Holds(0, "nas-2bay") {
 		t.Error("a NAS without its enclosure takes none")

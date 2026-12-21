@@ -197,7 +197,7 @@ func describe(g *Game, e entry) string {
 		on := fmt.Sprint(e.seq)
 		switch e.kind {
 		case entryFailure:
-			on = g.hardware.Reads().PartID(int(e.seq))
+			on = g.hardware.Parts().ID(int(e.seq))
 		case entryPower:
 			on = "site " + on
 		case entryTicket:

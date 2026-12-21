@@ -31,7 +31,7 @@ func UseTickSection(t *testing.T, present func(*scenario.Scenario) bool) {
 
 // HardwareNext is the hardware's next instant, the tick of the earliest
 // pending completion, −1 for none.
-func (g *Game) HardwareNext() int64 { return g.hardware.Reads().Next() }
+func (g *Game) HardwareNext() int64 { return g.hardware.Next() }
 
 // ForceRebuildHit makes the rebuild in progress on box i hit an unreadable
 // sector at its end, whatever its draw was.

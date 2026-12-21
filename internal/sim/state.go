@@ -316,7 +316,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.opening()
-	g.hardware.KeepKnown(&g.boxlife)
+	g.hardware.Known().KeepKnown(&g.boxlife)
 	return g, nil
 }
 
@@ -552,13 +552,13 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			}
 		}
 	case registry.TargetPart:
-		if g.hardware.Reads().HasHardware() {
-			if i, ok := g.hardware.Reads().PartIndex(ev.Target); ok {
+		if g.hardware.HasHardware() {
+			if i, ok := g.hardware.Parts().Index(ev.Target); ok {
 				return i, nil
 			}
 		}
 	case registry.TargetSite:
-		if k, ok := g.hardware.SiteIndex(ev.Target); ok {
+		if k, ok := g.hardware.Power().SiteIndex(ev.Target); ok {
 			return k, nil
 		}
 	case registry.TargetData, registry.TargetBackup:

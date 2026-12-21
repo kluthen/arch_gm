@@ -141,7 +141,7 @@ func TestTicketResolvedOnItsClock(t *testing.T) {
 				t.Fatalf("tickets %+v, want %+v", got, tk)
 			}
 			stepTo(t, g, mondayFive)
-			if g.hardware.Reads().PartFailed(partLine1) == false || len(ticketNotices(g)) != 0 {
+			if g.hardware.Parts().Failed(partLine1) == false || len(ticketNotices(g)) != 0 {
 				t.Fatal("the line restored before the clock's end")
 			}
 			stepTo(t, g, mondayFive+1)

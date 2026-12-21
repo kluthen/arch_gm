@@ -99,7 +99,7 @@ func TestRebuildRunsToItsEnd(t *testing.T) {
 			if n.Kind != NoticeRebuildStarted || field(n, "box") != "app" || field(n, "ends") != registry.InstantText(g.clock.Instant(end)) {
 				t.Fatalf("started: %+v, want rebuild_started ending at tick %d", n, end)
 			}
-			w := g.hardware.Reads().Work(boxApp)
+			w := g.hardware.Work().State(boxApp)
 			u := rng.New(uint64(g.sc.Seed), "rebuild:app:1").Float64()
 			if w.Rebuilds != 1 || w.Hit != (u < ureProbability(4000, 14)) {
 				t.Errorf("the draw: %+v, u %v", w, u)
@@ -145,7 +145,7 @@ func TestRAID5RebuildReadsEveryOtherDisk(t *testing.T) {
 	degradedAndSwapped(t, g)
 	act(t, g, rebuildArrayOn("app"))
 	u := rng.New(uint64(g.sc.Seed), "rebuild:app:1").Float64()
-	if w := g.hardware.Reads().Work(boxApp); !w.Rebuilding() || w.Hit != (u < ureProbability(12000, 14)) {
+	if w := g.hardware.Work().State(boxApp); !w.Rebuilding() || w.Hit != (u < ureProbability(12000, 14)) {
 		t.Errorf("the draw: %+v, u %v against %v", w, u, ureProbability(12000, 14))
 	}
 }
@@ -242,7 +242,7 @@ func TestNothingToRebuildAndReinstall(t *testing.T) {
 	}
 	stepTo(t, g, end+boot+1)
 	if ns := g.TakeNotices(); len(ns) != 0 || g.BoxState(boxApp) != registry.BoxUp || g.OwnWorkInProgress(boxApp) {
-		t.Errorf("after the boot: notices %+v, box %v, work %+v", ns, g.BoxState(boxApp), g.hardware.Reads().Work(boxApp))
+		t.Errorf("after the boot: notices %+v, box %v, work %+v", ns, g.BoxState(boxApp), g.hardware.Work().State(boxApp))
 	}
 	if got := len(g.LedgerEntries(0)); got != ledger {
 		t.Errorf("the ledger grew by %d entries", got-ledger)
@@ -327,8 +327,8 @@ func TestWorkRoundTrips(t *testing.T) {
 	degradedAndSwapped(t, g)
 	act(t, g, rebuildArrayOn("app"))
 	r := roundTrip(t, g)
-	if r.hardware.Reads().Work(boxApp) != g.hardware.Reads().Work(boxApp) || r.ArrayState(boxApp) != ArrayRebuilding || r.hardware.Reads().Next() != g.hardware.Reads().Next() {
-		t.Errorf("restored %+v, want %+v", r.hardware.Reads().Work(boxApp), g.hardware.Reads().Work(boxApp))
+	if r.hardware.Work().State(boxApp) != g.hardware.Work().State(boxApp) || r.ArrayState(boxApp) != ArrayRebuilding || r.hardware.Next() != g.hardware.Next() {
+		t.Errorf("restored %+v, want %+v", r.hardware.Work().State(boxApp), g.hardware.Work().State(boxApp))
 	}
 	g.forceWorkKind(boxApp, workReinstall)
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
