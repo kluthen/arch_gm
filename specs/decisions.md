@@ -2613,3 +2613,20 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   revises; chunk 27 moves the availability into `availability.go`, its
   receivers its own, and takes its atoms. Now in:
   [build plan](versions/v0.5.2/build-plan.md) v38, chunks 26, 27.
+- **D643 (2026-12-21): chunk 26 embeds the views, value views included
+  (the architect's structural call, before chunk 26).** Go promotes
+  methods through embedded fields only, so views returned by methods would
+  leave the site's ~32 forwards on `Game`; one embedded struct groups the
+  packages' views, and a test proves no two promoted names collide. In the
+  owner's stead: `enc` and `optional` share one embedded struct, so
+  `Game` stays at 25 fields. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v39, chunk 26.
+- **D644 (2026-12-21): two read-only join types take the coordinator's
+  joins; amends MS §10.4 (a reviewer's verdict, CONFIRM with conditions,
+  accepted in advance by the owner).** About 45 reads join several owners
+  and had no home but `Game`; the types never hold `*Game` and are owners
+  marked split. Notices go on the outbox, builders into `New`'s functions,
+  in inserted chunk 30, where cut 6 (G5) and G8 now end. D639 is
+  re-worded, not reversed: `Offers()` stays a coordinator read, on the
+  player-facing type. Now in: [MS §10.4](versions/v0.5.2/master-spec.md#104-the-coordinators-own-types),
+  [build plan](versions/v0.5.2/build-plan.md) v39, chunks 26, 27, 30.

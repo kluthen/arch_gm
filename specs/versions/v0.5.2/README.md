@@ -17,5 +17,5 @@ exceptions list's opening content ruled (spec D589, O89 closed).
   the master spec where the owner's conditions say so.
 - [master-spec.md](master-spec.md): what v0.5.2 builds and how done is
   judged.
-- [build-plan.md](build-plan.md): 27 chunks in eleven waves; the stop
+- [build-plan.md](build-plan.md): 30 chunks in eleven waves; the stop
   after cut 3 is gate G6.
