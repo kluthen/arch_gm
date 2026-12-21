@@ -3125,3 +3125,38 @@ to spec-writer as plan v40.
   on Atoms; `CustomerStateHash` a local encoder per call (no write by a
   read type; the per-minute allocation is outside the zero-allocation
   rule, which measures `Step`).
+
+### Chunk 26 merged (e18179a2, merge 1ec9d56f)
+
+Builder; Done when met item by item: only `ledger` changed outside
+`sim` (`ComingGroups.Groups` by value); views for boxes, books,
+boxlife, disks, monitoring, durability, market, site (none in traffic,
+workloads), embedded through `packageViews`; `site.View` and
+`market.View` embed their value views; `Game` 244 → 154 methods
+(ceiling lowered), 25 fields (`enc`, `optional` in `stateEncoding`);
+the front 31 → 27; `Parts` 40; `views_test.go` fails on a planted
+duplicate and a planted shadow, only `Segments` and `Offers` hidden,
+restored-game reads equal; `durability_reads.go`, `market_reads.go`
+gone; `SettleAnniversary`, `HasGroups`, `Step(i)`; direction table
+narrowed; the view check (`ownership/views.go`) fails on planted
+faults, through called methods too. No golden, report or save byte
+moved. Chunk checks all pass, `quality-chunk` included.
+Choices, for the gate's architect: fresh pointers (not the package's
+state) allowed (`durability.View`'s refusals); `OffersView.Terms`
+returns event terms through `EventBook` (the check's stated limit:
+no interface call); two copies added (`BoxProfile` via
+`registry.Profile.Clone`, the site's `FailureCurve`); `Game`'s promoted
+surface grew (coordinator-only reads `ID`, `Terms`, `Paid`,
+`CheckRecovery`, `ShocksFor`, `HasCallers`: D643's consequence);
+distinct names for the site's non-exported reads; `ReachView` has no
+reader yet; `TicketTerms`, `ServiceFees`, `EndTick`, `Now` kept on
+`Game`; `ViewOf(x)` functions. For the sync: the Revisions not
+applied; also `specification_durability_api` and
+`specification_sim_restore_description` name the gone files.
+No new port, callback or cycle; `obsBuilder`, `marketSource`,
+`flowSource` hold value views.
+Bench (load ~2.3): chunk 361.4 vs base 363.2 ns/tick, both ~+5 % over
+M0: M1 on an idle host at the gate.
+
+Figures: 1 agents, 71 tool calls, 12.8M tokens in / 87k out, max
+context 294k, $2.86 at API prices.

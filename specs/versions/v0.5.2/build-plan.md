@@ -2036,7 +2036,7 @@ Architecture doc: §5, §7
 
 ### Chunk 26 — Read-only views
 
-Status: planned
+Status: merged (w11, 1ec9d56f)
 Wave: 11
 Owner: builder
 Depends on: chunks 24, 25
@@ -2223,6 +2223,14 @@ Architecture doc: §3
   and their four callers (spec D630); 26b the other packages' views,
   the market's corrections (spec D638), `Game`'s reads moved, the
   direction table and the ownership test.
+- Record: e18179a2 (merge 1ec9d56f); `Game` 244 → 154 methods, 25
+  fields; the front 31 → 27. Beyond the lists: `registry.Profile.Clone`,
+  `ownership/views.go` and its testdata, `boxes/view_test.go`, a
+  `classSum` type in `monitoring_sources.go`. Choices for the gate's
+  architect (wave log): fresh pointers allowed, `OffersView.Terms`
+  passes on the check's stated limit, `Game`'s promoted surface grew
+  (D643), `ViewOf(x)` functions, `TicketTerms`/`ServiceFees`/`EndTick`/
+  `Now` kept on `Game`.
 
 ### Chunk 27 — The coordinator's own types
 
