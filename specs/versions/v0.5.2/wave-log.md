@@ -2705,3 +2705,31 @@ added. Sent to the architect before 22b (the seam's shape against
 
 Figures: 1 agents, 71 tool calls, 7.3M tokens in / 50k out, max
 context 160k, $1.61 at API prices.
+
+### Before 22b: the architect's check, plan v36, chunk 29 inserted
+
+- **Architect** (on 6b95b8fb): NOT ON COURSE. The seam's handles hold
+  as a shape, but D629's "one front method per read" would give the
+  front ~75 methods (~95 with the seam): 22b's "no type over the
+  limits" could not be met. Proposed R1 (its structural call, no owner
+  gate): reads through one read-only value view per inner type, the
+  front keeping commands, the tick order and one save-parts entry; and
+  nine changes for 22b (the seam behind one test-only entry, named
+  Force writes, no inner pointer by any route, no unexported or untyped
+  results, `ContractOf` gone, the front ≤ 40, `ForcePipelineTrace` on
+  the seam). Nothing further for 24–27.
+- **Spec-writer:** plan v36 (9de4f22c), spec D636 (R1, the architect's)
+  and D637 (decided in the owner's stead: 22b reshapes the API in
+  `sim`; the move is **inserted chunk 29**, the third part of chunk 22;
+  `chunk-cost plan` 22b 255.7k, 29 278.7k, together 411.6k over 380k).
+  Wave 10 is now 22, 29, 24, 25: 22b, then 29, then 24 ∥ 25 (both now
+  depend on 29); G5 cut 4 ends at 29; chunk 26's market part forwards
+  the views.
+- **Documentalist** (a75bf826): `specification_sim_market_api` revised
+  to D636/D637; the peek over inserted chunk 29: PROCEED (its files are
+  chunk 22's, covered by the preflight). For the syncs:
+  `specification_sim_market_front` checked against the code after 22b;
+  the api atom's "the five types stay unexported" re-read after 29.
+- 22a's Record line corrected: the private names are chunk 29's to
+  export.
+- For the owner's end review: D633, D634, D636, D637.

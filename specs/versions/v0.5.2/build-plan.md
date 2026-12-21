@@ -1716,7 +1716,7 @@ Architecture doc: §3.4
 ### Chunk 22 — The market's front-only API
 
 Status: in progress (22a merged, 1bce3472)
-Record: 22a 1bce3472 (6b95b8fb): the tests' reads through a seam (`*_seam.go` in `sim`: handles `SegSeam`, `JourneySeam`, `AccountsSeam`, `ContractSeam`, `AccSeam`, `PushSeam`, `OfferRec`, values over a hidden pointer; the front's one-line test reads and `Force…` methods in `market_seam.go`); expectations unchanged; `TestPushVisitors` to `push_visitors_test.go`; `accounts` at 40 methods; tests still name `pushOrigin`, `originEvent`, `originOffer`, `OfferStatus`, `Receivable` (22b exports them). G7 not met.
+Record: 22a 1bce3472 (6b95b8fb): the tests' reads through a seam (`*_seam.go` in `sim`: handles `SegSeam`, `JourneySeam`, `AccountsSeam`, `ContractSeam`, `AccSeam`, `PushSeam`, `OfferRec`, values over a hidden pointer; the front's one-line test reads and `Force…` methods in `market_seam.go`); expectations unchanged; `TestPushVisitors` to `push_visitors_test.go`; `accounts` at 40 methods; tests still name `pushOrigin`, `originEvent`, `originOffer`, `OfferStatus`, `Receivable` (chunk 29 exports them, spec D637). G7 not met.
 Wave: 10
 Owner: builder
 Depends on: chunk 21
