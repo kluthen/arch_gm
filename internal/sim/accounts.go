@@ -1,5 +1,6 @@
 package sim
 
+// @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_contract_account_state]]
 // @spec-link [[specification_contract_invoices_state]]
 // @spec-link [[rule_contract_invoicing]]

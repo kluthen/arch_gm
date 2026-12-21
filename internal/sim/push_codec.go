@@ -5,6 +5,7 @@ package sim
 // back_edges sections write, and the check of the pushes offers started
 // against the offers read after them.
 //
+// @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_marketing_push_state]]
 
 import (

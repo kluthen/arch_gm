@@ -24,7 +24,7 @@ The tests reach durability's states and force its effects through one seam, so t
 - Front keeps at most 29 declared methods: 40 less the twelve moved, plus Seam.
 
 ## TECHNICAL INTERFACE
-internal/sim/durability/front_seam.go (Front.Seam and the Seam type); the tests' calls in internal/sim (continuous, estimate, transfers, losses, durability, order_flow, order_durability, recovery, durability_view and restore tests) and internal/sim/durability/restore_seam_test.go; the guard TestNoGameCodeCallsAForce.
+internal/sim/durability/front_seam.go (Front.Seam and the Seam type), restore_seam.go, transfers_seam.go and the other types' seam files; the tests' calls in internal/sim (continuous, estimate, transfers, losses, durability, order_flow, order_durability, recovery, durability_view and restore tests) and internal/sim/durability/restore_seam_test.go; the guard TestNoGameCodeCallsAForce.
 
 ## EXPECTATION
 - Front declares no accessor or force; front_seam.go holds Seam and its type.

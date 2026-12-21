@@ -1,5 +1,6 @@
 package site
 
+// @spec-link [[specification_sim_site_front]]
 // @spec-link [[rule_rebuild_array_action]]
 // @spec-link [[specification_known_hardware_projection]]
 // @spec-link [[rule_rebuild_window]]

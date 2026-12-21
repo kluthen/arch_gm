@@ -1,5 +1,6 @@
 package sim
 
+// @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_segment_minute_pipeline]]
 // @spec-link [[specification_state_gates_section]]
 // @spec-link [[rule_inactive_segment]]

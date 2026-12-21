@@ -27,7 +27,7 @@ A restore's record stays small enough to read and change: what it holds about it
 - Each type split off is in the ownership table under the restores' owner, and the restoreState line is gone from the exceptions list.
 
 ## TECHNICAL INTERFACE
-internal/sim/durability/restore.go (restoreState and the types split off it, the restores' phases, encoder and decoder), restore_seam.go (RestoreRec, which reads and lays its fields over the split state), restore_seam_test.go; tools/quality/ownership table and tools/quality/type-exceptions.txt (the restoreState line removed).
+internal/sim/durability/restore_state.go (restoreState and the types split off it: restoreStage, restoreLegs, restoreWay), restore.go (the restores' phases, encoder and decoder), restore_seam.go (RestoreRec, which reads and lays its fields over the split state), restore_seam_test.go; tools/quality/ownership table and tools/quality/type-exceptions.txt (no restoreState line).
 
 ## EXPECTATION
 - restoreState has at most 20 fields and the per-type size check passes without an exception line for it.

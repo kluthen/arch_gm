@@ -3,6 +3,7 @@ package sim
 // The offers' save: the offer list and the checks of what it must give,
 // once read (the offers section).
 //
+// @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_offer_state]]
 
 import (
