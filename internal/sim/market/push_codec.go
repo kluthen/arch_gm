@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The pushes' save: the running list and each segment's customers won from
 // pushes (the marketing_pushes section), the running count the gates and
@@ -35,7 +35,7 @@ func (ps *pushes) decodeCount(d *decoder, section string) bool {
 func (ps *pushes) checkOffers(d *decoder, tick int64) {
 	for i := range ps.list {
 		p := &ps.list[i]
-		if p.origin.kind != originOffer {
+		if p.origin.kind != OriginOffer {
 			continue
 		}
 		seg, params, delay, ok := ps.offers.offerPush(int(p.origin.index), int(p.origin.sub))
@@ -60,7 +60,7 @@ func (ps *pushes) encode(e *encoder) {
 	}
 	e.Int(int64(len(ps.list)))
 	for _, p := range ps.list {
-		e.Byte(p.origin.kind)
+		e.Byte(uint8(p.origin.kind))
 		e.Int(p.origin.index)
 		e.Int(p.origin.sub)
 		e.Int(int64(p.segment))
@@ -109,7 +109,7 @@ func (ps *pushes) decodeWonPush(d *decoder) bool {
 // range, after the pushes read before it in start order.
 func (ps *pushes) decodePush(d *decoder, tick int64) (push, bool) {
 	var p push
-	p.origin.kind = d.Enum(originOffer+1, "push origin")
+	p.origin.kind = PushOriginKind(d.Enum(uint8(OriginOffer)+1, "push origin"))
 	p.origin.index = d.Int()
 	p.origin.sub = d.Int()
 	seg := d.Int()
@@ -141,7 +141,7 @@ func (ps *pushes) decodePush(d *decoder, tick int64) (push, bool) {
 // parameters, checking that its origin starts it there and that it runs at
 // tick tick.
 func (ps *pushes) placePush(d *decoder, p *push, seg, tick int64) bool {
-	if p.origin.kind == originOffer {
+	if p.origin.kind == OriginOffer {
 		// The offers are read after this section: the consistency
 		// pass checks the origin and reads the parameters.
 		if seg < 0 || seg >= int64(ps.segs.Len()) || p.start < 0 || p.start >= tick {
@@ -157,7 +157,7 @@ func (ps *pushes) placePush(d *decoder, p *push, seg, tick int64) bool {
 		}
 		p.segment, p.p = target, params
 	}
-	if p.origin.kind == originEvent && (p.start < 0 || p.start >= tick || tick > p.end()) {
+	if p.origin.kind == OriginEvent && (p.start < 0 || p.start >= tick || tick > p.end()) {
 		d.Fail("a push started at tick %d is not running at tick %d", p.start, tick)
 		return false
 	}

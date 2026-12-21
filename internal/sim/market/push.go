@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_marketing_push_state]]
@@ -16,6 +16,7 @@ import (
 	"time"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -41,26 +42,38 @@ const (
 // names it.
 const eventMarketingPush = "marketing_push"
 
+// PushOriginKind is the kind of a push's origin.
+type PushOriginKind uint8
+
 // The kinds of a push's origin, numbered as the encoding writes them.
 const (
-	originEvent uint8 = iota // a marketing_push event or one of its occurrences
+	OriginEvent PushOriginKind = iota // a marketing_push event or one of its occurrences
+	// OriginOffer is the origin of a push an accepted offer's start_push
+	// started: its index is the offer's in the list, its sub the effect's in
+	// the offer.
+	OriginOffer
 )
 
-// pushOrigin is what started a push: event index, occurrence n (0 for an
+// PushOrigin is what started a push: event index, occurrence n (0 for an
 // event that is not background). Its parameters are read from there.
-type pushOrigin struct {
-	kind  uint8
+type PushOrigin struct {
+	kind  PushOriginKind
 	index int64
 	sub   int64
 }
 
-func comparePushOrigins(a, b pushOrigin) int {
+// NewPushOrigin is the origin of kind kind, index index and occurrence sub.
+func NewPushOrigin(kind PushOriginKind, index, sub int64) PushOrigin {
+	return PushOrigin{kind: kind, index: index, sub: sub}
+}
+
+func comparePushOrigins(a, b PushOrigin) int {
 	return cmp.Or(cmp.Compare(a.kind, b.kind), cmp.Compare(a.index, b.index), cmp.Compare(a.sub, b.sub))
 }
 
 // push is one running marketing push (specification_marketing_push_state).
 type push struct {
-	origin  pushOrigin
+	origin  PushOrigin
 	segment int   // the target's index among the segments
 	start   int64 // the tick it started at
 	// acc is the conversion accumulator, starting at one half; e and xe the
@@ -81,13 +94,6 @@ type push struct {
 // journeys is its segment's journeys, among the given segments; its
 // trees and beta follow their order.
 func (p *push) journeys(segs *segments) []journey { return segs.seg(p.segment).Journeys() }
-
-// seg is the index of the push's segment.
-func (p *push) seg() int { return p.segment }
-
-// tree is the handle of the push's copy of its k-th journey in the flow's
-// plan.
-func (p *push) tree(k int) handle { return p.trees[k] }
 
 // setTrees gives the push its copies' handles, one per journey of its
 // segment, and room for their blocked visitors' requests.
@@ -150,21 +156,21 @@ type pushes struct {
 	sc     *scenario.Scenario
 	clock  clock
 	out    *noticeOutbox
-	reads  *validatorReads
-	events []event
+	reads  Reads
+	events EventBook
 }
 
-// open hands the pushes their ports (the events excepted, built later).
-func (ps *pushes) open(segs *segments, offers *offers, sc *scenario.Scenario, c clock, out *noticeOutbox, reads *validatorReads) {
+// Open hands the pushes their ports (the events excepted, built later).
+func (ps *pushes) open(segs *segments, offers *offers, sc *scenario.Scenario, c clock, out *noticeOutbox, reads Reads) {
 	ps.segs, ps.offers, ps.sc, ps.clock, ps.out, ps.reads = segs, offers, sc, c, out, reads
-	ps.notices = hasPushes(sc)
+	ps.notices = HasPushes(sc)
 }
 
-// handEvents hands the pushes the scenario's events, once built.
-func (ps *pushes) handEvents(events []event) { ps.events = events }
+// HandEvents hands the pushes the scenario's events, once built.
+func (ps *pushes) handEvents(events EventBook) { ps.events = events }
 
 // start puts a push on the running list from tick t, and returns it.
-func (ps *pushes) start(o pushOrigin, segment int, p registry.Push, t int64) *push {
+func (ps *pushes) start(o PushOrigin, segment int, p registry.Push, t int64) *push {
 	ps.list = append(ps.list, push{origin: o, segment: segment, start: t, acc: 0.5, p: p})
 	return &ps.list[len(ps.list)-1]
 }
@@ -178,20 +184,50 @@ func (ps *pushes) startedAtStart(t int64) {
 	}
 }
 
-// each calls f with every running push, in start order.
-func (ps *pushes) each(f func(p *push)) {
+// addTrees adds push p's copies of its segment's journeys to the end of group
+// in tr's plan, each on its journey's tree and gated as its journey is, by
+// p's own copies.
+func (ps *pushes) addTrees(p *push, tr *traffic.Traffic, group traffic.Group) {
+	js := p.journeys(ps.segs)
+	trees := make([]handle, len(js))
+	for k := range js {
+		trees[k] = tr.Add(group, callTree{ApdexT: js[k].ApdexT(), Timeout: js[k].Timeout(), Path: js[k].Path()})
+	}
+	for k := range js {
+		if r := js[k].Requires(); r >= 0 {
+			tr.Require(trees[k], trees[r])
+		}
+	}
+	p.setTrees(trees)
+}
+
+// removeTrees takes push p's copies out of tr's plan.
+func (ps *pushes) removeTrees(p *push, tr *traffic.Traffic) {
+	for _, h := range p.dropTrees() {
+		tr.Remove(h)
+	}
+}
+
+// removeAllTrees takes every running push's copies out of tr's plan.
+func (ps *pushes) removeAllTrees(tr *traffic.Traffic) {
 	for i := range ps.list {
-		f(&ps.list[i])
+		ps.removeTrees(&ps.list[i], tr)
+	}
+}
+
+// addAllTrees adds every running push's copies to tr's plan, in group.
+func (ps *pushes) addAllTrees(tr *traffic.Traffic, group traffic.Group) {
+	for i := range ps.list {
+		ps.addTrees(&ps.list[i], tr, group)
 	}
 }
 
 // finish takes the pushes no visitor is left of at tick t off the list,
-// telling remove of each first (the coordinator takes its copies out of
-// the flow's plan).
-func (ps *pushes) finish(t int64, remove func(p *push)) {
+// their copies out of tr's plan first.
+func (ps *pushes) finish(t int64, tr *traffic.Traffic) {
 	for i := range ps.list {
 		if p := &ps.list[i]; t >= p.end() {
-			remove(p)
+			ps.removeTrees(p, tr)
 		}
 	}
 	ps.list = slices.DeleteFunc(ps.list, func(p push) bool { return t >= p.end() })
@@ -287,77 +323,77 @@ func (ps *pushes) convert(seg int, t int64, _ customers.MinuteInputs) {
 
 // pushOf is the parameters of the push an origin starts, ok false for an
 // origin that starts none.
-func (ps *pushes) pushOf(o pushOrigin) (registry.Push, int, bool) {
-	if o.kind != originEvent || o.index < 0 || o.index >= int64(len(ps.events)) {
+func (ps *pushes) pushOf(o PushOrigin) (registry.Push, int, bool) {
+	if o.kind != OriginEvent || o.index < 0 || o.index >= int64(ps.events.Len()) {
 		return registry.Push{}, 0, false
 	}
-	ev := &ps.events[o.index]
-	if ev.push == nil {
+	ev := ps.events.Event(int(o.index))
+	if ev.Push == nil {
 		return registry.Push{}, 0, false
 	}
 	n := int64(1)
-	if ev.background {
-		n = int64(len(ev.occTicks))
+	if ev.Background {
+		n = int64(len(ev.OccTicks))
 	}
 	if o.sub < 0 || o.sub >= n {
 		return registry.Push{}, 0, false
 	}
-	return *ev.push, ev.target, true
+	return *ev.Push, ev.Target, true
 }
 
-// announceTick is when a push starting at tick is announced ahead: ahead
+// AnnounceTick is when a push starting at tick is announced ahead: ahead
 // before it, at tick 0 when that is not after the game's start (delegated).
-func announceTick(tick int64, ahead time.Duration) int64 { return max(0, tick-clk.Seconds(ahead)) }
+func AnnounceTick(tick int64, ahead time.Duration) int64 { return max(0, tick-clk.Seconds(ahead)) }
 
 // dueAnnouncements adds the announcements due at tick t, derived from the
 // events' known ticks: one per occurrence of a push announced ahead that
-// has not fired (left out, it is not announced).
-func (ps *pushes) dueAnnouncements(t int64, q []entry) []entry {
-	for i := range ps.events {
-		e := &ps.events[i]
-		if e.push == nil || e.push.Announce != registry.AnnounceAhead || e.when != nil {
+// has not fired (left out, it is not announced), each told to add as the
+// event's index and the occurrence's.
+func (ps *pushes) dueAnnouncements(t int64, add func(seq, gen int64)) {
+	for i := range ps.events.Len() {
+		e := ps.events.Event(i)
+		if e.Push == nil || e.Push.Announce != registry.AnnounceAhead || e.Conditional {
 			continue
 		}
-		ahead := clk.Seconds(e.push.Ahead)
-		if !e.background {
-			if e.tick >= 0 && e.outcome == EventNotFired && announceTick(e.tick, e.push.Ahead) == t {
-				q = append(q, entry{kind: entryAnnouncement, seq: int64(i)})
+		ahead := clk.Seconds(e.Push.Ahead)
+		if !e.Background {
+			if e.Tick >= 0 && e.NotFired && AnnounceTick(e.Tick, e.Push.Ahead) == t {
+				add(int64(i), 0)
 			}
 			continue
 		}
 		if t == 0 {
-			for n, tick := range e.occTicks {
+			for n, tick := range e.OccTicks {
 				if tick > ahead {
 					break
 				}
-				if e.occOutcome[n] == EventNotFired {
-					q = append(q, entry{kind: entryAnnouncement, seq: int64(i), gen: int64(n)})
+				if ps.events.OccurrenceNotFired(i, n) {
+					add(int64(i), int64(n))
 				}
 			}
 			continue
 		}
-		if n, ok := slices.BinarySearch(e.occTicks, t+ahead); ok && e.occOutcome[n] == EventNotFired {
-			q = append(q, entry{kind: entryAnnouncement, seq: int64(i), gen: int64(n)})
+		if n, ok := slices.BinarySearch(e.OccTicks, t+ahead); ok && ps.events.OccurrenceNotFired(i, n) {
+			add(int64(i), int64(n))
 		}
 	}
-	return q
 }
 
 // announce emits, at tick t, marketing_push_announced for occurrence n of
 // event i.
 func (ps *pushes) announce(i, n int, t int64) {
-	e := &ps.events[i]
-	tick := e.tick
-	if e.background {
-		tick = e.occTicks[n]
+	e := ps.events.Event(i)
+	tick := e.Tick
+	if e.Background {
+		tick = e.OccTicks[n]
 	}
-	ps.pushAnnounced(t, ps.segs.seg(e.target).ID, ps.clock.Instant(tick))
+	ps.pushAnnounced(t, ps.segs.seg(e.Target).ID, ps.clock.Instant(tick))
 }
 
 // pushAnnounced emits marketing_push_announced at tick t: the segment and
 // the start.
 func (ps *pushes) pushAnnounced(t int64, segment string, starts time.Time) {
-	ps.out.Notify(t, NoticeMarketingPushAnnounced, Info,
+	ps.out.Notify(t, NoticeMarketingPushAnnounced, notice.Info,
 		fmt.Sprintf("A marketing push to %s starts at %s.", segment, registry.InstantText(starts)),
 		Field{Name: "segment", Value: segment}, Field{Name: "starts", Value: registry.InstantText(starts)})
 }
@@ -365,26 +401,23 @@ func (ps *pushes) pushAnnounced(t int64, segment string, starts time.Time) {
 // pushStarted emits marketing_push_started: the segment and the instant
 // its last prospects arrive, at tick t.
 func (ps *pushes) pushStarted(t int64, segment string, ends time.Time) {
-	ps.out.Notify(t, NoticeMarketingPushStarted, Info,
+	ps.out.Notify(t, NoticeMarketingPushStarted, notice.Info,
 		fmt.Sprintf("A marketing push to %s has started; prospects arrive until %s.", segment, registry.InstantText(ends)),
 		Field{Name: "segment", Value: segment}, Field{Name: "ends", Value: registry.InstantText(ends)})
 }
 
-// hasPushes reports whether a scenario can start a push: it has a
+// HasPushes reports whether a scenario can start a push: it has a
 // marketing_push event.
-func hasPushes(s *scenario.Scenario) bool {
+func HasPushes(s *scenario.Scenario) bool {
 	return slices.ContainsFunc(s.Events, func(e scenario.Event) bool { return e.Kind == eventMarketingPush }) ||
-		hasEffect(s, effectStartPush)
+		HasEffect(s, EffectStartPush)
 }
 
 // recordWon counts customers won by a push from an event, for the
 // validator's reads.
-func (ps *pushes) recordWon(o pushOrigin, won int64) {
-	if o.kind != originEvent {
+func (ps *pushes) recordWon(o PushOrigin, won int64) {
+	if o.kind != OriginEvent {
 		return
 	}
-	if ps.reads.pushWon == nil {
-		ps.reads.pushWon = map[int64]int64{}
-	}
-	ps.reads.pushWon[o.index] += won
+	ps.reads.AddPushWon(o.index, won)
 }

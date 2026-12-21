@@ -2546,3 +2546,63 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `Inventory` (stateless), never on `Parts`; anything else is an
   exception the owner grants (G8). Now in:
   [build plan](versions/v0.5.2/build-plan.md) v34, chunks 24–27.
+- **D633 (2026-12-21): wave 10's preflight corrections.** Chunk 22 takes
+  `specification_package_dependencies` with a Revision (`market`'s
+  imports outside `sim`, `rng` among them); chunk 24 takes
+  `module_internal_packages` (Revision: `monitoring` joins the list) and
+  its capture; chunk 25 takes the `Game`/`EffectGame` atoms (no
+  Revision) and states that exporting `scenario`'s unexported
+  `effectUnlockActions` and removing durability's copy are its work.
+  Now in: [build plan](versions/v0.5.2/build-plan.md) v35, chunks 22,
+  24, 25.
+- **D634 (2026-12-21): `monitoring.Source` names no model or subsystem
+  type; adapters in `sim` (decided in the owner's stead).** Keeps
+  `specification_package_dependencies` true unchanged ("monitoring
+  imports only the leaves") and `monitoring` free of model packages, as
+  design §2 has it; `Source` names `monitoring`'s own types, Go's and
+  `money`/`registry`/`scenario`'s. The exact signature is the chunk
+  owner's, recorded at the capture. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v35, chunk 24, deltas.
+- **D636 (2026-12-21): the market's reads go through one value view per
+  inner type (the architect's check of 22a's seam, R1).** Structural,
+  the architect's call, no owner gate; amends D629's "one front method"
+  per read: every read on the front would make it about 75 methods. The
+  front keeps the commands, the tick order, build, events and one
+  save-parts entry; `Accounts()` and its siblings return read-only
+  values hiding the pointer; chunk 26's `market.View` forwards them, as
+  D630 for `site`. Now in: [build plan](versions/v0.5.2/build-plan.md)
+  v36, chunks 22, 26, 29.
+- **D637 (2026-12-21): 22b reshapes the market's API in `sim`; the move
+  is chunk 29 (decided in the owner's stead).** The architect's changes
+  for 22b (seam out of the front through `SeamOf`, named Force writes,
+  no inner pointer by any route, exported kinds, front at most 40) on
+  top of the 161 uses of D629 and the move would pass one session; the
+  move, nearly mechanical once the API is front-only, is the inserted
+  chunk 29, the third part of chunk 22, in wave 10 before 24 and 25.
+  Now in: [build plan](versions/v0.5.2/build-plan.md) v36, chunks 22,
+  24, 25, 29, gates, waves.
+- **D638 (2026-12-21): the market's views change no state and leak no
+  pointer by any route; one route to each read (the architect's wave 10
+  gate, F1–F3, F5).** Structural, the architect's call, no owner gate;
+  applied as chunk 26's changes, no fix chunk: `SettleAnniversary` a
+  front command, `HasGroups` and a groups value, `Step(i)` for `Path`,
+  the five getters on `market.View`, the ownership test following calls.
+  Now in: [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
+- **D639 (2026-12-21): `Game.Offers()` stays a coordinator read (F4;
+  decided in the owner's stead).** It joins the market's offer info with
+  the effects registry's texts, which the market doesn't own. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
+- **D640 (2026-12-21): chunk 26 narrows the direction table (F7;
+  decided in the owner's stead).** `sim/market` loses `sim/boxes`,
+  `sim/boxlife`, `sim/disks`, `sim/site`; `sim/monitoring` loses
+  `detmath`, `registry`, `notice`: none imported, and an unused
+  allowance would let the market reach `site` unreviewed. Code, so a
+  chunk's, not the sync's. The three `intText` copies are a one-line
+  `strconv` call, not a rule: no chunk. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
+- **D641 (2026-12-21): chunk 27's schedule is the market's `EventBook`
+  by pointer and owns the duration draw (F6; decided in the owner's
+  stead).** The build-time copy of the events' slice header holds only
+  while no event is added after build; the draw is a decision, not an
+  adapter's. Now in: [build plan](versions/v0.5.2/build-plan.md) v37,
+  chunk 27.

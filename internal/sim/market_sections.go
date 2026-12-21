@@ -14,6 +14,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // activeSection is the segments' active flags, one per segment in scenario
@@ -28,8 +29,8 @@ var activeSection = &optionalSection{
 		}
 		return false
 	},
-	encode: func(g *Game, e *encoder) { g.market.Segs.save().encodeActive(e) },
-	decode: func(g *Game, d *decoder) { g.market.Segs.save().decodeActive(d, &g.traffic) },
+	encode: func(g *Game, e *encoder) { g.market.Save().EncodeActive(e) },
+	decode: func(g *Game, d *decoder) { g.market.Save().DecodeActive(d, &g.traffic) },
 }
 
 // memoriesSection is every segment's peak_end memories, in scenario order:
@@ -49,8 +50,8 @@ var memoriesSection = &optionalSection{
 		}
 		return false
 	},
-	encode: func(g *Game, e *encoder) { g.market.Segs.save().encodeMemories(e) },
-	decode: func(g *Game, d *decoder) { g.market.Segs.save().decodeMemories(d) },
+	encode: func(g *Game, e *encoder) { g.market.Save().EncodeMemories(e) },
+	decode: func(g *Game, d *decoder) { g.market.Save().DecodeMemories(d) },
 }
 
 // reputationSection is the company's reputation. Only a social spike moves
@@ -70,8 +71,8 @@ var reputationSection = &optionalSection{
 		}
 		return false
 	},
-	encode: func(g *Game, e *encoder) { g.market.Segs.save().encodeReputation(e) },
-	decode: func(g *Game, d *decoder) { g.market.Segs.save().decodeReputation(d) },
+	encode: func(g *Game, e *encoder) { g.market.Save().EncodeReputation(e) },
+	decode: func(g *Game, d *decoder) { g.market.Save().DecodeReputation(d) },
 }
 
 // signalsSection is the signals' optional state section, present only in a
@@ -82,9 +83,9 @@ var reputationSection = &optionalSection{
 // then the company's mentions window and its last spike's tick.
 var signalsSection = &optionalSection{
 	name:    "signals",
-	present: hasDelayedSignals,
-	encode:  func(g *Game, e *encoder) { g.market.Sig.encode(e) },
-	decode:  func(g *Game, d *decoder) { g.market.Sig.decode(d, g.tick) },
+	present: market.HasDelayedSignals,
+	encode:  func(g *Game, e *encoder) { g.market.Save().EncodeSignals(e) },
+	decode:  func(g *Game, d *decoder) { g.market.Save().DecodeSignals(d, g.tick) },
 }
 
 // accountsSection is the contract accounts' optional state section, present
@@ -103,8 +104,8 @@ var accountsSection = &optionalSection{
 		}
 		return false
 	},
-	encode: func(g *Game, e *encoder) { g.market.Acc.save().encode(e) },
-	decode: func(g *Game, d *decoder) { g.market.Acc.save().decode(d, g.tick, g.addedAccount) },
+	encode: func(g *Game, e *encoder) { g.market.Save().EncodeAccounts(e) },
+	decode: func(g *Game, d *decoder) { g.market.Save().DecodeAccounts(d, g.tick, g.addedAccount) },
 }
 
 // invoicesSection is the open invoices' optional state section, present in
@@ -132,7 +133,7 @@ var invoicesSection = &optionalSection{
 			if d.Err() != nil {
 				return
 			}
-			if err := g.market.Acc.save().checkInvoice(inv, g.tick); err != nil {
+			if err := g.market.Save().CheckInvoice(inv, g.tick); err != nil {
 				d.Fail("open invoice %d: %v", i, err)
 				return
 			}
@@ -153,8 +154,8 @@ var invoicesSection = &optionalSection{
 var anniversarySection = &optionalSection{
 	name:    "anniversary",
 	present: (*scenario.Scenario).Anniversary,
-	encode:  func(g *Game, e *encoder) { g.market.Segs.save().encodeAnniversary(e) },
-	decode:  func(g *Game, d *decoder) { g.market.Segs.save().decodeAnniversary(d) },
+	encode:  func(g *Game, e *encoder) { g.market.Save().EncodeAnniversary(e) },
+	decode:  func(g *Game, d *decoder) { g.market.Save().DecodeAnniversary(d) },
 }
 
 // pushesSection is the pushes' optional state section, present only in a
@@ -164,18 +165,9 @@ var anniversarySection = &optionalSection{
 // and XE_p. The coordinator's trees follow the list.
 var pushesSection = &optionalSection{
 	name:    "marketing_pushes",
-	present: hasPushes,
-	encode:  func(g *Game, e *encoder) { g.market.Psh.encode(e) },
-	decode: func(g *Game, d *decoder) {
-		g.market.Psh.each(g.removePushTrees)
-		g.market.Psh.decode(d, g.tick)
-		if d.Err() != nil {
-			return
-		}
-		// The copies' values exist before the gates and back_edges
-		// sections read them.
-		g.market.Psh.each(g.addPushTrees)
-	},
+	present: market.HasPushes,
+	encode:  func(g *Game, e *encoder) { g.market.Save().EncodePushes(e) },
+	decode:  func(g *Game, d *decoder) { g.market.Save().DecodePushes(d, g.tick, &g.traffic, g.groups.pushes) },
 }
 
 // pushLostSection is the named pushes' counts (specification_push_prospects_lost_count):
@@ -184,9 +176,9 @@ var pushesSection = &optionalSection{
 // offers may add.
 var pushLostSection = &optionalSection{
 	name:    "push_prospects_lost",
-	present: func(s *scenario.Scenario) bool { return len(pushNamed(s)) > 0 },
-	encode:  func(g *Game, e *encoder) { g.market.Psh.encodeLost(e) },
-	decode:  func(g *Game, d *decoder) { g.market.Psh.decodeLost(d) },
+	present: func(s *scenario.Scenario) bool { return market.HasPushObjectives(s) },
+	encode:  func(g *Game, e *encoder) { g.market.Save().EncodePushLost(e) },
+	decode:  func(g *Game, d *decoder) { g.market.Save().DecodePushLost(d) },
 }
 
 // offersSection is the offers' optional state section, present only in a
@@ -195,13 +187,13 @@ var pushLostSection = &optionalSection{
 // acceptance rank, then the objectives the accepted offers added.
 var offersSection = &optionalSection{
 	name:    "offers",
-	present: hasOffers,
+	present: market.HasOffers,
 	encode: func(g *Game, e *encoder) {
-		g.market.Ofr.encode(e)
+		g.market.Save().EncodeOffers(e)
 		g.encodeAddedObjectives(e)
 	},
 	decode: func(g *Game, d *decoder) {
-		g.market.Ofr.decode(d, g.tick)
+		g.market.Save().DecodeOffers(d, g.tick)
 		if d.Err() == nil {
 			g.deriveOffers()
 			g.decodeAddedObjectives(d)

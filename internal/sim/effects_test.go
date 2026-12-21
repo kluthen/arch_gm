@@ -3,6 +3,8 @@ package sim
 import (
 	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +12,8 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // effectsOffer is an opportunity opening at offerTick with these effects.
@@ -163,20 +167,20 @@ func TestOfferCashBankrupts(t *testing.T) {
 // @test-link [[specification_marketing_push_state]]
 func TestOfferDelayedPush(t *testing.T) {
 	g := newGame(t, effectsSpec(`{kind: start_push, segment: bakeries, prospects: 100, duration: "1h", delay: "1h"}`), Options{})
-	if !g.market.Psh.notices {
+	if !market.SeamOf(&g.market).PushNotices() {
 		t.Fatal("no source on customers_won")
 	}
 	stepTo(t, g, offerTick+1)
 	g.Queue(answer("accept_offer", "deal"))
 	at := g.Tick()
 	stepTo(t, g, at+3600)
-	if len(g.market.Psh.list) != 0 {
-		t.Fatalf("a push before its delay: %+v", g.market.Psh.list)
+	if market.SeamOf(&g.market).PushCount() != 0 {
+		t.Fatalf("%d pushes before its delay", market.SeamOf(&g.market).PushCount())
 	}
 	g.TakeNotices()
 	stepTo(t, g, at+3601)
-	if len(g.market.Psh.list) != 1 || g.market.Psh.list[0].origin != (pushOrigin{originOffer, 0, 0}) || g.market.Psh.list[0].start != at+3600 {
-		t.Fatalf("pushes %+v", g.market.Psh.list)
+	if kind, index, sub := market.SeamOf(&g.market).Push(0).Origin(); market.SeamOf(&g.market).PushCount() != 1 || kind != originOffer || index != 0 || sub != 0 || market.SeamOf(&g.market).Push(0).Start() != at+3600 {
+		t.Fatalf("%d pushes", market.SeamOf(&g.market).PushCount())
 	}
 	if !slices.ContainsFunc(g.TakeNotices(), func(n Notice) bool { return n.Kind == NoticeMarketingPushStarted }) {
 		t.Fatal("no marketing_push_started")
@@ -238,5 +242,60 @@ func TestAvailabilityEncodesActionsByName(t *testing.T) {
 	copy(bad[i:], "rexxart")
 	if _, err := Restore(g.sc, g.set, bad, g.EncodeOutputs()); err == nil || !strings.Contains(err.Error(), "rexxart") {
 		t.Errorf("an action the registry lacks: %v", err)
+	}
+}
+
+// Of scenario, sim and durability, only scenario declares the effect kind
+// unlock_actions, exported; the registry names it too.
+//
+// @test-link [[specification_sim_registry_ports]]
+func TestUnlockActionsDeclaredOnceInScenario(t *testing.T) {
+	g := newGame(t, effectsSpec(allEffects), Options{})
+	if _, err := g.set.Effects.Lookup(scenario.EffectUnlockActions); err != nil {
+		t.Fatalf("the registry has no effect named %q: %v", scenario.EffectUnlockActions, err)
+	}
+	for _, dir := range []string{".", "durability"} {
+		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+		if err != nil || len(files) == 0 {
+			t.Fatalf("no files in %s: %v", dir, err)
+		}
+		for _, f := range files {
+			if strings.HasSuffix(f, "_test.go") {
+				continue
+			}
+			src, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(src, []byte(`"`+scenario.EffectUnlockActions+`"`)) {
+				t.Errorf("%s declares the effect kind %q: it names scenario.EffectUnlockActions", f, scenario.EffectUnlockActions)
+			}
+		}
+	}
+}
+
+// The adapters hand an entry what the subsystems answer, and refuse what
+// is outside its place: a site box action's reason only from the player's
+// own action, an unlock on a box the game lacks.
+//
+// @test-link [[specification_sim_registry_ports]]
+func TestAdaptersRefuseOutsideTheirPlace(t *testing.T) {
+	g := newGame(t, effectsSpec(allEffects), Options{})
+	e := &entryGame{g: g}
+	if got, want := e.BoxSize(0), g.BoxSize(0); got == "" || got != want {
+		t.Errorf("BoxSize = %q, the game's %q", got, want)
+	}
+	for name, f := range map[string]func(){
+		"a site box action by an event": func() { e.ActionFailed(0, registry.ReasonUnreachable) },
+		"unlock_sizes on no box":        func() { g.unlockSizes("nobox", []string{"vm-2"}) },
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s did not panic", name)
+				}
+			}()
+			f()
+		}()
 	}
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 func moneyAmount(micros int64) money.Amount { return money.Amount(micros) }
@@ -97,7 +98,8 @@ func TestSupportTicketsNoticeHourly(t *testing.T) {
 	for g.Tick() < end {
 		stepTo(t, g, g.Tick()+60)
 		notices = append(notices, noticesOf(g.TakeNotices(), NoticeSupportTickets)...)
-		arrived += g.market.Sig.lines[0].TicketWindow[(g.Tick()/60-1)%60]
+		line, _ := market.SeamOf(&g.market).SignalLine(0)
+		arrived += line.TicketWindow[(g.Tick()/60-1)%60]
 	}
 	if len(notices) != 3 {
 		t.Fatalf("%d support_tickets notices over three hours of tickets; want 3", len(notices))
@@ -116,7 +118,7 @@ func TestSupportTicketsNoticeHourly(t *testing.T) {
 		c, _ := parseInt(field(n, "count"))
 		counted += c
 	}
-	sig := g.market.Sig.lines[0]
+	sig, _ := market.SeamOf(&g.market).SignalLine(0)
 	if counted+sig.SinceNotice != arrived {
 		t.Errorf("notices count %d, %d waiting; %d arrived", counted, sig.SinceNotice, arrived)
 	}
@@ -143,19 +145,19 @@ func parseInt(s string) (int64, bool) {
 func TestSocialSpikeDamagesReputation(t *testing.T) {
 	g := newGame(t, signalsSpec(), Options{})
 	stepTo(t, g, signalsCrashTick+5*60)
-	if g.market.Sig.social.LastHour() != 0 && g.market.Sig.social.Window[(signalsCrashTick/60+4)%60] != 0 {
+	if market.SeamOf(&g.market).SocialLastHour() != 0 && market.SeamOf(&g.market).SocialWindow((signalsCrashTick/60+4)%60) != 0 {
 		t.Errorf("mentions before social_delay")
 	}
-	if g.market.Segs.reputation.Level != 1 {
-		t.Fatalf("reputation %v before any spike; want 1", g.market.Segs.reputation.Level)
+	if g.Reputation() != 1 {
+		t.Fatalf("reputation %v before any spike; want 1", g.Reputation())
 	}
 	var spikes []Notice
 	for g.Tick() < signalsCrashTick+7*3600 {
-		before := g.market.Segs.reputation.Level
+		before := g.Reputation()
 		stepTo(t, g, g.Tick()+60)
 		got := noticesOf(g.TakeNotices(), NoticeSocialSpike)
-		if len(got) > 0 && g.market.Segs.reputation.Level > before-0.1+1e-4 { // a minute's recovery aside
-			t.Errorf("a spike at tick %d left the reputation at %v from %v", got[0].Tick, g.market.Segs.reputation.Level, before)
+		if len(got) > 0 && g.Reputation() > before-0.1+1e-4 { // a minute's recovery aside
+			t.Errorf("a spike at tick %d left the reputation at %v from %v", got[0].Tick, g.Reputation(), before)
 		}
 		spikes = append(spikes, got...)
 	}
@@ -168,8 +170,8 @@ func TestSocialSpikeDamagesReputation(t *testing.T) {
 	if m, _ := parseInt(field(spikes[0], "mentions")); m < 3 || spikes[0].Severity != Warning {
 		t.Errorf("spike %+v; want a warning with at least 3 mentions", spikes[0])
 	}
-	if social := valueOf(t, g, "social"); social.Int != g.market.Sig.social.LastHour() || social.Int == 0 {
-		t.Errorf("social %+v; want the company's mentions of the last hour, %d", social, g.market.Sig.social.LastHour())
+	if social := valueOf(t, g, "social"); social.Int != market.SeamOf(&g.market).SocialLastHour() || social.Int == 0 {
+		t.Errorf("social %+v; want the company's mentions of the last hour, %d", social, market.SeamOf(&g.market).SocialLastHour())
 	}
 }
 
@@ -178,15 +180,15 @@ func TestSocialSpikeDamagesReputation(t *testing.T) {
 // @test-link [[rule_social_spike]]
 func TestTwoMentionsNeverSpike(t *testing.T) {
 	g := newGame(t, signalsSpec(), Options{})
-	g.market.Sig.social.Add(10, 2)
-	if _, ok := g.market.Sig.social.Spike(11*60, 10, 0); ok {
+	market.SeamOf(&g.market).ForceSocial(10, 2)
+	if _, ok := market.SeamOf(&g.market).SocialSpike(11*60, 10, 0); ok {
 		t.Error("two mentions made a spike")
 	}
-	g.market.Sig.social.Add(10, 1)
-	if _, ok := g.market.Sig.social.Spike(11*60, 10, 1.01); ok {
+	market.SeamOf(&g.market).ForceSocial(10, 1)
+	if _, ok := market.SeamOf(&g.market).SocialSpike(11*60, 10, 1.01); ok {
 		t.Error("three mentions under three times the baseline made a spike")
 	}
-	if m, ok := g.market.Sig.social.Spike(11*60, 10, 1); !ok || m != 3 {
+	if m, ok := market.SeamOf(&g.market).SocialSpike(11*60, 10, 1); !ok || m != 3 {
 		t.Errorf("three mentions at three times the baseline: %d, %v; want a spike of 3", m, ok)
 	}
 }
@@ -200,7 +202,7 @@ func TestNoSignalsRaisesNothing(t *testing.T) {
 	s := signalsSpec()
 	s.signals = ""
 	g := newGame(t, s, Options{})
-	if g.market.Sig.social != nil || g.market.Sig.lines[0] != nil || slices.Contains(g.optional, signalsSection) {
+	if _, hasLine := market.SeamOf(&g.market).SignalLine(0); market.SeamOf(&g.market).HasSocial() || hasLine || slices.Contains(g.optional, signalsSection) {
 		t.Fatal("a game without delayed_signals has signals state")
 	}
 	stepTo(t, g, signalsCrashTick+3*3600)
@@ -214,8 +216,8 @@ func TestNoSignalsRaisesNothing(t *testing.T) {
 			t.Errorf("%s = %+v; want 0", name, v)
 		}
 	}
-	if g.market.Segs.reputation.Level != 1 {
-		t.Errorf("reputation %v; want 1", g.market.Segs.reputation.Level)
+	if g.Reputation() != 1 {
+		t.Errorf("reputation %v; want 1", g.Reputation())
 	}
 }
 
@@ -246,7 +248,7 @@ func TestSignalsSectionRestores(t *testing.T) {
 		t.Error("hashes differ")
 	}
 
-	g.market.Sig.lines[0].TicketAcc = 1.5
+	market.SeamOf(&g.market).ForceTicketAcc(0, 1.5)
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
 		t.Error("a ticket accumulator of 1.5 restored")
 	}
@@ -347,7 +349,7 @@ func TestNoRefundsWithoutUnhappyLeavers(t *testing.T) {
 		if got := noticesOf(g.TakeNotices(), NoticeRefundRequested); len(got) != 0 {
 			t.Errorf("%s: refunds %+v", name, got)
 		}
-		if name == "other reasons" && g.market.Segs.seg(0).LostOther == 0 {
+		if name == "other reasons" && market.SeamOf(&g.market).Seg(0).State().LostOther == 0 {
 			t.Errorf("%s: nobody left", name)
 		}
 	}
@@ -415,7 +417,7 @@ func TestAlertsOnSignalsAndSegmentMRR(t *testing.T) {
 	if c := first["tickets"]; c.Tick != signalsCrashTick+30*60+59 || c.Value.Int < 1 {
 		t.Errorf("tickets alert fired %+v; want at the 11:30 minute's end", c)
 	}
-	sig := g.market.Sig.lines[0]
+	sig, _ := market.SeamOf(&g.market).SignalLine(0)
 	if c, ok := resolved["tickets"]; !ok || c.Tick != (sig.LastTicket+60)*60+59 {
 		t.Errorf("tickets alert resolved %+v; want an hour after the last ticket, minute %d", c, sig.LastTicket)
 	}
@@ -447,7 +449,7 @@ func TestSignalConditionForms(t *testing.T) {
 			t.Errorf("%s: %v; want invalid_condition", bad, err)
 		}
 	}
-	g.market.Segs.seg(0).active = false
+	market.SeamOf(&g.market).Seg(0).ForceActive(false)
 	if _, err := g.CheckCondition("bakeries.tickets>0"); err == nil || err.(*ConditionError).Code != CodeUnknownObservable {
 		t.Errorf("an inactive segment's tickets: %v; want unknown_observable", err)
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // The six-box fixture's steps at the main database: browse's and the
@@ -24,10 +25,10 @@ const (
 // journey k, and its journey's output.
 func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *flow.Output) {
 	t.Helper()
-	j := &g.market.Segs.seg(seg).journeys[k]
-	for n, st := range j.path {
-		if g.fleet.ID(st.Box) == id {
-			return &g.traffic.Outputs()[g.place(j.tree)].Boxes[n], &g.traffic.Outputs()[g.place(j.tree)]
+	j := market.SeamOf(&g.market).Seg(seg).Journey(k)
+	for n, box := range j.Boxes() {
+		if g.fleet.ID(box) == id {
+			return &g.traffic.Outputs()[g.place(j.Tree())].Boxes[n], &g.traffic.Outputs()[g.place(j.Tree())]
 		}
 	}
 	t.Fatalf("segment %d's journey %d does not call %s", seg, k, id)
@@ -219,7 +220,7 @@ func TestNASRatesCapacityAndLatency(t *testing.T) {
 	if c, ok := g.capacityGB(nas); !ok || c != 4000 {
 		t.Errorf("the NAS's capacity %v (%v); want its mirror's 4000 GB", c, ok)
 	}
-	if !g.diskObservable(nas) {
+	if !g.disk.Observable(nas) {
 		t.Error("the NAS has no disk gauge")
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T09:00:00Z"))

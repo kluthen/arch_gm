@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_contract_account_state]]
@@ -57,7 +57,7 @@ func (sv accountsSave) encode(e *encoder) {
 		e.Int(int64(len(c.accounts)))
 		for k := range c.accounts {
 			a := &c.accounts[k]
-			e.Int(a.originEvent)
+			e.Int(a.OriginEvent)
 			e.Int(a.originIndex)
 			e.Byte(uint8(a.status))
 			e.Int(a.termStart)
@@ -72,7 +72,7 @@ func (sv accountsSave) encode(e *encoder) {
 	}
 }
 
-func (sv accountsSave) decode(d *decoder, tick int64, added addedAccountOf) {
+func (sv accountsSave) decode(d *decoder, tick int64, added AddedAccountOf) {
 	for i, c := range sv.acs.contracts {
 		if c == nil {
 			continue
@@ -111,7 +111,7 @@ func (sv accountsSave) termAfter(a *account, tick int64) bool {
 // read from the add_account effect its origin names, refusing a value out
 // of range. An account an offer brought is checked in the consistency
 // pass, once the offers are read (spec D244).
-func (sv accountsSave) decodeSegmentAccounts(i int, d *decoder, tick int64, added addedAccountOf) error {
+func (sv accountsSave) decodeSegmentAccounts(i int, d *decoder, tick int64, added AddedAccountOf) error {
 	c := sv.acs.contracts[i]
 	file := len(c.accounts)
 	n := d.Count(67)
@@ -140,12 +140,12 @@ func (sv accountsSave) decodeSegmentAccounts(i int, d *decoder, tick int64, adde
 			return nil
 		}
 		if k >= file {
-			spec, ok := added(i, ev, idx)
+			spec, ok := added(sv.acs.segs.seg(i).ID, ev, idx)
 			if !ok {
 				return fmt.Errorf("account %d: origin (%d, %d), no add_account on this segment", k, ev, idx)
 			}
-			a.originEvent, a.originIndex, a.spec = ev, idx, spec
-		} else if ev != a.originEvent || idx != a.originIndex {
+			a.OriginEvent, a.originIndex, a.spec = ev, idx, spec
+		} else if ev != a.OriginEvent || idx != a.originIndex {
 			return fmt.Errorf("account %d: origin (%d, %d), not the file's (-1, %d)", k, ev, idx, k)
 		}
 		if a.brought {
@@ -236,10 +236,11 @@ func (sv accountsSave) checkBrought(i int, a *account, first, tick int64) error 
 	return sv.checkAccount(i, a, sv.issueLimit(a, tick), tick)
 }
 
-// addedAccountOf answers, for the add_account effect idx of event ev, the
-// account it adds to segment i, or false when that effect is none: the
-// coordinator's, which reads the events and asks the effect.
-type addedAccountOf func(i int, ev, idx int64) (registry.Account, bool)
+// AddedAccountOf answers, for the add_account effect idx of event ev on the
+// segment with the id, the account it adds, or false when that effect is
+// none: the coordinator's, which reads the events and asks the effect, keyed
+// by the segment's id (spec D628).
+type AddedAccountOf func(segmentID string, ev, idx int64) (registry.Account, bool)
 
 // issueLimit is the last tick an account's invoices have been issued to:
 // the tick before the game's, or the tick it was lost at for a lost
@@ -259,7 +260,7 @@ func (sv accountsSave) issueLimit(a *account, tick int64) int64 {
 func (sv accountsSave) checkBroughtAccounts(i int, fileFirst int64, added [][2]int64, addedFirst []int64, tick int64) error {
 	c := sv.acs.contracts[i]
 	file := 0
-	for file < len(c.accounts) && c.accounts[file].originEvent < 0 {
+	for file < len(c.accounts) && c.accounts[file].OriginEvent < 0 {
 		file++
 	}
 	if len(c.accounts)-file != len(added) {
@@ -275,9 +276,9 @@ func (sv accountsSave) checkBroughtAccounts(i int, fileFirst int64, added [][2]i
 		first := fileFirst
 		if k >= file {
 			o := added[k-file]
-			if a.originEvent != o[0] || a.originIndex != o[1] {
+			if a.OriginEvent != o[0] || a.originIndex != o[1] {
 				return fmt.Errorf("account %s: origin (%d, %d), and the next account the offers add is (%d, %d)",
-					a.spec.ID, a.originEvent, a.originIndex, o[0], o[1])
+					a.spec.ID, a.OriginEvent, a.originIndex, o[0], o[1])
 			}
 			first = addedFirst[k-file]
 		}

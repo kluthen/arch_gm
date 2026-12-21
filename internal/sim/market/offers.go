@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_offer_state]]
@@ -18,6 +18,7 @@ import (
 	"time"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -87,18 +88,18 @@ type offers struct {
 	clock  clock
 	out    *noticeOutbox
 	segs   *segments
-	events []event
+	events EventBook
 }
 
-// open hands the offers their ports (the events excepted, built later).
+// Open hands the offers their ports (the events excepted, built later).
 func (of *offers) open(sc *scenario.Scenario, set *registry.Set, c clock, out *noticeOutbox, segs *segments) {
 	of.sc, of.set, of.clock, of.out, of.segs = sc, set, c, out, segs
 }
 
-// handEvents hands the offers the scenario's events, once built.
-func (of *offers) handEvents(events []event) { of.events = events }
+// HandEvents hands the offers the scenario's events, once built.
+func (of *offers) handEvents(events EventBook) { of.events = events }
 
-// beginTick forgets that an offer opened in the previous tick.
+// BeginTick forgets that an offer opened in the previous tick.
 func (of *offers) beginTick() { of.opened = false }
 
 // count is how many offers have opened.
@@ -111,7 +112,7 @@ func (of *offers) openedSince(since int64) bool {
 }
 
 // terms is the offer's terms, read from its event.
-func (of *offers) terms(o *offer) *registry.Offer { return of.events[o.event].offer }
+func (of *offers) terms(o *offer) *registry.Offer { return of.events.Event(o.event).Offer }
 
 // termsOf is the terms of offer k.
 func (of *offers) termsOf(k int) *registry.Offer { return of.terms(&of.list[k]) }
@@ -124,9 +125,9 @@ func (of *offers) deadline(o *offer) int64 { return o.opened + clk.Seconds(of.te
 // n of a background event.
 func (of *offers) offerID(o *offer) string {
 	if o.occ > 0 {
-		return OccurrenceID(of.events[o.event].id, int(o.occ))
+		return of.events.OccurrenceID(o.event, int(o.occ))
 	}
-	return of.events[o.event].id
+	return of.events.Event(o.event).ID
 }
 
 // idOf is the id of offer k.
@@ -161,20 +162,20 @@ func (of *offers) infos() []OfferInfo {
 // counted from 0, at tick tick, with offer_received: its index, and
 // whether the game accepts it at once (an accept run).
 func (of *offers) receive(i int, n, tick int64) (int, bool) {
-	ev := &of.events[i]
+	ev := of.events.Event(i)
 	o := offer{event: i, opened: tick, answered: -1, rank: -1}
-	if ev.background {
+	if ev.Background {
 		o.occ = n + 1
 	}
 	of.list = append(of.list, o)
 	of.opened = true
 	k := len(of.list) - 1
 	op := &of.list[k]
-	id, t := of.offerID(op), ev.offer.Title
+	id, t := of.offerID(op), ev.Offer.Title
 	deadline := registry.InstantText(of.clock.Instant(of.deadline(op)))
-	of.out.Notify(tick, NoticeOfferReceived, Info, fmt.Sprintf("Offer received: %s. Answer by %s.", t, deadline),
+	of.out.Notify(tick, NoticeOfferReceived, notice.Info, fmt.Sprintf("Offer received: %s. Answer by %s.", t, deadline),
 		Field{Name: "offer", Value: id}, Field{Name: "title", Value: t}, Field{Name: "deadline", Value: deadline})
-	return k, ev.accept
+	return k, ev.Accept
 }
 
 // answer answers open offer k at tick tick: accepted, it takes the next
@@ -189,7 +190,7 @@ func (of *offers) answer(k int, accept bool, tick int64) bool {
 	id, t := of.offerID(o), of.terms(o).Title
 	if !accept {
 		o.status = OfferDeclined
-		of.out.Notify(tick, NoticeOfferDeclined, Info, fmt.Sprintf("Offer declined: %s.", t), Field{Name: "offer", Value: id}, Field{Name: "title", Value: t})
+		of.out.Notify(tick, NoticeOfferDeclined, notice.Info, fmt.Sprintf("Offer declined: %s.", t), Field{Name: "offer", Value: id}, Field{Name: "title", Value: t})
 		return false
 	}
 	o.rank = int64(of.acceptedCount())
@@ -202,7 +203,7 @@ func (of *offers) answer(k int, accept bool, tick int64) bool {
 func (of *offers) accepted(k int, tick int64) {
 	o := &of.list[k]
 	id, t := of.offerID(o), of.terms(o).Title
-	of.out.Notify(tick, NoticeOfferAccepted, Info, fmt.Sprintf("Offer accepted: %s.", t), Field{Name: "offer", Value: id}, Field{Name: "title", Value: t})
+	of.out.Notify(tick, NoticeOfferAccepted, notice.Info, fmt.Sprintf("Offer accepted: %s.", t), Field{Name: "offer", Value: id}, Field{Name: "title", Value: t})
 }
 
 // acceptedCount is how many offers have been accepted.
@@ -239,7 +240,7 @@ func (of *offers) lapse(t int64) {
 		}
 		o.status, o.answered = OfferLapsed, t
 		id, title := of.offerID(o), of.terms(o).Title
-		of.out.Notify(t, NoticeOfferLapsed, Warning, fmt.Sprintf("Offer lapsed unanswered: %s.", title),
+		of.out.Notify(t, NoticeOfferLapsed, notice.Warning, fmt.Sprintf("Offer lapsed unanswered: %s.", title),
 			Field{Name: "offer", Value: id}, Field{Name: "title", Value: title})
 	}
 }
@@ -285,8 +286,9 @@ func (of *offers) offerPush(k, i int) (seg int, p registry.Push, delay time.Dura
 }
 
 // dueOfferPushes adds the delayed pushes accepted offers start at tick t,
-// after every event of the tick (their kind ranked after the events').
-func (of *offers) dueOfferPushes(t int64, q []entry) []entry {
+// after every event of the tick (their kind ranked after the events'), each
+// told to add as the offer's index and the effect's.
+func (of *offers) dueOfferPushes(t int64, add func(offer, effect int64)) {
 	for k := range of.list {
 		o := &of.list[k]
 		if o.status != OfferAccepted {
@@ -294,16 +296,15 @@ func (of *offers) dueOfferPushes(t int64, q []entry) []entry {
 		}
 		for i := range of.terms(o).Effects {
 			if _, _, d, ok := of.offerPush(k, i); ok && d > 0 && o.answered+clk.Seconds(d) == t {
-				q = append(q, entry{kind: entryOfferPush, seq: int64(k), gen: int64(i)})
+				add(int64(k), int64(i))
 			}
 		}
 	}
-	return q
 }
 
-// hasOffers reports whether a scenario can open an offer: it has an
+// HasOffers reports whether a scenario can open an offer: it has an
 // opportunity event.
-func hasOffers(s *scenario.Scenario) bool {
+func HasOffers(s *scenario.Scenario) bool {
 	return slices.ContainsFunc(s.Events, func(e scenario.Event) bool { return e.Kind == eventOpportunity })
 }
 
@@ -311,19 +312,19 @@ func hasOffers(s *scenario.Scenario) bool {
 // opportunity event or background occurrence that has fired.
 func (of *offers) firedOffers() int {
 	n := 0
-	for i := range of.events {
-		e := &of.events[i]
-		if e.offer == nil {
+	for i := range of.events.Len() {
+		e := of.events.Event(i)
+		if e.Offer == nil {
 			continue
 		}
-		if !e.background {
-			if e.outcome == EventFiredWithEffect {
+		if !e.Background {
+			if e.FiredWithEffect {
 				n++
 			}
 			continue
 		}
-		for _, o := range e.occOutcome {
-			if o == EventFiredWithEffect {
+		for j := range e.OccTicks {
+			if of.events.OccurrenceFiredWithEffect(i, j) {
 				n++
 			}
 		}

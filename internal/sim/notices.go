@@ -12,6 +12,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 	"github.com/kluthen/arch_gm/internal/sim/notice"
 	"github.com/kluthen/arch_gm/internal/sim/site"
 )
@@ -23,8 +24,8 @@ type NoticeKind = notice.Kind
 // registry entry's name.
 const (
 	NoticeGameStarted     NoticeKind = "game_started"
-	NoticeCustomersLost   NoticeKind = "customers_lost"
-	NoticeCustomersWon    NoticeKind = "customers_won"
+	NoticeCustomersLost   NoticeKind = market.NoticeCustomersLost
+	NoticeCustomersWon    NoticeKind = market.NoticeCustomersWon
 	NoticeBilling         NoticeKind = "billing"
 	NoticeActionStarted   NoticeKind = site.NoticeActionStarted
 	NoticeActionCompleted NoticeKind = "action_completed"
@@ -32,9 +33,9 @@ const (
 	NoticeObjectiveFailed NoticeKind = "objective_failed"
 	NoticeGameEnded       NoticeKind = "game_ended"
 	// MS v0.3 §11.1: a contract account's renewal.
-	NoticeRenewalUpcoming NoticeKind = "renewal_upcoming"
-	NoticeAccountRenewed  NoticeKind = "account_renewed"
-	NoticeAccountLost     NoticeKind = "account_lost"
+	NoticeRenewalUpcoming NoticeKind = market.NoticeRenewalUpcoming
+	NoticeAccountRenewed  NoticeKind = market.NoticeAccountRenewed
+	NoticeAccountLost     NoticeKind = market.NoticeAccountLost
 )
 
 // NoticeKinds lists the notice kinds the simulation emits, in the order of
@@ -85,13 +86,6 @@ func (g *Game) notify(kind NoticeKind, sev Severity, text string, fields ...Fiel
 }
 
 func intText(v int64) string { return strconv.FormatInt(v, 10) }
-
-func customersText(n int64) string {
-	if n == 1 {
-		return "1 customer"
-	}
-	return intText(n) + " customers"
-}
 
 // started emits game_started, at tick 0, with the briefing.
 func (g *Game) started() {

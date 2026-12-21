@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_segment_minute_pipeline]]
@@ -42,7 +42,7 @@ type journey struct {
 	// edges' values.
 	tree handle
 	// last is what the last minute's end left of its integrals.
-	last journeyMinute
+	last JourneyMinute
 
 	// The gates (gates.go): requires is the index of the journey it
 	// requires, −1 for none; blocked is its requests blocked in the
@@ -51,13 +51,13 @@ type journey struct {
 	blocked, beta float64
 }
 
-// journeyMinute is a journey's last minute: whether it had traffic, and
+// JourneyMinute is a journey's last minute: whether it had traffic, and
 // then its Apdex and error rate. An output, not state, and a plain record
 // the reads hand out.
 //
 // @spec-link [[entity_flow_minute_integrals]]
 // @spec-link [[rule_slow_layers_read_minute_integrals]]
-type journeyMinute struct {
+type JourneyMinute struct {
 	Traffic   bool
 	Apdex     float64
 	ErrorRate float64
@@ -128,7 +128,7 @@ type segments struct {
 	pushNotices bool
 }
 
-// open hands the segments their ports, pushNotices saying the scenario can
+// Open hands the segments their ports, pushNotices saying the scenario can
 // start a push, so customers_won gives its source.
 func (ss *segments) open(sc *scenario.Scenario, set *registry.Set, c clock, out *noticeOutbox, pushNotices bool) {
 	ss.sc, ss.set, ss.clock, ss.out, ss.pushNotices = sc, set, c, out, pushNotices
@@ -207,7 +207,7 @@ func (j *journey) Tree() handle { return j.tree }
 func (j *journey) Requires() int { return j.requires }
 
 // Last is what the last minute's end left of the journey.
-func (j *journey) Last() journeyMinute { return j.last }
+func (j *journey) Last() JourneyMinute { return j.last }
 
 // ApdexT is the journey's Apdex threshold, in seconds.
 func (j *journey) ApdexT() float64 { return j.apdexT }
@@ -450,16 +450,6 @@ func (ss *segments) tickResponse(i int, tr *traffic.Traffic) (weighted, arrivals
 		}
 	}
 	return weighted, arrivals
-}
-
-// eachJourney calls f for every journey of every segment, in scenario then
-// file order, with its segment's index and its own.
-func (ss *segments) eachJourney(f func(seg, k int, j *journey)) {
-	for i := range ss.list {
-		for k := range ss.list[i].journeys {
-			f(i, k, &ss.list[i].journeys[k])
-		}
-	}
 }
 
 // addPushWon adds the customers a marketing push won to segment i: its

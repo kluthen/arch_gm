@@ -1,3 +1,4 @@
+// @spec-link [[specification_sim_registry_ports]]
 package durability
 
 // What makes the durability section present (MS v0.5 §13): the scenario's
@@ -12,9 +13,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
-
-// effectUnlockActions is the effect kind unlock_actions.
-const effectUnlockActions = "unlock_actions"
 
 // Present tells whether scenario s makes the durability section present
 // before any offer or object storage does.
@@ -67,7 +65,7 @@ func PolicyActionReachable(sc *scenario.Scenario, set *registry.Set) bool {
 	}
 	found := slices.ContainsFunc(sc.Availability.Actions, isPolicy)
 	sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
-		if ev.Kind != effectUnlockActions {
+		if ev.Kind != scenario.EffectUnlockActions {
 			return
 		}
 		for _, v := range ev.Params[paramUnlockActions].Items {

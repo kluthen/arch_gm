@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_contract_account_state]]
@@ -13,6 +13,7 @@ import (
 	"time"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/ledger"
@@ -126,7 +127,7 @@ func (acs *accounts) appendDecided(dst []registry.ObjectiveRenewal) []registry.O
 	return dst
 }
 
-// activateSegment starts, for contract segment i activated at tick, every
+// ActivateSegment starts, for contract segment i activated at tick, every
 // account's first term at the next 00:00 UTC: the accounts' part of an
 // activation.
 func (acs *accounts) activateSegment(i int, tick int64) {
@@ -148,7 +149,7 @@ func (acs *accounts) addAccount(i int, a registry.Account, event, effect, tick i
 		panic(fmt.Sprintf("sim: add_account %s on segment %s, not an active contract segment", a.ID, s.ID))
 	}
 	ac := account{
-		originEvent: event, originIndex: effect, spec: a, lostTick: -1, brought: true,
+		OriginEvent: event, originIndex: effect, spec: a, lostTick: -1, brought: true,
 		stream: rng.New(uint64(acs.sc.Seed), streamKey(s.ID, a.ID)),
 	}
 	acs.startFirstTerm(&ac, acs.nextMidnight(tick))
@@ -271,7 +272,7 @@ func (acs *accounts) renew(i, k int, a *account, t int64) {
 	rBar, p := acs.rBarAndP(i, a)
 	u := a.stream.Float64()
 	a.renewals++
-	acs.reads.renewals = append(acs.reads.renewals, RenewalDraw{Segment: s.ID, Account: a.spec.ID, Tick: t, Drawn: u, Probability: p, Renewed: u < p})
+	acs.reads.AddRenewal(RenewalDraw{Segment: s.ID, Account: a.spec.ID, Tick: t, Drawn: u, Probability: p, Renewed: u < p})
 	if u < p {
 		a.termStart, a.term, a.invoices, a.outlook = a.renewal, customers.Term{}, 0, outlookNone
 		a.renewal = acs.renewalTick(a)
@@ -295,9 +296,9 @@ func (acs *accounts) renew(i, k int, a *account, t int64) {
 // renewalNotice emits renewal_upcoming: the account manager's outlook for
 // an account's renewal, a warning when at risk.
 func (acs *accounts) renewalNotice(t int64, segment string, a registry.Account, renewal time.Time, outlook string) {
-	sev, read := Info, "on track"
+	sev, read := notice.Info, "on track"
 	if outlook == customers.OutlookAtRisk {
-		sev, read = Warning, "at risk"
+		sev, read = notice.Warning, "at risk"
 	}
 	acs.out.Notify(t, NoticeRenewalUpcoming, sev,
 		fmt.Sprintf("%s's contract comes up for renewal on %s; the account manager says it is %s.", a.Label, registry.InstantText(renewal), read),
@@ -306,7 +307,7 @@ func (acs *accounts) renewalNotice(t int64, segment string, a registry.Account, 
 
 // accountRenewed emits account_renewed: the account's new term has started.
 func (acs *accounts) accountRenewed(t int64, segment string, a registry.Account, next time.Time) {
-	acs.out.Notify(t, NoticeAccountRenewed, Info,
+	acs.out.Notify(t, NoticeAccountRenewed, notice.Info,
 		fmt.Sprintf("%s renewed its contract; its next renewal is on %s.", a.Label, registry.InstantText(next)),
 		Field{Name: "segment", Value: segment}, Field{Name: "account", Value: a.ID}, Field{Name: "next_renewal", Value: registry.InstantText(next)})
 }
@@ -317,7 +318,7 @@ func (acs *accounts) accountLost(t int64, segment string, a registry.Account, ca
 	if cause == customers.CauseUnhappy {
 		why = "unhappy with the service"
 	}
-	acs.out.Notify(t, NoticeAccountLost, Critical, fmt.Sprintf("%s did not renew its contract, %s.", a.Label, why),
+	acs.out.Notify(t, NoticeAccountLost, notice.Critical, fmt.Sprintf("%s did not renew its contract, %s.", a.Label, why),
 		Field{Name: "segment", Value: segment}, Field{Name: "account", Value: a.ID}, Field{Name: "cause", Value: cause})
 }
 

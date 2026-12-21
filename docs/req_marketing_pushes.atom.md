@@ -15,6 +15,7 @@ dependents:
   - [[rule_push_conversion_by_service_quality]]
   - [[rule_push_visitors_are_not_customers]]
   - [[specification_marketing_push_state]]
+  - [[specification_sim_market_api]]
   - [[specification_sim_market_front]]
 type: REQUIREMENT
 ---

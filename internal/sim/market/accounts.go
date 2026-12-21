@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_contract_account_state]]
@@ -60,7 +60,7 @@ type account struct {
 	// origin is where the account comes from: event −1 and its index among
 	// the file's accounts of its segment, or an offer's event and effect
 	// index (chunk 12b).
-	originEvent, originIndex int64
+	OriginEvent, originIndex int64
 	spec                     registry.Account
 
 	status    accountStatus
@@ -125,16 +125,16 @@ type accounts struct {
 	clock clock
 	books *books.Books
 	out   *noticeOutbox
-	reads *validatorReads
+	reads Reads
 }
 
-// open hands the accounts their ports.
-func (acs *accounts) open(segs *segments, sc *scenario.Scenario, c clock, b *books.Books, out *noticeOutbox, reads *validatorReads) {
+// Open hands the accounts their ports.
+func (acs *accounts) open(segs *segments, sc *scenario.Scenario, c clock, b *books.Books, out *noticeOutbox, reads Reads) {
 	acs.segs, acs.sc, acs.clock, acs.books, acs.out, acs.reads = segs, sc, c, b, out, reads
 	acs.nextContract = -1
 }
 
-// beginTick forgets the renewals the previous tick decided.
+// BeginTick forgets the renewals the previous tick decided.
 func (acs *accounts) beginTick() { acs.renewals = acs.renewals[:0] }
 
 // build builds the contract segments' accounts the segments' build left,
@@ -161,7 +161,7 @@ func (acs *accounts) buildContract(i int, id string, kind registry.AccountKind, 
 	active := acs.segs.seg(i).Active()
 	for n, a := range kind.Accounts(p) {
 		ac := account{
-			originEvent: -1, originIndex: int64(n), spec: a, lostTick: -1,
+			OriginEvent: -1, originIndex: int64(n), spec: a, lostTick: -1,
 			stream: rng.New(uint64(acs.sc.Seed), streamKey(id, a.ID)),
 		}
 		if !active {

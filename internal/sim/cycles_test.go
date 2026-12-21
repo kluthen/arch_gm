@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/flow"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
@@ -84,9 +85,9 @@ func TestACycleResumesAcrossASave(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, cycleEdits...)
 	step(t, g, tickAt(5, 14, 0)+17)
 	r := restored(t, g)
-	if r.backOf(r.market.Segs.seg(2).journeys[0].tree)[hotelsBack] != g.backOf(g.market.Segs.seg(2).journeys[0].tree)[hotelsBack] ||
-		g.backOf(g.market.Segs.seg(2).journeys[0].tree)[hotelsBack] <= 0 {
-		t.Errorf("restored back edge %v, want %v", r.backOf(r.market.Segs.seg(2).journeys[0].tree), g.backOf(g.market.Segs.seg(2).journeys[0].tree))
+	if r.backOf(market.SeamOf(&r.market).Seg(2).Journey(0).Tree())[hotelsBack] != g.backOf(market.SeamOf(&g.market).Seg(2).Journey(0).Tree())[hotelsBack] ||
+		g.backOf(market.SeamOf(&g.market).Seg(2).Journey(0).Tree())[hotelsBack] <= 0 {
+		t.Errorf("restored back edge %v, want %v", r.backOf(market.SeamOf(&r.market).Seg(2).Journey(0).Tree()), g.backOf(market.SeamOf(&g.market).Seg(2).Journey(0).Tree()))
 	}
 	step(t, g, 3600)
 	step(t, r, 3600)
@@ -123,11 +124,11 @@ func TestRunningPushesResumeAcrossASave(t *testing.T) {
 	g.Queue(answer("accept_offer", "deal"))
 	step(t, g, 1)
 	running := func() (offer, background int) {
-		for _, p := range g.market.Psh.list {
-			switch p.origin.kind {
+		for k := range market.SeamOf(&g.market).PushCount() {
+			switch market.SeamOf(&g.market).Push(k).OriginKind() {
 			case originOffer:
 				offer++
-			case originEvent:
+			case market.OriginEvent:
 				background++
 			}
 		}

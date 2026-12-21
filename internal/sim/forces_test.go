@@ -1,3 +1,4 @@
+// @test-link [[specification_sim_market_api]]
 package sim
 
 import (
@@ -165,7 +166,8 @@ func (g *Game) forceSpares(k, m int, n int64) { g.forces().Orders.ForceSpares(k,
 
 // No game code calls a Force method: SetState stays the one state assignment
 // the game makes, boxlife its only caller. Every non-test Go file of the
-// repository is parsed, and a call of a method named Force… fails the test.
+// repository is parsed, and a call of a method named Force…, or of the
+// market's seam entry, fails the test.
 //
 // @test-link [[specification_sim_boxes_state_route]]
 func TestNoGameCodeCallsAForce(t *testing.T) {
@@ -198,6 +200,11 @@ func TestNoGameCodeCallsAForce(t *testing.T) {
 			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && strings.HasPrefix(sel.Sel.Name, "Force") {
 				t.Errorf("%s calls %s: a Force method is a test seam, for test files only", fset.Position(call.Pos()), sel.Sel.Name)
 			}
+			// The market's one entry to its handles (seamOf, SeamOf once
+			// it is a package) is for test files only, too.
+			if name := calleeName(call.Fun); name == "seamOf" || name == "SeamOf" {
+				t.Errorf("%s calls %s: the market's seam is for test files only", fset.Position(call.Pos()), name)
+			}
 			return true
 		})
 		return nil
@@ -208,4 +215,15 @@ func TestNoGameCodeCallsAForce(t *testing.T) {
 	if files < 100 {
 		t.Fatalf("parsed %d files: the walk missed the repository", files)
 	}
+}
+
+// calleeName is the name a call names: the identifier, or a selector's.
+func calleeName(fun ast.Expr) string {
+	switch f := fun.(type) {
+	case *ast.Ident:
+		return f.Name
+	case *ast.SelectorExpr:
+		return f.Sel.Name
+	}
+	return ""
 }

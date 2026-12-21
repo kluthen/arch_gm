@@ -10,6 +10,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // sixBoxes is the owner's worked example (MS v0.5 §6): three segments
@@ -101,7 +102,7 @@ func TestOrderOfSixBoxes(t *testing.T) {
 	}
 	// browse: gateway, auth service, auth database (called by the auth
 	// service), invoices (called by the gateway), main database.
-	browse := g.traffic.Input().Journeys[g.place(g.market.Segs.seg(0).journeys[1].tree)].Path
+	browse := g.traffic.Input().Journeys[g.place(market.SeamOf(&g.market).Seg(0).Journey(1).Tree())].Path
 	var callers []int
 	for _, c := range browse {
 		callers = append(callers, c.Caller)
@@ -196,16 +197,16 @@ func TestClassIndexFollowsAPush(t *testing.T) {
 		t.Fatalf("the gateway's classes %v, want the four journeys' then the webhooks' and the health checks' %v", before, want)
 	}
 	step(t, g, tickAt(5, 10, 0)+1)
-	if len(g.market.Psh.list) != 1 {
-		t.Fatalf("%d pushes running, want 1", len(g.market.Psh.list))
+	if market.SeamOf(&g.market).PushCount() != 1 {
+		t.Fatalf("%d pushes running, want 1", market.SeamOf(&g.market).PushCount())
 	}
 	want = []flow.ClassRef{{J: 0, K: 0}, {J: 1, K: 0}, {J: 2, K: 0}, {J: 3, K: 0}, {J: 4, K: 0}, {J: 5, K: 0}, {J: 7, K: 0}, {J: 8, K: 0}}
 	if got := g.traffic.Input().ByBox[gw]; !slices.Equal(got, want) {
 		t.Errorf("the gateway's classes with the push %v, want the push's two copies after the journeys' %v", got, want)
 	}
 	step(t, g, 3*3600)
-	if len(g.market.Psh.list) != 0 || !slices.Equal(g.traffic.Input().ByBox[gw], before) {
-		t.Errorf("after the push: %d running, the gateway's classes %v", len(g.market.Psh.list), g.traffic.Input().ByBox[gw])
+	if market.SeamOf(&g.market).PushCount() != 0 || !slices.Equal(g.traffic.Input().ByBox[gw], before) {
+		t.Errorf("after the push: %d running, the gateway's classes %v", market.SeamOf(&g.market).PushCount(), g.traffic.Input().ByBox[gw])
 	}
 }
 

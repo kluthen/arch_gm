@@ -83,16 +83,6 @@ func (g *Game) failureEffect(i int) FailureEffect {
 	return FailureNone
 }
 
-// RenewalDraw is a contract account's renewal as it was decided: the value
-// drawn from its stream against the probability of renewing.
-type RenewalDraw struct {
-	Segment, Account string
-	Tick             int64
-	Drawn            float64 // u
-	Probability      float64 // p
-	Renewed          bool    // u < p
-}
-
 // RenewalDraws are the renewals decided so far, in the order decided.
 func (g *Game) RenewalDraws() []RenewalDraw { return slices.Clone(g.reads.renewals) }
 
@@ -115,7 +105,7 @@ var customerSections = []*optionalSection{activeSection, memoriesSection, reputa
 func (g *Game) CustomerStateHash() [sha256.Size]byte {
 	e := &g.enc
 	e.Reset()
-	g.market.Segs.save().encode(e)
+	g.market.Save().EncodeSegments(e)
 	for _, sec := range g.optional {
 		if slices.Contains(customerSections, sec) {
 			sec.encode(g, e)
@@ -128,20 +118,20 @@ func (g *Game) CustomerStateHash() [sha256.Size]byte {
 // XE_s / E_s (MS v0.3 §6.4); false before a minute has ended, for a minute
 // without traffic and for a segment not active.
 func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
-	if !g.monitoring.minuteRan {
+	if !g.monitoring.MinuteRan() {
 		return 0, false
 	}
-	return g.market.Segs.minuteApdex(i)
+	return g.market.Segments().MinuteApdex(i)
 }
 
 // SegmentTickResponse is segment i's last tick's requests and their
 // response time summed over its journeys, each weighted by its arrivals:
 // Σ arrivals · response time and Σ arrivals; zeros before a tick has run.
 func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
-	if !g.monitoring.flowRan {
+	if !g.monitoring.FlowRan() {
 		return 0, 0
 	}
-	return g.market.Segs.tickResponse(i, &g.traffic)
+	return g.market.Segments().TickResponse(i, &g.traffic)
 }
 
 // ClassLoad is one call class's load at its box in the last tick's flow,
@@ -182,7 +172,7 @@ type BoxLoad struct {
 // ClassLoads appends to dst the last tick's flow's call classes' loads, in
 // the flow's order; none before a tick has run.
 func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
-	if !g.monitoring.flowRan {
+	if !g.monitoring.FlowRan() {
 		return dst
 	}
 	scen := make([]int, g.fleet.Count()) // each flow box's scenario index
@@ -210,20 +200,24 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 			dst = append(dst, l)
 		}
 	}
-	first := make([]int, g.market.Segs.Len()) // each segment's first journey's tree
+	segs := g.market.Segments()
+	first := make([]int, segs.Len()) // each segment's first journey's tree
 	tree := 0
-	g.market.Segs.eachJourney(func(i, k int, j *journey) {
-		if k == 0 {
-			first[i] = tree
+	for i := range segs.Len() {
+		first[i] = tree
+		sv := segs.Seg(i)
+		for k := range sv.JourneyCount() {
+			add(tree, sv.Journey(k).Tree())
+			tree++
 		}
-		add(tree, j.Tree())
-		tree++
-	})
-	g.market.Psh.each(func(p *push) {
-		for k := range p.journeys(&g.market.Segs) {
-			add(first[p.seg()]+k, p.tree(k))
+	}
+	pushes := g.market.Pushes()
+	for n := range pushes.Count() {
+		p := pushes.Push(n)
+		for k := range p.JourneyCount() {
+			add(first[p.Segment()]+k, p.Tree(k))
 		}
-	})
+	}
 	for i := range g.workloads.Len() {
 		add(tree+i, g.workloads.Workload(i).Tree())
 	}
@@ -236,7 +230,7 @@ func (g *Game) BoxLoads(dst []BoxLoad) []BoxLoad {
 	for b := range g.fleet.Count() {
 		box, in := g.traffic.BoxInput(b)
 		o := g.traffic.BoxOut(b)
-		if !g.monitoring.flowRan || !in || o == nil {
+		if !g.monitoring.FlowRan() || !in || o == nil {
 			dst = append(dst, BoxLoad{})
 			continue
 		}

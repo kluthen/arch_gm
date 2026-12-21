@@ -267,6 +267,28 @@ func (h *Hardware) FailPart(i int) bool {
 	return true
 }
 
+// ConsoleAnswers tells whether site box i's console answers the player: on
+// its site by hand; from afar when reached (r says whether the player reaches
+// it) and powered, a working power supply on a powered site, whatever its
+// array.
+func (h *Hardware) ConsoleAnswers(i int, r Reacher) bool {
+	if h.player.At() == h.power.Place(i) {
+		return true
+	}
+	return r.PlayerReaches(i) && h.power.SitePowered(i) && h.parts.Powered(i)
+}
+
+// RebuildArray applies the player's rebuild_array on site box i at tick t,
+// whose work is not in progress: from afar it needs the console, checked
+// before the work is started, and says registry.ReasonUnreachable when it
+// does not answer; otherwise the work's reason, "" when the work started.
+func (h *Hardware) RebuildArray(i int, t int64, r Reacher) (reason string) {
+	if !h.ConsoleAnswers(i, r) {
+		return registry.ReasonUnreachable
+	}
+	return h.work.RebuildArray(i, t)
+}
+
 // applyFailure applies part n's failure due at t.
 func (h *Hardware) applyFailure(t, n int64) {
 	if h.parts.Pending(int(n)) == t && h.FailPart(int(n)) {

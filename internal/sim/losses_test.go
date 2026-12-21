@@ -7,6 +7,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/durability"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // lossesGame is the restore game with its starting copy, set_policy
@@ -32,10 +33,10 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	runTo(t, g, tickOf(t, g, "2027-01-04T10:00:00Z"))
 	db := boxIndex(t, g, "db-main-1")
 	step(t, g, 60)
-	j := g.place(g.market.Segs.seg(0).journeys[1].tree)
+	j := g.place(market.SeamOf(&g.market).Seg(0).Journey(1).Tree())
 	before := g.traffic.Outputs()[j].PAdmit
 	g.TakeNotices()
-	size, disk := g.usedGB(db), g.diskValue(db)
+	size, disk := g.usedGB(db), gauge(g, db)
 	g.hand().DeleteData(0, 0.5, true)
 	if g.usedGB(db) != size {
 		t.Errorf("the size moved: %v GB; want %v", g.usedGB(db), size)
@@ -48,8 +49,8 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	if got := g.traffic.Outputs()[j].PAdmit; before <= 0 || got < before*0.49 || got > before*0.51 {
 		t.Errorf("the journey admits %v after the loss, %v before; want half", got, before)
 	}
-	if g.diskValue(db) != disk {
-		t.Errorf("the gauge moved: %v; want %v", g.diskValue(db), disk)
+	if gauge(g, db) != disk {
+		t.Errorf("the gauge moved: %v; want %v", gauge(g, db), disk)
 	}
 	if g.fleet.State(db) != registry.BoxUp || g.LostShare("main") != 0.5 {
 		t.Errorf("the box is %v, lost %v; want up serving with half lost", g.fleet.State(db), g.LostShare("main"))
@@ -461,10 +462,10 @@ func TestARestoredDeletionSettlesWithItsRPOsShock(t *testing.T) {
 	if rpoFailed, _ := g.front.Seam().Losses().Failed(0); !rpoFailed {
 		t.Error("a nightly copy met a 1 h RPO")
 	}
-	before := g.market.Segs.seg(0).Satisfaction
+	before := market.SeamOf(&g.market).Seg(0).State().Satisfaction
 	step(t, g, 120)
-	if g.front.Seam().Losses().ShockCount() != 0 || g.market.Segs.seg(0).Satisfaction > before-0.01 {
-		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", g.front.Seam().Losses().ShockCount(), g.market.Segs.seg(0).Satisfaction, before)
+	if g.front.Seam().Losses().ShockCount() != 0 || market.SeamOf(&g.market).Seg(0).State().Satisfaction > before-0.01 {
+		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", g.front.Seam().Losses().ShockCount(), market.SeamOf(&g.market).Seg(0).State().Satisfaction, before)
 	}
 
 	h := lossesGame(t, "  []")
@@ -623,4 +624,10 @@ func TestALostArrayOnADatabaseWithDataLeavesTheDataLost(t *testing.T) {
 	if g.LostShare("ledger") != 1 {
 		t.Errorf("lost %v after the array was lost; want the whole data, until a restore", g.LostShare("ledger"))
 	}
+}
+
+// gauge is box i's disk gauge as the omniscient view reads it.
+func gauge(g *Game, i int) Value {
+	v, _ := g.Lookup(g.fleet.ID(i) + "." + DiskMetric)
+	return g.OmniscientValue(v)
 }

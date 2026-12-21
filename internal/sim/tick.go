@@ -104,7 +104,7 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 		if fired && on.Alert {
 			return Stop{Reason: StopAlert, Ticks: ran}, nil
 		}
-		if g.market.Ofr.openedThisTick() && !fired && on.Offer && g.status == running {
+		if g.market.Offers().OpenedThisTick() && !fired && on.Offer && g.status == running {
 			return Stop{Reason: StopOffer, Ticks: ran}, nil
 		}
 		if on.Arrival && g.status == running && g.LastArrival() == g.tick-1 {
@@ -127,7 +127,7 @@ func (g *Game) step() (fired bool, err error) {
 
 	if t > 0 {
 		g.books.ResetCash()
-		g.market.beginTick()
+		g.market.BeginTick()
 	}
 	g.sinceStep(t)
 	g.disk.CloseStorageDay(t, g.clock.Start())
@@ -162,7 +162,7 @@ func (g *Game) step() (fired bool, err error) {
 	if g.status == running {
 		fired = g.alertStep(t, g.books.Cash().Checked)
 	}
-	g.monitoring.clearFresh()
+	g.monitoring.ClearFresh()
 
 	g.tick = t + 1
 	if dayEnd {
@@ -208,7 +208,7 @@ func (g *Game) opening() {
 func (g *Game) queuePhase(t int64) {
 	g.applyDue(t, t == 0)
 	g.actions = g.actions[:0]
-	g.market.Ofr.lapse(t)
+	g.market.LapseOffers(t)
 }
 
 // applyDue applies the entries due at t, in the queue's order:
@@ -222,7 +222,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		switch e.class() {
 		case classBilling:
 			if e.kind == entryContract {
-				g.market.Acc.contractStep(t)
+				g.market.ContractStep(t)
 			} else if g.books.DayCash() {
 				g.batch(t)
 			} else {
@@ -239,7 +239,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 			case entryOfferPush:
 				g.startOfferPush(int(e.seq), int(e.gen))
 			case entryAnnouncement:
-				g.market.Psh.announce(int(e.seq), int(e.gen), g.tick)
+				g.market.Announce(int(e.seq), int(e.gen), g.tick)
 			default:
 				g.fire(int(e.seq), int(e.gen))
 			}
@@ -260,7 +260,7 @@ func (g *Game) bill(t int64) {
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
 func (g *Game) month() books.Month {
-	return books.Month{Segments: g.market.Segs.monthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
+	return books.Month{Segments: g.market.Segments().MonthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -275,7 +275,7 @@ func (g *Game) batch(t int64) {
 		in := g.month()
 		m = &in
 	}
-	r, booked := g.books.Batch(t, m, g.market.Segs.anniversaryBills(g.clock.Instant(t)), g.market.Acc.paid)
+	r, booked := g.books.Batch(t, m, g.market.Segments().AnniversaryBills(g.clock.Instant(t)), g.market.Accounts().Paid)
 	if !booked {
 		return
 	}
@@ -358,8 +358,7 @@ func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, a
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.Instant(t)
 	g.traffic.SetTick(t)
-	g.market.Psh.arrivals(t, &g.traffic)
-	g.market.Segs.askDemands(now, &g.traffic)
+	g.market.Ask(t, now, &g.traffic)
 	g.workloads.Arrivals(now, &g.traffic, gameSegments{g})
 	g.front.AskTransfers()
 	if err := g.traffic.Run(); err != nil {
@@ -381,7 +380,7 @@ func (g *Game) flowPhase(t int64) error {
 	if err := g.front.Move(t); err != nil {
 		return err
 	}
-	g.monitoring.flowRan = true
+	g.monitoring.SetFlowRan(true)
 	if err := g.addMinutes(t); err != nil {
 		return err
 	}
@@ -395,27 +394,24 @@ func (g *Game) flowPhase(t int64) error {
 // addMinutes adds the tick to the minute integrals: the segments' and the
 // boxes', the running pushes', the workloads'.
 func (g *Game) addMinutes(t int64) error {
-	if err := g.addMinute(t); err != nil {
+	if err := g.market.AddMinute(t, &g.traffic); err != nil {
 		return err
 	}
-	if err := g.market.Psh.addMinute(t, &g.traffic); err != nil {
+	if err := g.addMinute(t); err != nil {
 		return err
 	}
 	return g.workloads.AddMinute(t, &g.traffic)
 }
 
-// addMinute adds the tick to the minute integrals: per journey its
-// arrivals, Apdex and error sums over the ticks it had arrivals; per
-// active segment its own activity; per box, in metering order, its busy
-// and memory shares while it was up, serving or not: a box no journey
-// reaches, and an up box that does not serve, giving idle readings (cpu 0,
-// memory at its base). A NaN or an infinity is an error naming the tick.
+// addMinute adds the tick to the boxes' minute integrals: per box, in
+// metering order, its busy and memory shares while it was up, serving or
+// not: a box no journey reaches, and an up box that does not serve, giving
+// idle readings (cpu 0, memory at its base). A NaN or an infinity is an
+// error naming the tick. The segments' and the pushes' are the market's
+// (market.AddMinute).
 //
 // @spec-link [[entity_flow_minute_integrals]]
 func (g *Game) addMinute(t int64) error {
-	if err := g.market.Segs.addMinute(t, &g.traffic); err != nil {
-		return err
-	}
 	for _, b := range g.meterOrder {
 		g.meterBox(b)
 	}
@@ -466,13 +462,12 @@ func (g *Game) minutePhase(t int64) error {
 	}
 	g.fleet.Sample()
 	g.hardware.Known().MarkUnseen(&g.boxlife)
-	g.monitoring.minuteRan = true
-	g.market.Segs.recordMinute()
+	g.monitoring.SetMinuteRan(true)
+	g.market.RecordMinute()
 	g.workloads.Minute()
 	g.evaluateConditionals(t)
-	g.market.Segs.resetMinute()
+	g.market.ResetMinute()
 	g.fleet.ClearMinutes()
-	g.market.Psh.resetMinute()
 	return nil
 }
 
@@ -491,20 +486,20 @@ var dailyBatchSection = &optionalSection{
 	},
 }
 
-// segmentsMinute runs the market's minute, each active segment handed the
+// SegmentsMinute runs the market's minute, each active segment handed the
 // data losses' shocks on its call trees (durability's), then empties the
 // shocks.
 func (g *Game) segmentsMinute(t int64) error {
 	var shocks [][]float64
 	if g.front.Reads().AnyShock() {
-		shocks = make([][]float64, g.market.Segs.Len())
+		shocks = make([][]float64, g.market.Segments().Len())
 		for i := range shocks {
-			if s := g.market.Segs.seg(i); s.Active() {
-				shocks[i] = g.front.Reads().ShocksFor(s.callsBox)
+			if s := g.market.Segments().Seg(i); s.Active() {
+				shocks[i] = g.front.Reads().ShocksFor(s.CallsBox)
 			}
 		}
 	}
-	if err := g.market.segmentsMinute(t, shocks); err != nil {
+	if err := g.market.SegmentsMinute(t, shocks); err != nil {
 		return err
 	}
 	g.front.ClearShocks()

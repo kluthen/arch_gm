@@ -101,13 +101,13 @@ func (g *Game) encode() {
 	g.fleet.Encode(e)
 
 	// 4. Segments, in scenario order.
-	g.market.Segs.save().encode(e)
+	g.market.Save().EncodeSegments(e)
 
 	// 5. The minute integrals: per segment in scenario order, each of its
 	// journeys' E, XE and ErrE in file order, then its Asum; then per box
 	// in metering order (the server, then the database), its sums. One
 	// segment with one journey writes v0.1's E, XE, ErrE, Asum and boxes.
-	g.market.Segs.save().encodeMinute(e)
+	g.market.Save().EncodeMinute(e)
 	g.fleet.EncodeMinute(e, g.meterOrder)
 
 	// 6. Ledger.
@@ -138,13 +138,7 @@ func (g *Game) encode() {
 
 	// 10. Alerts: the rules in the order they were set, each as its id,
 	// its condition as set and its alert's state.
-	e.Int(int64(len(g.monitoring.rules)))
-	for i := range g.monitoring.rules {
-		r := &g.monitoring.rules[i]
-		e.String(r.id)
-		e.String(r.cond.Text)
-		e.Byte(uint8(r.state))
-	}
+	g.monitoring.Encode(e)
 
 	// Then the optional sections the game has; an absent one writes nothing.
 	for _, sec := range g.optional {

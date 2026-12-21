@@ -10,10 +10,12 @@ package sim
 import (
 	"cmp"
 	"fmt"
+	"github.com/kluthen/arch_gm/internal/sim/monitoring"
 	"slices"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/sim/durability"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 	"github.com/kluthen/arch_gm/internal/sim/site"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
@@ -194,11 +196,10 @@ type objective struct {
 	status ObjectiveStatus
 }
 
-// The flow plan's types, as traffic names them: a call tree's step, its
-// description, and the handles the sources hold.
+// The flow plan's types, as traffic names them: a call tree's step and
+// the handles the sources hold.
 type (
 	pathStep = traffic.PathStep
-	callTree = traffic.CallTree
 	handle   = traffic.Handle
 )
 
@@ -242,10 +243,10 @@ type Game struct {
 	fleet    boxes.Fleet
 	hardware site.Hardware
 	durabilityState
-	market market
+	market market.Market
 	books  books.Books
 	flowPlan
-	monitoring monitoring
+	monitoring monitoring.Monitoring
 
 	// avail is the scenario layer of availability, game state
 	// (specification_availability_state).
@@ -339,8 +340,8 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.boxlife.Build(&g.fleet, &g.hardware, &g.disk)
 	g.buildAvailability()
-	g.market.open(s, set, c, &g.books, &g.outbox, &g.reads)
-	if err := g.market.buildSegments(g.fleet.Index); err != nil {
+	g.market.Open(s, set, c, &g.books, &g.outbox, &g.reads)
+	if err := g.market.BuildSegments(g.fleet.Index); err != nil {
 		return nil, err
 	}
 	if err := g.buildWorkloads(); err != nil {
@@ -348,7 +349,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.buildOrder()
 	g.buildReach()
-	g.market.Acc.planContract()
+	g.market.PlanContract()
 	g.buildMeterOrder()
 	g.disk.Build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || durability.PolicyActionReachable(g.sc, g.set))
 	g.front.Build(durability.Lower{Clock: &g.clock, Tick: &g.tick, Scenario: g.sc, Set: g.set, Disk: &g.disk, Fleet: &g.fleet, Hardware: &g.hardware,
@@ -359,14 +360,13 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g.buildLedger()
-	g.market.Acc.buildInvoices()
+	g.market.BuildInvoices()
 	if err := g.buildEvents(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
-	g.market.handEvents(g.events)
+	g.market.HandEvents(eventBook(g.events))
 	g.buildPushLost()
-	g.monitoring.open(s, &g.fleet, &g.hardware, &g.market, &g.books, &g.flowPlan)
-	g.monitoring.buildObservables(g)
+	g.buildObservables()
 	if err := g.buildConditionals(); err != nil {
 		return nil, err
 	}
@@ -389,10 +389,6 @@ func (g *Game) buildSensors() error {
 	}
 	return nil
 }
-
-// modelJourneyMix is the journey model whose journeys have their own
-// observables (MS v0.3 §6.2).
-const modelJourneyMix = "journey_mix"
 
 func (g *Game) buildObjectives() error {
 	for i, o := range g.sc.Objectives {
@@ -425,7 +421,7 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 	case registry.ModeWholeGame:
 	case registry.ModeRenewal:
 		var ok bool
-		if ob.seg, ob.acc, ok = g.market.Acc.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+		if ob.seg, ob.acc, ok = g.market.Accounts().AccountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
 			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
 		}
 	case registry.ModePush:
@@ -546,8 +542,8 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			return i, nil
 		}
 	case registry.TargetSegment:
-		for i := range g.market.Segs.Len() {
-			if g.market.Segs.seg(i).ID == ev.Target {
+		for i := range g.market.Segments().Len() {
+			if g.market.Segments().Seg(i).ID() == ev.Target {
 				return i, nil
 			}
 		}
@@ -643,7 +639,7 @@ func (g *Game) NextCashCheck() int64 {
 
 // hasCashEffect reports whether offer k has a cash effect.
 func (g *Game) hasCashEffect(k int) bool {
-	return slices.ContainsFunc(g.market.Ofr.termsOf(k).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
+	return slices.ContainsFunc(g.market.Offers().Terms(k).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
 }
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.

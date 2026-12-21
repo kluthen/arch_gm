@@ -1,3 +1,4 @@
+// @spec-link [[specification_sim_registry_ports]]
 package scenario
 
 // @spec-link [[req_offer_effects]]
@@ -24,12 +25,15 @@ const (
 	CodeAddExpenseBackground = "add_expense_in_background_offer" // add_expense in an offer with a background timing (each occurrence would add the same line id)
 )
 
+// EffectUnlockActions is the effect kind unlock_actions, declared here
+// once: the simulation and durability name this constant.
+const EffectUnlockActions = "unlock_actions"
+
 // The effect kinds and fields stage 3 relates to the scenario.
 const (
 	effectActivateSegment = "activate_segment"
 	effectAddAccount      = "add_account"
 	effectAddObjective    = "add_objective"
-	effectUnlockActions   = "unlock_actions"
 	effectUnlockSizes     = "unlock_sizes"
 	effectUnlockModels    = "unlock_models"
 	effectStartPush       = "start_push"
@@ -199,7 +203,7 @@ func (c *semantics) effects() {
 					c.add(join(base, fieldSegment), CodePushInactive, fmt.Sprintf("the segment %s is declared active: false; a push targets a segment active at the start or activated by an earlier effect of its offer", g.ID))
 				}
 				c.minApdex(join(base, paramMinApdex), g, p[paramMinApdex])
-			case effectUnlockActions:
+			case EffectUnlockActions:
 				for j, a := range p[fieldActions].Items {
 					if _, err := c.reg.Actions.Lookup(a.Text); err != nil {
 						c.add(fmt.Sprintf("%s.%s[%d]", base, fieldActions, j), CodeUnknownAction, err.Error())

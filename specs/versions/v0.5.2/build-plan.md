@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v34 (2026-12-21): the architect's wave 9 gate: chunk 26 exposes the site's reads as one value view per inner type (spec D630); the site's inner types are its API (spec D631); `Parts` takes no new method (spec D632). v33: chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
+Status: v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637). v35: wave 10's preflight corrections (spec D633); `monitoring.Source` names no model or subsystem type, adapters in `sim` (spec D634). v34: the architect's wave 9 gate: chunk 26 exposes the site's reads as one value view per inner type (spec D630); the site's inner types are its API (spec D631); `Parts` takes no new method (spec D632). v33: chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -106,7 +106,7 @@ corrected.
 | G2 | The owner rules on O89: the per-type exceptions list's opening content ([MS §13.1](master-spec.md#131-per-type)) | owner | chunk 1 | done (2026-12-15, spec D589: every type over a limit at its count, a ceiling that only falls) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G4 | The probe's result (chunk 6). All identical, or every difference one MS §4 allows (an accidental order or value with its cause, the reports within 1 %; determinism, snapshot and resume, allocations and the bench held; spec D597): the driver records it and the gate clears. Any other difference: the owner rules before cut 2 | driver, or owner | chunk 14 | done (2026-12-16, the driver: D-b identical on every check; chunks 14 and 16 hold to it, spec D606) |
-| G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 22; cut 5: 23; cut 6: 27) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing |
+| G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 29; cut 5: 23; cut 6: 27) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing |
 | G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9 and 14) with cuts 4–6 their own version | owner | chunks 21–28 | done (2026-12-17, spec D625: cuts 4–6 in this release) |
 | G7 | A test that cannot be converted without changing what it checks (MS §12) | owner | the chunk that meets it | standing |
 | G8 | Adding a line to the exceptions list or raising a ceiling (MS §13.1), including `Game` at chunk 27 if it stays over a limit | owner | the chunk that needs it | standing |
@@ -125,15 +125,15 @@ corrected.
 | 7 | 17, 18 | wave 6 | merged into main (9bfd8c9b) — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
 | 8 | 19, 20 | wave 7 | merged into main (2026-12-17) — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
 | 9 | 21, 23, 28 | wave 8; G6 | merged into main (54c00046) — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28, then 23 once both are merged (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`) and in 21's (`segments.go`, `boxes.go`); 22 needs 21 |
-| 10 | 22, 24, 25 | wave 9 | planned |
+| 10 | 22, 29, 24, 25 | wave 9 | merged into main (2026-12-21) — 22b, then 29 (the third part of chunk 22, its move; spec D637), then 24 and 25 (κ = 2); the chain 22b → 29 → 24 is one chunk's parts in order, then one edge |
 | 11 | 26, 27 | wave 10 | planned — two chunks: `Game`'s last reads and types; 27 needs 26's views |
 
 ```
 1 ─┬──────────────────────────────▶ (every later chunk: the checks)
 2 ─┴─▶ 7 ──▶ 8 ──▶ 9 ──▶ 10 ──▶ 11 ──▶ 12 ──▶ 13 ──▶ 14 ──▶ 15 ──▶ 16
 3,4 ──▶ 8          5 ──▶ 9                         6 ─(G4)─▶ 14
-16 ──▶ 17 ──▶ 18 ──▶ 19 ──▶ 20 ─(G6)─┬─▶ 21 ─┬──────▶ 22 ─┬─▶ 24
-                                     │       └─▶ 23 ──────┴─▶ 25 ──▶ 26 ──▶ 27
+16 ──▶ 17 ──▶ 18 ──▶ 19 ──▶ 20 ─(G6)─┬─▶ 21 ─┬──▶ 22 ──▶ 29 ─┬─▶ 24
+                                     │       └─▶ 23 ─────────┴─▶ 25 ──▶ 26 ──▶ 27
                                      └─▶ 28 ─────▲
 ```
 
@@ -148,7 +148,8 @@ commands), 11 → 12 (the `boxes` and `books` packages' API), 13 → 14 (the
 `disks` and `boxlife` packages' API), 15 → 16 (the plan's handles),
 17 → 18 (the `traffic` package's API), 19 → 20 (the durability types),
 28 → 23 (a restore's state and the front's seam), 21 → 23 (the
-market's front), 22 → 24 and 22 → 25
+market's front), 22 → 29 (the front-only API; one chunk's parts),
+29 → 24 and 29 → 25
 (the `market` package's API), 26 → 27 (the views).
 The probe (6) is in wave 2, well before cut 2, rather than wave 1,
 which holds the five guards cut 1 needs.
@@ -211,7 +212,8 @@ which holds the five guards cut 1 needs.
   `workloads`
   `scenario`, `flow`, `customers` (17); `durability` `scenario`,
   `flow`, `ledger` (20); `market` `scenario`, `flow`, `ledger`,
-  `customers`, `rng` (22); `monitoring` `scenario`, `ledger` (24).
+  `customers`, `rng` (29); `monitoring` `scenario` and no model
+  package (24, spec D634).
   `rng` is allowed only to `site` and `market`; any other import
   outside this list is a stop.
 - **Chunk checks,** beyond the model's: `make check-env`; `make
@@ -259,7 +261,7 @@ which holds the five guards cut 1 needs.
   |---|---|
   | Subsystems done as packages | the ownership table (`tools/quality/ownership/owners.txt`): the owners marked done, each a package under `internal/sim/`, out of [MS §5.2](master-spec.md#52-the-subsystems)'s subsystems |
   | `Game`'s methods | the per-type check (`tools/quality/shape`, its report from `make quality`): `Game`'s declared methods, the count of spec D595, with its ceiling |
-  | Cycles among subsystems | between packages: none, or the build fails (the compiler; `internal/deps_test.go` allows only [MS §5.3](master-spec.md#53-the-graph)'s downward imports). Among the subsystems still inside `sim`: the driver's count by the [map's method](map.md#2-how-it-was-measured-and-its-limits) (calls and field accesses read with `go/types`), said in the table as a hand count (spec D601): each function assigned to an owner by the ownership table's `type` and `files` records, else by the map's hand assignment; an upward interface counts as an edge to the package that declares it. Re-measured at the gates of the waves holding chunks 8, 10, 13, 17, 19 and 22; at other gates the last figure is carried, said so. Expected: 1 (`traffic`, `market`, durability) from chunk 10, 0 from chunk 17 |
+  | Cycles among subsystems | between packages: none, or the build fails (the compiler; `internal/deps_test.go` allows only [MS §5.3](master-spec.md#53-the-graph)'s downward imports). Among the subsystems still inside `sim`: the driver's count by the [map's method](map.md#2-how-it-was-measured-and-its-limits) (calls and field accesses read with `go/types`), said in the table as a hand count (spec D601): each function assigned to an owner by the ownership table's `type` and `files` records, else by the map's hand assignment; an upward interface counts as an edge to the package that declares it. Re-measured at the gates of the waves holding chunks 8, 10, 13, 17, 19 and 29; at other gates the last figure is carried, said so. Expected: 1 (`traffic`, `market`, durability) from chunk 10, 0 from chunk 17 |
   | Types over the limit | M3, the per-type check's report: the exceptions list's lines, their number, each type's count against its ceiling |
   | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named; the Go benchmarks (`BenchmarkTick`, `BenchmarkTickHardware` and the rest of `make bench`'s), best of three, each against M0 and against the last gate (spec D607), recorded, not gating |
 - **The sweep** (`make whole-game`) and `make e2e`: at the release gate
@@ -1711,82 +1713,132 @@ Architecture doc: §3.4
 - Split rule: 21a signals, segments, accounts; 21b pushes, offers, the
   front.
 
-### Chunk 22 — `market` becomes a package
+### Chunk 22 — The market's front-only API
 
-Status: planned
+Status: merged (w10, 250fe6ed; 22a 1bce3472, 22b 250fe6ed)
+Record: 22a 1bce3472 (6b95b8fb): the tests' reads through a seam (`*_seam.go` in `sim`: handles `SegSeam`, `JourneySeam`, `AccountsSeam`, `ContractSeam`, `AccSeam`, `PushSeam`, `OfferRec`, values over a hidden pointer; the front's one-line test reads and `Force…` methods in `market_seam.go`); expectations unchanged; `TestPushVisitors` to `push_visitors_test.go`; `accounts` at 40 methods; tests still name `pushOrigin`, `originEvent`, `originOffer`, `OfferStatus`, `Receivable` (chunk 29 exports them, spec D637). G7 not met. 22b 250fe6ed (d4be7243): the five fields unexported; the front 31 methods, all its own (commands `Ask`, `AddMinute`, `RecordMinute`, `ResetMinute` and the rest); five value views and `SegView`, `JourneyView`, `PushView` in `market_views.go`; one save-parts entry `Save()` → `SaveParts` (`market_save.go`, beyond the plan's files); `seamOf` → `MarketSeam` (26), guarded; named Force writes; no inner pointer out of the front (`seg(i)` kept between sibling types, D628); `JourneyMinute`, `PushOriginKind` exported; `ContractOf` gone; `accounts` 39, `segments` 39, `pushes` 38 (the tree work moved onto it). Ending the minute is two commands (`RecordMinute`, `ResetMinute`: the conditionals read between them); `AddMinute` runs the pushes' and segments' integrals before the boxes' metering, a commuting change (disjoint write sets, in the commit); save bytes and goldens unchanged. Bench first-server 345.5 vs M0 343.9 on one run, two noisy runs after: for the gate.
 Wave: 10
 Owner: builder
 Depends on: chunk 21
-Architecture capture: the `market` package's exported API
-Architecture doc: §2, §3.4
+Architecture capture: the front's API in `sim`: its commands, one save-parts entry, one read-only value view per inner type, `SeamOf` (spec D636, D637)
+Architecture doc: §3.4
 
-- Goal: cut 4's end.
+- Goal: cut 4's API: the coordinator reaches the market through its
+  front only, ready to move (chunk 29 moves it; spec D637).
 - Scope: in: 22a, the tests' private reads of the market (615 field
-  accesses) converted, forced states by hand (G7); 22b, the move to
-  `internal/sim/market`, its `deps_test.go` entry widened (workflow
-  deltas; `rng` allowed); `SegmentStatus` and `RenewalDraw` kept
-  reachable in `sim` (Read first); the market's parts of `gates` and
-  `back_edges` (the push count, the blocked) exported to the
-  coordinator's list of parts, the sections' four parts each in
-  [MS §11.2](master-spec.md#112-the-save)'s order; the market's owners
-  marked done; in 22b, the accounts' decode callback
-  (`addedAccountOf`, `internal/sim/accounts_codec.go`) declared and
-  exported by `market` and keyed by the segment's ID (a `string`), not
-  its index, with `Game.addedAccount` (`internal/sim/effects.go`) and
-  its hand-over in `internal/sim/market_sections.go` changed to match
-  (spec D628); in 22b, the coordinator's reach into the front's five
-  exported fields (`Sig`, `Segs`, `Acc`, `Psh`, `Ofr`,
-  `internal/sim/market.go`) removed, counted work at f9491aef: 127
-  calls `g.market.<field>.x`, 31 `m.market.<field>.x` in
-  `observables.go` and 3 hand-overs `&g.market.Segs` (`calls.go`,
-  `validator_reads.go`, `flow_layout.go`), 161 in 21 files (spec D629).
-  The front gets commands that run the market's per-tick order itself
-  (ask, add the minute, end the minute: `tick.go`'s `Psh.arrivals` then
-  `Segs.askDemands`, `Psh.addMinute`, `Segs.addMinute`, `recordMinute`
-  and the two `resetMinute`) and the save-part methods as the
-  coordinator lists them; each read becomes a one-line method in
-  `market_reads.go` (chunk 26's View); the five fields unexported; no
-  accessor returning an inner pointer (spec D613).
-- Creates: `internal/sim/market/` and its tests.
-- Changes: the market's files of chunk 21; the coordinator's files that
-  reach the front's fields: `internal/sim/effects.go`,
+  accesses) converted, forced states by hand (G7); 22b, in `sim`, the
+  front-only API, measured at 6b95b8fb (front `market` 34 methods, 13
+  its own and 21 the seam's in `market_seam.go`; the coordinator
+  reaching 73 distinct methods through the five fields):
+  - the coordinator's reach into the front's five exported fields
+    (`Sig`, `Segs`, `Acc`, `Psh`, `Ofr`, `internal/sim/market.go`)
+    removed, counted at f9491aef: 127 calls `g.market.<field>.x`, 31
+    `m.market.<field>.x` in `observables.go` and 3 hand-overs
+    `&g.market.Segs`, 161 in 21 files (spec D629); the five fields
+    unexported;
+  - the front holds the commands, the tick order and one save-parts
+    entry (spec D636): ask, add the minute, end the minute (`tick.go`'s
+    `Psh.arrivals` then `Segs.askDemands`, `Psh.addMinute`,
+    `Segs.addMinute`, `recordMinute` and the two `resetMinute`); the
+    save parts as the coordinator lists them, the sections' four parts
+    each in [MS §11.2](master-spec.md#112-the-save)'s order, the
+    market's parts of `gates` and `back_edges` (the push count, the
+    blocked) among them;
+  - the reads through one read-only value view per inner type the
+    front returns (`Accounts()` returns an `AccountsView` value hiding
+    its pointer; no pointer result, no writing method), each line of
+    `market_reads.go` staying one line
+    (`g.market.Accounts().Receivables()`; spec D636);
+  - the seam leaves the front: one entry `seamOf(*market)` (on the
+    model of `site.ForcesOf`, `internal/sim/site/force.go`; chunk 29
+    exports it as `market.SeamOf`) carries the handle methods;
+    `TestNoGameCodeCallsAForce` (`internal/sim/forces_test.go`)
+    extended, or a test added, so no non-test file calls it;
+  - every test write through a seam goes through a named Force
+    method: `ForceCustomers`, `ForceSatisfaction` and a Force for the
+    social signal replace the writes through `SegSeam`'s embedded
+    `*customers.Segment` and `Social().Add` (`alerts_test.go`,
+    `sim_test.go`, `signals_test.go`); `SegSeam` stops embedding
+    `*customers.Segment`, holds the pointer privately and returns
+    `customers.State` by value;
+  - `ForcePipelineTrace`, which rewrites the package-level
+    `segmentPipeline` table every game shares, moves to the seam; the
+    tests that use it don't run in parallel;
+  - no inner pointer goes out by any route: `seg(i)` (30 uses), the
+    `each`/`eachJourney` callbacks (`push.go`, `segments.go`), the
+    `segmentsSave` wrapper and `push.journeys(&Segs)` (`calls.go`,
+    `flow_layout.go`, `validator_reads.go`) become front work or value
+    records (a segment's ID, a journey's tree, path boxes and weight);
+  - no exported market method returns an unexported type or an untyped
+    kind: `JourneySeam.Last()` stops returning `journeyMinute` (exported
+    or replaced); the push origin's kind (today `uint8`, `OriginEvent`)
+    is a named exported kind type;
+  - `accounts.ContractOf` deleted (dead); 22b adds no method to
+    `accounts` (40) or `segments` (39);
+  - the accounts' decode callback (`addedAccountOf`,
+    `internal/sim/accounts_codec.go`) keyed by the segment's ID (a
+    `string`), not its index, looked up with `segments.indexOf`, with
+    `Game.addedAccount` (`internal/sim/effects.go`) and its hand-over
+    in `internal/sim/market_sections.go` changed to match (spec D628);
+  - the front's count, projected about 40, stated in the commit; if
+    still over 40, the six segment-pipeline `*Stage` methods go onto
+    their own private type, or the commands merge to one per
+    coordinator phase; no exceptions line.
+  Out: the move to a package (chunk 29).
+- Creates: `internal/sim/market_views.go` (the per-type value views).
+- Changes: the front and the seams: `internal/sim/market.go`,
+  `internal/sim/market_front.go`, `internal/sim/market_reads.go`,
+  `internal/sim/market_sections.go`, `internal/sim/market_calls.go`,
+  `internal/sim/market_seam.go`, `internal/sim/segments_seam.go`,
+  `internal/sim/accounts_seam.go`, `internal/sim/push_seam.go`,
+  `internal/sim/offers_seam.go`, `internal/sim/signals_seam.go`; the
+  types whose routes give out a pointer: `internal/sim/segments.go`,
+  `internal/sim/push.go`, `internal/sim/accounts.go`,
+  `internal/sim/accounts_codec.go`; the coordinator's files that reach
+  the front's fields: `internal/sim/effects.go`,
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/observables.go`, `internal/sim/calls.go`,
   `internal/sim/boxes.go`, `internal/sim/objectives.go`,
-  `internal/sim/market_reads.go`, `internal/sim/market_sections.go`,
-  `internal/sim/market_calls.go`, `internal/sim/result.go`,
-  `internal/sim/validator_reads.go`, `internal/sim/site_joins.go`,
-  `internal/sim/workloads_game.go`, `internal/sim/queue.go`,
-  `internal/sim/upcoming.go`, `internal/sim/flow_layout.go`,
-  `internal/sim/tick.go`, `internal/sim/gates.go`,
-  `internal/sim/layout_index.go` (and `internal/sim/state.go`, shared);
-  their tests
-  `internal/sim/accounts_test.go`, `internal/sim/segments_test.go`,
-  `internal/sim/push_test.go`, `internal/sim/offers_test.go`,
-  `internal/sim/signals_test.go`, `internal/sim/renewal_test.go`,
-  `internal/sim/reputation_test.go`, `internal/sim/anniversary_test.go`;
-  and every file that names them.
-- Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
-  `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
-  table, the exceptions list.
-- Interfaces: the market's types — chunk 21; the exported
-  added-account callback type, `func(segmentID string, ev, idx int64)
-  (registry.Account, bool)` (spec D628).
+  `internal/sim/result.go`, `internal/sim/validator_reads.go`,
+  `internal/sim/site_joins.go`, `internal/sim/workloads_game.go`,
+  `internal/sim/queue.go`, `internal/sim/upcoming.go`,
+  `internal/sim/flow_layout.go`, `internal/sim/tick.go`,
+  `internal/sim/gates.go`, `internal/sim/layout_index.go` (and
+  `internal/sim/state.go`, shared); the tests that write through a
+  seam or call the seam's entry: `internal/sim/alerts_test.go`,
+  `internal/sim/signals_test.go`, `internal/sim/segments_test.go`,
+  `internal/sim/forces_test.go`, `internal/sim/cycles_test.go`.
+- Shared: `internal/sim/export_test.go`, `internal/sim/sim_test.go`,
+  `internal/sim/state.go`, `specs/architecture.md`, the ownership
+  table.
+- Interfaces: the market's types — chunk 21; `site.ForcesOf` (the
+  seam's model); the added-account callback type, `func(segmentID
+  string, ev, idx int64) (registry.Account, bool)` (spec D628).
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
-- Atoms: `module_simulation`, `module_internal_packages`.
-- Revisions: both.
-- Done when: cut 4's condition holds (G5), in the code: the market's
-  types and front are in `internal/sim/market`; `sim` holds of the
-  market only `Game`'s field for it, the coordinator's calls into its
-  front, the save's parts as the coordinator lists them, and
-  `market_reads.go`'s one-line exported reads (spec D622);
-  `Game.addedAccount` takes a segment's ID and reads nothing of the
-  market's (spec D628); no exported field on the front; the
-  coordinator calls no method of an inner type (spec D629); no type
-  over the limits; the market's owners marked done in the ownership
-  table, with their `files` records; everything passes.
+- Atoms: `module_simulation`, `specification_sim_market_api`,
+  `specification_sim_market_front`.
+- Revisions: `specification_sim_market_api` (the reads through one
+  value view per inner type, one save-parts entry, the seam through
+  `SeamOf`; spec D636).
+- Done when: the coordinator calls no method of an inner type and
+  touches no field of the front (the ownership check, the market's
+  owners marked split); the five fields unexported; the front holds
+  the commands (the tick's order in it), one save-parts entry and one
+  value view per inner type, at most 40 methods, its count in the
+  commit; each line of `market_reads.go` one line through a view; no
+  method of the front, a view or the seam returns an inner pointer, an
+  unexported type or an untyped kind; no `seg(i)`, callback, wrapper
+  or hand-over gives out an inner pointer; the seam's handles reached
+  only through `seamOf`, called by no non-test file (shown by the
+  test); no test writes through a seam's embedded field;
+  `ForcePipelineTrace` on the seam and its tests not parallel;
+  `accounts.ContractOf` gone; `accounts` at most 40 methods,
+  `segments` at most 39; `Game.addedAccount` takes a segment's ID and
+  reads nothing of the market's (spec D628); no type over the limits;
+  save bytes and goldens unchanged; everything passes.
 - Verification: chunk checks.
-- Split rule: 22a tests, 22b the move.
+- Split rule: 22a tests (merged), 22b the front-only API; the move is
+  chunk 29, the third part (spec D637).
 
 ### Chunk 23 — The site's inner types
 
@@ -1877,10 +1929,11 @@ Architecture doc: §3.2
 
 ### Chunk 24 — Monitoring's sources and package
 
-Status: planned
+Status: merged (w10, b161217a; 24a 9fbc5648, 24b b161217a, 3cfa91be)
+Record: 24a 9fbc5648: the tests read monitoring through read and `Force…` methods. 24b b161217a, 3cfa91be (2d68ff36): `internal/sim/monitoring` (`Monitoring`, `observable`, `alertRule`; the rules' section `Encode`/`Decode`), importing `calendar`, `money`, `codec`, `clock` only; `monitoring.Source` is `Read(r Ref, at int64, player bool) Value` (`Ref{Kind, Idx, At}`; `player` answers no data where the player cannot reach: replaces `playerValue`'s switch; spec D634); `obsPorts` gone; `sim` keeps the adapters (`monitoring_sources.go`: market, books, boxes, flow, hardware, disks, workloads), the list-building `obsBuilder`, the aliases, one-line reads, `QueueAlert`, `alertStep` and the conditionals; a segment's activity handed as a func at `Open`; `monitoring` done; `Game` back to its ceiling 245 (`obsBuilder` off `Game`); goldens and reports unchanged. quality-chunk at merge: `sim` coverage 84.2 (the moved coverage): for the gate.
 Wave: 10
 Owner: builder
-Depends on: chunk 22
+Depends on: chunk 29
 Architecture capture: `monitoring.Source`
 Architecture doc: §2, §3.7
 
@@ -1892,22 +1945,35 @@ Architecture doc: §2, §3.7
   move in a second), its `deps_test.go` entry widened (workflow
   deltas); `Value`, `ObservableInfo` and the alert types kept reachable
   in `sim` (Read first); a new read on the parts goes on `Inventory`,
-  never on `Parts` (spec D632); `monitoring.Source` names only leaf and model
-  types, or each source is an adapter in `sim` over its subsystem's
-  reads (the chunk says which in its commit; `disks.Gauge` returns a
-  percent and a flag and `sim` builds the `Value`, since chunk 13);
-  `monitoring` marked split
+  never on `Parts` (spec D632); `monitoring.Source` names only
+  `monitoring`'s own types, Go's and those of the lowest packages it
+  already imports (`money`, `registry`, `scenario`), never a model
+  package's or a subsystem's: a source whose figures come in its
+  subsystem's or a model type is an adapter in `sim` over that
+  subsystem's reads, deciding nothing (`disks.Gauge` returns a percent
+  and a flag and `sim` builds the `Value`, since chunk 13); the
+  method's exact signature is the chunk owner's, recorded at the
+  capture (spec D634); `monitoring` marked split
   and done, with its `files` records. Out: the alert step's place in
   the tick.
 - Creates: `internal/sim/monitoring/` and its tests.
-- Changes: `internal/sim/monitoring.go`, `internal/sim/observables.go`,
+- Changes: `internal/sim/monitoring.go` (its `books`, `boxes` and
+  `site` reads become the adapters), `internal/sim/observables.go`,
   `internal/sim/alerts.go`, `internal/sim/conditions.go`,
   `internal/sim/alerts_test.go`, `internal/sim/conditions_test.go`.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `specs/architecture.md`, the ownership table.
-- Interfaces: `market` — chunk 22.
+- Interfaces: `market` — chunk 29.
 - Spec sections: [MS §10.1](master-spec.md#101-monitorings-sources).
-- Atoms: `module_alert_engine`.
+- Atoms: `module_alert_engine`, `module_internal_packages`,
+  `specification_package_dependencies`,
+  `specification_sim_monitoring_source`.
+- Revisions: `module_internal_packages` (`monitoring` joins the
+  packages under `sim`); `specification_sim_monitoring_source` (`Source`
+  names no model or subsystem type, per spec D634)
+  (spec D633). `specification_package_dependencies` holds unchanged
+  ("monitoring imports only the leaves"; outside `sim` only the lowest
+  packages).
 - Done when (spec D622): the alert engine's state and logic (the
   rules, their conditions' evaluation, the observables' list) are in
   `internal/sim/monitoring` on its own types; `obsPorts` gone; `sim`
@@ -1915,8 +1981,10 @@ Architecture doc: §2, §3.7
   subsystem's reads, deciding nothing), the coordinator's call of the
   alert step and `Game`'s exported reads, one line each (chunk 26);
   `monitoring.go` and `alerts.go` hold no `Game` method that decides;
-  monitoring imports none of the subsystems;
-  `monitoring.Source` names only leaf and model types; `monitoring`
+  monitoring imports none of the subsystems, of `sim` only the leaves,
+  and no model package; `monitoring.Source` names no model or
+  subsystem type (spec D634); `monitoring` joins the packages under
+  `sim` in `module_internal_packages`; `monitoring`
   marked done in the ownership table, with
   its `files` records; everything passes.
 - Verification: chunk checks.
@@ -1924,10 +1992,11 @@ Architecture doc: §2, §3.7
 
 ### Chunk 25 — The registry's ports
 
-Status: planned
+Status: merged (w10, 210d6ba5)
+Record: 25 210d6ba5 (65b2afec): `registry.Game` as `BoxesPort`, `HardwarePort`, `DataPort`, `CustomersPort`, `PlayerPort` (same method set; the split the owner's choice, in the log); `entryGame`, `effectGame` in `internal/sim/ports.go`, one command per method (`drawDuration` kept in the adapter as argument preparation: the draw needs the event's origin); the array rebuild's console check to `site.Hardware.ConsoleAnswers`, `RebuildArray` (with `site.Reacher`); `scenario.EffectUnlockActions` exported, `sim`'s and durability's constants gone, guarded by `TestUnlockActionsDeclaredOnceInScenario`; a rebuild from afar with no console now also runs `afterSite` (no facts: `Forget`, `Replan`), goldens and sweep unchanged; no `content` change.
 Wave: 10
 Owner: builder
-Depends on: chunks 22, 23
+Depends on: chunks 23, 29
 Architecture capture: `registry.Game` as five named ports; the adapters
 Architecture doc: §5, §7
 
@@ -1936,18 +2005,28 @@ Architecture doc: §5, §7
   method set; `entryGame` and `effectGame` as small adapters in `sim`,
   each method one command of one subsystem, then the facts handed on;
   the array rebuild checks moved to `site`; the effect kind
-  `"unlock_actions"` declared once, exported from `scenario`, and
-  `sim`'s and durability's own constants for it gone, both using
-  `scenario`'s (spec D626); a new read on the parts goes on
+  `"unlock_actions"` declared once, exported from `scenario`: today
+  `effectUnlockActions` is unexported in `scenario`'s const block of
+  effect kinds (`internal/scenario/effects.go`), so the chunk exports
+  it (an exported name, e.g. `EffectUnlockActions`, its stage-3 use
+  renamed with it); `sim`'s `effectUnlockActions`
+  (`internal/sim/effects.go`) and durability's own
+  (`internal/sim/durability/presence.go`, with its doc comment) gone,
+  both naming `scenario`'s (spec D626, D633); `content`'s entry name
+  `"unlock_actions"` stays (a registry name); a new read on the parts goes on
   `Inventory`, never on `Parts` (spec D632). Out: `content` (unchanged).
 - Creates: `internal/sim/ports.go`.
 - Changes: `internal/registry/engine.go`, `internal/sim/boxes.go`,
   `internal/sim/effects.go`, `internal/sim/effects_test.go`,
-  `internal/scenario/effects.go`, `internal/sim/durability/presence.go`.
+  `internal/scenario/effects.go` (the constant exported),
+  `internal/sim/durability/presence.go` (its constant removed).
 - Shared: `specs/architecture.md`, the ownership table.
-- Interfaces: `site` — chunk 23; `market` — chunk 22.
+- Interfaces: `site` — chunk 23; `market` — chunk 29.
 - Spec sections: [MS §10.2](master-spec.md#102-the-registrys-port).
-- Atoms: `module_registry`, `module_content`.
+- Atoms: `module_registry`, `module_content`,
+  `specification_sim_registry_ports`, `api_registry_entry_interfaces`,
+  `specification_offer_effects_registry` (the `Game` and `EffectGame`
+  surfaces; their method sets unchanged, no Revision) (spec D633).
 - Done when: no entry of `content` changed; each adapter method calls
   one command; of `scenario`, `sim` and `durability`, only
   `scenario` declares `"unlock_actions"`, exported, the other two
@@ -1983,10 +2062,31 @@ Architecture doc: §3
   its API (spec D631), not a front-only API as the market's (spec
   D629), and this chunk doesn't route them through `Hardware`. A new
   read on the parts goes on `Inventory`, never on `Parts` (spec D632).
+  The market's part: `market.View` gives the front's read-only value
+  views, one per inner type (chunk 22b; spec D636), the pattern D630
+  sets for `site`, and adds no read of its own beside them; the five
+  getters (`Signals`, `Segments`, `Accounts`, `Pushes`, `Offers`) move
+  off the front onto `market.View`, one route to each read (spec D638).
+  The views' three breaks (spec D638): settling the anniversary groups
+  becomes the front command `Market.SettleAnniversary(at)
+  []ledger.AnniversaryBill`, called by the tick, and
+  `SegmentsView.AnniversaryBills` goes; `SegView.Groups()` becomes
+  `HasGroups()` and a value (`ledger.Groups` with `Days` cloned), and
+  `ledger.ComingGroups.Groups` holds that value; `JourneyView.Path()`
+  gives way to `Step(i)` beside `PathLen()`, the per-tick callers
+  reading by index, a caller that needs the whole path off the tick
+  (the callers' joins on a replan) taking a copy. `Game.Offers()` is a
+  join (the market's offer info and the effects registry's texts) and
+  stays a coordinator read, beside the effects (spec D639). The
+  direction table narrowed to what the packages import (spec D640).
   `view`, `session`,
   `avail` and `validate` unchanged; chunk 1b's ownership test extended so
   a view type's methods write no field, assign through no pointer and
-  return no pointer (spec D613).
+  return no pointer, a slice or map of the package's state counting as
+  a pointer, and so that it follows each view method's calls into its
+  own package's functions and methods, a write anywhere down that
+  chain refused (spec D613, D638); calls through an interface or a
+  function value are its stated limit.
   Out: `Game`'s own types.
 - Creates: a view file in each subsystem package but `site` (chunk
   23's `site/view.go`); in `site`, the inner types' value views beside
@@ -1998,35 +2098,60 @@ Architecture doc: §3
   `internal/sim/durability_reads.go`, `internal/sim/market_reads.go`,
   `internal/sim/site_joins_view.go`, `internal/sim/observables.go`,
   `internal/sim/durability/durability_view.go`,
+  `internal/sim/market/market_views.go`,
+  `internal/sim/market/market_front.go`,
+  `internal/sim/tick.go`,
+  `internal/sim/effects.go`, `internal/sim/site_joins.go`,
+  `internal/sim/monitoring_sources.go`,
+  `internal/ledger/upcoming.go`, `internal/ledger/upcoming_test.go`,
   `tools/quality/ownership/ownership.go`,
   `tools/quality/ownership/ownership_test.go`.
-- Shared: `specs/architecture.md`.
-- Interfaces: the packages — chunks 11–24; `site.View` as the wave 9
+- Shared: `internal/deps_test.go`, `specs/architecture.md`.
+- Interfaces: the packages — chunks 11–24 and 29; `site.View` as the wave 9
   gate left it (`Observable` by value, an unexported `known`; spec
-  D630); the inner types' reads — chunk 23.
+  D630); the inner types' reads — chunk 23; the market's per-type
+  value views — chunk 22 (22b), in `market` since chunk 29 (spec
+  D636).
 - Spec sections: [MS §10.3](master-spec.md#103-read-only-views).
 - Atoms: `module_simulation`, `module_view`.
-- Done when: no caller outside `sim` changed; one view per package;
+- Done when: no caller outside `sim` changed, but `ledger`'s
+  `ComingGroups` holding the groups by value (spec D638); one view per package;
   `Game` declares none of the exported reads a package's view now
   answers (spec D622): `durability_reads.go` and `market_reads.go`
-  gone, `validator_reads.go`, `upcoming.go` and `result.go` keeping
-  only the coordinator's own reads; `Game`'s declared methods lower by
+  gone (its stale "until the market is a package" comment with it),
+  `Game.Offers()` and `OfferInfo` a coordinator read beside the
+  effects (spec D639), `validator_reads.go`, `upcoming.go` and
+  `result.go` keeping only the coordinator's own reads; `Game`'s declared methods lower by
   them, the figure in the commit; `site.View` gives the site's reads
   through one read-only value view per inner type with reads, no
   pointer in any result, and the four read-only callers above reach the
   site only through it; callers that command still name the inner type
-  that owns the state (spec D631); `Parts` still at most 40 methods;
+  that owns the state (spec D631); `market.View` gives the market's
+  reads through the front's per-type value views, no pointer and no
+  slice of the market's state in any result, by any route (spec D636,
+  D638); no view method changes state, down any chain of calls in its
+  package: the anniversary settled by `Market.SettleAnniversary`,
+  which the tick calls; the front declares no getter of a view, its
+  declared methods at most 27 (31 less the five getters, plus
+  `SettleAnniversary`), the figure in the commit; `SegView` returns no
+  `*ledger.Groups` and `JourneyView` no `[]traffic.PathStep` of the
+  journey's own; `internal/deps_test.go` allows `sim/market` and
+  `sim/monitoring` only the packages they import (spec D640);
+  `Parts` still at most 40 methods;
   each view within the
   limits; the ownership test refuses a view method that writes a field,
-  assigns through a pointer or returns a pointer, shown to fail on a
-  planted fault for each;
+  assigns through a pointer or returns a pointer or a slice of the
+  package's state, itself or through a method it calls in its
+  package, shown to fail on a planted fault for each (one planted
+  through a called method);
   everything passes, `make e2e` at the wave gate.
 - Verification: chunk checks.
-- Split rule: projected peak about 213k, under the threshold; its
-  eleven files are the views and their read-only callers. If split:
-  26a the site's value views and their four callers (spec D630); 26b
-  the other packages' views, `Game`'s reads moved and the ownership
-  test.
+- Split rule: projected peak about 229k (v37), under the threshold;
+  its files are the views, their read-only callers and the market's
+  three corrections' call sites. If split: 26a the site's value views
+  and their four callers (spec D630); 26b the other packages' views,
+  the market's corrections (spec D638), `Game`'s reads moved, the
+  direction table and the ownership test.
 
 ### Chunk 27 — The coordinator's own types
 
@@ -2048,12 +2173,19 @@ Architecture doc: §3, §4, §6, §7
   coordinator's code name the site's inner type that owns the state,
   writing only through its methods (spec D631), never a front-only
   site API; a new read on the parts goes on `Inventory`, never on
-  `Parts` (spec D632). Out:
+  `Parts` (spec D632). The events' schedule type implements
+  `market.EventBook` by pointer, handed to the market at build, so an
+  event added after build is seen (no copy of the list's header); the
+  duration draw (`Game.drawDuration`, a decision) moves onto it, the
+  ports' adapters calling it and staying one command each (spec
+  D641). Out:
   nothing else.
 - Creates: `internal/sim/schedule.go`.
 - Changes: `internal/sim/state.go`, `internal/sim/tick.go`,
   `internal/sim/objectives.go`, `internal/sim/conditions.go`,
-  `internal/sim/queue.go`.
+  `internal/sim/queue.go`, `internal/sim/market_events.go`,
+  `internal/sim/ports.go`, `internal/sim/site_joins.go`,
+  `internal/sim/power_test.go`.
 - Shared: `specs/architecture.md`, the exceptions list, the ownership
   table.
 - Interfaces: the views — chunk 26.
@@ -2063,7 +2195,9 @@ Architecture doc: §3, §4, §6, §7
 - Done when: cut 6's condition holds (G5), in the code (spec D622):
   the events' schedule, the objectives, the availability and the
   ports' adapters each a type with its own receivers, holding their
-  own state; `Game`'s fields are the phases, the queue, the save's
+  own state; the schedule is the market's `EventBook` by pointer and
+  holds the duration draw, `Game` declaring neither `eventBook` nor
+  `drawDuration`, each adapter method one command (spec D641); `Game`'s fields are the phases, the queue, the save's
   list of parts, the subsystems and the views; `Game`'s remaining
   methods are the phases', the queue's and the save list's, and the
   entry points `view`, `session`, `avail` and `validate` call, within
@@ -2140,6 +2274,86 @@ Architecture doc: §3.3
   `restore.go`, `front.go` and `internal/sim/transfers_test.go` on
   this chunk's code. `internal/sim/losses_test.go` and
   `internal/sim/restore_test.go` are also chunk 21's (see its Shared).
+
+### Chunk 29 — `market` becomes a package
+
+Status: merged (w10, 1dbc3f91)
+Record: 29 1dbc3f91 (cb7ddd11): `internal/sim/market` (`Market`, `SeamOf`, the views, `SaveParts`), importing no `sim`; `sim` keeps `Game`'s field, `market_reads.go`, `market_calls.go`, `market_sections.go`, `market_aliases.go` (`RenewalDraw` aliased back; `SegmentStatus` never left); two consumer-defined ports `market.EventBook`, `market.Reads` (`market/names.go`), implemented in `sim`'s `market_events.go` (to the architect at the gate); `sim`'s own `eventOrigin` for a fired event; `sim.OfferInfo` embeds `market.OfferInfo`; nine of the ten listed tests stay in `sim` (they drive a `Game`; as durability's), `push_visitors_test.go` moved; six owners done; `rng` to `site` and `market` only; save bytes, goldens, reports unchanged; G5 cut 4 met (wave log). quality-chunk left failing at merge (`sim` coverage 84.7 vs 86.3, two moved complexity entries): for the gate. Bench first-server 4.5 % slower than the wave branch on one interleaved best of three (Go benchmarks equal): for the gate.
+Wave: 10
+Owner: builder
+Depends on: chunk 22
+Architecture capture: the `market` package's exported API
+Architecture doc: §2, §3.4
+
+- Goal: cut 4's end (inserted, the third part of chunk 22; spec D637).
+- Scope: in: the market's types, front, seams and value views moved
+  to `internal/sim/market`, its `deps_test.go` entry widened (workflow
+  deltas; `rng` allowed); the seam's entry exported as
+  `market.SeamOf(*Market)`; `SegmentStatus` and `RenewalDraw` kept
+  reachable in `sim` (Read first); the added-account callback's type
+  declared and exported by `market` (spec D628); what the tests still
+  name privately exported as they need it (`pushOrigin`, `originEvent`,
+  `originOffer`, `OfferStatus` and the `Offer*` constants,
+  `Receivable`, and `segmentPipeline` through the seam); the market's
+  tests moved with it; the market's owners marked done with their
+  `files` records. Out: any change to the front's API beyond the
+  names the move exports (22b's).
+- Creates: `internal/sim/market/` (the moved files: `market.go`,
+  `market_front.go`, `market_views.go`, `market_seam.go`, the five
+  types' files with their codecs and seams) and its tests.
+- Changes: `internal/sim/market.go`, `internal/sim/market_front.go`,
+  `internal/sim/market_views.go`, `internal/sim/market_seam.go`,
+  `internal/sim/signals.go`, `internal/sim/signals_seam.go`,
+  `internal/sim/segments.go`, `internal/sim/segments_minute.go`,
+  `internal/sim/segments_codec.go`, `internal/sim/segments_seam.go`,
+  `internal/sim/accounts.go`, `internal/sim/accounts_step.go`,
+  `internal/sim/accounts_codec.go`, `internal/sim/accounts_seam.go`,
+  `internal/sim/push.go`, `internal/sim/push_objective.go`,
+  `internal/sim/push_codec.go`, `internal/sim/push_seam.go`,
+  `internal/sim/offers.go`, `internal/sim/offers_codec.go`,
+  `internal/sim/offers_seam.go` (all moved); `sim`'s callers renamed:
+  `internal/sim/market_reads.go`, `internal/sim/market_sections.go`,
+  `internal/sim/market_calls.go`, `internal/sim/effects.go`; the
+  market's tests moved: `internal/sim/accounts_test.go`,
+  `internal/sim/segments_test.go`, `internal/sim/push_test.go`,
+  `internal/sim/push_objective_test.go`,
+  `internal/sim/push_visitors_test.go`,
+  `internal/sim/offers_test.go`, `internal/sim/signals_test.go`,
+  `internal/sim/renewal_test.go`, `internal/sim/reputation_test.go`,
+  `internal/sim/anniversary_test.go`; the tests that stay in `sim` and
+  name the market's types: `internal/sim/alerts_test.go`,
+  `internal/sim/cycles_test.go`, `internal/sim/activation_test.go`,
+  `internal/sim/forces_test.go`; `tools/quality/ownership/owners.txt`.
+- Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
+  `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
+  table, the exceptions list.
+- Interfaces: the front-only API — chunk 22 (22b); the added-account
+  callback type, `func(segmentID string, ev, idx int64)
+  (registry.Account, bool)` (spec D628).
+- Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
+- Atoms: `module_simulation`, `module_internal_packages`,
+  `specification_package_dependencies`, `specification_sim_market_api`.
+- Revisions: `module_simulation`; `module_internal_packages` (`market`
+  joins the packages under `sim`); `specification_package_dependencies`
+  (its layering already places `market`; the line of imports outside
+  `sim` names `market`'s, `rng` among them, and that `rng` is allowed
+  only to `site` and `market`) (spec D633).
+- Done when: cut 4's condition holds (G5), in the code: the market's
+  types, front, views and seam are in `internal/sim/market`, which
+  imports no `sim`; `sim` holds of the market only `Game`'s field for
+  it, the coordinator's calls into its front, the save's parts as the
+  coordinator lists them, and `market_reads.go`'s one-line exported
+  reads through the views (spec D622, D636); no exported field on the
+  front; the coordinator calls no method of an inner type (spec D629);
+  `market.SeamOf` called by no non-test file; no exported market
+  method returns an unexported type; no type over the limits; the
+  market's owners marked done in the ownership table, with their
+  `files` records; save bytes and goldens unchanged; everything
+  passes.
+- Verification: chunk checks.
+- Split rule: none; a package move of files 22b already shaped. If its
+  peak projects over the threshold, 29a the tests' exports and moved
+  tests, 29b the move.
 
 ## Release gate
 
