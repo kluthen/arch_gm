@@ -14,6 +14,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // activeSection is the segments' active flags, one per segment in scenario
@@ -82,7 +83,7 @@ var reputationSection = &optionalSection{
 // then the company's mentions window and its last spike's tick.
 var signalsSection = &optionalSection{
 	name:    "signals",
-	present: hasDelayedSignals,
+	present: market.HasDelayedSignals,
 	encode:  func(g *Game, e *encoder) { g.market.Save().EncodeSignals(e) },
 	decode:  func(g *Game, d *decoder) { g.market.Save().DecodeSignals(d, g.tick) },
 }
@@ -164,7 +165,7 @@ var anniversarySection = &optionalSection{
 // and XE_p. The coordinator's trees follow the list.
 var pushesSection = &optionalSection{
 	name:    "marketing_pushes",
-	present: hasPushes,
+	present: market.HasPushes,
 	encode:  func(g *Game, e *encoder) { g.market.Save().EncodePushes(e) },
 	decode:  func(g *Game, d *decoder) { g.market.Save().DecodePushes(d, g.tick, &g.traffic, g.groups.pushes) },
 }
@@ -175,7 +176,7 @@ var pushesSection = &optionalSection{
 // offers may add.
 var pushLostSection = &optionalSection{
 	name:    "push_prospects_lost",
-	present: func(s *scenario.Scenario) bool { return len(pushNamed(s)) > 0 },
+	present: func(s *scenario.Scenario) bool { return market.HasPushObjectives(s) },
 	encode:  func(g *Game, e *encoder) { g.market.Save().EncodePushLost(e) },
 	decode:  func(g *Game, d *decoder) { g.market.Save().DecodePushLost(d) },
 }
@@ -186,7 +187,7 @@ var pushLostSection = &optionalSection{
 // acceptance rank, then the objectives the accepted offers added.
 var offersSection = &optionalSection{
 	name:    "offers",
-	present: hasOffers,
+	present: market.HasOffers,
 	encode: func(g *Game, e *encoder) {
 		g.market.Save().EncodeOffers(e)
 		g.encodeAddedObjectives(e)

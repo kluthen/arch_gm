@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_segment_minute_pipeline]]
@@ -17,6 +17,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
@@ -89,9 +90,9 @@ func (ss *segments) checkFinite(i int, t int64) error { return ss.list[i].CheckF
 // customersLost emits customers_lost for a minute in which customers left,
 // with the count by cause.
 func (ss *segments) customersLost(t int64, segment string, unhappy, other int64) {
-	ss.out.Notify(t, NoticeCustomersLost, Warning,
+	ss.out.Notify(t, NoticeCustomersLost, notice.Warning,
 		fmt.Sprintf("%s cancelled their subscription: %d unhappy with the service, %d for other reasons.",
-			customersText(unhappy+other), unhappy, other),
+			CustomersText(unhappy+other), unhappy, other),
 		Field{Name: "segment", Value: segment}, Field{Name: "unhappy", Value: intText(unhappy)}, Field{Name: "other", Value: intText(other)})
 }
 
@@ -99,15 +100,15 @@ func (ss *segments) customersLost(t int64, segment string, unhappy, other int64)
 // from acquisition or from a marketing push. In a scenario that can start a
 // push it gives their source; without, the notice is v0.1's exactly.
 func (ss *segments) customersWon(t int64, segment string, count int64, source string) {
-	text := customersText(count) + " subscribed."
+	text := CustomersText(count) + " subscribed."
 	if source == sourcePush {
-		text = customersText(count) + " subscribed, from the marketing push."
+		text = CustomersText(count) + " subscribed, from the marketing push."
 	}
 	fields := []Field{{Name: "segment", Value: segment}, {Name: "count", Value: intText(count)}}
 	if ss.pushNotices {
 		fields = append(fields, Field{Name: "source", Value: source})
 	}
-	ss.out.Notify(t, NoticeCustomersWon, Info, text, fields...)
+	ss.out.Notify(t, NoticeCustomersWon, notice.Info, text, fields...)
 }
 
 // recordMinute keeps each journey's minute Apdex and error rate before the

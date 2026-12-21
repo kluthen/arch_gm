@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"testing"
+
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // offerAt is an events item: an opportunity opening at instant, answered
@@ -79,19 +81,19 @@ func TestOfferLifecycle(t *testing.T) {
 
 	g.Queue(answer("accept_offer", "big"))
 	stop = step(t, g, 1)
-	if stop.Reason != StopDone || seamOf(&g.market).Offer(0).Status != OfferAccepted || seamOf(&g.market).Offer(0).Answered != offerTick+1 || seamOf(&g.market).Offer(0).Rank != 0 {
-		t.Fatalf("after accepting: %+v", seamOf(&g.market).Offer(0))
+	if stop.Reason != StopDone || market.SeamOf(&g.market).Offer(0).Status != OfferAccepted || market.SeamOf(&g.market).Offer(0).Answered != offerTick+1 || market.SeamOf(&g.market).Offer(0).Rank != 0 {
+		t.Fatalf("after accepting: %+v", market.SeamOf(&g.market).Offer(0))
 	}
 	wantOfferNotice(t, offerNotices(g)[0], NoticeOfferAccepted, Info, offerTick+1, Field{Name: "offer", Value: "big"}, Field{Name: "title", Value: "Deal big"})
 
 	// late opens at 2h and lapses at 3h, after that tick's actions.
 	stepTo(t, g, 3*offerTick)
 	edgeDeadline := int64(4 * offerTick)
-	if seamOf(&g.market).Offer(1).Status != OfferOpen {
-		t.Fatalf("late before its deadline tick: %+v", seamOf(&g.market).Offer(1))
+	if market.SeamOf(&g.market).Offer(1).Status != OfferOpen {
+		t.Fatalf("late before its deadline tick: %+v", market.SeamOf(&g.market).Offer(1))
 	}
 	stepTo(t, g, 3*offerTick+1)
-	if l := seamOf(&g.market).Offer(1); l.Status != OfferLapsed || l.Answered != 3*offerTick || l.Rank != -1 {
+	if l := market.SeamOf(&g.market).Offer(1); l.Status != OfferLapsed || l.Answered != 3*offerTick || l.Rank != -1 {
 		t.Fatalf("late after its deadline: %+v", l)
 	}
 	ns = offerNotices(g)
@@ -106,12 +108,12 @@ func TestOfferLifecycle(t *testing.T) {
 	stepTo(t, g, edgeDeadline)
 	g.Queue(answer("decline_offer", "edge"))
 	step(t, g, 1)
-	if e := seamOf(&g.market).Offer(2); e.Status != OfferDeclined || e.Answered != edgeDeadline {
+	if e := market.SeamOf(&g.market).Offer(2); e.Status != OfferDeclined || e.Answered != edgeDeadline {
 		t.Fatalf("edge answered at its deadline tick: %+v", e)
 	}
 	ns = offerNotices(g)
 	wantOfferNotice(t, ns[len(ns)-1], NoticeOfferDeclined, Info, edgeDeadline, Field{Name: "offer", Value: "edge"}, Field{Name: "title", Value: "Deal edge"})
-	if _, open := seamOf(&g.market).OpenOffer("edge"); open {
+	if _, open := market.SeamOf(&g.market).OpenOffer("edge"); open {
 		t.Fatal("a closed offer is still open")
 	}
 	if !g.OfferOpenedSince(3*offerTick) || g.OfferOpenedSince(3*offerTick+1) {
@@ -129,13 +131,13 @@ func TestOfferStopSubsumedByAlert(t *testing.T) {
 	stepTo(t, g, offerTick)
 	g.QueueAlert(AlertAction{Kind: AlertSet, Rule: "any", Condition: "cash>0"})
 	stop, err := g.StepOn(10, StopOn{Alert: true, Offer: true})
-	if err != nil || stop.Reason != StopAlert || stop.Ticks != 1 || seamOf(&g.market).OfferCount() != 1 {
-		t.Fatalf("stop %+v, %v, %d offers; want one alert stop", stop, err, seamOf(&g.market).OfferCount())
+	if err != nil || stop.Reason != StopAlert || stop.Ticks != 1 || market.SeamOf(&g.market).OfferCount() != 1 {
+		t.Fatalf("stop %+v, %v, %d offers; want one alert stop", stop, err, market.SeamOf(&g.market).OfferCount())
 	}
 
 	h := newGame(t, offerSpec(offerAt("big", "2027-01-04T01:00:00Z", "3d")), Options{})
-	if stop := step(t, h, 2*offerTick); stop.Reason != StopDone || seamOf(&h.market).OfferCount() != 1 {
-		t.Fatalf("a run not stopping on offers: %+v, %d offers", stop, seamOf(&h.market).OfferCount())
+	if stop := step(t, h, 2*offerTick); stop.Reason != StopDone || market.SeamOf(&h.market).OfferCount() != 1 {
+		t.Fatalf("a run not stopping on offers: %+v, %d offers", stop, market.SeamOf(&h.market).OfferCount())
 	}
 }
 
@@ -166,7 +168,7 @@ func TestAcceptRun(t *testing.T) {
 	s := offerSpec(offerAt("big", "2027-01-04T01:00:00Z", "3d") + offerAt("other", "2027-01-04T02:00:00Z", "3d"))
 	g := newGame(t, s, Options{Accept: []int{1}})
 	stepTo(t, g, 2*offerTick+1)
-	if a, b := seamOf(&g.market).Offer(0), seamOf(&g.market).Offer(1); a.Status != OfferOpen || b.Status != OfferAccepted || b.Answered != 2*offerTick || b.Rank != 0 {
+	if a, b := market.SeamOf(&g.market).Offer(0), market.SeamOf(&g.market).Offer(1); a.Status != OfferOpen || b.Status != OfferAccepted || b.Answered != 2*offerTick || b.Rank != 0 {
 		t.Fatalf("offers %+v %+v", a, b)
 	}
 	if _, err := New(g.sc, g.set, Options{Accept: []int{5}}); err == nil {
@@ -191,8 +193,8 @@ func TestAcceptRunBackground(t *testing.T) {
 	if len(o) != 2 || o[0].Status != OfferAccepted || o[1].Status != OfferAccepted || o[0].OpenedTick != ticks[0] || o[1].OpenedTick != ticks[1] {
 		t.Fatalf("offers %+v", o)
 	}
-	for i := range seamOf(&g.market).OfferCount() {
-		x := seamOf(&g.market).Offer(i)
+	for i := range market.SeamOf(&g.market).OfferCount() {
+		x := market.SeamOf(&g.market).Offer(i)
 		if x.Answered != ticks[i] {
 			t.Errorf("offer %d answered at %d, opened at %d", i, x.Answered, ticks[i])
 		}
@@ -217,8 +219,8 @@ func TestOffersRestore(t *testing.T) {
 	stepTo(t, g, 2*offerTick+1800+1)
 	g.Queue(answer("decline_offer", "c"))
 	stepTo(t, g, 3*offerTick+1)
-	if len(g.optional) != 1 || g.optional[0] != offersSection || seamOf(&g.market).OfferCount() != 4 {
-		t.Fatalf("%d sections, %d offers", len(g.optional), seamOf(&g.market).OfferCount())
+	if len(g.optional) != 1 || g.optional[0] != offersSection || market.SeamOf(&g.market).OfferCount() != 4 {
+		t.Fatalf("%d sections, %d offers", len(g.optional), market.SeamOf(&g.market).OfferCount())
 	}
 	state := g.Encode()
 	r, err := Restore(g.sc, g.set, state, g.EncodeOutputs())
@@ -233,8 +235,8 @@ func TestOffersRestore(t *testing.T) {
 	r.Queue(answer("accept_offer", "d"))
 	stepTo(t, g, 4*offerTick)
 	stepTo(t, r, 4*offerTick)
-	if g.Hash() != r.Hash() || seamOf(&r.market).Offer(3).Rank != 1 {
-		t.Fatalf("diverged: %+v", seamOf(&r.market).Offer(3))
+	if g.Hash() != r.Hash() || market.SeamOf(&r.market).Offer(3).Rank != 1 {
+		t.Fatalf("diverged: %+v", market.SeamOf(&r.market).Offer(3))
 	}
 
 	// The offer list is the last section: count, then 41 bytes per offer.

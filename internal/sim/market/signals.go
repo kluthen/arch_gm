@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_signal_delay_lines]]
@@ -17,6 +17,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/books"
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 )
 
 // The notice kinds of the signals (MS v0.3 §7.5, §11.1 item 6).
@@ -48,7 +49,7 @@ type signals struct {
 	out        *noticeOutbox
 }
 
-// open hands the signals their ports.
+// Open hands the signals their ports.
 func (sg *signals) open(segs *segments, c clock, b *books.Books, out *noticeOutbox) {
 	sg.segs, sg.clock, sg.books, sg.out = segs, c, b, out
 }
@@ -167,7 +168,7 @@ func (sg *signals) supportTickets(t int64, segment string, count, since int64) {
 	if count == 1 {
 		what = "support ticket"
 	}
-	sg.out.Notify(t, NoticeSupportTickets, Warning,
+	sg.out.Notify(t, NoticeSupportTickets, notice.Warning,
 		fmt.Sprintf("%d %s from %s since %s.", count, what, segment, registry.InstantText(at)),
 		Field{Name: "segment", Value: segment}, Field{Name: "count", Value: intText(count)}, Field{Name: "since", Value: registry.InstantText(at)})
 }
@@ -175,7 +176,7 @@ func (sg *signals) supportTickets(t int64, segment string, count, since int64) {
 // socialSpike emits social_spike with the company's mentions of the last 15
 // minutes, at tick t.
 func (sg *signals) socialSpike(t, mentions int64) {
-	sg.out.Notify(t, NoticeSocialSpike, Warning,
+	sg.out.Notify(t, NoticeSocialSpike, notice.Warning,
 		fmt.Sprintf("Social media spike: %d mentions of the company in the last 15 minutes.", mentions),
 		Field{Name: "mentions", Value: intText(mentions)})
 }
@@ -183,15 +184,15 @@ func (sg *signals) socialSpike(t, mentions int64) {
 // refundRequested emits refund_requested for the refunds a segment's
 // customers asked for in a minute, granted and booked, at tick t.
 func (sg *signals) refundRequested(t int64, segment string, count int64, amount money.Amount) {
-	who := customersText(count)
-	sg.out.Notify(t, NoticeRefundRequested, Warning,
+	who := CustomersText(count)
+	sg.out.Notify(t, NoticeRefundRequested, notice.Warning,
 		fmt.Sprintf("%s of %s asked for a refund: %s refunded.", who, segment, amount.Display()),
 		Field{Name: "segment", Value: segment}, Field{Name: "count", Value: intText(count)}, Field{Name: "amount", Value: registry.MoneyText(amount)})
 }
 
-// hasDelayedSignals reports whether a scenario has a delayed_signals
+// HasDelayedSignals reports whether a scenario has a delayed_signals
 // segment.
-func hasDelayedSignals(s *scenario.Scenario) bool {
+func HasDelayedSignals(s *scenario.Scenario) bool {
 	for _, g := range s.Customers.Segments {
 		for _, t := range g.Traits {
 			if t.Trait == registry.TraitSignals && t.Model == customers.ModelDelayedSignals {

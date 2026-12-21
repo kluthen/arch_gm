@@ -293,7 +293,7 @@ func TestDrawnDuration(t *testing.T) {
 	d := registry.DurationRange{From: 10 * time.Minute, To: 2 * time.Hour}
 	seen := map[int64]bool{}
 	for n := range 200 {
-		got := g.drawDuration(pushOrigin{kind: originEvent, index: 0, sub: int64(n)}, d)
+		got := g.drawDuration(eventOrigin{index: 0, sub: int64(n)}, d)
 		want := rng.New(uint64(g.sc.Seed), "power:cut-a:"+strconv.Itoa(n+1)).Between(600, 7200)
 		if got != want || got < 600 || got > 7200 {
 			t.Fatalf("occurrence %d: %d s, want %d in [600, 7200]", n+1, got, want)
@@ -303,14 +303,14 @@ func TestDrawnDuration(t *testing.T) {
 	if len(seen) < 150 {
 		t.Errorf("%d distinct durations in 200 draws", len(seen))
 	}
-	if got := g.drawDuration(pushOrigin{kind: originEvent}, registry.DurationRange{From: time.Hour, To: time.Hour}); got != 3600 {
+	if got := g.drawDuration(eventOrigin{}, registry.DurationRange{From: time.Hour, To: time.Hour}); got != 3600 {
 		t.Errorf("a fixed hour: %d s", got)
 	}
 	// Both ends are reached.
 	two := registry.DurationRange{From: 60 * time.Second, To: 61 * time.Second}
 	ends := map[int64]bool{}
 	for n := range 64 {
-		ends[g.drawDuration(pushOrigin{kind: originEvent, sub: int64(n)}, two)] = true
+		ends[g.drawDuration(eventOrigin{sub: int64(n)}, two)] = true
 	}
 	if !ends[60] || !ends[61] || len(ends) != 2 {
 		t.Errorf("draws over [60, 61]: %v", ends)

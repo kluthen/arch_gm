@@ -5,6 +5,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/books"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 	"github.com/kluthen/arch_gm/internal/sim/site"
 )
 
@@ -30,7 +31,7 @@ type monitoring struct {
 	sc       *scenario.Scenario
 	fleet    *boxes.Fleet
 	hardware *site.Hardware
-	market   *market
+	market   *market.Market
 	books    *books.Books
 	flow     *flowPlan
 }
@@ -46,8 +47,8 @@ type obsPorts interface {
 	workloadValue(o *observable) Value
 }
 
-// open hands monitoring its ports.
-func (m *monitoring) open(sc *scenario.Scenario, f *boxes.Fleet, h *site.Hardware, mk *market, b *books.Books, fp *flowPlan) {
+// Open hands monitoring its ports.
+func (m *monitoring) open(sc *scenario.Scenario, f *boxes.Fleet, h *site.Hardware, mk *market.Market, b *books.Books, fp *flowPlan) {
 	m.sc, m.fleet, m.hardware, m.market, m.books, m.flow = sc, f, h, mk, b, fp
 }
 

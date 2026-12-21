@@ -10,6 +10,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // oneAccount is a contract scenario of one account, given as its list
@@ -46,7 +47,7 @@ func TestReceivablesAtStartAndTheirPayments(t *testing.T) {
 	s := contractDefaults()
 	s.end = "2027-03-02T00:00:00Z"
 	_, g := loadContract(t, s)
-	acme, brill := seamOf(&g.market).Account(0, 0), seamOf(&g.market).Account(0, 1)
+	acme, brill := market.SeamOf(&g.market).Account(0, 0), market.SeamOf(&g.market).Account(0, 1)
 	if acme.Invoices() != 3 || brill.Invoices() != 1 {
 		t.Fatalf("invoices issued at the start: acme %d, brill %d; want 3 and 1", acme.Invoices(), brill.Invoices())
 	}
@@ -129,7 +130,7 @@ func TestNetZeroRenewalInvoicePaidTheSameDay(t *testing.T) {
 	runTo(t, g, renewal)
 	g.TakeNotices()
 	step(t, g, 1)
-	elm := seamOf(&g.market).Account(0, 0)
+	elm := market.SeamOf(&g.market).Account(0, 0)
 	if elm.Renewals() != 1 || !elm.Active() {
 		t.Fatalf("elm: %d renewals, lost %v; want renewed", elm.Renewals(), elm.Lost())
 	}
@@ -156,7 +157,7 @@ func TestNet60QuarterlyFirstPayment(t *testing.T) {
            started: "2027-01-04T00:00:00Z", invoicing: quarterly, payment_terms_days: 60`)
 	s.end = "2027-03-10T00:00:00Z"
 	_, g := loadContract(t, s)
-	elm := seamOf(&g.market).Account(0, 0)
+	elm := market.SeamOf(&g.market).Account(0, 0)
 	if elm.Invoices() != 1 || len(g.books.Invoices().List()) != 1 {
 		t.Fatalf("at the start: %d invoices issued, open %+v", elm.Invoices(), g.books.Invoices().List())
 	}
@@ -172,7 +173,7 @@ func TestNet60QuarterlyFirstPayment(t *testing.T) {
 }
 
 // An account that does not renew still pays what it was invoiced: its
-// open invoice stays in the list after it is lost and is paid on its day.
+// Open invoice stays in the list after it is lost and is paid on its day.
 //
 // @test-link [[rule_contract_invoicing]]
 // @test-link [[specification_contract_invoices_state]]
@@ -181,7 +182,7 @@ func TestLostAccountStillPays(t *testing.T) {
 	s.accounts = strings.Replace(s.accounts, "invoicing: monthly", "invoicing: monthly, payment_terms_days: 60", 1)
 	_, g := loadContract(t, s)
 	runTo(t, g, 86400+1)
-	elm := seamOf(&g.market).Account(0, 0)
+	elm := market.SeamOf(&g.market).Account(0, 0)
 	if !elm.Lost() {
 		t.Fatal("elm renewed, served badly")
 	}
@@ -252,10 +253,10 @@ func TestInvoicesRestore(t *testing.T) {
 			l := g.books.Invoices().List()
 			l[0].Issued, l[0].Due = l[0].Issued-30*secondsPerDay, l[0].Due-30*secondsPerDay
 		}},
-		{"an issued count off the term's", func() { a := seamOf(&g.market).Account(0, 0); a.ForceInvoices(a.Invoices() - 1) }},
+		{"an issued count off the term's", func() { a := market.SeamOf(&g.market).Account(0, 0); a.ForceInvoices(a.Invoices() - 1) }},
 	} {
 		g.books.Invoices().Set(slices.Clone(open))
-		acme := seamOf(&g.market).Account(0, 0)
+		acme := market.SeamOf(&g.market).Account(0, 0)
 		issued := acme.Invoices()
 		c.change()
 		if _, err := Restore(sc, g.set, g.Encode(), outputs); err == nil {

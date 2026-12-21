@@ -16,12 +16,8 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
-
-// originOffer is a push's origin kind for a push an accepted offer's
-// start_push started: its index is the offer's in the list, its sub the
-// effect's in the offer.
-const originOffer = originEvent + 1
 
 // effectGame is the game as an accepted offer's effects act on it
 // (registry.EffectGame): offer k of the list, the effect being applied, and
@@ -116,9 +112,9 @@ func (e *effectGame) AddAccount(segment string, a registry.Account) {
 const NoticeSegmentActivated NoticeKind = "segment_activated"
 
 // effectAddAccount is the effect kind that adds an account.
-const effectAddAccount = "add_account"
+const effectAddAccount = market.EffectAddAccount
 
-// activateSegment activates segment i, inactive at the start, at the tick
+// ActivateSegment activates segment i, inactive at the start, at the tick
 // being processed (specification_segment_activation): a contract
 // segment's accounts wait for their first term, starting at the next
 // 00:00 UTC; any other segment's initial customers join at once, counted
@@ -127,7 +123,7 @@ const effectAddAccount = "add_account"
 // The segment switches its trees on, laid out from the tick's layout step,
 // and segment_activated announces it; no customers_won notice.
 func (g *Game) activateSegment(i, k int) {
-	g.market.activateSegment(i, k, g.tick, &g.traffic)
+	g.market.ActivateSegment(i, k, g.tick, &g.traffic)
 	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.Segments().Seg(i).ID()),
 		Field{Name: "segment", Value: g.market.Segments().Seg(i).ID()})
 }
@@ -192,7 +188,7 @@ func (e *effectGame) StartPush(segment string, p registry.Push, delay time.Durat
 		return
 	}
 	g := e.g
-	g.startPush(pushOrigin{kind: originOffer, index: int64(e.k), sub: int64(e.effect)}, g.market.Offers().SegmentByID(segment), p)
+	g.startPush(market.NewPushOrigin(market.OriginOffer, int64(e.k), int64(e.effect)), g.market.Offers().SegmentByID(segment), p)
 }
 
 // startOfferPush starts the delayed push effect i of offer k.
@@ -201,7 +197,7 @@ func (g *Game) startOfferPush(k, i int) {
 	if !ok {
 		panic(fmt.Sprintf("sim: no push effect %d in offer %d", i, k))
 	}
-	g.startPush(pushOrigin{kind: originOffer, index: int64(k), sub: int64(i)}, seg, p)
+	g.startPush(market.NewPushOrigin(market.OriginOffer, int64(k), int64(i)), seg, p)
 }
 
 // gameNames are the scenario's labels, as an effect's sentence names
@@ -285,21 +281,10 @@ func (g *Game) effectInfos(k int) []EffectInfo {
 	return out
 }
 
-// hasEffect reports whether one of the scenario's offers has an effect of
-// one of these kinds.
-func hasEffect(s *scenario.Scenario, kinds ...string) bool {
-	found := false
-	s.OfferEffects(func(_, _ int, ev registry.EffectValue) {
-		found = found || slices.Contains(kinds, ev.Kind)
-	})
-	return found
-}
-
 // The effect kinds whose presence in a scenario adds state.
 const (
 	effectUnlockActions = "unlock_actions"
 	effectUnlockSizes   = "unlock_sizes"
-	effectStartPush     = "start_push"
 	effectCash          = "cash"
 )
 
@@ -313,7 +298,7 @@ const (
 // derived.
 var availabilitySection = &optionalSection{
 	name:    "availability",
-	present: func(s *scenario.Scenario) bool { return hasEffect(s, effectUnlockActions, effectUnlockSizes) },
+	present: func(s *scenario.Scenario) bool { return market.HasEffect(s, effectUnlockActions, effectUnlockSizes) },
 	encode: func(g *Game, e *encoder) {
 		e.Int(int64(len(g.avail.actions)))
 		for _, a := range g.avail.actions {

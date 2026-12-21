@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The segments' read and force methods (spec D611): what the tests ask of a
 // segment and of its journeys, and the states they set by hand, never the
@@ -12,6 +12,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
 // SegSeam is a segment's handle for the tests: its customers' figures are a
@@ -90,7 +91,7 @@ func (v SegSeam) ForceBadMinutes(m float64) { v.s.badMinutes = m }
 type JourneySeam struct{ j *journey }
 
 // Tree is the journey's call tree's handle in the flow's plan.
-func (v JourneySeam) Tree() handle { return v.j.tree }
+func (v JourneySeam) Tree() traffic.Handle { return v.j.tree }
 
 // Weight is the journey's weight in its segment's feeling.
 func (v JourneySeam) Weight() float64 { return v.j.weight }

@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_push_prospects_lost_count]]
 // @spec-link [[rule_objective_push_prospects_lost_at_most]]
@@ -10,9 +10,9 @@ import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
-// paramPush is the marketing push an objective judged over a push names, by
+// ParamPush is the marketing push an objective judged over a push names, by
 // its event's id.
-const paramPush = "push"
+const ParamPush = "push"
 
 // pushLost is a push's prospects not won, for a marketing_push event an
 // objective judged over a push names: the running sum over its minutes of
@@ -29,12 +29,12 @@ func pushNamed(s *scenario.Scenario) []int {
 	named := map[string]bool{}
 	for _, o := range s.Objectives {
 		if o.Mode.Mode == registry.ModePush {
-			named[o.Params[paramPush].Text] = true
+			named[o.Params[ParamPush].Text] = true
 		}
 	}
 	s.OfferEffects(func(_, _ int, ev registry.EffectValue) {
 		if o, ok := ev.Params["objective"]; ok && o.Objective != nil {
-			if p, ok := o.Objective.Params[paramPush]; ok {
+			if p, ok := o.Objective.Params[ParamPush]; ok {
 				named[p.Text] = true
 			}
 		}
@@ -59,7 +59,7 @@ func (ps *pushes) buildLost() {
 // countLost adds a minute's prospects not won to its push's count, when
 // an objective names the push.
 func (ps *pushes) countLost(p *push, notWon float64) {
-	if p.origin.kind != originEvent {
+	if p.origin.kind != OriginEvent {
 		return
 	}
 	for k := range ps.lost {
@@ -98,3 +98,7 @@ func (ps *pushes) decodeLost(d *decoder) {
 		}
 	}
 }
+
+// HasPushObjectives reports whether a scenario has an objective judged over a
+// marketing push, which a section holds the counts of.
+func HasPushObjectives(s *scenario.Scenario) bool { return len(pushNamed(s)) > 0 }

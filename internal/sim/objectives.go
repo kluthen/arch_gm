@@ -9,6 +9,7 @@ import (
 	"time"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -139,7 +140,7 @@ func (g *Game) ObjectivePush(i int) (PushPeriod, bool) {
 	announced := false
 	switch e.push.Announce {
 	case registry.AnnounceAhead:
-		announced = e.outcome != EventLeftOut && g.tick > announceTick(e.tick, e.push.Ahead)
+		announced = e.outcome != EventLeftOut && g.tick > market.AnnounceTick(e.tick, e.push.Ahead)
 	case registry.AnnounceAtStart:
 		announced = e.outcome != EventLeftOut && e.outcome != EventNotFired
 	}

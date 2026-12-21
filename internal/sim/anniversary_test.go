@@ -7,6 +7,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // kinds lists entries as kind:subject:amount.
@@ -31,8 +32,8 @@ func TestAnniversaryMonthly(t *testing.T) {
 	s.start, s.end = "2027-01-04T00:00:00Z", "2027-02-02T00:00:00Z"
 	s.billing, s.perMonth, s.churn = "{model: anniversary}", "0", "{model: linear_hazard, base_per_month: 0}"
 	g := newGame(t, s, Options{})
-	if !g.books.DayCash() || seamOf(&g.market).Seg(0).Groups() == nil || !slices.Equal(g.optional, []*optionalSection{dailyBatchSection, anniversarySection}) {
-		t.Fatalf("an anniversary game: day-level cash %v, groups %v, sections %v", g.books.DayCash(), seamOf(&g.market).Seg(0).Groups(), g.optional)
+	if !g.books.DayCash() || market.SeamOf(&g.market).Seg(0).Groups() == nil || !slices.Equal(g.optional, []*optionalSection{dailyBatchSection, anniversarySection}) {
+		t.Fatalf("an anniversary game: day-level cash %v, groups %v, sections %v", g.books.DayCash(), market.SeamOf(&g.market).Seg(0).Groups(), g.optional)
 	}
 
 	// Day 6's group, one customer, pays on the 6th; nothing on the 5th.
@@ -46,7 +47,7 @@ func TestAnniversaryMonthly(t *testing.T) {
 	}
 
 	// Two sign-ups on the 6th pay on the 7th, beside nobody: day 7 has no group.
-	seg := seamOf(&g.market).Seg(0)
+	seg := market.SeamOf(&g.market).Seg(0)
 	seg.ForceCustomers(seg.State().Customers + 2)
 	seg.Groups().Join(2)
 	seventh := tickOf(t, g, "2027-01-07T00:00:00Z")
@@ -83,7 +84,7 @@ func TestAnniversaryYearly(t *testing.T) {
 	s.customers = 12
 	s.billing, s.perMonth, s.churn = `{model: anniversary, period: year, annual_price: "490.00"}`, "0", "{model: linear_hazard, base_per_month: 0}"
 	g := newGame(t, s, Options{})
-	seg := seamOf(&g.market).Seg(0)
+	seg := market.SeamOf(&g.market).Seg(0)
 	if !seg.Plan().Yearly || seg.Plan().Price != 490*money.MicrosPerUnit || seg.MonthlyValue() != 40_833_333 {
 		t.Fatalf("the yearly plan: %+v", seg.Plan())
 	}
@@ -114,7 +115,7 @@ func TestAnniversaryYearly(t *testing.T) {
 	}
 
 	s.billing = "{model: anniversary, period: year}"
-	if p := seamOf(&newGame(t, s, Options{}).market).Seg(0).Plan(); p.Price != 12*49*money.MicrosPerUnit || p.MonthlyValue != 49*money.MicrosPerUnit {
+	if p := market.SeamOf(&newGame(t, s, Options{}).market).Seg(0).Plan(); p.Price != 12*49*money.MicrosPerUnit || p.MonthlyValue != 49*money.MicrosPerUnit {
 		t.Errorf("a yearly plan without annual_price: %+v, want 12 × the monthly price", p)
 	}
 }
@@ -132,7 +133,7 @@ func TestAnniversaryGroupsFollowTheCustomers(t *testing.T) {
 	s.billing = "{model: anniversary}"
 	g := newGame(t, s, Options{})
 	step(t, g, 10*86400+77)
-	seg := seamOf(&g.market).Seg(0)
+	seg := market.SeamOf(&g.market).Seg(0)
 	if seg.State().LostOther == 0 || seg.State().Won == 0 {
 		t.Fatalf("the test needs customers lost and won: lost %d, won %d", seg.State().LostOther, seg.State().Won)
 	}
@@ -143,8 +144,8 @@ func TestAnniversaryGroupsFollowTheCustomers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(seamOf(&r.market).Seg(0).Groups().Days, seg.Groups().Days) || seamOf(&r.market).Seg(0).Groups().Pending != seg.Groups().Pending {
-		t.Errorf("restored groups %v pending %d, want %v pending %d", seamOf(&r.market).Seg(0).Groups().Days, seamOf(&r.market).Seg(0).Groups().Pending, seg.Groups().Days, seg.Groups().Pending)
+	if !slices.Equal(market.SeamOf(&r.market).Seg(0).Groups().Days, seg.Groups().Days) || market.SeamOf(&r.market).Seg(0).Groups().Pending != seg.Groups().Pending {
+		t.Errorf("restored groups %v pending %d, want %v pending %d", market.SeamOf(&r.market).Seg(0).Groups().Days, market.SeamOf(&r.market).Seg(0).Groups().Pending, seg.Groups().Days, seg.Groups().Pending)
 	}
 	seg.Groups().Pending++
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {

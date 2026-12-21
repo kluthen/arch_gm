@@ -236,7 +236,7 @@ func (e *entryGame) OpenTicket(part int, about string) {
 // drawDuration is a power cut's duration in seconds: a fixed one as it is;
 // a drawn one uniform in whole seconds over [from, to], both ends included,
 // on power:<event id>:<n>, n the firing's occurrence counted from 1.
-func (g *Game) drawDuration(o pushOrigin, d registry.DurationRange) int64 {
+func (g *Game) drawDuration(o eventOrigin, d registry.DurationRange) int64 {
 	if !d.Drawn() {
 		return clk.Seconds(d.From)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // A game of a peak_end segment winning customers by bass, with the block
@@ -32,7 +33,7 @@ func TestBassAndReputationInTheGame(t *testing.T) {
 		t.Fatalf("reputation at the start %+v; want 0.8", v)
 	}
 	stepTo(t, g, 14*86400)
-	s := seamOf(&g.market).Seg(0)
+	s := market.SeamOf(&g.market).Seg(0)
 	if s.State().Won == 0 || s.State().NotWon != 0 || valueOf(t, g, "reputation").Float != 0.8 {
 		t.Errorf("two happy weeks: won %d, not won %v, reputation %v; want customers won, none turned away, 0.8",
 			s.State().Won, s.State().NotWon, g.Reputation())
@@ -44,11 +45,11 @@ func TestBassAndReputationInTheGame(t *testing.T) {
 	zero.reputation = "{initial: 0}"
 	z := newGame(t, zero, Options{})
 	stepTo(t, z, 14*86400)
-	if seamOf(&z.market).Seg(0).State().Won != 0 {
-		t.Errorf("at reputation 0, %d customers won", seamOf(&z.market).Seg(0).State().Won)
+	if market.SeamOf(&z.market).Seg(0).State().Won != 0 {
+		t.Errorf("at reputation 0, %d customers won", market.SeamOf(&z.market).Seg(0).State().Won)
 	}
 	d := newGame(t, bassSpec(), Options{})
-	seamOf(&d.market).ForceSpike()
+	market.SeamOf(&d.market).ForceSpike()
 	if v := valueOf(t, d, "reputation"); !near(v.Float, 0.7, 1e-15) {
 		t.Fatalf("after a spike %v; want 0.7", v.Float)
 	}
@@ -57,8 +58,8 @@ func TestBassAndReputationInTheGame(t *testing.T) {
 		t.Errorf("a day after the spike %v; want 0.75", d.Reputation())
 	}
 	stepTo(t, d, 14*86400)
-	if seamOf(&d.market).Seg(0).State().Won > s.State().Won {
-		t.Errorf("a damaged reputation won %d, more than %d", seamOf(&d.market).Seg(0).State().Won, s.State().Won)
+	if market.SeamOf(&d.market).Seg(0).State().Won > s.State().Won {
+		t.Errorf("a damaged reputation won %d, more than %d", market.SeamOf(&d.market).Seg(0).State().Won, s.State().Won)
 	}
 }
 
@@ -89,7 +90,7 @@ func TestReputationSection(t *testing.T) {
 	always.present = func(*scenario.Scenario) bool { return true }
 	withSections(t, memoriesSection, &always)
 	g = newGame(t, bassSpec(), Options{})
-	seamOf(&g.market).ForceSpike()
+	market.SeamOf(&g.market).ForceSpike()
 	stepTo(t, g, 3*3600)
 	r, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
 	if err != nil {

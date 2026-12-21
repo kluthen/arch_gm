@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The accounts' read and force methods (spec D611): what the tests ask of a
 // contract and of its accounts, and the states they set by hand, never the
@@ -58,7 +58,7 @@ type AccSeam struct{ a *account }
 func (v AccSeam) ID() string { return v.a.spec.ID }
 
 // OriginEvent and OriginIndex are where the account comes from.
-func (v AccSeam) OriginEvent() int64 { return v.a.originEvent }
+func (v AccSeam) OriginEvent() int64 { return v.a.OriginEvent }
 func (v AccSeam) OriginIndex() int64 { return v.a.originIndex }
 
 // Active and Lost say the account's status.

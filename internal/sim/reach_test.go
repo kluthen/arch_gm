@@ -7,6 +7,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // The boxes of hardwareFixture: the app server on the office, called by
@@ -339,7 +340,7 @@ func TestANetworkOutage(t *testing.T) {
 func TestAnOutagesDrawnDuration(t *testing.T) {
 	g := powerGame(t)
 	e := eventGame(g).(*entryGame)
-	e.origin = pushOrigin{kind: originEvent, index: 0, sub: 2}
+	e.origin = eventOrigin{index: 0, sub: 2}
 	start := g.tick
 	if !e.StartOutage(0, registry.DurationRange{From: 10 * time.Minute, To: 2 * time.Hour}) {
 		t.Fatal("no effect")
@@ -452,7 +453,7 @@ func TestReachIsPerCall(t *testing.T) {
 	g := powerGame(t, reachPerCall()...)
 	web := boxIndex(t, g, "web")
 	step(t, g, 10*3600-3600) // 11:00 local, Monday
-	bakeries, cafes := g.place(seamOf(&g.market).Seg(0).Journey(0).Tree()), g.place(seamOf(&g.market).Seg(1).Journey(0).Tree())
+	bakeries, cafes := g.place(market.SeamOf(&g.market).Seg(0).Journey(0).Tree()), g.place(market.SeamOf(&g.market).Seg(1).Journey(0).Tree())
 	if g.traffic.Outputs()[cafes].ErrorRate != 0 || g.traffic.Outputs()[bakeries].ErrorRate != 0 {
 		t.Fatalf("online: error rates %v, %v; want 0", g.traffic.Outputs()[bakeries].ErrorRate, g.traffic.Outputs()[cafes].ErrorRate)
 	}

@@ -127,7 +127,7 @@ func (g *Game) step() (fired bool, err error) {
 
 	if t > 0 {
 		g.books.ResetCash()
-		g.market.beginTick()
+		g.market.BeginTick()
 	}
 	g.sinceStep(t)
 	g.disk.CloseStorageDay(t, g.clock.Start())
@@ -486,7 +486,7 @@ var dailyBatchSection = &optionalSection{
 	},
 }
 
-// segmentsMinute runs the market's minute, each active segment handed the
+// SegmentsMinute runs the market's minute, each active segment handed the
 // data losses' shocks on its call trees (durability's), then empties the
 // shocks.
 func (g *Game) segmentsMinute(t int64) error {
@@ -499,7 +499,7 @@ func (g *Game) segmentsMinute(t int64) error {
 			}
 		}
 	}
-	if err := g.market.segmentsMinute(t, shocks); err != nil {
+	if err := g.market.SegmentsMinute(t, shocks); err != nil {
 		return err
 	}
 	g.front.ClearShocks()

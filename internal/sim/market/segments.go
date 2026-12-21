@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_segment_minute_pipeline]]
@@ -128,7 +128,7 @@ type segments struct {
 	pushNotices bool
 }
 
-// open hands the segments their ports, pushNotices saying the scenario can
+// Open hands the segments their ports, pushNotices saying the scenario can
 // start a push, so customers_won gives its source.
 func (ss *segments) open(sc *scenario.Scenario, set *registry.Set, c clock, out *noticeOutbox, pushNotices bool) {
 	ss.sc, ss.set, ss.clock, ss.out, ss.pushNotices = sc, set, c, out, pushNotices

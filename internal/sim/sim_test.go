@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 
 	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/detmath"
@@ -370,16 +371,16 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 			return func() { g.forceBoxBilled(0, "vm-1") }
 		},
 		"customers": func(g *Game) func() {
-			seg := seamOf(&g.market).Seg(0)
+			seg := market.SeamOf(&g.market).Seg(0)
 			seg.ForceCustomers(seg.State().Customers + 1)
 			return func() { seg.ForceCustomers(seg.State().Customers - 1) }
 		},
 		"bad minutes": func(g *Game) func() {
-			seamOf(&g.market).Seg(0).ForceBadMinutes(1)
-			return func() { seamOf(&g.market).Seg(0).ForceBadMinutes(0) }
+			market.SeamOf(&g.market).Seg(0).ForceBadMinutes(1)
+			return func() { market.SeamOf(&g.market).Seg(0).ForceBadMinutes(0) }
 		},
 		"minute E": func(g *Game) func() {
-			j := seamOf(&g.market).Seg(0).Journey(0)
+			j := market.SeamOf(&g.market).Seg(0).Journey(0)
 			e := j.E()
 			j.ForceE(e + 1)
 			return func() { j.ForceE(e) }
@@ -409,7 +410,7 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 func TestNonFiniteAborts(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
 	step(t, g, 30)
-	seamOf(&g.market).Seg(0).ForceSatisfaction(nan())
+	market.SeamOf(&g.market).Seg(0).ForceSatisfaction(nan())
 	_, err := g.Step(100, false)
 	var nf *detmath.NonFiniteError
 	if !errors.As(err, &nf) {
@@ -950,7 +951,7 @@ func TestSeededRunsAreRepeatableAndConserve(t *testing.T) {
 			if got := int64(g.Balance()); got != int64(g.books.Ledger().Journal().StartingCash())+sum {
 				t.Fatalf("seed %d, tick %d: balance %d is not the starting cash plus the entries", seed, g.Tick(), got)
 			}
-			seg := seamOf(&g.market).Seg(0)
+			seg := market.SeamOf(&g.market).Seg(0)
 			if seg.State().Customers < 0 || seg.State().Customers != 10+seg.State().Won-seg.State().LostUnhappy-seg.State().LostOther {
 				t.Fatalf("seed %d, tick %d: %d customers, %+v", seed, g.Tick(), seg.State().Customers, seg.State())
 			}
@@ -1097,7 +1098,7 @@ func TestEachNoticeKind(t *testing.T) {
 		case NoticeCustomersLost:
 			un, _ := strconv.Atoi(n.Fields[1].Value)
 			ot, _ := strconv.Atoi(n.Fields[2].Value)
-			if !strings.HasPrefix(n.Text, customersText(int64(un+ot))+" cancelled their subscription: ") || (n.Tick+1)%60 != 0 {
+			if !strings.HasPrefix(n.Text, market.CustomersText(int64(un+ot))+" cancelled their subscription: ") || (n.Tick+1)%60 != 0 {
 				t.Errorf("customers_lost %+v", n)
 			}
 		case NoticeCustomersWon:
@@ -1200,7 +1201,7 @@ func TestTwentySecondOutageInsideAMinute(t *testing.T) {
 	}
 	stepTo(t, clean, 180)
 	stepTo(t, hit, 180)
-	c, h := seamOf(&clean.market).Seg(0).Journey(0).Last(), seamOf(&hit.market).Seg(0).Journey(0).Last()
+	c, h := market.SeamOf(&clean.market).Seg(0).Journey(0).Last(), market.SeamOf(&hit.market).Seg(0).Journey(0).Last()
 	if !c.Traffic || !h.Traffic || c.E != h.E {
 		t.Fatalf("minute E %v and %v; want the same offered requests", c.E, h.E)
 	}
@@ -1213,7 +1214,7 @@ func TestTwentySecondOutageInsideAMinute(t *testing.T) {
 	quiet.activity = "0," + strings.TrimSuffix(strings.Repeat("1,", 23), ",")
 	g := newGame(t, quiet, Options{})
 	stepTo(t, g, 60)
-	if j := seamOf(&g.market).Seg(0).Journey(0).Last(); j.E != 0 || j.Traffic {
+	if j := market.SeamOf(&g.market).Seg(0).Journey(0).Last(); j.E != 0 || j.Traffic {
 		t.Errorf("a minute without arrivals: E = %v, traffic %v; want 0, false", j.E, j.Traffic)
 	}
 }

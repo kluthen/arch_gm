@@ -83,16 +83,6 @@ func (g *Game) failureEffect(i int) FailureEffect {
 	return FailureNone
 }
 
-// RenewalDraw is a contract account's renewal as it was decided: the value
-// drawn from its stream against the probability of renewing.
-type RenewalDraw struct {
-	Segment, Account string
-	Tick             int64
-	Drawn            float64 // u
-	Probability      float64 // p
-	Renewed          bool    // u < p
-}
-
 // RenewalDraws are the renewals decided so far, in the order decided.
 func (g *Game) RenewalDraws() []RenewalDraw { return slices.Clone(g.reads.renewals) }
 
