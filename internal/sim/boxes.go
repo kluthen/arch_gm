@@ -14,11 +14,9 @@ package sim
 import (
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
-	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // The action kinds whose completion the simulation announces: the boxes'.
@@ -26,97 +24,6 @@ const (
 	actionRestart = boxes.ActionRestart
 	actionResize  = boxes.ActionResize
 )
-
-// eventOrigin is the event being fired: its index and its occurrence n
-// (0 for an event that is not background).
-type eventOrigin struct {
-	index int64
-	sub   int64
-}
-
-// entryGame is the registry.Game an entry is handed: the simulation's box
-// state machine, and who is making the change. A change made through the
-// player's is the player's own; one made through an event's is no one's.
-type entryGame struct {
-	g      *Game
-	player bool
-	// last is the last change made through it, for action_started.
-	last    registry.BoxChange
-	changed bool
-	// origin is the event being fired, for a push it starts; canPush says
-	// there is one.
-	origin  eventOrigin
-	canPush bool
-	// kind is the player's action being applied; noticed says the action
-	// gave its own notice, in place of action_started.
-	kind    string
-	noticed bool
-}
-
-var _ registry.Game = (*entryGame)(nil)
-
-func (e *entryGame) Tick() int64                        { return e.g.tick }
-func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.fleet.State(box) }
-func (e *entryGame) BoxSize(box int) string             { return e.g.fleet.Size(box) }
-func (e *entryGame) BootTime(box int) time.Duration     { return e.g.fleet.BootTime(box) }
-func (e *entryGame) Change(box int, c registry.BoxChange) {
-	e.g.changeBox(box, c, e.g.tick, e.player)
-	e.last, e.changed = c, true
-}
-
-// The hardware surface (api_hardware_game_surface): no one's change, and
-// no notice. Each runs a command of the site hardware, then hands on its
-// facts (afterSite).
-func (e *entryGame) FailPart(part int) bool {
-	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.FailPart(part)
-	e.g.afterSite(n)
-	return effect
-}
-func (e *entryGame) ReplacePart(part int, model string) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.Arrays().ReplacePart(part, model, e.g.tick, false)
-	e.g.afterSite(n)
-}
-func (e *entryGame) RestorePart(part int) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.Parts().RestorePart(part, e.g.tick)
-	e.g.afterSite(n)
-}
-
-// Restore starts the player's restore on the box, or fails the action.
-func (e *entryGame) Restore(box int, p registry.Block) {
-	e.g.front.StartRestore(e.kind, box, p)
-	e.noticed = true
-}
-func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
-	n := len(e.g.hardware.Facts())
-	i := e.g.hardware.Orders().InstallPart(id, place, at, model, e.g.tick)
-	e.g.afterSite(n)
-	return i
-}
-
-// CutPower cuts the site's power, a drawn duration drawn on the stream of
-// the event being fired and its occurrence.
-func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
-	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.Power().CutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
-	if effect {
-		e.g.afterSite(n)
-	}
-	return effect
-}
-
-// StartOutage starts a network outage at the site, a drawn duration drawn
-// on the stream of the event being fired and its occurrence.
-func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
-	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.Power().StartOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
-	if effect {
-		e.g.afterSite(n)
-	}
-	return effect
-}
 
 // changeBox is box i's change of state to c.To from tick from, by command
 // or fault: boxlife's change, the hardware's end of its boot, the box, its
@@ -372,24 +279,3 @@ func (g *Game) DataGB(i int) float64 { return g.disk.UsedGB(i) }
 // the ransom note is given until an image restore or a reinstall clears it
 // (boxlife's record).
 func (g *Game) Encrypted(i int) bool { return g.boxlife.Encrypted(i) }
-
-// StartPush starts a push from the event being fired.
-func (e *entryGame) StartPush(segment int, p registry.Push) {
-	if !e.canPush {
-		panic("sim: StartPush outside an event")
-	}
-	e.g.startPush(market.NewPushOrigin(market.OriginEvent, e.origin.index, e.origin.sub), segment, p)
-}
-
-// OpenOffer opens the offer of the event being fired, or of its background
-// occurrence, at the tick being processed, with offer_received. In an
-// accept run (Options.Accept) the offer is accepted at once.
-func (e *entryGame) OpenOffer() {
-	if !e.canPush {
-		panic("sim: OpenOffer outside an event")
-	}
-	g := e.g
-	if k, accept := g.market.ReceiveOffer(int(e.origin.index), e.origin.sub, g.tick); accept {
-		g.answerOffer(k, true)
-	}
-}

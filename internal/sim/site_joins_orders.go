@@ -102,33 +102,3 @@ func (g *Game) actionImpl(kind string) registry.Action {
 	}
 	return e.Impl
 }
-
-// OrderPart places an order of count parts of the model for site k.
-func (e *entryGame) OrderPart(k int, model string, count int64) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.Orders().OrderPart(k, model, count, e.g.tick, &e.g.books)
-	e.g.afterSite(n)
-}
-
-// SwapPart replaces part i by a spare of the model from its site's shelf.
-func (e *entryGame) SwapPart(i int, model, by string) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.Orders().SwapPart(i, model, by, e.g.tick)
-	e.g.afterSite(n)
-}
-
-// InstallSpare installs a spare of the model from the shelf of the site
-// of the place, a site box or a site, under a new id.
-func (e *entryGame) InstallSpare(place registry.PartPlace, at int, model, by string) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.Orders().InstallSpare(place, at, model, by, e.g.tick)
-	e.g.afterSite(n)
-}
-
-// SubscribeLine subscribes a line of the model at site k: its fee the
-// shop's price now, installed by its provider after the shop's lead time.
-func (e *entryGame) SubscribeLine(k int, model string) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.Orders().SubscribeLine(k, model, e.g.tick)
-	e.g.afterSite(n)
-}

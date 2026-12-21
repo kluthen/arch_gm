@@ -76,11 +76,6 @@ func (g *Game) RebuildHit(i int) (hit, rebuilding bool) {
 // hardware.
 func (g *Game) Shop() []ShopModel { return g.hardware.Shop().List() }
 
-// ChangeModel sets each field c gives on the model.
-func (e *entryGame) ChangeModel(model string, c registry.ModelChange) {
-	e.g.hardware.Shop().ChangeModel(model, c)
-}
-
 // sizeMark is the size's shop mark, empty when the scenario gives none. A
 // size's mark is the scenario's, never state.
 func (g *Game) sizeMark(id string) string {
@@ -270,20 +265,4 @@ func (g *Game) intervention(kind ledger.EntryKind, k int, cost *money.Amount) {
 	}
 	_, failures := g.books.Ledger().Intervention(g.tick, kind, st.ID, st.Label, *cost)
 	g.books.AddCash(failures)
-}
-
-// GoOnSite starts the player's trip to the site.
-func (e *entryGame) GoOnSite(site int) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.Player().StartTrip(site, e.g.tick, &e.g.books)
-	e.g.afterSite(n)
-}
-
-// UnlockModels marks the models shown; decoding leaves the shop to the
-// hardware section, which holds it.
-func (e *effectGame) UnlockModels(models []string) {
-	if e.derive {
-		return
-	}
-	e.g.hardware.Shop().UnlockModels(models)
 }
