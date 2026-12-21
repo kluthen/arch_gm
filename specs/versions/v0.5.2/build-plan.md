@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v32 (2026-12-21): the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
+Status: v33 (2026-12-21): chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -1734,9 +1734,33 @@ Architecture doc: §2, §3.4
   exported by `market` and keyed by the segment's ID (a `string`), not
   its index, with `Game.addedAccount` (`internal/sim/effects.go`) and
   its hand-over in `internal/sim/market_sections.go` changed to match
-  (spec D628).
+  (spec D628); in 22b, the coordinator's reach into the front's five
+  exported fields (`Sig`, `Segs`, `Acc`, `Psh`, `Ofr`,
+  `internal/sim/market.go`) removed, counted work at f9491aef: 127
+  calls `g.market.<field>.x`, 31 `m.market.<field>.x` in
+  `observables.go` and 3 hand-overs `&g.market.Segs` (`calls.go`,
+  `validator_reads.go`, `flow_layout.go`), 161 in 21 files (spec D629).
+  The front gets commands that run the market's per-tick order itself
+  (ask, add the minute, end the minute: `tick.go`'s `Psh.arrivals` then
+  `Segs.askDemands`, `Psh.addMinute`, `Segs.addMinute`, `recordMinute`
+  and the two `resetMinute`) and the save-part methods as the
+  coordinator lists them; each read becomes a one-line method in
+  `market_reads.go` (chunk 26's View); the five fields unexported; no
+  accessor returning an inner pointer (spec D613).
 - Creates: `internal/sim/market/` and its tests.
-- Changes: the market's files of chunk 21; their tests
+- Changes: the market's files of chunk 21; the coordinator's files that
+  reach the front's fields: `internal/sim/effects.go`,
+  `internal/sim/encode.go`, `internal/sim/decode.go`,
+  `internal/sim/observables.go`, `internal/sim/calls.go`,
+  `internal/sim/boxes.go`, `internal/sim/objectives.go`,
+  `internal/sim/market_reads.go`, `internal/sim/market_sections.go`,
+  `internal/sim/market_calls.go`, `internal/sim/result.go`,
+  `internal/sim/validator_reads.go`, `internal/sim/site_joins.go`,
+  `internal/sim/workloads_game.go`, `internal/sim/queue.go`,
+  `internal/sim/upcoming.go`, `internal/sim/flow_layout.go`,
+  `internal/sim/tick.go`, `internal/sim/gates.go`,
+  `internal/sim/layout_index.go` (and `internal/sim/state.go`, shared);
+  their tests
   `internal/sim/accounts_test.go`, `internal/sim/segments_test.go`,
   `internal/sim/push_test.go`, `internal/sim/offers_test.go`,
   `internal/sim/signals_test.go`, `internal/sim/renewal_test.go`,
@@ -1757,7 +1781,8 @@ Architecture doc: §2, §3.4
   front, the save's parts as the coordinator lists them, and
   `market_reads.go`'s one-line exported reads (spec D622);
   `Game.addedAccount` takes a segment's ID and reads nothing of the
-  market's (spec D628); no type
+  market's (spec D628); no exported field on the front; the
+  coordinator calls no method of an inner type (spec D629); no type
   over the limits; the market's owners marked done in the ownership
   table, with their `files` records; everything passes.
 - Verification: chunk checks.

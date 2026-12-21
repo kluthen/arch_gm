@@ -2518,3 +2518,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   front. For chunk 22: `market` exports the added-account callback's type,
   keyed by the segment's ID, so `sim` reads no market internals. Now in:
   [build plan](versions/v0.5.2/build-plan.md) v32, chunks 21, 22.
+- **D629 (2026-12-21): the front's exported fields go in 22b (the
+  architect's mid-wave check on chunk 21).** Structural, no owner gate
+  (D622 already settles a front-only API): the 161 coordinator uses of
+  the market front's five exported fields become front commands (the
+  tick's order, the save parts) and one-line reads in `market_reads.go`,
+  the fields unexported, no inner pointers (D613). Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v33, chunk 22.
