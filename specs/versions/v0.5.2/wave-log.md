@@ -2529,3 +2529,114 @@ base vs 561–567; the machine slower than at M0's 343.9).
 
 Figures: 1 agents, 100 tool calls, 21.6M tokens in / 177k out, max
 context 314k, $4.67 at API prices.
+
+### Wave 9 gate (2026-12-21)
+
+| Wave 9 results (D599), 2026-12-21 | Wave 9 | Wave 8 |
+|---|---|---|
+| Subsystems done as packages | 10 (unchanged: wave 9 made types, no package; the site's eleven inner owners and `sitefront` done inside `site`; the market's six owners split inside `sim`) | 10 |
+| `Game`'s methods | 245, ceiling 245 (fields 25/25) | 246 |
+| Cycles among subsystems | carried: 0 (not a re-measure gate; the architect: `deps_test.go` unchanged, no cycle among the site's or the market's pointers) | 0 |
+| Types over the limit | 9 lines, all at ceiling; removed: `site.Hardware` methods 132, `market` methods 117, `site.hardwareState` fields 27, `durability.restoreState` fields 24 | 12 lines |
+| Bench vs M0 | M1 met: means, three interleaved rounds, M0 a227d13a vs wave 8dc3cc23 (`go version -m`, unmodified): first-server +1.4 %, v03-reference +4.1 % (worst), v04-reference +2.4 %, api-gateway +2.8 %, caps 0.0 %; `BenchmarkTick` 429.8 vs 442.2 (+2.9 %), 0 allocs; the host loaded (absolute figures above M0's recorded) | M1 met |
+
+- **Checks** (wave worktree; AMD Ryzen 5 PRO 8640HS, host, go1.27.5,
+  `GOAMD64=v1`; a coding-executor): `make lint`, `make quality` (three
+  runs; one vitest `ECONNREFUSED :3000`, passed on rerun: transient),
+  `make test-race`, `make generate` no diff, M2 `make check-reports`
+  (8 identical, no re-record this wave), `doc-ids lint spec`: pass.
+  Fix 8dc3cc23: two baseline entries re-keyed under D624's precedent,
+  same or lower (`(*market).checkAccount` 27 → `(accountsSave).checkAccount`
+  27; `(*market).buildSegments` 29 → `(*segments).buildSegment` 25); no
+  other figure moved. M3: every line at its ceiling.
+- **G5, cut 5: met** (the architect): no `site` type over a limit
+  (`Parts` 40, `Power` 33, `Work` 29, `Orders` 29, …); `reads.go`,
+  `views.go` gone; eleven owners and `sitefront` done. Cut 4 closes
+  at chunk 22.
+- **Architect: DRIFT, one finding.** **F1** `site.View`'s nine
+  accessors returned inner-type pointers (D613, D612; chunk 26's test
+  would fail): fixed cbc30143 (accessors deleted, `Observable` kept;
+  the stale `applyArrival` comment fixed); chunk 26 revised. Rulings
+  (plan v34, 9b0218e5): **D630** the site's reads to read-only callers
+  through one value view per inner type on `site.View`; **D631** the
+  site's inner types are its API (182 calls, all downward, writes
+  through owners' methods), not the market's D629 shortfall; **D632**
+  `Parts` stays at 40, new parts reads on `Inventory`. 51ef3d89 fixed
+  architecture.md §2, §3.2 (false statements); §3.3, §3.4 true.
+- **Wave sync** (documentalist, 1671fc4e): nine DRAFT atoms brought to
+  the code (the five captures; `_sim_site_api` rewritten to D631, its
+  read list for a human's read; `_durability_api` to `Seam()`;
+  `_hardware_instants_queue`, `_spares_and_orders_state` paths); tags
+  on twelve files; no Revisions due (21, 23, 28 carry none); no status
+  change; `atd lint` passes. Drift left: `_sim_site_view` against
+  `Hardware`'s eleven exported accessors (D631 for commanders; chunk
+  26's value views for read-only callers: the atom to say so at 26);
+  `_sim_market_front` records D629's temporary exported fields (22b);
+  `ancestry_complete: false` on the market and site front atoms.
+  Candidates for REVIEW: `_restore_state`, `_durability_seam`,
+  `_site_front`.
+- `doc-ids compare main v0.5.2-w9`: 0 collisions.
+- **For the owner:** the merge (G3); the end review now holds D619–D632
+  (D627 spec-writer's file calls for chunk 21, D628–D632 the
+  architect's structural rulings) and the reviewer's three points
+  (above); nothing blocks wave 10.
+- **For the next driver (wave 10):** chunks 22 (22a, 22b; D629: the
+  161 reaches into the market's inner types undone, fields
+  unexported; the `addedAccountOf` callback keyed by segment ID,
+  D628), then 24 and 25 **each with its own owner** (the chain is
+  377k). D632 binds 24–27. κ = 2.
+
+### v0.5.2 wave 9
+
+- Time: 2026-12-21 11:14 → 2026-12-21 14:01 (2h47)
+- Agents: 16 · tool calls: 621 · model turns: 620
+- Tokens in: 80.6M (fresh 1k, cache write 1.8M, cache read 78.8M) · out: 544k
+- Max context: 314k (chunk-builder: Build chunk 23)
+- Cost: $23.42 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 623fcfa0
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 3 | 294 | 54.9M | 353k | $10.79 | 46% | 314k |
+| driver (top level) | 1 | 51 | 7.7M | 46k | $3.67 | 16% | 180k |
+| spec-writer | 4 | 63 | 3.7M | 32k | $2.62 | 11% | 85k |
+| senior-executor | 1 | 56 | 5.4M | 34k | $2.38 | 10% | 128k |
+| architect | 3 | 55 | 3.3M | 31k | $2.25 | 10% | 90k |
+| documentalist | 2 | 54 | 3.4M | 34k | $1.12 | 5% | 92k |
+| coding-executor | 2 | 48 | 2.3M | 14k | $0.59 | 3% | 66k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 21a | 1 | 134 | 26.8M | 128k | $4.64 | 20% | 285k |
+| 21b | 1 | 60 | 6.5M | 48k | $1.48 | 6% | 152k |
+| 23 | 1 | 100 | 21.6M | 177k | $4.67 | 20% | 314k |
+| 28 | 1 | 56 | 5.4M | 34k | $2.38 | 10% | 128k |
+| outside chunks |  |  |  |  | $10.26 | 44% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 17 | 3% |  | 17k |
+| doc-get | 14 | 2% |  | 35k |
+| plan | 62 | 10% | 11 | 201k |
+| spec | 47 | 8% | 7 | 128k |
+| intent | 16 | 3% | 4 | 59k |
+| other docs | 11 | 2% | 4 | 118k |
+| source | 21 | 3% | 16 | 27k |
+| git | 51 | 8% |  | 157k |
+| shell other | 349 | 56% | 120 | 782k |
+| skills | 8 | 1% |  | 285 |
+| other files | 9 | 1% | 4 | 89k |
+| other tools | 16 | 3% |  | 1k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| chunk-builder | Build chunk 23 | 100 | 314k | $4.67 |
+| chunk-builder | Build chunk 21a | 134 | 285k | $4.64 |
+| driver (top level) | driver session 717ab7b1 | 51 | 180k | $3.67 |
+| chunk-builder | Build chunk 21b | 60 | 152k | $1.48 |
+| senior-executor | Build chunk 28 | 56 | 128k | $2.38 |
