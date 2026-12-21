@@ -207,7 +207,7 @@ func (g *Game) Queue(a Action) {
 	}
 	switch route := registry.RouteOf(e.Impl); route {
 	case registry.RouteOffer:
-		k, open := g.market.Ofr.openIndex(a.Target)
+		k, open := g.market.Offers().OpenIndex(a.Target)
 		if !open {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
@@ -319,7 +319,7 @@ func (g *Game) targetID(e *event) string {
 	case e.target < 0:
 		return ""
 	case e.impl.Target() == registry.TargetSegment:
-		return g.market.Segs.seg(e.target).ID
+		return g.market.Segments().Seg(e.target).ID()
 	case e.impl.Target() == registry.TargetPart:
 		return g.hardware.Parts().ID(e.target)
 	case e.impl.Target() == registry.TargetSite:
@@ -381,7 +381,7 @@ func (e *entryGame) OpenOffer() {
 		panic("sim: OpenOffer outside an event")
 	}
 	g := e.g
-	if k, accept := g.market.Ofr.receive(int(e.origin.index), e.origin.sub, g.tick); accept {
+	if k, accept := g.market.ReceiveOffer(int(e.origin.index), e.origin.sub, g.tick); accept {
 		g.answerOffer(k, true)
 	}
 }

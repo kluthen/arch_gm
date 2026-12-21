@@ -132,32 +132,32 @@ done  workloads
 # contract segment's accounts; the pushes' a push and a counted
 # push's prospects not won; the offers' an offer.
 owner signals
-type  signals internal/sim signals
+type  signals internal/sim signals SignalsView
 files signals internal/sim/signals.go internal/sim/signals_seam.go
 split signals
 
 owner segments
-type  segments internal/sim segments segment journey journeyMinute SegSeam JourneySeam
+type  segments internal/sim segments segment journey JourneyMinute SegSeam JourneySeam SegmentsView SegView JourneyView
 files segments internal/sim/segments.go internal/sim/segments_minute.go internal/sim/segments_codec.go internal/sim/segments_seam.go
 split segments
 
 owner accounts
-type  accounts internal/sim accounts account contract ContractSeam AccSeam
+type  accounts internal/sim accounts account contract ContractSeam AccSeam AccountsView
 files accounts internal/sim/accounts.go internal/sim/accounts_step.go internal/sim/accounts_codec.go internal/sim/accounts_seam.go
 split accounts
 
 owner pushes
-type  pushes internal/sim pushes push pushLost PushSeam
+type  pushes internal/sim pushes push pushLost PushSeam PushesView PushView
 files pushes internal/sim/push.go internal/sim/push_codec.go internal/sim/push_objective.go internal/sim/push_seam.go
 split pushes
 
 owner offers
-type  offers internal/sim offers offer OfferRec
+type  offers internal/sim offers offer OfferRec OffersView
 files offers internal/sim/offers.go internal/sim/offers_codec.go internal/sim/offers_seam.go
 split offers
 
 owner market
-type  market internal/sim market
+type  market internal/sim market SaveParts
 files market internal/sim/market.go internal/sim/market_front.go internal/sim/market_seam.go
 split market
 

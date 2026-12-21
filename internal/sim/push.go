@@ -41,15 +41,18 @@ const (
 // names it.
 const eventMarketingPush = "marketing_push"
 
+// PushOriginKind is the kind of a push's origin.
+type PushOriginKind uint8
+
 // The kinds of a push's origin, numbered as the encoding writes them.
 const (
-	originEvent uint8 = iota // a marketing_push event or one of its occurrences
+	originEvent PushOriginKind = iota // a marketing_push event or one of its occurrences
 )
 
 // pushOrigin is what started a push: event index, occurrence n (0 for an
 // event that is not background). Its parameters are read from there.
 type pushOrigin struct {
-	kind  uint8
+	kind  PushOriginKind
 	index int64
 	sub   int64
 }
@@ -81,13 +84,6 @@ type push struct {
 // journeys is its segment's journeys, among the given segments; its
 // trees and beta follow their order.
 func (p *push) journeys(segs *segments) []journey { return segs.seg(p.segment).Journeys() }
-
-// seg is the index of the push's segment.
-func (p *push) seg() int { return p.segment }
-
-// tree is the handle of the push's copy of its k-th journey in the flow's
-// plan.
-func (p *push) tree(k int) handle { return p.trees[k] }
 
 // setTrees gives the push its copies' handles, one per journey of its
 // segment, and room for their blocked visitors' requests.
@@ -178,20 +174,50 @@ func (ps *pushes) startedAtStart(t int64) {
 	}
 }
 
-// each calls f with every running push, in start order.
-func (ps *pushes) each(f func(p *push)) {
+// addTrees adds push p's copies of its segment's journeys to the end of group
+// in tr's plan, each on its journey's tree and gated as its journey is, by
+// p's own copies.
+func (ps *pushes) addTrees(p *push, tr *traffic.Traffic, group traffic.Group) {
+	js := p.journeys(ps.segs)
+	trees := make([]handle, len(js))
+	for k := range js {
+		trees[k] = tr.Add(group, callTree{ApdexT: js[k].ApdexT(), Timeout: js[k].Timeout(), Path: js[k].Path()})
+	}
+	for k := range js {
+		if r := js[k].Requires(); r >= 0 {
+			tr.Require(trees[k], trees[r])
+		}
+	}
+	p.setTrees(trees)
+}
+
+// removeTrees takes push p's copies out of tr's plan.
+func (ps *pushes) removeTrees(p *push, tr *traffic.Traffic) {
+	for _, h := range p.dropTrees() {
+		tr.Remove(h)
+	}
+}
+
+// removeAllTrees takes every running push's copies out of tr's plan.
+func (ps *pushes) removeAllTrees(tr *traffic.Traffic) {
 	for i := range ps.list {
-		f(&ps.list[i])
+		ps.removeTrees(&ps.list[i], tr)
+	}
+}
+
+// addAllTrees adds every running push's copies to tr's plan, in group.
+func (ps *pushes) addAllTrees(tr *traffic.Traffic, group traffic.Group) {
+	for i := range ps.list {
+		ps.addTrees(&ps.list[i], tr, group)
 	}
 }
 
 // finish takes the pushes no visitor is left of at tick t off the list,
-// telling remove of each first (the coordinator takes its copies out of
-// the flow's plan).
-func (ps *pushes) finish(t int64, remove func(p *push)) {
+// their copies out of tr's plan first.
+func (ps *pushes) finish(t int64, tr *traffic.Traffic) {
 	for i := range ps.list {
 		if p := &ps.list[i]; t >= p.end() {
-			remove(p)
+			ps.removeTrees(p, tr)
 		}
 	}
 	ps.list = slices.DeleteFunc(ps.list, func(p push) bool { return t >= p.end() })
@@ -311,8 +337,9 @@ func announceTick(tick int64, ahead time.Duration) int64 { return max(0, tick-cl
 
 // dueAnnouncements adds the announcements due at tick t, derived from the
 // events' known ticks: one per occurrence of a push announced ahead that
-// has not fired (left out, it is not announced).
-func (ps *pushes) dueAnnouncements(t int64, q []entry) []entry {
+// has not fired (left out, it is not announced), each told to add as the
+// event's index and the occurrence's.
+func (ps *pushes) dueAnnouncements(t int64, add func(seq, gen int64)) {
 	for i := range ps.events {
 		e := &ps.events[i]
 		if e.push == nil || e.push.Announce != registry.AnnounceAhead || e.when != nil {
@@ -321,7 +348,7 @@ func (ps *pushes) dueAnnouncements(t int64, q []entry) []entry {
 		ahead := clk.Seconds(e.push.Ahead)
 		if !e.background {
 			if e.tick >= 0 && e.outcome == EventNotFired && announceTick(e.tick, e.push.Ahead) == t {
-				q = append(q, entry{kind: entryAnnouncement, seq: int64(i)})
+				add(int64(i), 0)
 			}
 			continue
 		}
@@ -331,16 +358,15 @@ func (ps *pushes) dueAnnouncements(t int64, q []entry) []entry {
 					break
 				}
 				if e.occOutcome[n] == EventNotFired {
-					q = append(q, entry{kind: entryAnnouncement, seq: int64(i), gen: int64(n)})
+					add(int64(i), int64(n))
 				}
 			}
 			continue
 		}
 		if n, ok := slices.BinarySearch(e.occTicks, t+ahead); ok && e.occOutcome[n] == EventNotFired {
-			q = append(q, entry{kind: entryAnnouncement, seq: int64(i), gen: int64(n)})
+			add(int64(i), int64(n))
 		}
 	}
-	return q
 }
 
 // announce emits, at tick t, marketing_push_announced for occurrence n of

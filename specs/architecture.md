@@ -607,34 +607,68 @@ market type; a pair that would point at each other goes through the front.
   save and its checks. It reads the segments (an effect's segment id). An
   accepted offer's effects are the coordinator's (`effects.go`); the
   coordinator answers (`market_calls.go`). State: the `offers` section.
-- the type `market` (`market.go`, `market_front.go`) is the front: it holds
-  the five (fields `Sig`, `Segs`, `Acc`, `Psh`, `Ofr`, which the coordinator
-  reaches by name), hands each its ports once at build (`open`, `handEvents`:
-  the scenario and registry set read only, a copy of the clock,
-  `*books.Books`, the notice outbox, the validator's reads, the events read only,
-  never grown) and the pointers it reads, and writes the minute's order once
-  (`segmentsMinute`): the reputation recovers, then each active segment in
-  scenario order lives its whole minute through the stage table (satisfaction,
-  signals, churn, acquisition, conversion of a push's visitors), so what one
+- the type `market` (`market.go`, `market_front.go`, `market_views.go`,
+  `market_save.go`) is the front: it holds the five in unexported fields
+  (`sig`, `segs`, `acc`, `psh`, `ofr`; the coordinator reaches none of
+  them, and none of their methods: spec D636), hands each its ports once at
+  build (`open`, `handEvents`: the scenario and registry set read only, a
+  copy of the clock, `*books.Books`, the notice outbox, the validator's
+  reads, the events read only, never grown) and the pointers it reads, and
+  writes the minute's order once (`segmentsMinute`): the reputation recovers,
+  then each active segment in scenario order lives its whole minute through
+  the stage table (satisfaction, signals, churn, acquisition, conversion of
+  a push's visitors; free functions on the front, not methods), so what one
   segment's stage does to the reputation reaches the later segments the same
   minute. It also holds the checks that read several types: after every
   section is read, the segments' active flags and the accounts the accepted
-  offers brought. The signals, the accounts and the pushes read the segments, the
-  pushes read the offers (the offers read no push),
-  and the accounts hand the segments their figures, through pointers handed
-  at build; the segments hold no pointer to any of them.
-- The market's exported reads are one line each in `market_reads.go`; the
-  coordinator's save wiring of its sections is `market_sections.go`; the
-  layout of the flow's trees (the segments', the pushes' copies) is the
-  coordinator's, in `flow_layout.go`; a push's start and end and an offer's answer, which
-  touch the flow's plan and the game, are the coordinator's, in `market_calls.go`. Per call: the tick, `*traffic.Traffic`
-  (`pushes.arrivals` asks each push's copies their arrivals, `addMinute`
-  reads their results, through the handles), durability's shocks per
-  segment, the boxes' lookup. A segment's journey and a push hold their
-  trees' handles (`journey.tree`, `push.tree(k)`). State: section 4, the
-  segments' part of 5, nine optional sections (`segments_active` to
-  `anniversary`), and its parts of `gates` (the running pushes' count and
-  the blocked requests) and of `back_edges` (the count).
+  offers brought. The signals, the accounts and the pushes read the
+  segments, the pushes read the offers (the offers read no push), and the
+  accounts hand the segments their figures, through pointers handed at
+  build; the segments hold no pointer to any of them. What the coordinator
+  asks of the market goes through three kinds of entry, 31 methods of the
+  front in all:
+  - the commands, in the tick's order: `Ask` (the pushes' arrivals, then the
+    segments' demands), `AddMinute` (the pushes', then the segments'
+    integrals: disjoint state, the traffic's results read only),
+    `RecordMinute` and `ResetMinute` (the conditionals read the minute's
+    integrals between them), `ContractStep`, `Announce`, `LapseOffers`,
+    `StartPush`, `EndPushes` (a push's copies in the flow's plan, in the
+    group handed), `ReceiveOffer`, `AnswerOffer`, `OfferAccepted`,
+    `AddAccount`, and the build's `AddTrees`, `PlanContract`,
+    `BuildInvoices`, `BuildLost`;
+  - the reads, through one read-only value view per inner type, which the
+    front returns (`Signals()`, `Segments()`, `Accounts()`, `Pushes()`,
+    `Offers()`; `market_views.go`): a view hides its pointer, has no
+    pointer result and no writing method; `SegmentsView.Seg(i)` gives a
+    `SegView`, and a `SegView` a `JourneyView`, values of the same kind. A
+    view is its type's owner's in the ownership table;
+  - one save-parts entry, `Save()` (`SaveParts`, `market_save.go`): the pair
+    of an encoder and a decoder of each of the market's parts, which the
+    coordinator lists in the save's section order (`market_sections.go`),
+    the market's parts of `gates` and `back_edges` (the running pushes'
+    count, the blocked requests) among them. The accounts' decoding is
+    handed `AddedAccountOf`, keyed by a segment's id (spec D628).
+- The market's exported reads are one line each in `market_reads.go`, a call
+  to a view; the coordinator's save wiring of its sections is
+  `market_sections.go`; the layout of the flow's trees (the segments') is the
+  coordinator's, in `flow_layout.go`, a push's copies the pushes' own
+  (`pushes.addTrees`); a push's start and end and an offer's answer, which
+  touch the game, are the coordinator's, in `market_calls.go`. Per call:
+  the tick, `*traffic.Traffic` (`pushes.arrivals` asks each push's copies
+  their arrivals, `addMinute` reads their results, through the handles),
+  durability's shocks per segment, the boxes' lookup. A segment's journey and
+  a push hold their trees' handles (`journey.tree`, `push.trees`). State:
+  section 4, the segments' part of 5, nine optional sections
+  (`segments_active` to `anniversary`), and its parts of `gates` (the
+  running pushes' count and the blocked requests) and of `back_edges` (the
+  count).
+- The tests' handles on the inner types are one entry, `seamOf(*market)`
+  (`market_seam.go`, on the model of `site.ForcesOf`; no non-test file calls
+  it, `TestNoGameCodeCallsAForce`): `MarketSeam`, whose handles return
+  values and whose `Force…` methods are the only writes a test makes of a
+  market state (customers, satisfaction, the social signal, the pipeline
+  trace, which rewrites a table every game shares: the tests using it do not
+  run in parallel).
 
 ### 3.5 The books: `books.Books` (`sim/books`)
 

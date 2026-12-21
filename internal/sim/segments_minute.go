@@ -116,7 +116,7 @@ func (ss *segments) recordMinute() {
 	for i := range ss.list {
 		for k := range ss.list[i].journeys {
 			j := &ss.list[i].journeys[k]
-			j.last = journeyMinute{Traffic: j.e >= customers.MinTraffic, E: j.e, Xe: j.xe, Blocked: j.blocked}
+			j.last = JourneyMinute{Traffic: j.e >= customers.MinTraffic, E: j.e, Xe: j.xe, Blocked: j.blocked}
 			if j.last.Traffic {
 				j.last.Apdex = j.xe / j.e
 				j.last.ErrorRate = j.errE / j.e

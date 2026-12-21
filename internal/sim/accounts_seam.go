@@ -42,9 +42,6 @@ func (v AccountsSeam) RBarAndP(seg int, a AccSeam) (rBar, p float64) {
 // ContractSeam is a contract segment's accounts' handle for the tests.
 type ContractSeam struct{ c *contract }
 
-// ContractOf is segment seg's contract handle.
-func (acs *accounts) ContractOf(seg int) ContractSeam { return ContractSeam{acs.contracts[seg]} }
-
 // AccountCount is the number of accounts.
 func (v ContractSeam) AccountCount() int { return len(v.c.accounts) }
 

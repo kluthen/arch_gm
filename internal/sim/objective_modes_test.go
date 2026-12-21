@@ -163,7 +163,7 @@ func TestCustomersLostInsideThePeriod(t *testing.T) {
 		t.Errorf("the objective counts' section at %d of %d, not after the sections before it", i, len(optionalSections))
 	}
 	stepTo(t, g, 3600)
-	lost := g.market.Seg(0).LostUnhappy + g.market.Seg(0).LostOther
+	lost := seamOf(&g.market).Seg(0).State().LostUnhappy + seamOf(&g.market).Seg(0).State().LostOther
 	if lost == 0 {
 		t.Fatal("no customer lost in the first hour: the test needs some")
 	}

@@ -348,7 +348,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.buildOrder()
 	g.buildReach()
-	g.market.Acc.planContract()
+	g.market.PlanContract()
 	g.buildMeterOrder()
 	g.disk.Build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || durability.PolicyActionReachable(g.sc, g.set))
 	g.front.Build(durability.Lower{Clock: &g.clock, Tick: &g.tick, Scenario: g.sc, Set: g.set, Disk: &g.disk, Fleet: &g.fleet, Hardware: &g.hardware,
@@ -359,7 +359,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g.buildLedger()
-	g.market.Acc.buildInvoices()
+	g.market.BuildInvoices()
 	if err := g.buildEvents(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
@@ -425,7 +425,7 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 	case registry.ModeWholeGame:
 	case registry.ModeRenewal:
 		var ok bool
-		if ob.seg, ob.acc, ok = g.market.Acc.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+		if ob.seg, ob.acc, ok = g.market.Accounts().AccountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
 			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
 		}
 	case registry.ModePush:
@@ -546,8 +546,8 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			return i, nil
 		}
 	case registry.TargetSegment:
-		for i := range g.market.Segs.Len() {
-			if g.market.Segs.seg(i).ID == ev.Target {
+		for i := range g.market.Segments().Len() {
+			if g.market.Segments().Seg(i).ID() == ev.Target {
 				return i, nil
 			}
 		}
@@ -643,7 +643,7 @@ func (g *Game) NextCashCheck() int64 {
 
 // hasCashEffect reports whether offer k has a cash effect.
 func (g *Game) hasCashEffect(k int) bool {
-	return slices.ContainsFunc(g.market.Ofr.termsOf(k).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
+	return slices.ContainsFunc(g.market.Offers().Terms(k).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
 }
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.

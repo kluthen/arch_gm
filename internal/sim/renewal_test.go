@@ -57,8 +57,8 @@ func TestRenewalDrawIsPinned(t *testing.T) {
 	for _, cpu := range []string{"2", "400"} {
 		_, g := loadContract(t, renewing("elm", cpu, ""))
 		runTo(t, g, 86400)
-		a := g.market.Account(0, 0)
-		_, p := g.market.RBarAndP(0, a)
+		a := seamOf(&g.market).Account(0, 0)
+		_, p := seamOf(&g.market).RBarAndP(0, a)
 		ps = append(ps, p)
 		step(t, g, 1)
 		if a.Renewals() != 1 {
@@ -88,7 +88,7 @@ func TestRenewalOutcome(t *testing.T) {
 	runTo(t, g, 86400)
 	g.TakeNotices()
 	step(t, g, 1)
-	a := g.market.Account(0, 0)
+	a := seamOf(&g.market).Account(0, 0)
 	next := tickOf(t, g, "2027-02-05T00:00:00Z")
 	if !a.Active() || a.TermStart() != 86400 || a.RenewalTick() != next || a.Term().Count != 0 || a.Outlook() != "" {
 		t.Fatalf("renewed: %+v", a)
@@ -102,21 +102,21 @@ func TestRenewalOutcome(t *testing.T) {
 		t.Errorf("outcomes %+v", got)
 	}
 	// The new term's notice comes 30 days before its renewal, on the 6th.
-	if a.Outlook() != "" || g.market.NextContract() != tickOf(t, g, "2027-01-06T00:00:00Z") {
-		t.Errorf("the new term: outlook %q, contract step at %d", a.Outlook(), g.market.NextContract())
+	if a.Outlook() != "" || seamOf(&g.market).NextContract() != tickOf(t, g, "2027-01-06T00:00:00Z") {
+		t.Errorf("the new term: outlook %q, contract step at %d", a.Outlook(), seamOf(&g.market).NextContract())
 	}
 
 	_, b := loadContract(t, renewing("elm", "400", ""))
 	runTo(t, b, 86400)
 	b.TakeNotices()
 	step(t, b, 1)
-	s := b.market.Seg(0)
-	l := b.market.Account(0, 0)
+	s := seamOf(&b.market).Seg(0)
+	l := seamOf(&b.market).Account(0, 0)
 	if !l.Lost() || l.LostTick() != 86400 || l.Cause() != customers.CauseUnhappy {
 		t.Fatalf("lost: %+v", l)
 	}
-	if s.Customers != 0 || b.market.Seg(0).Users() != 0 || s.MRR() != 0 || s.LostUnhappy != 1 || s.LostOther != 0 {
-		t.Errorf("after the loss: customers %d, users %d, MRR %d, lost %d/%d", s.Customers, b.market.Seg(0).Users(), s.MRR(), s.LostUnhappy, s.LostOther)
+	if s.State().Customers != 0 || seamOf(&b.market).Seg(0).Users() != 0 || s.MRR() != 0 || s.State().LostUnhappy != 1 || s.State().LostOther != 0 {
+		t.Errorf("after the loss: customers %d, users %d, MRR %d, lost %d/%d", s.State().Customers, seamOf(&b.market).Seg(0).Users(), s.MRR(), s.State().LostUnhappy, s.State().LostOther)
 	}
 	if got := b.traffic.Input().Journeys[b.place(s.Journey(0).Tree())].Arrivals; got != 0 {
 		t.Errorf("a lost account's users still arrive: %v", got)
@@ -128,8 +128,8 @@ func TestRenewalOutcome(t *testing.T) {
 	if got := b.AccountOutcomes(); len(got) != 1 || got[0].Outcome != AccountLost || got[0].Cause != "unhappy" || got[0].Label != "Elm Partners" {
 		t.Errorf("outcomes %+v", got)
 	}
-	if b.market.NextContract() != -1 {
-		t.Errorf("the contract step still due at %d with no active account", b.market.NextContract())
+	if seamOf(&b.market).NextContract() != -1 {
+		t.Errorf("the contract step still due at %d with no active account", seamOf(&b.market).NextContract())
 	}
 
 	// Both restore, the lost account included, to the same next draw.
@@ -138,11 +138,11 @@ func TestRenewalOutcome(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if u, v := x.market.Account(0, 0).Draw(), r.market.Account(0, 0).Draw(); u != v {
+		if u, v := seamOf(&x.market).Account(0, 0).Draw(), seamOf(&r.market).Account(0, 0).Draw(); u != v {
 			t.Errorf("restored draw %v, want %v", v, u)
 		}
-		if r.market.NextContract() != x.market.NextContract() {
-			t.Errorf("restored contract step at %d, want %d", r.market.NextContract(), x.market.NextContract())
+		if seamOf(&r.market).NextContract() != seamOf(&x.market).NextContract() {
+			t.Errorf("restored contract step at %d, want %d", seamOf(&r.market).NextContract(), seamOf(&x.market).NextContract())
 		}
 	}
 }
@@ -155,9 +155,9 @@ func TestRenewalLostForOtherReasons(t *testing.T) {
 	// acme draws 0.644 first; renew_base 0.5 caps p under it.
 	_, g := loadContract(t, renewing("acme", "2", "{model: logistic_renewal, renew_base: 0.5}"))
 	runTo(t, g, 86401)
-	s := g.market.Seg(0)
-	if a := g.market.Account(0, 0); !a.Lost() || a.Cause() != customers.CauseOther || s.LostOther != 1 {
-		t.Fatalf("lost: %+v, lost for other reasons %d", a, s.LostOther)
+	s := seamOf(&g.market).Seg(0)
+	if a := seamOf(&g.market).Account(0, 0); !a.Lost() || a.Cause() != customers.CauseOther || s.State().LostOther != 1 {
+		t.Fatalf("lost: %+v, lost for other reasons %d", a, s.State().LostOther)
 	}
 	if ns := takeNotices(g, NoticeAccountLost); len(ns) != 1 || fieldsOf(ns[0])["cause"] != "other" {
 		t.Errorf("account_lost %+v", ns)
@@ -186,7 +186,7 @@ func TestRenewalUpcoming(t *testing.T) {
 	if got := fieldsOf(ns[0]); len(got) != 4 || got["renewal"] != want["renewal"] || got["outlook"] != want["outlook"] || got["account"] != "elm" {
 		t.Errorf("fields %v, want %v", got, want)
 	}
-	if a := g.market.Account(0, 0); a.Outlook() != customers.OutlookOnTrack {
+	if a := seamOf(&g.market).Account(0, 0); a.Outlook() != customers.OutlookOnTrack {
 		t.Errorf("the account keeps outlook %q", a.Outlook())
 	}
 
@@ -244,7 +244,7 @@ func TestRenewalAtEndIsPending(t *testing.T) {
 		if !g.Ended() {
 			t.Fatal("the game has not ended")
 		}
-		a := g.market.Account(0, 0)
+		a := seamOf(&g.market).Account(0, 0)
 		if a.Renewals() != 0 || !a.Active() {
 			t.Errorf("%s: a renewal at the end decided: %+v", c.want, a)
 		}
@@ -275,15 +275,15 @@ func TestContractStepBeforeBilling(t *testing.T) {
 		t.Fatalf("billing at %d, want %d", g.books.NextBilling(), first)
 	}
 	runTo(t, g, first)
-	if g.market.NextContract() != first {
-		t.Fatalf("the contract step at %d, want %d", g.market.NextContract(), first)
+	if seamOf(&g.market).NextContract() != first {
+		t.Fatalf("the contract step at %d, want %d", seamOf(&g.market).NextContract(), first)
 	}
 	if q := g.due(first); len(q) < 2 || q[0] != (entry{kind: entryContract}) || q[1] != (entry{kind: entryBilling}) {
 		t.Errorf("entries %+v, want the contract step, then the billing", q)
 	}
 	before := bytes.Clone(g.Encode())
 	step(t, g, 1)
-	if bytes.Equal(before, g.Encode()) || g.market.Account(0, 0).Renewals() != 1 {
+	if bytes.Equal(before, g.Encode()) || seamOf(&g.market).Account(0, 0).Renewals() != 1 {
 		t.Error("the renewal was not decided on the 1st")
 	}
 	if !slices.ContainsFunc(g.TakeNotices(), func(n Notice) bool { return n.Kind == NoticeBilling }) {

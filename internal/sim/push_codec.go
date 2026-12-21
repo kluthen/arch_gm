@@ -60,7 +60,7 @@ func (ps *pushes) encode(e *encoder) {
 	}
 	e.Int(int64(len(ps.list)))
 	for _, p := range ps.list {
-		e.Byte(p.origin.kind)
+		e.Byte(uint8(p.origin.kind))
 		e.Int(p.origin.index)
 		e.Int(p.origin.sub)
 		e.Int(int64(p.segment))
@@ -109,7 +109,7 @@ func (ps *pushes) decodeWonPush(d *decoder) bool {
 // range, after the pushes read before it in start order.
 func (ps *pushes) decodePush(d *decoder, tick int64) (push, bool) {
 	var p push
-	p.origin.kind = d.Enum(originOffer+1, "push origin")
+	p.origin.kind = PushOriginKind(d.Enum(uint8(originOffer)+1, "push origin"))
 	p.origin.index = d.Int()
 	p.origin.sub = d.Int()
 	seg := d.Int()

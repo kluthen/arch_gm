@@ -97,7 +97,7 @@ func restoreSame(t *testing.T, g *Game) *Game {
 // @test-link [[req_offer_effects]]
 func TestContractSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: firms}, "+cobalt, true, false)
-	firms := g.market.Seg(0)
+	firms := seamOf(&g.market).Seg(0)
 	if firms.Active() || g.place(firms.Journey(0).Tree()) >= 0 {
 		t.Fatal("the firms are active at the start")
 	}
@@ -113,7 +113,7 @@ func TestContractSegmentActivated(t *testing.T) {
 	if !firms.Active() || g.place(firms.Journey(0).Tree()) < 0 {
 		t.Fatal("the firms are not in the flow after the activation")
 	}
-	c := g.market.Contract(0)
+	c := seamOf(&g.market).Contract(0)
 	if c.AccountCount() != 2 || c.Account(1).ID() != "cobalt" || c.Account(1).OriginEvent() != 0 || c.Account(1).OriginIndex() != 1 {
 		t.Fatalf("%d accounts", c.AccountCount())
 	}
@@ -123,8 +123,8 @@ func TestContractSegmentActivated(t *testing.T) {
 			t.Fatalf("account %s: waiting %v, term from %d, %d invoices", a.ID(), a.Waiting(), a.TermStart(), a.Invoices())
 		}
 	}
-	if firms.Customers != 0 || firms.Users() != 0 || firms.MRR() != 0 || firms.Won != 0 || firms.WonOffer() != 0 {
-		t.Fatalf("before the term: %d customers, %d users, MRR %d, won %d", firms.Customers, firms.Users(), firms.MRR(), firms.Won)
+	if firms.State().Customers != 0 || firms.Users() != 0 || firms.MRR() != 0 || firms.State().Won != 0 || firms.WonOffer() != 0 {
+		t.Fatalf("before the term: %d customers, %d users, MRR %d, won %d", firms.State().Customers, firms.Users(), firms.MRR(), firms.State().Won)
 	}
 	if at >= nextMidnightTick {
 		t.Fatal("accepted after the midnight")
@@ -136,8 +136,8 @@ func TestContractSegmentActivated(t *testing.T) {
 	if g.Hash() != waiting.Hash() {
 		t.Fatal("the game restored while its accounts waited diverged")
 	}
-	if firms.Customers != 2 || firms.Users() != 160 || firms.Won != 2 || firms.WonOffer() != 2 {
-		t.Fatalf("after the term's start: %d customers, %d users, won %d, won_offer %d", firms.Customers, firms.Users(), firms.Won, firms.WonOffer())
+	if firms.State().Customers != 2 || firms.Users() != 160 || firms.State().Won != 2 || firms.WonOffer() != 2 {
+		t.Fatalf("after the term's start: %d customers, %d users, won %d, won_offer %d", firms.State().Customers, firms.Users(), firms.State().Won, firms.WonOffer())
 	}
 	issued := 0
 	for _, r := range g.Receivables() {
@@ -175,7 +175,7 @@ func TestContractSegmentActivated(t *testing.T) {
 // @test-link [[specification_segment_activation]]
 func TestSelfServeSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
-	bakeries := g.market.Seg(1)
+	bakeries := seamOf(&g.market).Seg(1)
 	restoreSame(t, g)
 	g.TakeNotices()
 	acceptDeal(t, g)
@@ -184,15 +184,15 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 			t.Fatalf("customers_won on the activation: %+v", n)
 		}
 	}
-	if !bakeries.Active() || bakeries.Customers != 10 || bakeries.Won != 10 || bakeries.WonOffer() != 10 {
-		t.Fatalf("bakeries: active %v, %d customers, won %d, won_offer %d", bakeries.Active(), bakeries.Customers, bakeries.Won, bakeries.WonOffer())
+	if !bakeries.Active() || bakeries.State().Customers != 10 || bakeries.State().Won != 10 || bakeries.WonOffer() != 10 {
+		t.Fatalf("bakeries: active %v, %d customers, won %d, won_offer %d", bakeries.Active(), bakeries.State().Customers, bakeries.State().Won, bakeries.WonOffer())
 	}
-	if !slices.ContainsFunc(g.market.MonthlyBills(), func(b ledger.SegmentBill) bool { return b.ID == "bakeries" && b.Customers == 10 }) {
-		t.Fatalf("bills %+v", g.market.MonthlyBills())
+	if !slices.ContainsFunc(seamOf(&g.market).MonthlyBills(), func(b ledger.SegmentBill) bool { return b.ID == "bakeries" && b.Customers == 10 }) {
+		t.Fatalf("bills %+v", seamOf(&g.market).MonthlyBills())
 	}
 	r := restoreSame(t, g)
-	if r.market.Seg(1).WonOffer() != 10 {
-		t.Fatalf("restored won_offer %d", r.market.Seg(1).WonOffer())
+	if seamOf(&r.market).Seg(1).WonOffer() != 10 {
+		t.Fatalf("restored won_offer %d", seamOf(&r.market).Seg(1).WonOffer())
 	}
 	stepTo(t, g, offerTick+3*3600)
 	stepTo(t, r, offerTick+3*3600)
@@ -205,7 +205,7 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 	fresh := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
 	stepTo(t, fresh, 1)
 	before := fresh.Encode()
-	fresh.market.Seg(1).ForceActive(true)
+	seamOf(&fresh.market).Seg(1).ForceActive(true)
 	if bytes.Equal(fresh.Encode(), before) {
 		t.Fatal("the flag is not in the encoding")
 	}

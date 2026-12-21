@@ -163,20 +163,20 @@ func TestOfferCashBankrupts(t *testing.T) {
 // @test-link [[specification_marketing_push_state]]
 func TestOfferDelayedPush(t *testing.T) {
 	g := newGame(t, effectsSpec(`{kind: start_push, segment: bakeries, prospects: 100, duration: "1h", delay: "1h"}`), Options{})
-	if !g.market.PushNotices() {
+	if !seamOf(&g.market).PushNotices() {
 		t.Fatal("no source on customers_won")
 	}
 	stepTo(t, g, offerTick+1)
 	g.Queue(answer("accept_offer", "deal"))
 	at := g.Tick()
 	stepTo(t, g, at+3600)
-	if g.market.PushCount() != 0 {
-		t.Fatalf("%d pushes before its delay", g.market.PushCount())
+	if seamOf(&g.market).PushCount() != 0 {
+		t.Fatalf("%d pushes before its delay", seamOf(&g.market).PushCount())
 	}
 	g.TakeNotices()
 	stepTo(t, g, at+3601)
-	if kind, index, sub := g.market.Push(0).Origin(); g.market.PushCount() != 1 || kind != originOffer || index != 0 || sub != 0 || g.market.Push(0).Start() != at+3600 {
-		t.Fatalf("%d pushes", g.market.PushCount())
+	if kind, index, sub := seamOf(&g.market).Push(0).Origin(); seamOf(&g.market).PushCount() != 1 || kind != originOffer || index != 0 || sub != 0 || seamOf(&g.market).Push(0).Start() != at+3600 {
+		t.Fatalf("%d pushes", seamOf(&g.market).PushCount())
 	}
 	if !slices.ContainsFunc(g.TakeNotices(), func(n Notice) bool { return n.Kind == NoticeMarketingPushStarted }) {
 		t.Fatal("no marketing_push_started")

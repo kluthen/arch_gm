@@ -285,8 +285,9 @@ func (of *offers) offerPush(k, i int) (seg int, p registry.Push, delay time.Dura
 }
 
 // dueOfferPushes adds the delayed pushes accepted offers start at tick t,
-// after every event of the tick (their kind ranked after the events').
-func (of *offers) dueOfferPushes(t int64, q []entry) []entry {
+// after every event of the tick (their kind ranked after the events'), each
+// told to add as the offer's index and the effect's.
+func (of *offers) dueOfferPushes(t int64, add func(offer, effect int64)) {
 	for k := range of.list {
 		o := &of.list[k]
 		if o.status != OfferAccepted {
@@ -294,11 +295,10 @@ func (of *offers) dueOfferPushes(t int64, q []entry) []entry {
 		}
 		for i := range of.terms(o).Effects {
 			if _, _, d, ok := of.offerPush(k, i); ok && d > 0 && o.answered+clk.Seconds(d) == t {
-				q = append(q, entry{kind: entryOfferPush, seq: int64(k), gen: int64(i)})
+				add(int64(k), int64(i))
 			}
 		}
 	}
-	return q
 }
 
 // hasOffers reports whether a scenario can open an offer: it has an

@@ -370,15 +370,16 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 			return func() { g.forceBoxBilled(0, "vm-1") }
 		},
 		"customers": func(g *Game) func() {
-			g.market.Seg(0).Customers++
-			return func() { g.market.Seg(0).Customers-- }
+			seg := seamOf(&g.market).Seg(0)
+			seg.ForceCustomers(seg.State().Customers + 1)
+			return func() { seg.ForceCustomers(seg.State().Customers - 1) }
 		},
 		"bad minutes": func(g *Game) func() {
-			g.market.Seg(0).ForceBadMinutes(1)
-			return func() { g.market.Seg(0).ForceBadMinutes(0) }
+			seamOf(&g.market).Seg(0).ForceBadMinutes(1)
+			return func() { seamOf(&g.market).Seg(0).ForceBadMinutes(0) }
 		},
 		"minute E": func(g *Game) func() {
-			j := g.market.Seg(0).Journey(0)
+			j := seamOf(&g.market).Seg(0).Journey(0)
 			e := j.E()
 			j.ForceE(e + 1)
 			return func() { j.ForceE(e) }
@@ -408,7 +409,7 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 func TestNonFiniteAborts(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
 	step(t, g, 30)
-	g.market.Seg(0).Satisfaction = nan()
+	seamOf(&g.market).Seg(0).ForceSatisfaction(nan())
 	_, err := g.Step(100, false)
 	var nf *detmath.NonFiniteError
 	if !errors.As(err, &nf) {
@@ -949,9 +950,9 @@ func TestSeededRunsAreRepeatableAndConserve(t *testing.T) {
 			if got := int64(g.Balance()); got != int64(g.books.Ledger().Journal().StartingCash())+sum {
 				t.Fatalf("seed %d, tick %d: balance %d is not the starting cash plus the entries", seed, g.Tick(), got)
 			}
-			seg := g.market.Seg(0)
-			if seg.Customers < 0 || seg.Customers != 10+seg.Won-seg.LostUnhappy-seg.LostOther {
-				t.Fatalf("seed %d, tick %d: %d customers, %+v", seed, g.Tick(), seg.Customers, seg.State)
+			seg := seamOf(&g.market).Seg(0)
+			if seg.State().Customers < 0 || seg.State().Customers != 10+seg.State().Won-seg.State().LostUnhappy-seg.State().LostOther {
+				t.Fatalf("seed %d, tick %d: %d customers, %+v", seed, g.Tick(), seg.State().Customers, seg.State())
 			}
 		}
 		return g.Hash(), g.Checkpoints(), notices
@@ -1199,7 +1200,7 @@ func TestTwentySecondOutageInsideAMinute(t *testing.T) {
 	}
 	stepTo(t, clean, 180)
 	stepTo(t, hit, 180)
-	c, h := clean.market.Seg(0).Journey(0).Last(), hit.market.Seg(0).Journey(0).Last()
+	c, h := seamOf(&clean.market).Seg(0).Journey(0).Last(), seamOf(&hit.market).Seg(0).Journey(0).Last()
 	if !c.Traffic || !h.Traffic || c.E != h.E {
 		t.Fatalf("minute E %v and %v; want the same offered requests", c.E, h.E)
 	}
@@ -1212,7 +1213,7 @@ func TestTwentySecondOutageInsideAMinute(t *testing.T) {
 	quiet.activity = "0," + strings.TrimSuffix(strings.Repeat("1,", 23), ",")
 	g := newGame(t, quiet, Options{})
 	stepTo(t, g, 60)
-	if j := g.market.Seg(0).Journey(0).Last(); j.E != 0 || j.Traffic {
+	if j := seamOf(&g.market).Seg(0).Journey(0).Last(); j.E != 0 || j.Traffic {
 		t.Errorf("a minute without arrivals: E = %v, traffic %v; want 0, false", j.E, j.Traffic)
 	}
 }

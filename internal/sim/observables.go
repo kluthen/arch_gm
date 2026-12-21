@@ -193,8 +193,8 @@ func (m *monitoring) buildObservables(co obsPorts) {
 	}
 	m.obsByName = map[string]int{}
 	add("customers", UnitCount, GrantGame, obsCustomers, 0, 0)
-	for i := range m.market.Segs.Len() {
-		add(m.market.Segs.seg(i).ID+".customers", UnitCount, GrantGame, obsSegCustomers, i, 0)
+	for i := range m.market.Segments().Len() {
+		add(m.market.Segments().Seg(i).ID()+".customers", UnitCount, GrantGame, obsSegCustomers, i, 0)
 		m.observables[len(m.observables)-1].seg = i
 	}
 	add("mrr", UnitMoney, GrantGame, obsMRR, 0, 0)
@@ -221,54 +221,56 @@ func (m *monitoring) buildObservables(co obsPorts) {
 		}
 	}
 	// journey.* exist for one segment with one journey only.
-	if m.market.Segs.Len() == 1 && len(m.market.Segs.seg(0).Journeys()) == 1 {
+	if m.market.Segments().Len() == 1 && m.market.Segments().Seg(0).JourneyCount() == 1 {
 		for _, o := range journeyObservables {
 			add(journeyPrefix+"."+o.suffix, o.unit, "", o.kind, 0, 0)
 		}
 	}
-	for i := range m.market.Segs.Len() {
+	for i := range m.market.Segments().Len() {
 		for _, o := range segmentObservables {
-			add(m.market.Segs.seg(i).ID+"."+o.suffix, o.unit, "", o.kind, i, 0)
+			add(m.market.Segments().Seg(i).ID()+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
 	// v0.3's names, after every existing one
 	// (specification_added_observable_names).
-	for i := range m.market.Segs.Len() {
-		add(m.market.Segs.seg(i).ID+".mrr", UnitMoney, GrantGame, obsSegMRR, i, 0)
+	for i := range m.market.Segments().Len() {
+		add(m.market.Segments().Seg(i).ID()+".mrr", UnitMoney, GrantGame, obsSegMRR, i, 0)
 		m.observables[len(m.observables)-1].seg = i
 	}
-	for i := range m.market.Segs.Len() {
-		s := m.market.Segs.seg(i)
+	for i := range m.market.Segments().Len() {
+		s := m.market.Segments().Seg(i)
 		if !s.Mix() {
 			continue
 		}
-		for k, j := range s.Journeys() {
-			prefix := s.ID + "." + j.ID() + "."
+		for k := range s.JourneyCount() {
+			j := s.Journey(k)
+			prefix := s.ID() + "." + j.ID() + "."
 			add(prefix+"apdex", UnitNumber, "", obsSegJourneyApdex, i, k)
 			add(prefix+"rate", UnitNumber, "", obsSegJourneyRate, i, k)
 			add(prefix+"error_rate", UnitNumber, "", obsSegJourneyErrorRate, i, k)
 		}
 	}
-	for i := range m.market.Segs.Len() {
+	for i := range m.market.Segments().Len() {
 		for _, o := range memoryObservables {
-			add(m.market.Segs.seg(i).ID+"."+o.suffix, o.unit, "", o.kind, i, 0)
+			add(m.market.Segments().Seg(i).ID()+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
 	add("reputation", UnitNumber, "", obsReputation, 0, 0)
 	// The signals, business figures (specification_signal_observables).
-	for i := range m.market.Segs.Len() {
-		add(m.market.Segs.seg(i).ID+".tickets", UnitCount, GrantGame, obsSegTickets, i, 0)
+	for i := range m.market.Segments().Len() {
+		add(m.market.Segments().Seg(i).ID()+".tickets", UnitCount, GrantGame, obsSegTickets, i, 0)
 		m.observables[len(m.observables)-1].seg = i
 	}
 	add(observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
 	m.addHardwareObservables(add)
 	// v0.5's: each journey that requires another, its requests blocked in
 	// the last minute (MS v0.5 §9.1).
-	for i := range m.market.Segs.Len() {
-		s := m.market.Segs.seg(i)
-		for k, j := range s.Journeys() {
+	for i := range m.market.Segments().Len() {
+		s := m.market.Segments().Seg(i)
+		for k := range s.JourneyCount() {
+			j := s.Journey(k)
 			if j.Requires() >= 0 {
-				add(s.ID+"."+j.ID()+".blocked", UnitNumber, "", obsSegJourneyBlocked, i, k)
+				add(s.ID()+"."+j.ID()+".blocked", UnitNumber, "", obsSegJourneyBlocked, i, k)
 			}
 		}
 	}
@@ -340,7 +342,7 @@ func (m *monitoring) hardwareIndex(on registry.TargetKind, id string) int {
 // has a grant, and is not a business observable of a segment not active.
 func (m *monitoring) inPlayerView(i int) bool {
 	o := &m.observables[i]
-	return o.info.Grant != "" && (o.seg < 0 || m.market.Segs.seg(o.seg).Active())
+	return o.info.Grant != "" && (o.seg < 0 || m.market.Segments().Seg(o.seg).Active())
 }
 
 // observableInfos lists the game's observables in their fixed order: a
@@ -386,19 +388,19 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 	case obsCustomers:
 		return intValue(co.Customers())
 	case obsSegCustomers:
-		return intValue(m.market.Segs.seg(o.idx).Customers)
+		return intValue(m.market.Segments().Seg(o.idx).State().Customers)
 	case obsMRR:
 		var mrr money.Amount
-		for j := range m.market.Segs.Len() {
-			s := m.market.Segs.seg(j)
-			mrr += s.mrr()
+		for j := range m.market.Segments().Len() {
+			s := m.market.Segments().Seg(j)
+			mrr += s.MRR()
 		}
 		return moneyValue(mrr)
 	case obsSegMRR:
-		s := m.market.Segs.seg(o.idx)
-		return moneyValue(s.mrr())
+		s := m.market.Segments().Seg(o.idx)
+		return moneyValue(s.MRR())
 	case obsSegJourneyApdex, obsSegJourneyErrorRate:
-		j := m.market.Segs.seg(o.idx).Journeys()[o.at]
+		j := m.market.Segments().Seg(o.idx).Journey(o.at)
 		if last := j.Last(); !m.minuteRan || !last.Traffic {
 			return Value{}
 		}
@@ -410,11 +412,11 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 		if !m.minuteRan {
 			return Value{}
 		}
-		return floatValue(m.market.Segs.seg(o.idx).Journeys()[o.at].Last().Blocked)
+		return floatValue(m.market.Segments().Seg(o.idx).Journey(o.at).Last().Blocked)
 	case obsWorkloadRate, obsWorkloadSuccess, obsThirdPartyLost:
 		return co.workloadValue(o)
 	case obsSegJourneyRate:
-		out := m.flow.traffic.Result(m.market.Segs.seg(o.idx).Journeys()[o.at].Tree())
+		out := m.flow.traffic.Result(m.market.Segments().Seg(o.idx).Journey(o.at).Tree())
 		if !m.flowRan || out == nil {
 			return Value{}
 		}
@@ -431,11 +433,11 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 	case obsBacklog:
 		return floatValue(m.fleet.Backlog(o.idx))
 	case obsReputation:
-		return floatValue(m.market.Segs.reputationLevel())
+		return floatValue(m.market.Segments().ReputationLevel())
 	case obsSegTickets:
-		return intValue(m.market.Sig.ticketsLastHour(o.idx))
+		return intValue(m.market.Signals().TicketsLastHour(o.idx))
 	case obsSocial:
-		return intValue(m.market.Sig.socialLastHour())
+		return intValue(m.market.Signals().SocialLastHour())
 	case obsHardware:
 		h := m.hardware.Known().Observable(o.at)
 		r := h.Sensor.Read(h.Name, m.hardware.Known().HardwareWord(h.On, o.idx))
@@ -507,8 +509,10 @@ func (m *monitoring) boxClassValue(b int, k obsKind) float64 {
 			}
 		}
 	}
-	for i := range m.market.Segs.Len() {
-		for _, j := range m.market.Segs.seg(i).Journeys() {
+	for i := range m.market.Segments().Len() {
+		sv := m.market.Segments().Seg(i)
+		for k := range sv.JourneyCount() {
+			j := sv.Journey(k)
 			add(j.Tree(), j.Path())
 		}
 	}
@@ -535,7 +539,7 @@ func (m *monitoring) boxClassValue(b int, k obsKind) float64 {
 // minute's, no data before a minute has ended and for a minute without
 // traffic.
 func (m *monitoring) journeyValue(k obsKind) Value {
-	j := m.market.Segs.seg(0).Journeys()[0]
+	j := m.market.Segments().Seg(0).Journey(0)
 	if k == obsJourneyApdex || k == obsJourneyErrorRate {
 		if last := j.Last(); !m.minuteRan || !last.Traffic {
 			return Value{}
@@ -571,32 +575,32 @@ func (m *monitoring) journeyValue(k obsKind) Value {
 }
 
 func (m *monitoring) segmentValue(o *observable) Value {
-	s := m.market.Segs.seg(o.idx)
+	s := m.market.Segments().Seg(o.idx)
 	switch o.kind {
 	case obsSegSatisfaction:
-		return floatValue(s.Satisfaction)
+		return floatValue(s.State().Satisfaction)
 	case obsSegBaseChurnAcc:
-		return floatValue(s.BaseChurnAcc)
+		return floatValue(s.State().BaseChurnAcc)
 	case obsSegDissatisfactionChurnAcc:
-		return floatValue(s.DissatisfactionChurnAcc)
+		return floatValue(s.State().DissatisfactionChurnAcc)
 	case obsSegAcquisitionAcc:
-		return floatValue(s.AcquisitionAcc)
+		return floatValue(s.State().AcquisitionAcc)
 	case obsSegNotWon:
-		return floatValue(s.NotWon)
+		return floatValue(s.State().NotWon)
 	case obsSegBadMinutes:
 		return floatValue(s.BadMinutes())
 	case obsSegWon:
-		return intValue(s.Won)
+		return intValue(s.State().Won)
 	case obsSegLostUnhappy:
-		return intValue(s.LostUnhappy)
+		return intValue(s.State().LostUnhappy)
 	case obsSegLostOther:
-		return intValue(s.LostOther)
+		return intValue(s.State().LostOther)
 	case obsSegRemembered:
-		return floatValue(s.Remembered)
+		return floatValue(s.State().Remembered)
 	case obsSegWorst:
-		return floatValue(s.Worst)
+		return floatValue(s.State().Worst)
 	case obsSegGrievances:
-		return floatValue(s.Grievances)
+		return floatValue(s.State().Grievances)
 	}
 	panic(fmt.Sprintf("sim: observable kind %d is not a segment's", o.kind))
 }
@@ -626,13 +630,13 @@ type SegmentStatus struct {
 
 // Segments lists the segments, in scenario order.
 func (g *Game) Segments() []SegmentStatus {
-	out := make([]SegmentStatus, g.market.Segs.Len())
-	for i := range g.market.Segs.Len() {
-		s := g.market.Segs.seg(i)
+	out := make([]SegmentStatus, g.market.Segments().Len())
+	for i := range g.market.Segments().Len() {
+		s := g.market.Segments().Seg(i)
 		out[i] = SegmentStatus{
-			ID: s.ID, Customers: s.Customers, PricePerMonth: s.Spec().PricePerMonth, Active: s.Active(), MRR: s.mrr(),
-			Won: s.Won, WonPush: s.WonPush(), WonOffer: s.WonOffer(), LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
-			Remembered: s.Remembered, Worst: s.Worst, Grievances: s.Grievances, NotWon: s.NotWon,
+			ID: s.ID(), Customers: s.State().Customers, PricePerMonth: s.Spec().PricePerMonth, Active: s.Active(), MRR: s.MRR(),
+			Won: s.State().Won, WonPush: s.WonPush(), WonOffer: s.WonOffer(), LostUnhappy: s.State().LostUnhappy, LostOther: s.State().LostOther,
+			Remembered: s.State().Remembered, Worst: s.State().Worst, Grievances: s.State().Grievances, NotWon: s.State().NotWon,
 		}
 		if s.Groups() != nil {
 			out[i].Anniversary, out[i].Yearly = true, s.Plan().Yearly
@@ -641,7 +645,7 @@ func (g *Game) Segments() []SegmentStatus {
 			}
 		}
 		if s.IsContract() {
-			out[i].Accounts = g.market.Acc.statuses(i)
+			out[i].Accounts = g.market.Accounts().Statuses(i)
 		}
 	}
 	return out
