@@ -130,7 +130,7 @@ var entryOfInstant = [...]entryKind{
 //
 // A receiver's nested command calls afterSite in the middle of this loop;
 // that is safe only because the arrival fact is the last one the site
-// records when the player arrives (location.go's applyArrival): the nested
+// records when the player arrives (location.go's Player.apply): the nested
 // call hands on and forgets facts from its own n on, none of them this
 // loop's still to come.
 func (g *Game) afterSite(n int) {
