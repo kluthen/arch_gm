@@ -154,8 +154,9 @@ unusable; the queued player actions, the notice outbox (a
 checkpoints; the state encoding and its list of optional sections; the
 validator's reads; the scenario's events, objectives and availability;
 the phase order; `entryGame` and `effectGame`, the adapters of the
-registry's ports (`ports.go`, §7); and the exported methods `session`, `view`, `avail` and `validate`
-call, thin delegations where a subsystem owns the answer. An effect
+registry's ports (`ports.go`, §7); and the reads `session`, `view`, `avail` and `validate`
+make of what joins several packages or of its own state, the packages' own
+reads being promoted from their views (below). An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
@@ -173,8 +174,30 @@ structs of `Game` (`internal/sim/subsystems.go`) still group fields:
 type with its code in its package; the flow's working values are
 `traffic`'s, its `Traffic` a field of the embedded `flowPlan` with the
 `workloads` (§3.6), which the others reach through its handles. `Game`
-remains the type with the most methods, the largest share the site's
-joins (`site_joins.go`, `site_joins_orders.go`, `site_joins_view.go`).
+remains the type with the most methods.
+
+**The views** (chunk 26, spec D612, D630, D638, D643). Each package that
+holds state the coordinator reads has one type `View`, a value with no
+exported field and no method that changes anything: `boxes`, `books`,
+`boxlife`, `disks`, `monitoring` (`view.go`), `durability`
+(`durability_view.go`, `reads.go`), `market` (`market_views.go`) and `site`
+(`view.go`); `traffic` and `workloads` have none, no read of the game
+answering from either alone. `Game` embeds them through one struct,
+`packageViews` (`views.go`), under unexported aliases, so a package's reads
+are `Game`'s without a forward and callers outside `sim` read as before;
+they are bound once, at build, and hold pointers into the game. The site's
+and the market's views embed one read-only value view per inner type with
+reads, so those reads are promoted too. `views_test.go` fails on a name two
+views promote or a shallower declaration hides, but for `Segments` and
+`Offers`, where `Game`'s own reads hide the market view's getters. A view
+gives no pointer to, and no slice or map of, its package's state: a slice is
+cloned, an anniversary segment's groups are a value, a journey's path is read
+step by step. The ownership check holds every type named `View` or ending in
+`View` to it (`tools/quality/ownership/views.go`): no write, down every call
+in its package, and no state handed out; a call through an interface or a
+function value is its stated limit. A read that needs more than its package
+(`Value`, `OmniscientValue` and `TicketTerms`, which take the tick;
+`Offers`, which adds the effects' words; the site's joins) stays `Game`'s.
 
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
 
@@ -264,12 +287,17 @@ instants, saved part and force methods, are:
   actions waiting for its arrival;
 - `Known` (`known.go`): what the player can know of the hardware, its
   projection and `hardware_rev`;
-- `View` (`view.go`), which holds no state: the one read type, giving the
-  inner types whose reads are exposed, and `Observable` by value.
+- `View` (`view.go`), which holds no state: the one read type, embedding one
+  read-only value view per inner type with reads (`ShopView`, `PartsView`,
+  `InventoryView`, `ArraysView`, `PowerView`, `ReachView`, `WorkView`,
+  `OrdersView`, `TicketsView`, `PlayerView`, `KnownView`), each holding its
+  type unexported.
 
 The front gives each inner type (`Shop()`, `Parts()`, …, `View()`); what
-lies above reads and commands through them: the coordinator, the
-subsystems under it and the tests call the type that owns the state.
+lies above commands through the inner type that owns the state (spec D631),
+and reads through it or the view; the read-only callers
+(`site_joins_view.go`, `observables.go`, `validator_reads.go`,
+`durability_view.go`) read through the view.
 The package holds the facts' vocabulary (`facts.go`: `Fact`, `FactKind` and
 its seven kinds, `NoticeFact`; `ThenAction` in `location.go`); the joins that read it
 together with the boxes, the segments, the actions or the notices stay in
@@ -435,11 +463,11 @@ The saved transfers' checks
 against their source's records run where the decoder holds both
 (`Front.checkTransferSource`, `parts.go`, handed to `transfers.decode`: a
 run's by `checkPolicyTransfer` over the policies' records, a restore's
-by `checkRestoreTransfer` through the restores' reads). The game keeps the nine reads `view`,
+by `checkRestoreTransfer` through the restores' reads). The nine reads `view`,
 `session`, `avail` and `validate` make of the six (`RunReports`,
 `Policies`, `CheckPolicyAction`, `CheckBackup`, `Copies`, `Estimate`,
-`Runs`, `Disks`, `Window`) as one-line delegations in
-`durability_reads.go`, to the package's `View` (`reads.go`). The others reach a record through its read
+`Runs`, `Disks`, `Window`) are the package's `View`'s (`reads.go`), which
+`Game` embeds. The others reach a record through its read
 methods (`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's
 file) and change it through its owner's commands (`copyList.retain`,
 `copyList.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
@@ -490,9 +518,9 @@ declares (`ConsoleAnswers`, `ActionFailed`), answered by the coordinator's `dura
 The site's other reads (`SiteBox`, `OwnWorkInProgress`,
 `ArrayLost`, `RemakeArray`), the disks' (`CapacityGB`, `UsedGB`,
 `StoredOn`) and the notices (the outbox) are reached through `lower`'s
-concrete pointers. The game keeps the five reads of the restores and the
+concrete pointers. The five reads of the restores and the
 choices (`RestoreOutcomes`, `RestoreRunning`, `HoldsData`, `Restores`,
-`CheckRestore`) as one-line delegations in `durability_reads.go`. The
+`CheckRestore`) are the view's too. The
 **losses** (`losses`, over each data's loss records, the broken backups'
 states and the shocks waiting for the customers' minute; `losses.go`: a
 loss recorded, covered, settled and judged by the data's tier, the
@@ -522,7 +550,7 @@ state changed through `boxlife`); the registry's port (`entryGame`'s
 `Ransomware`, `RegionOutage`, `DeleteData`, `BreakBackup`, `ports.go`)
 only calls them, through the front's exported calls (`coordinator.go`). The **view** (`View`, `durability_view.go`, `reads.go`) is
 a type with no state of its own, holding the front, whose exported
-methods are the reads the game's own read the coordinator's. The front's
+methods are the reads `Game` promotes and the coordinator calls (`ViewOf`). The front's
 and the view's files (`front.go`, `coordinator.go`, `reads.go`,
 `parts.go`, `presence.go`, `names.go`, `holders.go`,
 `durability_view.go`, `front_seam.go`) are the package's, listed by no owner: they hold no
@@ -537,11 +565,9 @@ durability is `Game`'s one field, the section's registration
 calls of `Front.EncodeParts` and `DecodeParts`, the parts and their byte
 order being the package's, `parts.go`), the coordinator's answer to the
 front's asks (`durabilitySite`, `site_joins.go`), the aliases
-(`durability_aliases.go`) and durability's exported reads as one-line
-delegations in `durability_reads.go`, to the view or a type's read; the disks' and the
-boxes' life's reads it makes (`usedGB`, `capacityGB`, `ioRates`,
-`diskObservable`, `DataGB`, `Encrypted`) are in `boxes.go`,
-`HasDurability` in `encode.go`. The front, the losses and the restores
+(`durability_aliases.go`) and the embedded view; the disks' reads the
+coordinator makes (`usedGB`, `capacityGB`, `ioRates`, `diskObservable`) are
+in `boxes.go`, `HasDurability` in `encode.go`. The front, the losses and the restores
 call the six through their methods; the front, the losses and the
 recovery call the restores' (`restores.phase`, `tests`, `way`, `start`,
 `abort`, `at`) and the choices' (`copyDisk`, `fullCopy`). The restores,
@@ -646,38 +672,37 @@ market type; a pair that would point at each other goes through the front.
   segments, the pushes read the offers (the offers read no push), and the
   accounts hand the segments their figures, through pointers handed at
   build; the segments hold no pointer to any of them. What the coordinator
-  asks of the market goes through three kinds of entry, 31 methods of the
+  asks of the market goes through three kinds of entry, 27 methods of the
   front in all:
   - the commands, in the tick's order: `Ask` (the pushes' arrivals, then the
     segments' demands), `AddMinute` (the pushes', then the segments'
     integrals: disjoint state, the traffic's results read only),
     `RecordMinute` and `ResetMinute` (the conditionals read the minute's
     integrals between them), `ContractStep`, `Announce`, `LapseOffers`,
+    `SettleAnniversary` (the anniversary groups' bills, the groups settled),
     `StartPush`, `EndPushes` (a push's copies in the flow's plan, in the
     group handed), `ReceiveOffer`, `AnswerOffer`, `OfferAccepted`,
     `AddAccount`, `ActivateSegment`, `BeginTick`, `SegmentsMinute`, and the
     build's `Open`, `HandEvents`, `BuildSegments`, `AddTrees`,
     `PlanContract`, `BuildInvoices`, `BuildLost`, `CheckBroughtSegments`;
-  - the reads, through one read-only value view per inner type, which the
-    front returns (`Signals()`, `Segments()`, `Accounts()`, `Pushes()`,
-    `Offers()`; `market_views.go`): a view hides its pointer, and
-    `SegmentsView.Seg(i)` gives a `SegView`, and a `SegView` a
-    `JourneyView`, values of the same kind. Three methods still break the
-    rule (the wave 10 gate; chunk 26 ends them): `SegView.Groups()` returns
-    the segment's `*ledger.Groups`, which `upcoming.go` puts in
-    `ledger.ComingGroups`; `JourneyView.Path()` returns the journey's own
-    slice; `SegmentsView.AnniversaryBills(at)` settles the anniversary
-    groups (`ledger.Groups.Settle`), a write, called by the month's batch
-    (`tick.go`). A view is its type's owner's in the ownership table;
+  - the reads, through one read-only value view per inner type, which
+    `market.View` embeds and gives (`Signals()`, `Segments()`, `Accounts()`,
+    `Pushes()`, `Offers()`; `ViewOf`, `market_views.go`; the front has no
+    getter): a view hides its pointer, and `SegmentsView.Seg(i)` gives a
+    `SegView`, and a `SegView` a `JourneyView`, values of the same kind.
+    `SegView.Groups()` is a copy of an anniversary segment's groups
+    (`HasGroups()` says whether it has any), put by value in
+    `ledger.ComingGroups`, and `JourneyView.Step(i)` reads its path one step
+    at a time. A view is its type's owner's in the ownership table;
   - one save-parts entry, `Save()` (`SaveParts`, `market_save.go`): the pair
     of an encoder and a decoder of each of the market's parts, which the
     coordinator lists in the save's section order (`market_sections.go`),
     the market's parts of `gates` and `back_edges` (the running pushes'
     count, the blocked requests) among them. The accounts' decoding is
     handed `AddedAccountOf`, keyed by a segment's id (spec D628).
-- The market's exported reads are one line each in `market_reads.go`, a call
-  to a view, but `Offers`, which adds each offer's effects in words
-  (`effectInfos`, the effects registry's text); the coordinator's save wiring of its sections is
+- The market's exported reads are promoted from `market.View`, but `Offers`,
+  which adds each offer's effects in words (`effectInfos`, the effects
+  registry's text; `effects.go`); the coordinator's save wiring of its sections is
   `market_sections.go`; the layout of the flow's trees (the segments') is the
   coordinator's, in `flow_layout.go`, a push's copies the pushes' own
   (`pushes.addTrees`); a push's start and end and an offer's answer, which
@@ -842,7 +867,7 @@ player cannot reach the figure. `observables.go` lists them, in the fixed
 order, with the source of each; `monitoring_aliases.go` keeps `Value`,
 `ObservableInfo` and the alert and condition types reachable in `sim`. The
 alert step, the conditional events and `QueueAlert` stay on the coordinator;
-`Game`'s reads of monitoring are one line each. State: section 10, written
+`InPlayerView`, `Observables`, `Lookup` and `Alerts` are `monitoring.View`'s. State: section 10, written
 by `Monitoring.Encode` from the coordinator's `encode`.
 
 ## 4. The tick and the queue

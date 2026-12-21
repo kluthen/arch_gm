@@ -7,8 +7,10 @@ package market
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
@@ -93,6 +95,12 @@ func (m *Market) SegmentsMinute(t int64, shocks [][]float64) error {
 		}
 	}
 	return nil
+}
+
+// SettleAnniversary settles each anniversary segment's groups due at the
+// instant at and gives what they pay: the tick's command, before the batch.
+func (m *Market) SettleAnniversary(at time.Time) []ledger.AnniversaryBill {
+	return m.segs.anniversaryBills(at)
 }
 
 // ActivateSegment activates segment i at tick tick, offer k's effect: the

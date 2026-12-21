@@ -18,6 +18,9 @@
 // an owner's logic is on its own types, handed concrete pointers, never the
 // coordinator.
 //
+// A view type's methods are held to the view rule (views.go), whatever the
+// table says.
+//
 // The table's format, one record per line, "#" starts a comment:
 //
 //	owner NAME
@@ -183,6 +186,9 @@ type Violation struct {
 }
 
 func (v Violation) String() string {
+	if v.Holder == viewHolder {
+		return fmt.Sprintf("%s: view method %s %s", v.Pos, v.Function, v.Field)
+	}
 	who := v.Owner
 	if who == "" {
 		who = "no owner"
@@ -291,6 +297,7 @@ func (c *checker) pkg(dir string) error {
 	for _, f := range files {
 		c.file(dir, f, info)
 	}
+	c.views(files, info, p)
 	return nil
 }
 

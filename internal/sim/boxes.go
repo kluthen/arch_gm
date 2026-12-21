@@ -122,7 +122,7 @@ func (g *Game) Queue(a Action) {
 	}
 	switch route := registry.RouteOf(e.Impl); route {
 	case registry.RouteOffer:
-		k, open := g.market.Offers().OpenIndex(a.Target)
+		k, open := g.marketView.Offers().OpenIndex(a.Target)
 		if !open {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
@@ -143,34 +143,6 @@ func (g *Game) Queue(a Action) {
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routeBox, target: i})
 	}
 }
-
-// Boxes lists the box ids, in scenario order: a box's index is its place
-// here.
-func (g *Game) Boxes() []string { return g.fleet.IDs() }
-
-// BoxState is box i's state.
-func (g *Game) BoxState(i int) registry.BoxState { return g.fleet.State(i) }
-
-// BoxSize is box i's current size id.
-func (g *Game) BoxSize(i int) string { return g.fleet.Size(i) }
-
-// BoxProfile is the resource profile of box i's component (MS v0.5 §11.1).
-func (g *Game) BoxProfile(i int) registry.Profile { return g.fleet.Profile(i) }
-
-// OwnActionInProgress reports whether the player's own restart or resize is
-// in progress on box i: what an action's precondition reads.
-func (g *Game) OwnActionInProgress(i int) bool { return g.fleet.Own(i) }
-
-// Readings are box i's latest sensor readings, sensors in registry order
-// and readings in their observables' order; no data before the first
-// minute.
-func (g *Game) Readings(i int) []registry.Reading {
-	return append([]registry.Reading(nil), g.fleet.Readings(i)...)
-}
-
-// SensorObservables lists, per sensor on every box in registry order, its
-// name and its observables: the order of a box's readings.
-func (g *Game) SensorObservables() []SensorObservables { return g.fleet.SensorObservables() }
 
 // SensorObservables is one sensor's observables.
 type SensorObservables = boxes.SensorObservables
@@ -234,7 +206,7 @@ func (g *Game) targetID(e *event) string {
 	case e.target < 0:
 		return ""
 	case e.impl.Target() == registry.TargetSegment:
-		return g.market.Segments().Seg(e.target).ID()
+		return g.marketView.Segments().Seg(e.target).ID()
 	case e.impl.Target() == registry.TargetPart:
 		return g.hardware.Parts().ID(e.target)
 	case e.impl.Target() == registry.TargetSite:
@@ -249,15 +221,6 @@ func (g *Game) targetID(e *event) string {
 	return g.fleet.ID(e.target)
 }
 
-// BoxID is box i's id.
-func (g *Game) BoxID(i int) string { return g.fleet.ID(i) }
-
-// BoxIndex is the index of the box of that id.
-func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.Index(id) }
-
-// SizeDiskGB is the size's disk, in GB.
-func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.SizeOf(size).DiskGB }
-
 // The disks' reads, as the game's (specification_sim_disks).
 
 // usedGB is the disk box i uses: its data, and the copies kept there.
@@ -268,11 +231,3 @@ func (g *Game) capacityGB(i int) (float64, bool) { return g.disk.CapacityGB(i) }
 
 // ioRates is box i's I/O capacity for the tick.
 func (g *Game) ioRates(i int) (iops, mbs float64) { return g.disk.IoRates(i) }
-
-// DataGB is the disk box i's data and the copies kept there use, in GB.
-func (g *Game) DataGB(i int) float64 { return g.disk.UsedGB(i) }
-
-// Encrypted tells whether box i is encrypted by ransomware, from the tick
-// the ransom note is given until an image restore or a reinstall clears it
-// (boxlife's record).
-func (g *Game) Encrypted(i int) bool { return g.boxlife.Encrypted(i) }

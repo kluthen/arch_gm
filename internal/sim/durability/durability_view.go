@@ -23,6 +23,9 @@ import (
 // it reads the front's records, types and lower things.
 type View struct{ f *Front }
 
+// ViewOf gives the front's view.
+func ViewOf(f *Front) View { return View{f} }
+
 // NextRun is the instant policy id's next scheduled run starts, ok false
 // for a continuous policy, which has none, and for an unknown id.
 func (v View) NextRun(id string) (time.Time, bool) {
@@ -67,7 +70,7 @@ type CopyPlace struct {
 func (v View) CopyPlaces() []CopyPlace {
 	f := v.f
 	out := make([]CopyPlace, len(f.records.copies))
-	if !f.lo.Hardware.HasHardware() {
+	if !f.lo.Hardware.View().HasHardware() {
 		return out
 	}
 	disks := f.media.infos()
@@ -76,7 +79,7 @@ func (v View) CopyPlaces() []CopyPlace {
 		if p < 0 {
 			continue
 		}
-		id := f.lo.Hardware.Parts().ID(p)
+		id := f.lo.Hardware.View().PartID(p)
 		if n := slices.IndexFunc(disks, func(d DiskInfo) bool { return d.Part == id }); n >= 0 {
 			out[k] = CopyPlace{Disk: id, At: disks[n].At, CarriedTo: disks[n].CarriedTo, Carried: disks[n].Carried}
 		}
@@ -284,7 +287,7 @@ func (v View) testBoxes(i int, gb float64) []string {
 	var out []string
 	for k := range lo.Fleet.Count() {
 		if k == i || lo.Scenario.Architecture.Boxes[k].Kind != lo.Scenario.Architecture.Boxes[i].Kind ||
-			lo.Fleet.State(k) != registry.BoxUp || v.f.restores.running(k) || lo.Hardware.Work().OwnWorkInProgress(k) {
+			lo.Fleet.State(k) != registry.BoxUp || v.f.restores.running(k) || lo.Hardware.View().OwnWorkInProgress(k) {
 			continue
 		}
 		if c, bounded := lo.Disk.CapacityGB(k); bounded && lo.Disk.UsedGB(k)+gb > c {

@@ -20,10 +20,10 @@ import (
 // applyEffects applies accepted offer k's effects in order; derive, it
 // rebuilds only what no section holds.
 func (g *Game) applyEffects(k int, derive bool) {
-	for i, ev := range g.market.Offers().Terms(k).Effects {
+	for i, ev := range g.marketView.Offers().Terms(k).Effects {
 		e, err := g.set.Effects.Lookup(ev.Kind)
 		if err != nil {
-			panic(fmt.Sprintf("sim: offer %s: %v", g.market.Offers().ID(k), err))
+			panic(fmt.Sprintf("sim: offer %s: %v", g.marketView.Offers().ID(k), err))
 		}
 		e.Impl.Apply(&effectGame{g: g, k: k, effect: i, derive: derive}, ev.Params)
 	}
@@ -32,7 +32,7 @@ func (g *Game) applyEffects(k int, derive bool) {
 // deriveOffers rebuilds, after decoding the offer list, what the accepted
 // offers brought, in acceptance order then effect order.
 func (g *Game) deriveOffers() {
-	for _, k := range g.market.Offers().ByRank() {
+	for _, k := range g.marketView.Offers().ByRank() {
 		g.applyEffects(k, true)
 	}
 }
@@ -54,8 +54,8 @@ const effectAddAccount = market.EffectAddAccount
 // and segment_activated announces it; no customers_won notice.
 func (g *Game) activateSegment(i, k int) {
 	g.market.ActivateSegment(i, k, g.tick, &g.traffic)
-	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.Segments().Seg(i).ID()),
-		Field{Name: "segment", Value: g.market.Segments().Seg(i).ID()})
+	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.marketView.Segments().Seg(i).ID()),
+		Field{Name: "segment", Value: g.marketView.Segments().Seg(i).ID()})
 }
 
 // addOfferObjective adds the objective an accepted offer brings after the
@@ -113,7 +113,7 @@ func (g *Game) unlockSizes(boxID string, sizes []string) {
 
 // startOfferPush starts the delayed push effect i of offer k.
 func (g *Game) startOfferPush(k, i int) {
-	seg, p, _, ok := g.market.Offers().Push(k, i)
+	seg, p, _, ok := g.marketView.Offers().OfferPush(k, i)
 	if !ok {
 		panic(fmt.Sprintf("sim: no push effect %d in offer %d", i, k))
 	}
@@ -167,8 +167,8 @@ func (n gameNames) StartingCustomers(segment string) int64 {
 }
 
 func (n gameNames) Account(segment, id string) string {
-	if s, a, ok := n.g.market.Accounts().AccountIndex(segment, id); ok {
-		return n.g.market.Accounts().AccountLabel(s, a)
+	if s, a, ok := n.g.marketView.Accounts().AccountIndex(segment, id); ok {
+		return n.g.marketView.Accounts().AccountLabel(s, a)
 	}
 	label := id
 	n.g.sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
@@ -191,12 +191,32 @@ type EffectInfo struct {
 // effectInfos are offer k's effects in words.
 func (g *Game) effectInfos(k int) []EffectInfo {
 	var out []EffectInfo
-	for _, ev := range g.market.Offers().Terms(k).Effects {
+	for _, ev := range g.marketView.Offers().Terms(k).Effects {
 		e, err := g.set.Effects.Lookup(ev.Kind)
 		if err != nil {
 			continue
 		}
 		out = append(out, EffectInfo{Kind: ev.Kind, Params: ev.Params, Text: e.Impl.Text(ev.Params, gameNames{g})})
+	}
+	return out
+}
+
+// OfferInfo is one offer that has opened, as the views read it: the market's
+// figures, and its effects in words.
+type OfferInfo struct {
+	market.OfferInfo
+	Effects []EffectInfo // in order, each with its sentence
+}
+
+// Offers lists every offer that has opened, in opening order, each with its
+// effects in words: a join of the market's figures and the effects' texts.
+//
+// @spec-link [[specification_offer_state]]
+func (g *Game) Offers() []OfferInfo {
+	infos := g.marketView.Offers().Infos()
+	out := make([]OfferInfo, len(infos))
+	for k := range infos {
+		out[k] = OfferInfo{OfferInfo: infos[k], Effects: g.effectInfos(k)}
 	}
 	return out
 }

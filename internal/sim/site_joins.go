@@ -37,14 +37,6 @@ func (g *Game) BoxCause(i int) string {
 	return g.hardware.Power().HardwareCause(i)
 }
 
-// Parts lists the game's parts, in the part list's order; nil without
-// hardware.
-func (g *Game) Parts() []PartStatus { return g.hardware.Parts().Status() }
-
-// ArrayState is box i's array state, empty for a box with no site:
-// rebuilding while the player's rebuild runs on an array not lost.
-func (g *Game) ArrayState(i int) ArrayState { return g.hardware.Work().ArrayState(i) }
-
 // hardwareSection is the hardware's optional state section
 // (specification_hardware_state_section), the site package's Encode and
 // Decode (the order of its parts is there).
@@ -83,11 +75,15 @@ func (g *Game) buildReach() {
 		return
 	}
 	callers := make([][]int, g.fleet.Count())
-	segs := g.market.Segments()
+	segs := g.marketView.Segments()
 	for i := range segs.Len() {
 		sv := segs.Seg(i)
 		for k := range sv.JourneyCount() {
-			path := sv.Journey(k).Path()
+			j := sv.Journey(k)
+			path := make([]pathStep, j.PathLen()) // the whole path, off the tick
+			for n := range path {
+				path[n] = j.Step(n)
+			}
 			for _, st := range path {
 				callers[st.Box] = appendNew(callers[st.Box], traffic.CallerBox(path, st))
 			}
@@ -114,18 +110,6 @@ func (g *Game) markFrom() {
 	}
 	g.traffic.MarkFrom(s, l)
 }
-
-// PlayerReaches tells whether the player reaches box i, its metrics and a
-// remote action: boxlife's answer.
-func (g *Game) PlayerReaches(i int) bool { return g.boxlife.PlayerReaches(i) }
-
-// OwnWorkInProgress tells whether the player's own rebuild or reinstall,
-// its boot included, is in progress on box i: what rebuild_array's
-// precondition reads.
-func (g *Game) OwnWorkInProgress(i int) bool { return g.hardware.Work().OwnWorkInProgress(i) }
-
-// SiteBox tells whether box i stands on a site, with an array.
-func (g *Game) SiteBox(i int) bool { return g.hardware.Parts().SiteBox(i) }
 
 // answers tells whether site box i answers the player's restart: on its
 // site by hand; from afar when reached, powered, with a working power
@@ -163,28 +147,12 @@ func (s durabilitySite) ActionFailed(kind string, i int, reason string) {
 	s.g.actionFailed(kind, i, reason)
 }
 
-// Supplied tells whether part i has a supplier: what open_ticket's
-// precondition reads.
-func (g *Game) Supplied(i int) bool { return g.hardware.Tickets().Supplied(i) }
-
-// TicketOpen tells whether a ticket on part i is not closed yet, a known
-// incident's included.
-func (g *Game) TicketOpen(i int) bool { return g.hardware.Tickets().TicketOpen(i) }
-
 // TicketTerms are what a ticket on part i opened at the tick the game is at
 // would be: its supplier and the instant it is expected by; false for a
 // part with no supplier.
 func (g *Game) TicketTerms(i int) (SupplierRef, time.Time, bool) {
 	return g.hardware.Tickets().TicketTerms(i, g.tick)
 }
-
-// Suppliers lists the suppliers in their derived order; nil without
-// hardware.
-func (g *Game) Suppliers() []Supplier { return g.hardware.Tickets().Suppliers() }
-
-// Tickets lists every ticket of the game, in opening order; nil without
-// hardware.
-func (g *Game) Tickets() []Ticket { return g.hardware.Tickets().List() }
 
 // drawDuration is a power cut's duration in seconds: a fixed one as it is;
 // a drawn one uniform in whole seconds over [from, to], both ends included,

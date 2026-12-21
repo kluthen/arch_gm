@@ -11,23 +11,6 @@ import (
 // @spec-link [[specification_sim_site_api]]
 // @spec-link [[module_simulation]]
 
-// Models are the scenario's hardware models, in the block's order, as the
-// shop marks them now.
-func (g *Game) Models() []registry.ModelFacts { return g.hardware.Shop().ModelFacts() }
-
-// Holds tells whether site k may hold a part of the model: never network
-// gear on a site whose network is the landlord's; a box's housing (an
-// enclosure) only on a site with a box it may house that has none (spec
-// D495).
-//
-// @spec-link [[specification_part_kind_enclosure]]
-func (g *Game) Holds(k int, model string) bool { return g.hardware.Orders().Holds(k, model) }
-
-// PartModel is the id of part i's current model.
-func (g *Game) PartModel(i int) string {
-	return g.hardware.Inventory().Model(i)
-}
-
 // Spares is site k's spares of the model less those the actions accepted
 // for this tick, or waiting for the player's arrival, will take.
 func (g *Game) Spares(k int, model string) int64 {
@@ -48,25 +31,6 @@ func (g *Game) Spares(k int, model string) int64 {
 		take(g.actionImpl(a.Kind), a.TargetKind, a.Target, a.Params)
 	}
 	return n
-}
-
-// Stock is site k's spares of the model plus its orders in transit.
-func (g *Game) Stock(k int, model string) int64 { return g.hardware.Orders().Stock(k, model) }
-
-// Free is how many more parts of the part kind fit at a box or a site.
-func (g *Game) Free(kind registry.TargetKind, target int, partKind string) int {
-	return g.hardware.Orders().Free(kind, target, partKind)
-}
-
-// Awaiting tells whether an action on the target waits for the player's
-// arrival.
-func (g *Game) Awaiting(kind registry.TargetKind, target int) bool {
-	for _, a := range g.hardware.Player().Waiting() {
-		if a.TargetKind == kind && a.Target == target {
-			return true
-		}
-	}
-	return false
 }
 
 // handsBy is the doer of a hardware action with its parameters, and

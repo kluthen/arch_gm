@@ -266,7 +266,7 @@ func (e *effectGame) BookOfferPayment(amount money.Amount) {
 		return
 	}
 	g := e.g
-	g.bookOutside(ledger.KindOfferPayment, g.market.Offers().ID(e.k), g.market.Offers().Terms(e.k).Title, amount)
+	g.bookOutside(ledger.KindOfferPayment, g.marketView.Offers().ID(e.k), g.marketView.Offers().Terms(e.k).Title, amount)
 }
 
 func (e *effectGame) AddExpense(l registry.ExpenseLine) {
@@ -277,7 +277,7 @@ func (e *effectGame) ActivateSegment(segment string) {
 	if e.derive {
 		return
 	}
-	e.g.activateSegment(e.g.market.Offers().SegmentByID(segment), e.k)
+	e.g.activateSegment(e.g.marketView.Offers().SegmentByID(segment), e.k)
 }
 
 func (e *effectGame) AddAccount(segment string, a registry.Account) {
@@ -288,11 +288,11 @@ func (e *effectGame) AddAccount(segment string, a registry.Account) {
 	if e.derive {
 		return
 	}
-	e.g.market.AddAccount(e.g.market.Offers().SegmentByID(segment), a, int64(e.g.market.Offers().EventOf(e.k)), int64(e.effect), e.g.tick)
+	e.g.market.AddAccount(e.g.marketView.Offers().SegmentByID(segment), a, int64(e.g.marketView.Offers().EventOf(e.k)), int64(e.effect), e.g.tick)
 }
 
 func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
-	e.g.addOfferObjective(ov, e.g.market.Offers().AnsweredAt(e.k), e.derive)
+	e.g.addOfferObjective(ov, e.g.marketView.Offers().AnsweredAt(e.k), e.derive)
 }
 
 func (e *effectGame) UnlockActions(kinds []string) { e.g.avail.unlockActions(kinds) }
@@ -315,5 +315,5 @@ func (e *effectGame) StartPush(segment string, p registry.Push, delay time.Durat
 		return
 	}
 	g := e.g
-	g.startPush(market.NewPushOrigin(market.OriginOffer, int64(e.k), int64(e.effect)), g.market.Offers().SegmentByID(segment), p)
+	g.startPush(market.NewPushOrigin(market.OriginOffer, int64(e.k), int64(e.effect)), g.marketView.Offers().SegmentByID(segment), p)
 }

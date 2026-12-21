@@ -29,7 +29,7 @@ func upcomingFixture(t *testing.T) (*Ledger, Coming) {
 		At:          tick("2027-01-20T12:00:00Z"),
 		DayCash:     true,
 		Monthly:     []ComingSegment{{ID: "plans", Label: "Plans", Customers: 3, PricePerMonth: units(10)}},
-		Anniversary: []ComingGroups{{ID: "bakeries", Label: "Bakeries", Groups: bakeries, Price: units(49)}, {ID: "studios", Label: "Studios", Groups: studios, Price: units(490)}},
+		Anniversary: []ComingGroups{{ID: "bakeries", Label: "Bakeries", Groups: *bakeries, Price: units(49)}, {ID: "studios", Label: "Studios", Groups: *studios, Price: units(490)}},
 		Invoices: []ComingInvoice{
 			{Account: "acme", Label: "Acme & Co", Amount: units(3000), Due: tick("2027-01-22T10:00:00Z")},
 			{Account: "brill", Label: "Brill LLP", Amount: 416_670_833, Due: tick("2027-01-25T00:00:00Z")},

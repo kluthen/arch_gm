@@ -104,7 +104,7 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 		if fired && on.Alert {
 			return Stop{Reason: StopAlert, Ticks: ran}, nil
 		}
-		if g.market.Offers().OpenedThisTick() && !fired && on.Offer && g.status == running {
+		if g.marketView.Offers().OpenedThisTick() && !fired && on.Offer && g.status == running {
 			return Stop{Reason: StopOffer, Ticks: ran}, nil
 		}
 		if on.Arrival && g.status == running && g.LastArrival() == g.tick-1 {
@@ -260,7 +260,7 @@ func (g *Game) bill(t int64) {
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
 func (g *Game) month() books.Month {
-	return books.Month{Segments: g.market.Segments().MonthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
+	return books.Month{Segments: g.marketView.Segments().MonthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -275,7 +275,7 @@ func (g *Game) batch(t int64) {
 		in := g.month()
 		m = &in
 	}
-	r, booked := g.books.Batch(t, m, g.market.Segments().AnniversaryBills(g.clock.Instant(t)), g.market.Accounts().Paid)
+	r, booked := g.books.Batch(t, m, g.market.SettleAnniversary(g.clock.Instant(t)), g.marketView.Accounts().Paid)
 	if !booked {
 		return
 	}
@@ -492,9 +492,9 @@ var dailyBatchSection = &optionalSection{
 func (g *Game) segmentsMinute(t int64) error {
 	var shocks [][]float64
 	if g.front.Reads().AnyShock() {
-		shocks = make([][]float64, g.market.Segments().Len())
+		shocks = make([][]float64, g.marketView.Segments().Len())
 		for i := range shocks {
-			if s := g.market.Segments().Seg(i); s.Active() {
+			if s := g.marketView.Segments().Seg(i); s.Active() {
 				shocks[i] = g.front.Reads().ShocksFor(s.CallsBox)
 			}
 		}
