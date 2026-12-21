@@ -16,6 +16,7 @@ dependents:
   - [[rule_golden_replays]]
   - [[rule_whole_game_checks_by_hand]]
   - [[specification_quality_shared_lists]]
+  - [[specification_sim_package_views]]
 ---
 
 # Quality: tests to the point, CI, whole-game checks
