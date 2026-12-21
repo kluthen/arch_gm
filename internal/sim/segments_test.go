@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
@@ -94,10 +93,10 @@ func TestTwoSegmentsThreeJourneys(t *testing.T) {
 	if v := valueOf(t, g, "bakeries.export.apdex"); !v.Data {
 		t.Errorf("bakeries.export.apdex %+v, want the last minute's", v)
 	}
-	if g.traffic.Outputs()[g.place(g.market.Segs.seg(1).journeys[0].tree)].Arrivals != 0 {
+	if g.traffic.Outputs()[g.place(g.market.Seg(1).Journey(0).Tree())].Arrivals != 0 {
 		t.Error("the cafes send requests at 04:30 local")
 	}
-	if v := valueOf(t, g, "bakeries.mrr"); v.Int != int64(g.market.Segs.seg(0).Customers)*49_000_000 {
+	if v := valueOf(t, g, "bakeries.mrr"); v.Int != int64(g.market.Seg(0).Customers)*49_000_000 {
 		t.Errorf("bakeries.mrr %d", v.Int)
 	}
 
@@ -136,10 +135,10 @@ func TestSegmentsFeelACrashAtTheirLocalHours(t *testing.T) {
 	} {
 		g := twoSegmentsGame(t, "2027-01-06T10:00:00Z", c.at)
 		step(t, g, tickAt(6, 23, 0))
-		felt, not := g.market.Segs.seg(c.felt), g.market.Segs.seg(c.not)
-		if felt.badMinutes <= 0 || not.badMinutes != 0 {
+		felt, not := g.market.Seg(c.felt), g.market.Seg(c.not)
+		if felt.BadMinutes() <= 0 || not.BadMinutes() != 0 {
 			t.Errorf("crash at %s: %s %v and %s %v bad-service customer-minutes; want the first only",
-				c.at, felt.ID, felt.badMinutes, not.ID, not.badMinutes)
+				c.at, felt.ID, felt.BadMinutes(), not.ID, not.BadMinutes())
 		}
 	}
 }
@@ -152,17 +151,17 @@ func TestSegmentsFeelACrashAtTheirLocalHours(t *testing.T) {
 func TestSegmentFeelsWeightedJourneys(t *testing.T) {
 	g := twoSegmentsGame(t)
 	step(t, g, tickAt(4, 9, 0)+30) // half a minute of the bakeries' 10:00
-	s := g.market.Segs.seg(0)
-	browse, export := &s.journeys[0], &s.journeys[1]
-	if browse.weight != 1 || export.weight != 3 {
-		t.Fatalf("weights %v and %v, want 1 and 3", browse.weight, export.weight)
+	s := g.market.Seg(0)
+	browse, export := s.Journey(0), s.Journey(1)
+	if browse.Weight() != 1 || export.Weight() != 3 {
+		t.Fatalf("weights %v and %v, want 1 and 3", browse.Weight(), export.Weight())
 	}
-	in := s.minuteInputs()
-	if browse.e <= 0 || export.e <= 0 {
-		t.Fatalf("no traffic: %v, %v", browse.e, export.e)
+	in := s.MinuteInputs()
+	if browse.E() <= 0 || export.E() <= 0 {
+		t.Fatalf("no traffic: %v, %v", browse.E(), export.E())
 	}
-	if in.E != browse.e+3*export.e || in.XE != browse.xe+3*export.xe || in.Asum != 30 {
-		t.Errorf("minute inputs %+v; want E %v, XE %v, Asum 30", in, browse.e+3*export.e, browse.xe+3*export.xe)
+	if in.E != browse.E()+3*export.E() || in.XE != browse.XE()+3*export.XE() || in.Asum != 30 {
+		t.Errorf("minute inputs %+v; want E %v, XE %v, Asum 30", in, browse.E()+3*export.E(), browse.XE()+3*export.XE())
 	}
 }
 
@@ -172,17 +171,9 @@ func TestSegmentFeelsWeightedJourneys(t *testing.T) {
 // @test-link [[specification_segment_minute_pipeline]]
 // @test-link [[rule_segment_minute_order]]
 func TestSegmentPipelineOrder(t *testing.T) {
-	saved := segmentPipeline
-	t.Cleanup(func() { segmentPipeline = saved })
-	var calls []string
-	for i := range segmentPipeline {
-		st := saved[i]
-		segmentPipeline[i].run = func(m *market, seg int, t int64, in customers.MinuteInputs) {
-			calls = append(calls, m.Segs.seg(seg).ID+" "+st.name)
-			st.run(m, seg, t, in)
-		}
-	}
 	g := twoSegmentsGame(t)
+	var calls []string
+	t.Cleanup(g.market.ForcePipelineTrace(func(id, stage string) { calls = append(calls, id+" "+stage) }))
 	step(t, g, 60)
 	var want []string
 	for _, id := range []string{"bakeries", "cafes"} {
@@ -206,9 +197,9 @@ func TestInactiveSegment(t *testing.T) {
 	if n := len(g.traffic.Input().Journeys); n != 2 {
 		t.Fatalf("%d journeys in the flow input, want the bakeries' 2", n)
 	}
-	cafes := g.market.Segs.seg(1)
-	if cafes.active || cafes.Customers != 0 {
-		t.Fatalf("the cafes: active %v, %d customers", cafes.active, cafes.Customers)
+	cafes := g.market.Seg(1)
+	if cafes.Active() || cafes.Customers != 0 {
+		t.Fatalf("the cafes: active %v, %d customers", cafes.Active(), cafes.Customers)
 	}
 	for _, name := range []string{"cafes.customers", "cafes.mrr"} {
 		if g.InPlayerView(lookup(t, g, name)) {
@@ -223,7 +214,7 @@ func TestInactiveSegment(t *testing.T) {
 	}
 	before := cafes.State
 	step(t, g, tickAt(6, 23, 0))
-	if cafes.State != before || cafes.badMinutes != 0 {
+	if cafes.State != before || cafes.BadMinutes() != 0 {
 		t.Errorf("the inactive cafes moved: %+v", cafes.State)
 	}
 	if segs := g.Segments(); segs[1].Active {
@@ -233,7 +224,7 @@ func TestInactiveSegment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Hash() != g.Hash() || r.market.Segs.seg(1).active {
+	if r.Hash() != g.Hash() || r.market.Seg(1).Active() {
 		t.Error("the restored game differs")
 	}
 }

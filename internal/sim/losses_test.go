@@ -32,7 +32,7 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	runTo(t, g, tickOf(t, g, "2027-01-04T10:00:00Z"))
 	db := boxIndex(t, g, "db-main-1")
 	step(t, g, 60)
-	j := g.place(g.market.Segs.seg(0).journeys[1].tree)
+	j := g.place(g.market.Seg(0).Journey(1).Tree())
 	before := g.traffic.Outputs()[j].PAdmit
 	g.TakeNotices()
 	size, disk := g.usedGB(db), g.diskValue(db)
@@ -461,10 +461,10 @@ func TestARestoredDeletionSettlesWithItsRPOsShock(t *testing.T) {
 	if rpoFailed, _ := g.front.Seam().Losses().Failed(0); !rpoFailed {
 		t.Error("a nightly copy met a 1 h RPO")
 	}
-	before := g.market.Segs.seg(0).Satisfaction
+	before := g.market.Seg(0).Satisfaction
 	step(t, g, 120)
-	if g.front.Seam().Losses().ShockCount() != 0 || g.market.Segs.seg(0).Satisfaction > before-0.01 {
-		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", g.front.Seam().Losses().ShockCount(), g.market.Segs.seg(0).Satisfaction, before)
+	if g.front.Seam().Losses().ShockCount() != 0 || g.market.Seg(0).Satisfaction > before-0.01 {
+		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", g.front.Seam().Losses().ShockCount(), g.market.Seg(0).Satisfaction, before)
 	}
 
 	h := lossesGame(t, "  []")

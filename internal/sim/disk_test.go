@@ -24,10 +24,10 @@ const (
 // journey k, and its journey's output.
 func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *flow.Output) {
 	t.Helper()
-	j := &g.market.Segs.seg(seg).journeys[k]
-	for n, st := range j.path {
-		if g.fleet.ID(st.Box) == id {
-			return &g.traffic.Outputs()[g.place(j.tree)].Boxes[n], &g.traffic.Outputs()[g.place(j.tree)]
+	j := g.market.Seg(seg).Journey(k)
+	for n, box := range j.Boxes() {
+		if g.fleet.ID(box) == id {
+			return &g.traffic.Outputs()[g.place(j.Tree())].Boxes[n], &g.traffic.Outputs()[g.place(j.Tree())]
 		}
 	}
 	t.Fatalf("segment %d's journey %d does not call %s", seg, k, id)
