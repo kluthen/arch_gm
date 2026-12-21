@@ -2563,3 +2563,21 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `money`/`registry`/`scenario`'s. The exact signature is the chunk
   owner's, recorded at the capture. Now in:
   [build plan](versions/v0.5.2/build-plan.md) v35, chunk 24, deltas.
+- **D636 (2026-12-21): the market's reads go through one value view per
+  inner type (the architect's check of 22a's seam, R1).** Structural,
+  the architect's call, no owner gate; amends D629's "one front method"
+  per read: every read on the front would make it about 75 methods. The
+  front keeps the commands, the tick order, build, events and one
+  save-parts entry; `Accounts()` and its siblings return read-only
+  values hiding the pointer; chunk 26's `market.View` forwards them, as
+  D630 for `site`. Now in: [build plan](versions/v0.5.2/build-plan.md)
+  v36, chunks 22, 26, 29.
+- **D637 (2026-12-21): 22b reshapes the market's API in `sim`; the move
+  is chunk 29 (decided in the owner's stead).** The architect's changes
+  for 22b (seam out of the front through `SeamOf`, named Force writes,
+  no inner pointer by any route, exported kinds, front at most 40) on
+  top of the 161 uses of D629 and the move would pass one session; the
+  move, nearly mechanical once the API is front-only, is the inserted
+  chunk 29, the third part of chunk 22, in wave 10 before 24 and 25.
+  Now in: [build plan](versions/v0.5.2/build-plan.md) v36, chunks 22,
+  24, 25, 29, gates, waves.
