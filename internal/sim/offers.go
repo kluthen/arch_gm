@@ -546,11 +546,12 @@ func (m *market) checkOfferPushes(d *decoder, tick int64) {
 // activation. It derives each segment's won_offer and checks it against
 // won.
 func (m *market) checkBroughtSegments(tick int64) error {
-	activated := make([]int64, len(m.segments))
+	n := m.segs.Len()
+	activated := make([]int64, n)
 	for i := range activated {
 		activated[i] = -1
 	}
-	added := make([][][2]int64, len(m.segments))
+	added := make([][][2]int64, n)
 	for _, k := range m.byRank() {
 		o := &m.offers[k]
 		for n, ev := range m.terms(o).Effects {
@@ -563,70 +564,42 @@ func (m *market) checkBroughtSegments(tick int64) error {
 			}
 		}
 	}
-	for i := range m.segments {
-		s := &m.segments[i]
-		if want := s.activeAtStart || activated[i] >= 0; s.active != want {
-			return fmt.Errorf("segment %s: active %t, and the offers accepted make it %t", s.ID, s.active, want)
+	for i := range n {
+		s := m.segs.seg(i)
+		if want := s.AtStart() || activated[i] >= 0; s.Active() != want {
+			return fmt.Errorf("segment %s: active %t, and the offers accepted make it %t", s.ID, s.Active(), want)
 		}
-		s.wonOffer = 0
-		if s.contract == nil {
+		m.segs.setWonOffer(i, 0)
+		if !m.acc.isContract(i) {
 			if activated[i] >= 0 {
-				s.wonOffer = s.spec.InitialCustomers
+				m.segs.setWonOffer(i, s.Spec().InitialCustomers)
 			}
-		} else if err := m.checkBroughtAccounts(s, activated[i], added[i], tick); err != nil {
+		} else if err := m.checkBroughtAccounts(i, activated[i], added[i], tick); err != nil {
 			return fmt.Errorf("segment %s: %v", s.ID, err)
 		}
-		if s.wonOffer+s.wonPush > s.Won {
-			return fmt.Errorf("segment %s: %d customers from offers and %d from pushes, of %d won", s.ID, s.wonOffer, s.wonPush, s.Won)
+		if s.WonOffer()+s.WonPush() > s.Won {
+			return fmt.Errorf("segment %s: %d customers from offers and %d from pushes, of %d won", s.ID, s.WonOffer(), s.WonPush(), s.Won)
 		}
 	}
-	m.planContract()
+	m.acc.planContract()
 	return nil
 }
 
 // checkBroughtAccounts checks a contract segment's accounts an offer
 // brought: its file accounts when activated at tick activated (−1 for
-// never), then those offers added, origins as added lists them.
-func (m *market) checkBroughtAccounts(s *segment, activated int64, added [][2]int64, tick int64) error {
-	c := s.contract
-	file := 0
-	for file < len(c.accounts) && c.accounts[file].originEvent < 0 {
-		file++
+// never), then those offers added, origins as added lists them. The first
+// terms' starts are the offers' to say: the file accounts' follow the
+// activation, an added account's its offer's answer.
+func (m *market) checkBroughtAccounts(i int, activated int64, added [][2]int64, tick int64) error {
+	addedFirst := make([]int64, len(added))
+	for n, o := range added {
+		addedFirst[n] = m.acc.nextMidnight(m.offers[m.offerOf(int(o[0]))].answered)
 	}
-	if len(c.accounts)-file != len(added) {
-		return fmt.Errorf("%d accounts added, and the offers accepted add %d", len(c.accounts)-file, len(added))
+	fileFirst := int64(-1)
+	if activated >= 0 {
+		fileFirst = m.acc.nextMidnight(activated)
 	}
-	has := false
-	for k := range c.accounts {
-		a := &c.accounts[k]
-		if !a.brought {
-			continue
-		}
-		has = true
-		first := int64(-1)
-		if k < file {
-			if activated >= 0 {
-				first = m.nextMidnight(activated)
-			}
-		} else {
-			o := added[k-file]
-			if a.originEvent != o[0] || a.originIndex != o[1] {
-				return fmt.Errorf("account %s: origin (%d, %d), and the next account the offers add is (%d, %d)",
-					a.spec.ID, a.originEvent, a.originIndex, o[0], o[1])
-			}
-			first = m.nextMidnight(m.offers[m.offerOf(int(o[0]))].answered)
-		}
-		if err := m.checkBrought(s, a, first, tick); err != nil {
-			return err
-		}
-		if first >= 0 && !a.waiting {
-			s.wonOffer++
-		}
-	}
-	if !has {
-		return nil
-	}
-	return m.checkFigures(s)
+	return m.acc.save().checkBroughtAccounts(i, fileFirst, added, addedFirst, tick)
 }
 
 // offerOf is the index of the offer event i opened; stage 3 refuses an

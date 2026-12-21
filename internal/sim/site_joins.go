@@ -84,13 +84,11 @@ func (g *Game) buildReach() {
 		return
 	}
 	callers := make([][]int, g.fleet.Count())
-	for i := range g.market.segments {
-		for _, j := range g.market.segments[i].journeys {
-			for _, st := range j.path {
-				callers[st.Box] = appendNew(callers[st.Box], traffic.CallerBox(j.path, st))
-			}
+	g.market.segs.eachJourney(func(_, _ int, j *journey) {
+		for _, st := range j.Path() {
+			callers[st.Box] = appendNew(callers[st.Box], traffic.CallerBox(j.Path(), st))
 		}
-	}
+	})
 	g.addWorkloadCallers(callers)
 	n := len(g.hardware.Facts())
 	g.hardware.OpenReach(callers)

@@ -97,7 +97,7 @@ func TestPushConvertsByTheServiceItMet(t *testing.T) {
 	// holding.
 	small := playPush(t, pushSpec(", conversion: 0.02"), false)
 	big := playPush(t, pushSpec(", conversion: 0.02"), true)
-	ws, wb := small.market.segments[0].wonPush, big.market.segments[0].wonPush
+	ws, wb := small.market.segs.seg(0).wonPush, big.market.segs.seg(0).wonPush
 	t.Logf("won from the push: %d on vm-1, %d on vm-2", ws, wb)
 	if ws >= wb {
 		t.Fatalf("won from the push: %d on vm-1, %d on vm-2; want fewer on vm-1", ws, wb)
@@ -106,7 +106,7 @@ func TestPushConvertsByTheServiceItMet(t *testing.T) {
 		t.Errorf("won on vm-2 %d, want about 12", wb)
 	}
 	for _, g := range []*Game{small, big} {
-		s := &g.market.segments[0]
+		s := g.market.segs.seg(0)
 		won := float64(s.wonPush)
 		if math.Abs(won+s.NotWon-12) > 1 || s.Won != s.wonPush || s.Customers != 10+s.wonPush-s.LostUnhappy-s.LostOther {
 			t.Errorf("won %d, not won %v, of 12 who would sign up; Won %d, customers %d", s.wonPush, s.NotWon, s.Won, s.Customers)
@@ -133,13 +133,13 @@ func TestPushVisitorsAreNotCustomers(t *testing.T) {
 	for n := int64(0); n < 6*3600; n += 60 {
 		step(t, gw, 60)
 		step(t, go_, 60)
-		a, b := &gw.market.segments[0], &go_.market.segments[0]
+		a, b := gw.market.segs.seg(0), go_.market.segs.seg(0)
 		if a.Satisfaction != b.Satisfaction || a.badMinutes != b.badMinutes || a.Customers != b.Customers {
 			t.Fatalf("tick %d: satisfaction %v, bad minutes %v, customers %d with the push; %v, %v, %d without",
 				gw.Tick(), a.Satisfaction, a.badMinutes, a.Customers, b.Satisfaction, b.badMinutes, b.Customers)
 		}
 	}
-	s := &gw.market.segments[0]
+	s := gw.market.segs.seg(0)
 	if s.wonPush != 0 || math.Abs(s.NotWon-60) > 1e-6 {
 		t.Errorf("during the outage %d won, %v not won; want 0 and 60", s.wonPush, s.NotWon)
 	}
@@ -149,8 +149,8 @@ func TestPushVisitorsAreNotCustomers(t *testing.T) {
 	g := newGame(t, pushSpec(""), Options{})
 	g.Queue(resize("app", "vm-2"))
 	stepTo(t, g, pushTick+30*60+30)
-	j := &g.market.segments[0].journeys[0]
-	want := 30 * float64(g.market.segments[0].Customers) * 0.5 // 30 ticks of the minute at 0.5 a second each
+	j := &g.market.segs.seg(0).journeys[0]
+	want := 30 * float64(g.market.segs.seg(0).Customers) * 0.5 // 30 ticks of the minute at 0.5 a second each
 	if math.Abs(j.e-want) > 1e-9 || g.market.pushes[0].e < 30*50*0.5-1e-6 {
 		t.Errorf("mid-minute E_s %v, want %v; the push's E_p %v", j.e, want, g.market.pushes[0].e)
 	}
@@ -168,7 +168,7 @@ func TestAPushsTreesAreRemovedOnce(t *testing.T) {
 	if len(g.market.pushes) != 1 {
 		t.Fatalf("%d pushes running, want 1", len(g.market.pushes))
 	}
-	h, own := g.market.pushes[0].trees[0], g.market.segments[0].journeys[0].tree
+	h, own := g.market.pushes[0].trees[0], g.market.segs.seg(0).journeys[0].tree
 	if g.place(own) != 0 || g.place(h) != 1 || g.traffic.Result(h).Arrivals <= 0 {
 		t.Fatalf("the push running: the journey at %d, its copy at %d; want 0 and 1, the copy loaded", g.place(own), g.place(h))
 	}
@@ -310,7 +310,7 @@ func TestRestoreDuringAPush(t *testing.T) {
 	if !reflect.DeepEqual(r.TakeNotices(), g.TakeNotices()) {
 		t.Error("the notices differ")
 	}
-	if g.market.segments[0].wonPush == 0 {
+	if g.market.segs.seg(0).wonPush == 0 {
 		t.Error("the push won nobody")
 	}
 

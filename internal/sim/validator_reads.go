@@ -8,7 +8,6 @@ import (
 	"crypto/sha256"
 	"slices"
 
-	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/flow"
 )
 
@@ -127,7 +126,7 @@ var customerSections = []*optionalSection{activeSection, memoriesSection, reputa
 func (g *Game) CustomerStateHash() [sha256.Size]byte {
 	e := &g.enc
 	e.Reset()
-	g.market.encodeSegments(e)
+	g.market.segs.save().encode(e)
 	for _, sec := range g.optional {
 		if slices.Contains(customerSections, sec) {
 			sec.encode(g, e)
@@ -140,20 +139,10 @@ func (g *Game) CustomerStateHash() [sha256.Size]byte {
 // XE_s / E_s (MS v0.3 §6.4); false before a minute has ended, for a minute
 // without traffic and for a segment not active.
 func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
-	s := &g.market.segments[i]
-	if !g.monitoring.minuteRan || !s.active {
+	if !g.monitoring.minuteRan {
 		return 0, false
 	}
-	in := customers.MinuteInputs{}
-	for k := range s.journeys {
-		j := &s.journeys[k]
-		in.E += j.weight * j.last.e
-		in.XE += j.weight * j.last.xe
-	}
-	if !in.HasTraffic() {
-		return 0, false
-	}
-	return in.Apdex(), true
+	return g.market.segs.minuteApdex(i)
 }
 
 // SegmentTickResponse is segment i's last tick's requests and their
@@ -163,17 +152,7 @@ func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
 	if !g.monitoring.flowRan {
 		return 0, 0
 	}
-	for k := range g.market.segments[i].journeys {
-		out := g.traffic.Result(g.market.segments[i].journeys[k].tree)
-		if out == nil {
-			continue
-		}
-		if out.Arrivals > 0 {
-			weighted += out.RTot * out.Arrivals
-			arrivals += out.Arrivals
-		}
-	}
-	return weighted, arrivals
+	return g.market.segs.tickResponse(i, &g.traffic)
 }
 
 // ClassLoad is one call class's load at its box in the last tick's flow,
@@ -242,18 +221,18 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 			dst = append(dst, l)
 		}
 	}
-	first := make([]int, len(g.market.segments)) // each segment's first journey's tree
+	first := make([]int, g.market.segs.Len()) // each segment's first journey's tree
 	tree := 0
-	for i := range g.market.segments {
-		first[i] = tree
-		for k := range g.market.segments[i].journeys {
-			add(tree, g.market.segments[i].journeys[k].tree)
-			tree++
+	g.market.segs.eachJourney(func(i, k int, j *journey) {
+		if k == 0 {
+			first[i] = tree
 		}
-	}
+		add(tree, j.Tree())
+		tree++
+	})
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
-		for k := range p.journeys(g.market.segments) {
+		for k := range p.journeys(&g.market.segs) {
 			add(first[p.segment]+k, p.trees[k])
 		}
 	}

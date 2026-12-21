@@ -9,9 +9,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
-	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/notice"
@@ -104,30 +102,6 @@ func (g *Game) started() {
 	g.notify(NoticeGameStarted, Info, text, Field{Name: "briefing", Value: g.sc.Briefing})
 }
 
-// customersLost emits customers_lost for a minute in which customers left,
-// with the count by cause.
-func (m *market) customersLost(t int64, segment string, unhappy, other int64) {
-	m.out.Notify(t, NoticeCustomersLost, Warning,
-		fmt.Sprintf("%s cancelled their subscription: %d unhappy with the service, %d for other reasons.",
-			customersText(unhappy+other), unhappy, other),
-		Field{Name: "segment", Value: segment}, Field{Name: "unhappy", Value: intText(unhappy)}, Field{Name: "other", Value: intText(other)})
-}
-
-// customersWon emits customers_won for a minute in which customers joined,
-// from acquisition or from a marketing push. In a scenario that can start a
-// push it gives their source; without, the notice is v0.1's exactly.
-func (m *market) customersWon(t int64, segment string, count int64, source string) {
-	text := customersText(count) + " subscribed."
-	if source == sourcePush {
-		text = customersText(count) + " subscribed, from the marketing push."
-	}
-	fields := []Field{{Name: "segment", Value: segment}, {Name: "count", Value: intText(count)}}
-	if m.pushNotices {
-		fields = append(fields, Field{Name: "source", Value: source})
-	}
-	m.out.Notify(t, NoticeCustomersWon, Info, text, fields...)
-}
-
 // billed emits billing for a batch (MS v0.3 §11.1 item 6): its
 // subscription revenue, monthly and anniversary, its hosting charges and
 // its expenses (the recurring expenses, payroll included, and the service
@@ -200,33 +174,4 @@ func capitalize(s string) string {
 		return s
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
-}
-
-// renewalNotice emits renewal_upcoming: the account manager's outlook for
-// an account's renewal, a warning when at risk.
-func (m *market) renewalNotice(t int64, segment string, a registry.Account, renewal time.Time, outlook string) {
-	sev, read := Info, "on track"
-	if outlook == customers.OutlookAtRisk {
-		sev, read = Warning, "at risk"
-	}
-	m.out.Notify(t, NoticeRenewalUpcoming, sev,
-		fmt.Sprintf("%s's contract comes up for renewal on %s; the account manager says it is %s.", a.Label, registry.InstantText(renewal), read),
-		Field{Name: "segment", Value: segment}, Field{Name: "account", Value: a.ID}, Field{Name: "renewal", Value: registry.InstantText(renewal)}, Field{Name: "outlook", Value: outlook})
-}
-
-// accountRenewed emits account_renewed: the account's new term has started.
-func (m *market) accountRenewed(t int64, segment string, a registry.Account, next time.Time) {
-	m.out.Notify(t, NoticeAccountRenewed, Info,
-		fmt.Sprintf("%s renewed its contract; its next renewal is on %s.", a.Label, registry.InstantText(next)),
-		Field{Name: "segment", Value: segment}, Field{Name: "account", Value: a.ID}, Field{Name: "next_renewal", Value: registry.InstantText(next)})
-}
-
-// accountLost emits account_lost: the account did not renew, and why.
-func (m *market) accountLost(t int64, segment string, a registry.Account, cause string) {
-	why := "for other reasons"
-	if cause == customers.CauseUnhappy {
-		why = "unhappy with the service"
-	}
-	m.out.Notify(t, NoticeAccountLost, Critical, fmt.Sprintf("%s did not renew its contract, %s.", a.Label, why),
-		Field{Name: "segment", Value: segment}, Field{Name: "account", Value: a.ID}, Field{Name: "cause", Value: cause})
 }

@@ -101,7 +101,7 @@ func TestOrderOfSixBoxes(t *testing.T) {
 	}
 	// browse: gateway, auth service, auth database (called by the auth
 	// service), invoices (called by the gateway), main database.
-	browse := g.traffic.Input().Journeys[g.place(g.market.segments[0].journeys[1].tree)].Path
+	browse := g.traffic.Input().Journeys[g.place(g.market.segs.seg(0).journeys[1].tree)].Path
 	var callers []int
 	for _, c := range browse {
 		callers = append(callers, c.Caller)

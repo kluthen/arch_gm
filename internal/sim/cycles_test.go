@@ -84,9 +84,9 @@ func TestACycleResumesAcrossASave(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, cycleEdits...)
 	step(t, g, tickAt(5, 14, 0)+17)
 	r := restored(t, g)
-	if r.backOf(r.market.segments[2].journeys[0].tree)[hotelsBack] != g.backOf(g.market.segments[2].journeys[0].tree)[hotelsBack] ||
-		g.backOf(g.market.segments[2].journeys[0].tree)[hotelsBack] <= 0 {
-		t.Errorf("restored back edge %v, want %v", r.backOf(r.market.segments[2].journeys[0].tree), g.backOf(g.market.segments[2].journeys[0].tree))
+	if r.backOf(r.market.segs.seg(2).journeys[0].tree)[hotelsBack] != g.backOf(g.market.segs.seg(2).journeys[0].tree)[hotelsBack] ||
+		g.backOf(g.market.segs.seg(2).journeys[0].tree)[hotelsBack] <= 0 {
+		t.Errorf("restored back edge %v, want %v", r.backOf(r.market.segs.seg(2).journeys[0].tree), g.backOf(g.market.segs.seg(2).journeys[0].tree))
 	}
 	step(t, g, 3600)
 	step(t, r, 3600)
