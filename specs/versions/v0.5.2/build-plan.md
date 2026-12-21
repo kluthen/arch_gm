@@ -1790,7 +1790,8 @@ Architecture doc: §2, §3.4
 
 ### Chunk 23 — The site's inner types
 
-Status: planned
+Status: merged (w9, dd255aff)
+Record: 23 dd255aff (b83caae2): one commit, not 23a/23b (the halves interlock: `Orders` reads the player and tickets, `Known` reads all; logged); `Hardware` the front (24 methods: facts, the table of instants, `Replan`, `FailPart`, the save's orchestration), `hardwareState` gone; inner types `Shop`, `Parts` (40 methods, at the limit), `Arrays`, `Power`, `Reach`, `Work`, `Orders`, `Tickets`, `Player`, `Known`, plus stateless `Inventory` and `View` (`Arrays`, `Inventory` beyond the plan, split off `Parts` at 67); owners done with `files`; both exception lines gone; `Reads`, `Views` and the free functions gone; callers reach the inner types through accessors (`hardware.Parts().X()`: to the architect at the gate); goldens, reports, save bytes unchanged; bench parity.
 Wave: 9
 Owner: builder
 Depends on: chunks 20, 21, 28; G6

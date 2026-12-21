@@ -2491,3 +2491,41 @@ context 152k, $1.48 at API prices.
    `market_reads.go` (26's View), the five fields unexported. Not
    accessors returning inner pointers (D613). Sent to spec-writer for
    chunk 22's Scope and Done when.
+
+### Plan v33 (spec D629, a41b662e)
+
+Chunk 22 (wave 10) takes the market front's exported fields as counted
+work: 161 reaches (127 `g.market.<field>.x`, 31 `m.market.<field>.x`
+in `observables.go`, 3 `&g.market.Segs` handed out); the front runs
+the tick's order, save parts, one-line reads; fields unexported; Done
+when: no exported field on the front, the coordinator calls no inner
+type's method. 22 projected 237.5k peak (split 22a/22b holds); the
+chain 22 → 24 → 25 377k: **24 and 25 get their own owners.**
+
+### Chunk 23 merged (dd255aff, merge b83caae2)
+
+Builder; Done when met item by item (site's 132 methods and 27 fields
+shared out among ten inner types and the front; `Reads`, `Views`
+gone, one `site.View`; owners done; both exception lines gone; no
+behaviour change: goldens, 8 reports, save bytes unchanged). Checks
+green but for 21a's two re-keys. Bench first-server parity (563–569
+base vs 561–567; the machine slower than at M0's 343.9).
+
+- Deviations: one commit, not 23a/23b (the halves interlock); `Arrays`
+  and stateless `Inventory` beyond the plan's types (`Parts` would
+  have had 67 methods; it sits at 40); constructors free functions in
+  each owner's files; files outside the lists (`disks`, `boxlife`,
+  durability's site calls, `traffic/marks.go`, `sim` callers).
+- **For the gate's structural review:** callers outside `site` reach
+  the inner types through accessors (`hardware.Parts().X()`), the
+  pattern D629 refused for the market's front (D613: no accessor
+  returning an inner pointer); `Forces` a struct of inner-type
+  pointers. Chunk 26 (views) depends on the answer.
+- For the sync: `specification_sim_site_api`,
+  `specification_hardware_instants_queue`,
+  `specification_spares_and_orders_state` stale.
+- Context: the builder reached 314k at 100 tool calls (past the
+  ~250k watch line, under 350k).
+
+Figures: 1 agents, 100 tool calls, 21.6M tokens in / 177k out, max
+context 314k, $4.67 at API prices.
