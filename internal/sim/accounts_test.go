@@ -10,6 +10,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // contractSpec is a contract test scenario's variable parts: one contract
@@ -128,14 +129,14 @@ func TestContractSegmentFigures(t *testing.T) {
 	s := contractDefaults()
 	s.bakeries = true
 	_, g := loadContract(t, s)
-	firms := seamOf(&g.market).Seg(0)
-	if !seamOf(&g.market).HasContract(0) || seamOf(&g.market).HasContract(1) {
+	firms := market.SeamOf(&g.market).Seg(0)
+	if !market.SeamOf(&g.market).HasContract(0) || market.SeamOf(&g.market).HasContract(1) {
 		t.Fatal("firms is not the contract segment")
 	}
 	// (12000.00 + 5000.05) / 12 = 1416.670833…, rounded down.
 	wantMRR := money.Amount(1_416_670_833)
-	if firms.State().Customers != 2 || seamOf(&g.market).Seg(0).Users() != 150 || firms.MRR() != wantMRR {
-		t.Fatalf("customers %d, users %d, MRR %d; want 2, 150, %d", firms.State().Customers, seamOf(&g.market).Seg(0).Users(), firms.MRR(), wantMRR)
+	if firms.State().Customers != 2 || market.SeamOf(&g.market).Seg(0).Users() != 150 || firms.MRR() != wantMRR {
+		t.Fatalf("customers %d, users %d, MRR %d; want 2, 150, %d", firms.State().Customers, market.SeamOf(&g.market).Seg(0).Users(), firms.MRR(), wantMRR)
 	}
 	if v := g.value(g.monitoring.obsByName["firms.mrr"], 0); v.Int != int64(wantMRR) {
 		t.Errorf("firms.mrr %d", v.Int)
@@ -153,13 +154,13 @@ func TestContractSegmentFigures(t *testing.T) {
 	if !slices.Equal(g.optional, []*optionalSection{dailyBatchSection, memoriesSection, reputationSection, signalsSection, accountsSection, invoicesSection}) {
 		t.Errorf("sections %v, want the daily batch's, the memories', the reputation's, the signals', the accounts' and the open invoices'", g.optional)
 	}
-	if line, ok := seamOf(&g.market).SignalLine(0); !ok || len(line.Tickets) != 10 {
+	if line, ok := market.SeamOf(&g.market).SignalLine(0); !ok || len(line.Tickets) != 10 {
 		t.Errorf("firms' signals %+v, want delayed_signals with the contract kind's 10-minute ticket delay line", line)
 	}
 
 	// The users raise its signals, the customers the self-serve one's.
-	if float64(firms.People()) != 150 || float64(seamOf(&g.market).Seg(1).People()) != 10 {
-		t.Errorf("signal populations %v and %v, want 150 users and 10 customers", float64(firms.People()), float64(seamOf(&g.market).Seg(1).People()))
+	if float64(firms.People()) != 150 || float64(market.SeamOf(&g.market).Seg(1).People()) != 10 {
+		t.Errorf("signal populations %v and %v, want 150 users and 10 customers", float64(firms.People()), float64(market.SeamOf(&g.market).Seg(1).People()))
 	}
 
 	// The users make the arrivals: 150 users × 0.05 × activity 1.
@@ -167,7 +168,7 @@ func TestContractSegmentFigures(t *testing.T) {
 	if got := g.traffic.Input().Journeys[g.place(firms.Journey(0).Tree())].Arrivals; got != 150*0.05 {
 		t.Errorf("firms' arrivals %v, want 7.5", got)
 	}
-	if got := g.traffic.Input().Journeys[g.place(seamOf(&g.market).Seg(1).Journey(0).Tree())].Arrivals; got != 10*0.5 {
+	if got := g.traffic.Input().Journeys[g.place(market.SeamOf(&g.market).Seg(1).Journey(0).Tree())].Arrivals; got != 10*0.5 {
 		t.Errorf("bakeries' arrivals %v, want 5", got)
 	}
 
@@ -203,7 +204,7 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 	hours[1] = "1"
 	s.activity = strings.Join(hours, ",")
 	_, g := loadContract(t, s)
-	acme := seamOf(&g.market).Account(0, 0)
+	acme := market.SeamOf(&g.market).Account(0, 0)
 	if got := acme.Term().Mean(0.42); got != 0.42 {
 		t.Errorf("R_term of a term without traffic %v, want R itself", got)
 	}
@@ -215,7 +216,7 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 	if acme.Term().Count != 60 {
 		t.Fatalf("after an hour of traffic: %d minutes counted, want 60", acme.Term().Count)
 	}
-	r := seamOf(&g.market).Seg(0).State().Remembered
+	r := market.SeamOf(&g.market).Seg(0).State().Remembered
 	if acme.Term().Sum <= 59*r || acme.Term().Sum > 60 {
 		t.Errorf("R sum %v over 60 minutes, R now %v", acme.Term().Sum, r)
 	}
@@ -223,7 +224,7 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 	if acme.Term().Count != 60 {
 		t.Errorf("an hour without traffic counted: %d", acme.Term().Count)
 	}
-	if brill := seamOf(&g.market).Account(0, 1); brill.Term() != acme.Term() {
+	if brill := market.SeamOf(&g.market).Account(0, 1); brill.Term() != acme.Term() {
 		t.Errorf("every active account takes in the same minutes: %+v, %+v", brill.Term(), acme.Term())
 	}
 }
@@ -240,7 +241,7 @@ func TestAccountsRestore(t *testing.T) {
 	}
 	sc, g := loadContract(t, contractDefaults())
 	runTo(t, g, 2*3600)
-	c := seamOf(&g.market).Contract(0)
+	c := market.SeamOf(&g.market).Contract(0)
 	c.Account(1).ForceRenewals(0)
 	c.Account(1).ForceTerm(customers.Term{Sum: 30, Count: 60})
 	state, outputs := g.Encode(), g.EncodeOutputs()
@@ -251,7 +252,7 @@ func TestAccountsRestore(t *testing.T) {
 	if !bytes.Equal(r.Encode(), state) {
 		t.Fatal("the restored state encodes differently")
 	}
-	rc := seamOf(&r.market).Contract(0)
+	rc := market.SeamOf(&r.market).Contract(0)
 	for k := range c.AccountCount() {
 		if a, b := c.Account(k).Draw(), rc.Account(k).Draw(); a != b {
 			t.Errorf("account %d draws %v, restored %v", k, a, b)
@@ -260,8 +261,8 @@ func TestAccountsRestore(t *testing.T) {
 			t.Errorf("account %d renews at %d, restored %d", k, c.Account(k).RenewalTick(), rc.Account(k).RenewalTick())
 		}
 	}
-	if seamOf(&r.market).Seg(0).State().Customers != 2 || seamOf(&r.market).Seg(0).Users() != 150 || seamOf(&r.market).Seg(0).ContractMRR() != seamOf(&g.market).Seg(0).ContractMRR() {
-		t.Errorf("restored figures: %d customers, %d users, MRR %d", seamOf(&r.market).Seg(0).State().Customers, seamOf(&r.market).Seg(0).Users(), seamOf(&r.market).Seg(0).ContractMRR())
+	if market.SeamOf(&r.market).Seg(0).State().Customers != 2 || market.SeamOf(&r.market).Seg(0).Users() != 150 || market.SeamOf(&r.market).Seg(0).ContractMRR() != market.SeamOf(&g.market).Seg(0).ContractMRR() {
+		t.Errorf("restored figures: %d customers, %d users, MRR %d", market.SeamOf(&r.market).Seg(0).State().Customers, market.SeamOf(&r.market).Seg(0).Users(), market.SeamOf(&r.market).Seg(0).ContractMRR())
 	}
 	step(t, g, 600)
 	step(t, r, 600)
@@ -309,7 +310,7 @@ func TestAccountsDecodeRefuses(t *testing.T) {
 // @test-link [[rule_state_encoded_only_when_present]]
 func TestNoAccountsSectionWithoutContract(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
-	if slices.Contains(g.optional, accountsSection) || seamOf(&g.market).HasContract(0) {
+	if slices.Contains(g.optional, accountsSection) || market.SeamOf(&g.market).HasContract(0) {
 		t.Error("a self-serve game has accounts")
 	}
 }

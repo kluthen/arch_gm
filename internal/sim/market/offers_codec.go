@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The offers' save: the offer list and the checks of what it must give,
 // once read (the offers section).
@@ -65,7 +65,7 @@ func (of *offers) decodeOffer(d *decoder, tick int64) (offer, bool) {
 	if d.Err() != nil {
 		return o, false
 	}
-	if ev < 0 || ev >= int64(len(of.events)) || of.events[ev].offer == nil {
+	if ev < 0 || ev >= int64(of.events.Len()) || of.events.Event(int(ev)).Offer == nil {
 		d.Fail("an offer from event %d, which opens none", ev)
 		return o, false
 	}
@@ -144,10 +144,10 @@ const effectAddObjective = "add_objective"
 
 // offerFired reports whether the offer's origin fired at its opening tick.
 func (of *offers) offerFired(o *offer) bool {
-	ev := &of.events[o.event]
-	if !ev.background {
-		return o.occ == 0 && ev.outcome == EventFiredWithEffect && ev.tick == o.opened
+	ev := of.events.Event(o.event)
+	if !ev.Background {
+		return o.occ == 0 && ev.FiredWithEffect && ev.Tick == o.opened
 	}
-	return o.occ >= 1 && o.occ <= int64(len(ev.occTicks)) && ev.occOutcome[o.occ-1] == EventFiredWithEffect &&
-		ev.occTicks[o.occ-1] == o.opened
+	return o.occ >= 1 && o.occ <= int64(len(ev.OccTicks)) && of.events.OccurrenceFiredWithEffect(o.event, int(o.occ-1)) &&
+		ev.OccTicks[o.occ-1] == o.opened
 }

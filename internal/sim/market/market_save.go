@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The market's save parts (spec D636): the one entry the coordinator lists
 // the market's sections through, each part a pair of an encoder and a decoder
@@ -16,10 +16,10 @@ import (
 )
 
 // SaveParts is the market's save parts, a value hiding the front's pointer.
-type SaveParts struct{ m *market }
+type SaveParts struct{ m *Market }
 
 // Save is the market's save parts.
-func (m *market) Save() SaveParts { return SaveParts{m} }
+func (m *Market) Save() SaveParts { return SaveParts{m} }
 
 // EncodeSegments writes the segments' state, DecodeSegments reads it.
 func (v SaveParts) EncodeSegments(e *encoder) { v.m.segs.save().encode(e) }

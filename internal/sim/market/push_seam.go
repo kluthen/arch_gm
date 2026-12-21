@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The pushes' read and force methods (spec D611): what the tests ask of the
 // running pushes and of the objectives' counts, and the states they set by
@@ -8,9 +8,6 @@ package sim
 // @spec-link [[specification_sim_market_api]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
-
-// OriginEvent is the origin kind of a push an event started.
-const OriginEvent = originEvent
 
 // Count is the number of pushes running.
 func (ps *pushes) Count() int { return len(ps.list) }

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/sim/durability"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 	"github.com/kluthen/arch_gm/internal/sim/site"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 
@@ -194,11 +195,10 @@ type objective struct {
 	status ObjectiveStatus
 }
 
-// The flow plan's types, as traffic names them: a call tree's step, its
-// description, and the handles the sources hold.
+// The flow plan's types, as traffic names them: a call tree's step and
+// the handles the sources hold.
 type (
 	pathStep = traffic.PathStep
-	callTree = traffic.CallTree
 	handle   = traffic.Handle
 )
 
@@ -242,7 +242,7 @@ type Game struct {
 	fleet    boxes.Fleet
 	hardware site.Hardware
 	durabilityState
-	market market
+	market market.Market
 	books  books.Books
 	flowPlan
 	monitoring monitoring
@@ -339,8 +339,8 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.boxlife.Build(&g.fleet, &g.hardware, &g.disk)
 	g.buildAvailability()
-	g.market.open(s, set, c, &g.books, &g.outbox, &g.reads)
-	if err := g.market.buildSegments(g.fleet.Index); err != nil {
+	g.market.Open(s, set, c, &g.books, &g.outbox, &g.reads)
+	if err := g.market.BuildSegments(g.fleet.Index); err != nil {
 		return nil, err
 	}
 	if err := g.buildWorkloads(); err != nil {
@@ -363,7 +363,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.buildEvents(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
-	g.market.handEvents(g.events)
+	g.market.HandEvents(eventBook(g.events))
 	g.buildPushLost()
 	g.monitoring.open(s, &g.fleet, &g.hardware, &g.market, &g.books, &g.flowPlan)
 	g.monitoring.buildObservables(g)
@@ -389,10 +389,6 @@ func (g *Game) buildSensors() error {
 	}
 	return nil
 }
-
-// modelJourneyMix is the journey model whose journeys have their own
-// observables (MS v0.3 §6.2).
-const modelJourneyMix = "journey_mix"
 
 func (g *Game) buildObjectives() error {
 	for i, o := range g.sc.Objectives {

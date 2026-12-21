@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_contract_account_state]]
@@ -57,7 +57,7 @@ func (sv accountsSave) encode(e *encoder) {
 		e.Int(int64(len(c.accounts)))
 		for k := range c.accounts {
 			a := &c.accounts[k]
-			e.Int(a.originEvent)
+			e.Int(a.OriginEvent)
 			e.Int(a.originIndex)
 			e.Byte(uint8(a.status))
 			e.Int(a.termStart)
@@ -144,8 +144,8 @@ func (sv accountsSave) decodeSegmentAccounts(i int, d *decoder, tick int64, adde
 			if !ok {
 				return fmt.Errorf("account %d: origin (%d, %d), no add_account on this segment", k, ev, idx)
 			}
-			a.originEvent, a.originIndex, a.spec = ev, idx, spec
-		} else if ev != a.originEvent || idx != a.originIndex {
+			a.OriginEvent, a.originIndex, a.spec = ev, idx, spec
+		} else if ev != a.OriginEvent || idx != a.originIndex {
 			return fmt.Errorf("account %d: origin (%d, %d), not the file's (-1, %d)", k, ev, idx, k)
 		}
 		if a.brought {
@@ -260,7 +260,7 @@ func (sv accountsSave) issueLimit(a *account, tick int64) int64 {
 func (sv accountsSave) checkBroughtAccounts(i int, fileFirst int64, added [][2]int64, addedFirst []int64, tick int64) error {
 	c := sv.acs.contracts[i]
 	file := 0
-	for file < len(c.accounts) && c.accounts[file].originEvent < 0 {
+	for file < len(c.accounts) && c.accounts[file].OriginEvent < 0 {
 		file++
 	}
 	if len(c.accounts)-file != len(added) {
@@ -276,9 +276,9 @@ func (sv accountsSave) checkBroughtAccounts(i int, fileFirst int64, added [][2]i
 		first := fileFirst
 		if k >= file {
 			o := added[k-file]
-			if a.originEvent != o[0] || a.originIndex != o[1] {
+			if a.OriginEvent != o[0] || a.originIndex != o[1] {
 				return fmt.Errorf("account %s: origin (%d, %d), and the next account the offers add is (%d, %d)",
-					a.spec.ID, a.originEvent, a.originIndex, o[0], o[1])
+					a.spec.ID, a.OriginEvent, a.originIndex, o[0], o[1])
 			}
 			first = addedFirst[k-file]
 		}

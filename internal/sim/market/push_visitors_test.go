@@ -1,4 +1,4 @@
-package sim
+package market
 
 // A white-box test of one push's arithmetic, with no game: it moves with the
 // package (chunk 22b).

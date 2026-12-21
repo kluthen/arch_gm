@@ -1,4 +1,4 @@
-package sim
+package market
 
 // @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_segment_minute_pipeline]]
@@ -16,7 +16,7 @@ import (
 // minute inputs and changes its state, emitting its own notices.
 type segmentStage struct {
 	name string
-	run  func(m *market, i int, t int64, in customers.MinuteInputs)
+	run  func(m *Market, i int, t int64, in customers.MinuteInputs)
 }
 
 // segmentPipeline is the per-segment minute pipeline's hook table
@@ -36,20 +36,20 @@ var segmentPipeline = [...]segmentStage{
 
 // satisfactionStage runs the satisfaction model, then a contract segment's
 // accounts take the minute's R into their R_term.
-func satisfactionStage(m *market, i int, _ int64, in customers.MinuteInputs) {
+func satisfactionStage(m *Market, i int, _ int64, in customers.MinuteInputs) {
 	m.segs.satisfaction(i, in)
 	m.acc.accumulateTerms(i, in)
 }
 
 // signalsStage runs a delayed_signals segment's signals; under signals none
 // it does nothing.
-func signalsStage(m *market, i int, t int64, in customers.MinuteInputs) { m.sig.stage(i, t, in) }
+func signalsStage(m *Market, i int, t int64, in customers.MinuteInputs) { m.sig.stage(i, t, in) }
 
 // churnStage takes the customers churn lost, then emits customers_lost; an
 // anniversary segment's billing-day groups follow, and a delayed_signals
 // segment's unhappy leavers ask for refunds, due refund_delay after the
 // minute's end.
-func churnStage(m *market, i int, t int64, in customers.MinuteInputs) {
+func churnStage(m *Market, i int, t int64, in customers.MinuteInputs) {
 	lost := m.segs.churn(i, t, in)
 	if lost.Unhappy+lost.Other > 0 {
 		m.sig.requestRefunds(i, lost.Unhappy, t)
@@ -58,17 +58,17 @@ func churnStage(m *market, i int, t int64, in customers.MinuteInputs) {
 
 // acquisitionStage adds the customers won, at the company's reputation as
 // it is now, then emits customers_won.
-func acquisitionStage(m *market, i int, t int64, in customers.MinuteInputs) {
+func acquisitionStage(m *Market, i int, t int64, in customers.MinuteInputs) {
 	m.segs.acquisition(i, t, in)
 }
 
-// segmentsMinute recovers the company's reputation by a minute, then runs
+// SegmentsMinute recovers the company's reputation by a minute, then runs
 // every active segment's minute, segment by segment in scenario order, each
 // its whole minute: its customer-minutes of bad service from its own felt
 // Apdex, then the pipeline's stages in order. What one segment's stage does
 // to the reputation reaches the segments after it the same minute. shocks
 // are each segment's data losses' shocks, by index, nil for none.
-func (m *market) segmentsMinute(t int64, shocks [][]float64) error {
+func (m *Market) SegmentsMinute(t int64, shocks [][]float64) error {
 	if err := m.segs.recoverReputation(t); err != nil {
 		return err
 	}
@@ -95,11 +95,11 @@ func (m *market) segmentsMinute(t int64, shocks [][]float64) error {
 	return nil
 }
 
-// activateSegment activates segment i at tick tick, offer k's effect: the
+// ActivateSegment activates segment i at tick tick, offer k's effect: the
 // market's part of activateSegment, the segment telling tr its trees are on.
 // A contract segment's accounts wait for their first term, starting at the
 // next 00:00 UTC; any other segment's initial customers join at once.
-func (m *market) activateSegment(i, k int, tick int64, tr *traffic.Traffic) {
+func (m *Market) ActivateSegment(i, k int, tick int64, tr *traffic.Traffic) {
 	if s := m.segs.seg(i); s.Active() {
 		panic(fmt.Sprintf("sim: offer %s activates segment %s, already active", m.ofr.idOf(k), s.ID))
 	}
@@ -111,16 +111,16 @@ func (m *market) activateSegment(i, k int, tick int64, tr *traffic.Traffic) {
 
 // conversionStage converts the prospects of the marketing pushes on the
 // segment.
-func conversionStage(m *market, i int, t int64, in customers.MinuteInputs) { m.psh.convert(i, t, in) }
+func conversionStage(m *Market, i int, t int64, in customers.MinuteInputs) { m.psh.convert(i, t, in) }
 
-// checkBroughtSegments checks, once the offers are read, every segment's
+// CheckBroughtSegments checks, once the offers are read, every segment's
 // active flag against the activations the accepted offers made, and each
 // contract segment's accounts an offer brought: the added ones in
 // acceptance then effect order, each waiting for, or past, its first term's
 // start at the next 00:00 UTC after its acceptance or its segment's
 // activation. It derives each segment's won_offer and checks it against
 // won.
-func (m *market) checkBroughtSegments(tick int64) error {
+func (m *Market) CheckBroughtSegments(tick int64) error {
 	n := m.segs.Len()
 	activated := make([]int64, n)
 	for i := range activated {
@@ -133,7 +133,7 @@ func (m *market) checkBroughtSegments(tick int64) error {
 			switch ev.Kind {
 			case effectActivateSegment:
 				activated[m.ofr.segmentByID(ev.Params["segment"].Text)] = answered
-			case effectAddAccount:
+			case EffectAddAccount:
 				i := m.ofr.segmentByID(ev.Params["segment"].Text)
 				added[i] = append(added[i], [2]int64{int64(event), int64(n)})
 			}
@@ -165,7 +165,7 @@ func (m *market) checkBroughtSegments(tick int64) error {
 // never), then those offers added, origins as added lists them. The first
 // terms' starts are the offers' to say: the file accounts' follow the
 // activation, an added account's its offer's answer.
-func (m *market) checkBroughtAccounts(i int, activated int64, added [][2]int64, tick int64) error {
+func (m *Market) checkBroughtAccounts(i int, activated int64, added [][2]int64, tick int64) error {
 	addedFirst := make([]int64, len(added))
 	for n, o := range added {
 		addedFirst[n] = m.acc.nextMidnight(m.ofr.answeredAt(m.ofr.offerOf(int(o[0]))))

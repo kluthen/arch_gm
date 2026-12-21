@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The signals' read and force methods (spec D611, D636): the segments' delay
 // lines and the company's mentions, which the customers package types, as the

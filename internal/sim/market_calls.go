@@ -9,13 +9,16 @@ package sim
 // @spec-link [[specification_marketing_push_state]]
 // @spec-link [[specification_offer_state]]
 
-import "github.com/kluthen/arch_gm/internal/registry"
+import (
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/market"
+)
 
 // startPush puts a push on the running list from the current tick, adds
 // its copies of its segment's journeys to the flow's plan, laid out from
 // the tick's layout step, and, announced at_start, emits
 // marketing_push_started.
-func (g *Game) startPush(o pushOrigin, segment int, p registry.Push) {
+func (g *Game) startPush(o market.PushOrigin, segment int, p registry.Push) {
 	g.market.StartPush(o, segment, p, g.tick, &g.traffic, g.groups.pushes)
 }
 

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"slices"
 	"testing"
+
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // A game of a peak_end segment with remembered_hazard churn and an hour's
@@ -31,7 +33,7 @@ func TestPeakEndMemoriesInTheGame(t *testing.T) {
 	if !slices.Contains(g.optional, memoriesSection) {
 		t.Fatal("a peak_end game has no memories section")
 	}
-	s := seamOf(&g.market).Seg(0)
+	s := market.SeamOf(&g.market).Seg(0)
 	if r := valueOf(t, g, "bakeries.remembered"); !r.Data || r.Float != s.State().Remembered || r.Float <= s.State().Satisfaction {
 		t.Errorf("remembered at the start %+v; want R %v, above the stock %v", r, s.State().Remembered, s.State().Satisfaction)
 	}
@@ -52,8 +54,8 @@ func TestPeakEndMemoriesInTheGame(t *testing.T) {
 		t.Fatal(err)
 	}
 	sameGame(t, r, g)
-	if seamOf(&r.market).Seg(0).State().Remembered != s.State().Remembered {
-		t.Errorf("restored R %v; want %v", seamOf(&r.market).Seg(0).State().Remembered, s.State().Remembered)
+	if market.SeamOf(&r.market).Seg(0).State().Remembered != s.State().Remembered {
+		t.Errorf("restored R %v; want %v", market.SeamOf(&r.market).Seg(0).State().Remembered, s.State().Remembered)
 	}
 
 	// A truncated memories section is refused.
@@ -78,7 +80,7 @@ func TestNoMemoriesWithoutPeakEnd(t *testing.T) {
 	if slices.Contains(g.optional, memoriesSection) {
 		t.Error("a game without peak_end has the memories section")
 	}
-	s := seamOf(&g.market).Seg(0)
+	s := market.SeamOf(&g.market).Seg(0)
 	stepTo(t, g, 3600)
 	if v := valueOf(t, g, "bakeries.remembered"); v.Float != s.State().Satisfaction {
 		t.Errorf("remembered %v under asymmetric_stock; want the stock %v", v.Float, s.State().Satisfaction)

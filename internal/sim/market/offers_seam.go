@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The offers' read methods (spec D611): what the tests ask of the offers that
 // opened, as a record, never the fields.

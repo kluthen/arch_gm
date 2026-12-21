@@ -8,6 +8,7 @@ import (
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 	"github.com/kluthen/arch_gm/internal/sim/durability"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
@@ -156,9 +157,9 @@ func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
 	db := boxIndex(t, g, "db-main-1")
 	startRestore(t, g, "db-main-1", fullOf())
 	unreached := func() (n int) {
-		for i := range seamOf(&g.market).SegCount() {
-			for jk := range seamOf(&g.market).Seg(i).JourneyCount() {
-				j := seamOf(&g.market).Seg(i).Journey(jk)
+		for i := range market.SeamOf(&g.market).SegCount() {
+			for jk := range market.SeamOf(&g.market).Seg(i).JourneyCount() {
+				j := market.SeamOf(&g.market).Seg(i).Journey(jk)
 				if g.place(j.Tree()) < 0 {
 					continue
 				}

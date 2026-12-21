@@ -8,6 +8,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // The tick of 2027-01-05T00:00:00Z, the first 00:00 UTC after the offer.
@@ -97,7 +98,7 @@ func restoreSame(t *testing.T, g *Game) *Game {
 // @test-link [[req_offer_effects]]
 func TestContractSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: firms}, "+cobalt, true, false)
-	firms := seamOf(&g.market).Seg(0)
+	firms := market.SeamOf(&g.market).Seg(0)
 	if firms.Active() || g.place(firms.Journey(0).Tree()) >= 0 {
 		t.Fatal("the firms are active at the start")
 	}
@@ -113,7 +114,7 @@ func TestContractSegmentActivated(t *testing.T) {
 	if !firms.Active() || g.place(firms.Journey(0).Tree()) < 0 {
 		t.Fatal("the firms are not in the flow after the activation")
 	}
-	c := seamOf(&g.market).Contract(0)
+	c := market.SeamOf(&g.market).Contract(0)
 	if c.AccountCount() != 2 || c.Account(1).ID() != "cobalt" || c.Account(1).OriginEvent() != 0 || c.Account(1).OriginIndex() != 1 {
 		t.Fatalf("%d accounts", c.AccountCount())
 	}
@@ -175,7 +176,7 @@ func TestContractSegmentActivated(t *testing.T) {
 // @test-link [[specification_segment_activation]]
 func TestSelfServeSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
-	bakeries := seamOf(&g.market).Seg(1)
+	bakeries := market.SeamOf(&g.market).Seg(1)
 	restoreSame(t, g)
 	g.TakeNotices()
 	acceptDeal(t, g)
@@ -187,12 +188,12 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 	if !bakeries.Active() || bakeries.State().Customers != 10 || bakeries.State().Won != 10 || bakeries.WonOffer() != 10 {
 		t.Fatalf("bakeries: active %v, %d customers, won %d, won_offer %d", bakeries.Active(), bakeries.State().Customers, bakeries.State().Won, bakeries.WonOffer())
 	}
-	if !slices.ContainsFunc(seamOf(&g.market).MonthlyBills(), func(b ledger.SegmentBill) bool { return b.ID == "bakeries" && b.Customers == 10 }) {
-		t.Fatalf("bills %+v", seamOf(&g.market).MonthlyBills())
+	if !slices.ContainsFunc(market.SeamOf(&g.market).MonthlyBills(), func(b ledger.SegmentBill) bool { return b.ID == "bakeries" && b.Customers == 10 }) {
+		t.Fatalf("bills %+v", market.SeamOf(&g.market).MonthlyBills())
 	}
 	r := restoreSame(t, g)
-	if seamOf(&r.market).Seg(1).WonOffer() != 10 {
-		t.Fatalf("restored won_offer %d", seamOf(&r.market).Seg(1).WonOffer())
+	if market.SeamOf(&r.market).Seg(1).WonOffer() != 10 {
+		t.Fatalf("restored won_offer %d", market.SeamOf(&r.market).Seg(1).WonOffer())
 	}
 	stepTo(t, g, offerTick+3*3600)
 	stepTo(t, r, offerTick+3*3600)
@@ -205,7 +206,7 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 	fresh := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
 	stepTo(t, fresh, 1)
 	before := fresh.Encode()
-	seamOf(&fresh.market).Seg(1).ForceActive(true)
+	market.SeamOf(&fresh.market).Seg(1).ForceActive(true)
 	if bytes.Equal(fresh.Encode(), before) {
 		t.Fatal("the flag is not in the encoding")
 	}

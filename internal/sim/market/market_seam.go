@@ -1,9 +1,9 @@
-package sim
+package market
 
 // The market's test seam (spec D611, D636, specification_sim_market_api): what
 // the tests ask of the market's types and the states they set by hand,
 // through handles and methods, never through the types' fields. The one entry
-// is seamOf, on the model of site.ForcesOf: no non-test file calls it, held by
+// is SeamOf, on the model of site.ForcesOf: no non-test file calls it, held by
 // TestNoGameCodeCallsAForce. A handle holds the type's pointer out of the
 // tests' reach and returns values; the Force methods are plain writes only
 // test files call.
@@ -17,10 +17,10 @@ import (
 )
 
 // MarketSeam is the market's handle for the tests.
-type MarketSeam struct{ m *market }
+type MarketSeam struct{ m *Market }
 
-// seamOf is the market's seam, the one entry to its handles and forces.
-func seamOf(m *market) MarketSeam { return MarketSeam{m} }
+// SeamOf is the market's seam, the one entry to its handles and forces.
+func SeamOf(m *Market) MarketSeam { return MarketSeam{m} }
 
 // SegCount is the number of segments.
 func (v MarketSeam) SegCount() int { return v.m.segs.Len() }
@@ -106,7 +106,7 @@ func (v MarketSeam) ForcePipelineTrace(f func(segID, stage string)) (restore fun
 	saved := segmentPipeline
 	for i := range segmentPipeline {
 		st := saved[i]
-		segmentPipeline[i].run = func(m *market, seg int, t int64, in customers.MinuteInputs) {
+		segmentPipeline[i].run = func(m *Market, seg int, t int64, in customers.MinuteInputs) {
 			f(m.segs.seg(seg).ID, st.name)
 			st.run(m, seg, t, in)
 		}

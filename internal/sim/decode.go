@@ -275,7 +275,7 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 // when it was at the start or an accepted offer activated it; the accounts
 // offers brought are checked against their first term's start (spec D244).
 func (g *Game) consistency(d *decoder) {
-	if err := g.market.checkBroughtSegments(g.tick); err != nil {
+	if err := g.market.CheckBroughtSegments(g.tick); err != nil {
 		d.Fail("%v", err)
 		return
 	}

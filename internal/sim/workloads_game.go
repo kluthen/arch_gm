@@ -10,6 +10,7 @@ package sim
 
 import (
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 	"github.com/kluthen/arch_gm/internal/sim/workloads"
 )
 
@@ -19,7 +20,7 @@ type gameSegments struct{ g *Game }
 
 var _ workloads.Segments = gameSegments{}
 
-func (s gameSegments) segment(i int) (SegView, bool) {
+func (s gameSegments) segment(i int) (market.SegView, bool) {
 	seg := s.g.market.Segments().Seg(i)
 	return seg, seg.Active()
 }

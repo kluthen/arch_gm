@@ -104,6 +104,19 @@ package under `sim` lists only the ones below it.
   and `EgressFreeGB` as a function calling it. `Game` holds the front as
   one field of the embedded `durabilityState` struct, beside the disks and
   `boxlife`.
+- **Under `sim`, the market** (chunk 29, v0.5.2): `sim/market` (the
+  `Market` front, its five types, the views, the seam; imports `calendar`,
+  `customers`, `detmath`, `flow`, `ledger`, `money`, `registry`, `rng`,
+  `scenario`, `books`, the codec, `clock`, `notice` and `traffic`, never
+  `sim`; `rng` is allowed to it and to `site` only). `sim` keeps the public
+  types and constants the packages above name (`Receivable`,
+  `AccountOutcome`, `AccountStatus`, `OfferStatus`, `RenewalDraw`, the offer
+  statuses, the account outcomes and the market's notice kinds) by aliases
+  and declarations (`market_aliases.go`); `OfferInfo` embeds the market's and
+  adds the effects' words. `Game` holds the front as the field `market`. The
+  market reads the events and writes the validator's reads only through two
+  ports `sim` implements (`market_events.go`: `market.EventBook`,
+  `market.Reads`).
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -140,10 +153,10 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-Eight subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17
-and 20): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
-`workloads` and `durability` (§2); the others are still types in `sim`.
-Those eight and the market and monitoring are **extracted**: a
+Nine subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17,
+20 and 29): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
+`workloads`, `durability` and `market` (§2); the others are still types in
+`sim`. Those nine and monitoring are **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Two embedded
 structs of `Game` (`internal/sim/subsystems.go`) still group fields:
@@ -562,11 +575,11 @@ exported methods (v0.5.2 chunks 19, 20; D572, D577, D623).
 State: the `io_backlog`, `data` and `durability` sections; the
 `durability` section is a list of parts (§6).
 
-### 3.4 The market: `market` (`market.go`) and its types: signals, segments, accounts, pushes, offers
+### 3.4 The market: `market.Market` (`sim/market`) and its types: signals, segments, accounts, pushes, offers
 
-The market is five types in `sim` and a front (spec D622): `signals`,
-`segments`, `accounts`, `pushes` and `offers`, each a split owner in the
-ownership table. Inside the market a type reads and commands a sibling through
+The market is five types and a front in the package `sim/market` (spec
+D622, D637): `signals`, `segments`, `accounts`, `pushes` and `offers`, each a
+done owner in the ownership table. Inside the market a type reads and commands a sibling through
 a concrete pointer handed at build and changes another type's state only
 through that type's methods (spec D628); `segments` holds no pointer to any
 market type; a pair that would point at each other goes through the front.
@@ -607,14 +620,14 @@ market type; a pair that would point at each other goes through the front.
   save and its checks. It reads the segments (an effect's segment id). An
   accepted offer's effects are the coordinator's (`effects.go`); the
   coordinator answers (`market_calls.go`). State: the `offers` section.
-- the type `market` (`market.go`, `market_front.go`, `market_views.go`,
-  `market_save.go`) is the front: it holds the five in unexported fields
+- the type `Market` (`market.go`, `market_front.go`, `market_views.go`,
+  `market_save.go`, in `sim/market`) is the front: it holds the five in unexported fields
   (`sig`, `segs`, `acc`, `psh`, `ofr`; the coordinator reaches none of
   them, and none of their methods: spec D636), hands each its ports once at
-  build (`open`, `handEvents`: the scenario and registry set read only, a
+  build (`Open`, `HandEvents`: the scenario and registry set read only, a
   copy of the clock, `*books.Books`, the notice outbox, the validator's
   reads, the events read only, never grown) and the pointers it reads, and
-  writes the minute's order once (`segmentsMinute`): the reputation recovers,
+  writes the minute's order once (`SegmentsMinute`): the reputation recovers,
   then each active segment in scenario order lives its whole minute through
   the stage table (satisfaction, signals, churn, acquisition, conversion of
   a push's visitors; free functions on the front, not methods), so what one
@@ -662,7 +675,7 @@ market type; a pair that would point at each other goes through the front.
   (`segments_active` to `anniversary`), and its parts of `gates` (the
   running pushes' count and the blocked requests) and of `back_edges` (the
   count).
-- The tests' handles on the inner types are one entry, `seamOf(*market)`
+- The tests' handles on the inner types are one entry, `market.SeamOf(*Market)`
   (`market_seam.go`, on the model of `site.ForcesOf`; no non-test file calls
   it, `TestNoGameCodeCallsAForce`): `MarketSeam`, whose handles return
   values and whose `Force…` methods are the only writes a test makes of a
@@ -796,7 +809,7 @@ edges are set by `traffic` through the handle.
 
 Owns the observables and their lookup, whether a tick and a minute have
 run, the alert rules and their outbox. Handed once by `open`: the
-scenario, `*boxes.Fleet`, `*site.Hardware`, `*market`, `*books.Books`,
+scenario, `*boxes.Fleet`, `*site.Hardware`, `*market.Market`, `*books.Books`,
 `*flowPlan` (the flow's outputs read through `traffic`'s handles).
 Per call, `obsPorts` (implemented by `*Game`): `Customers`, the disks'
 and the workloads' observables and values (still on the game). The alert

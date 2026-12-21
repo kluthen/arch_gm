@@ -18,6 +18,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // The action kinds whose completion the simulation announces: the boxes'.
@@ -25,6 +26,13 @@ const (
 	actionRestart = boxes.ActionRestart
 	actionResize  = boxes.ActionResize
 )
+
+// eventOrigin is the event being fired: its index and its occurrence n
+// (0 for an event that is not background).
+type eventOrigin struct {
+	index int64
+	sub   int64
+}
 
 // entryGame is the registry.Game an entry is handed: the simulation's box
 // state machine, and who is making the change. A change made through the
@@ -37,7 +45,7 @@ type entryGame struct {
 	changed bool
 	// origin is the event being fired, for a push it starts; canPush says
 	// there is one.
-	origin  pushOrigin
+	origin  eventOrigin
 	canPush bool
 	// kind is the player's action being applied; noticed says the action
 	// gave its own notice, in place of action_started.
@@ -139,7 +147,7 @@ func (g *Game) oom(i int, t int64) {
 // and records whether it had an effect.
 func (g *Game) fire(i, n int) {
 	ev := &g.events[i]
-	eg := &entryGame{g: g, origin: pushOrigin{kind: originEvent, index: int64(i), sub: int64(n)}, canPush: true}
+	eg := &entryGame{g: g, origin: eventOrigin{index: int64(i), sub: int64(n)}, canPush: true}
 	o := EventFiredWithoutEffect
 	if ev.impl.Fire(eg, ev.target, ev.params) {
 		o = EventFiredWithEffect
@@ -370,7 +378,7 @@ func (e *entryGame) StartPush(segment int, p registry.Push) {
 	if !e.canPush {
 		panic("sim: StartPush outside an event")
 	}
-	e.g.startPush(e.origin, segment, p)
+	e.g.startPush(market.NewPushOrigin(market.OriginEvent, e.origin.index, e.origin.sub), segment, p)
 }
 
 // OpenOffer opens the offer of the event being fired, or of its background

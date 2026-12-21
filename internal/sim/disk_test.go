@@ -9,6 +9,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // The six-box fixture's steps at the main database: browse's and the
@@ -24,7 +25,7 @@ const (
 // journey k, and its journey's output.
 func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *flow.Output) {
 	t.Helper()
-	j := seamOf(&g.market).Seg(seg).Journey(k)
+	j := market.SeamOf(&g.market).Seg(seg).Journey(k)
 	for n, box := range j.Boxes() {
 		if g.fleet.ID(box) == id {
 			return &g.traffic.Outputs()[g.place(j.Tree())].Boxes[n], &g.traffic.Outputs()[g.place(j.Tree())]

@@ -7,6 +7,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/market"
 )
 
 // lookup is observable name's index, which must exist.
@@ -372,7 +373,7 @@ func wantChanges(t *testing.T, g *Game, want ...changeSummary) {
 
 // setCustomers forces the segment's customers, so a test controls what a
 // customers rule reads at the next evaluation.
-func setCustomers(g *Game, n int64) { seamOf(&g.market).Seg(0).ForceCustomers(n) }
+func setCustomers(g *Game, n int64) { market.SeamOf(&g.market).Seg(0).ForceCustomers(n) }
 
 // @test-link [[module_alert_engine]]
 // @test-link [[rule_alert_lifecycle]]

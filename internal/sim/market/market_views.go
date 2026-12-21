@@ -1,4 +1,4 @@
-package sim
+package market
 
 // The market's read-only value views (spec D636): one per inner type, which
 // the front returns by value. A view hides its pointer, has no pointer result
@@ -19,19 +19,19 @@ import (
 )
 
 // Signals is the signals' view.
-func (m *market) Signals() SignalsView { return SignalsView{&m.sig} }
+func (m *Market) Signals() SignalsView { return SignalsView{&m.sig} }
 
 // Segments is the segments' view.
-func (m *market) Segments() SegmentsView { return SegmentsView{&m.segs} }
+func (m *Market) Segments() SegmentsView { return SegmentsView{&m.segs} }
 
 // Accounts is the accounts' view.
-func (m *market) Accounts() AccountsView { return AccountsView{&m.acc} }
+func (m *Market) Accounts() AccountsView { return AccountsView{&m.acc} }
 
 // Pushes is the pushes' view.
-func (m *market) Pushes() PushesView { return PushesView{&m.psh, &m.segs} }
+func (m *Market) Pushes() PushesView { return PushesView{&m.psh, &m.segs} }
 
 // Offers is the offers' view.
-func (m *market) Offers() OffersView { return OffersView{&m.ofr} }
+func (m *Market) Offers() OffersView { return OffersView{&m.ofr} }
 
 // SignalsView reads the signals.
 type SignalsView struct{ sg *signals }
@@ -156,10 +156,10 @@ func (v JourneyView) Weight() float64 { return v.j.weight }
 func (v JourneyView) PathLen() int { return len(v.j.path) }
 
 // Path is the journey's path, one step per call.
-func (v JourneyView) Path() []pathStep { return v.j.path }
+func (v JourneyView) Path() []traffic.PathStep { return v.j.path }
 
 // Tree is the journey's call tree's handle in the flow's plan.
-func (v JourneyView) Tree() handle { return v.j.tree }
+func (v JourneyView) Tree() traffic.Handle { return v.j.tree }
 
 // Requires is the index of the journey it requires, −1 for none.
 func (v JourneyView) Requires() int { return v.j.requires }
@@ -245,6 +245,21 @@ func (v PushView) JourneyCount() int { return len(v.p.journeys(v.segs)) }
 
 // Journey is the push's segment's journey k.
 func (v PushView) Journey(k int) JourneyView { return JourneyView{&v.p.journeys(v.segs)[k]} }
+
+// OfferInfo is one offer that has opened, as the views read it, the effects'
+// sentences apart.
+type OfferInfo struct {
+	ID           string
+	Category     string
+	Title        string
+	Offer        string // the terms, in words
+	Requirements string // empty for none
+	Opened       time.Time
+	Deadline     time.Time
+	Status       OfferStatus
+	Answered     time.Time // zero while open
+	OpenedTick   int64
+}
 
 // OffersView reads the offers.
 type OffersView struct{ of *offers }
