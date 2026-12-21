@@ -133,32 +133,32 @@ done  workloads
 # push's prospects not won; the offers' an offer.
 owner signals
 type  signals internal/sim signals
-files signals internal/sim/signals.go
+files signals internal/sim/signals.go internal/sim/signals_seam.go
 split signals
 
 owner segments
-type  segments internal/sim segments segment journey journeyMinute
-files segments internal/sim/segments.go internal/sim/segments_minute.go internal/sim/segments_codec.go
+type  segments internal/sim segments segment journey journeyMinute SegSeam JourneySeam
+files segments internal/sim/segments.go internal/sim/segments_minute.go internal/sim/segments_codec.go internal/sim/segments_seam.go
 split segments
 
 owner accounts
-type  accounts internal/sim accounts account contract
-files accounts internal/sim/accounts.go internal/sim/accounts_step.go internal/sim/accounts_codec.go
+type  accounts internal/sim accounts account contract ContractSeam AccSeam
+files accounts internal/sim/accounts.go internal/sim/accounts_step.go internal/sim/accounts_codec.go internal/sim/accounts_seam.go
 split accounts
 
 owner pushes
-type  pushes internal/sim pushes push pushLost
-files pushes internal/sim/push.go internal/sim/push_codec.go internal/sim/push_objective.go
+type  pushes internal/sim pushes push pushLost PushSeam
+files pushes internal/sim/push.go internal/sim/push_codec.go internal/sim/push_objective.go internal/sim/push_seam.go
 split pushes
 
 owner offers
-type  offers internal/sim offers offer
-files offers internal/sim/offers.go internal/sim/offers_codec.go
+type  offers internal/sim offers offer OfferRec
+files offers internal/sim/offers.go internal/sim/offers_codec.go internal/sim/offers_seam.go
 split offers
 
 owner market
 type  market internal/sim market
-files market internal/sim/market.go internal/sim/market_front.go
+files market internal/sim/market.go internal/sim/market_front.go internal/sim/market_seam.go
 split market
 
 # Durability is the package sim/durability (chunk 20, v0.5.2): nine types (§8),

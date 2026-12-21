@@ -97,8 +97,8 @@ func restoreSame(t *testing.T, g *Game) *Game {
 // @test-link [[req_offer_effects]]
 func TestContractSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: firms}, "+cobalt, true, false)
-	firms := g.market.Segs.seg(0)
-	if firms.active || g.place(firms.journeys[0].tree) >= 0 {
+	firms := g.market.Seg(0)
+	if firms.Active() || g.place(firms.Journey(0).Tree()) >= 0 {
 		t.Fatal("the firms are active at the start")
 	}
 	g.TakeNotices()
@@ -110,20 +110,21 @@ func TestContractSegmentActivated(t *testing.T) {
 	if !slices.Contains(kinds, NoticeSegmentActivated) || slices.Contains(kinds, NoticeCustomersWon) {
 		t.Fatalf("notices %v", kinds)
 	}
-	if !firms.active || g.place(firms.journeys[0].tree) < 0 {
+	if !firms.Active() || g.place(firms.Journey(0).Tree()) < 0 {
 		t.Fatal("the firms are not in the flow after the activation")
 	}
-	c := g.market.Acc.contracts[0]
-	if len(c.accounts) != 2 || c.accounts[1].spec.ID != "cobalt" || c.accounts[1].originEvent != 0 || c.accounts[1].originIndex != 1 {
-		t.Fatalf("accounts %+v", c.accounts)
+	c := g.market.Contract(0)
+	if c.AccountCount() != 2 || c.Account(1).ID() != "cobalt" || c.Account(1).OriginEvent() != 0 || c.Account(1).OriginIndex() != 1 {
+		t.Fatalf("%d accounts", c.AccountCount())
 	}
-	for _, a := range c.accounts {
-		if !a.waiting || a.termStart != nextMidnightTick || a.invoices != 0 {
-			t.Fatalf("account %s: waiting %v, term from %d, %d invoices", a.spec.ID, a.waiting, a.termStart, a.invoices)
+	for k := range c.AccountCount() {
+		a := c.Account(k)
+		if !a.Waiting() || a.TermStart() != nextMidnightTick || a.Invoices() != 0 {
+			t.Fatalf("account %s: waiting %v, term from %d, %d invoices", a.ID(), a.Waiting(), a.TermStart(), a.Invoices())
 		}
 	}
-	if firms.Customers != 0 || firms.users != 0 || firms.mrr() != 0 || firms.Won != 0 || firms.wonOffer != 0 {
-		t.Fatalf("before the term: %d customers, %d users, MRR %d, won %d", firms.Customers, firms.users, firms.mrr(), firms.Won)
+	if firms.Customers != 0 || firms.Users() != 0 || firms.MRR() != 0 || firms.Won != 0 || firms.WonOffer() != 0 {
+		t.Fatalf("before the term: %d customers, %d users, MRR %d, won %d", firms.Customers, firms.Users(), firms.MRR(), firms.Won)
 	}
 	if at >= nextMidnightTick {
 		t.Fatal("accepted after the midnight")
@@ -135,8 +136,8 @@ func TestContractSegmentActivated(t *testing.T) {
 	if g.Hash() != waiting.Hash() {
 		t.Fatal("the game restored while its accounts waited diverged")
 	}
-	if firms.Customers != 2 || firms.users != 160 || firms.Won != 2 || firms.wonOffer != 2 {
-		t.Fatalf("after the term's start: %d customers, %d users, won %d, won_offer %d", firms.Customers, firms.users, firms.Won, firms.wonOffer)
+	if firms.Customers != 2 || firms.Users() != 160 || firms.Won != 2 || firms.WonOffer() != 2 {
+		t.Fatalf("after the term's start: %d customers, %d users, won %d, won_offer %d", firms.Customers, firms.Users(), firms.Won, firms.WonOffer())
 	}
 	issued := 0
 	for _, r := range g.Receivables() {
@@ -144,7 +145,7 @@ func TestContractSegmentActivated(t *testing.T) {
 			issued++
 		}
 	}
-	if issued != 2 || c.accounts[0].invoices != 1 || c.accounts[1].invoices != 1 {
+	if issued != 2 || c.Account(0).Invoices() != 1 || c.Account(1).Invoices() != 1 {
 		t.Fatalf("%d invoices issued at the term's start, %+v", issued, g.Receivables())
 	}
 	end := restoreSame(t, g)
@@ -154,12 +155,12 @@ func TestContractSegmentActivated(t *testing.T) {
 		t.Fatalf("result %+v", res.Segments)
 	}
 
-	c.accounts[1].invoices = 0
+	c.Account(1).ForceInvoices(0)
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
 		t.Fatal("an encoding with the added account's first invoice not issued restored")
 	}
-	c.accounts[1].invoices = 1
-	c.accounts = c.accounts[:1]
+	c.Account(1).ForceInvoices(1)
+	c.ForceTruncate(1)
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
 		t.Fatal("an encoding without the added account restored")
 	}
@@ -174,7 +175,7 @@ func TestContractSegmentActivated(t *testing.T) {
 // @test-link [[specification_segment_activation]]
 func TestSelfServeSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
-	bakeries := g.market.Segs.seg(1)
+	bakeries := g.market.Seg(1)
 	restoreSame(t, g)
 	g.TakeNotices()
 	acceptDeal(t, g)
@@ -183,15 +184,15 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 			t.Fatalf("customers_won on the activation: %+v", n)
 		}
 	}
-	if !bakeries.active || bakeries.Customers != 10 || bakeries.Won != 10 || bakeries.wonOffer != 10 {
-		t.Fatalf("bakeries: active %v, %d customers, won %d, won_offer %d", bakeries.active, bakeries.Customers, bakeries.Won, bakeries.wonOffer)
+	if !bakeries.Active() || bakeries.Customers != 10 || bakeries.Won != 10 || bakeries.WonOffer() != 10 {
+		t.Fatalf("bakeries: active %v, %d customers, won %d, won_offer %d", bakeries.Active(), bakeries.Customers, bakeries.Won, bakeries.WonOffer())
 	}
-	if !slices.ContainsFunc(g.market.Segs.monthlyBills(), func(b ledger.SegmentBill) bool { return b.ID == "bakeries" && b.Customers == 10 }) {
-		t.Fatalf("bills %+v", g.market.Segs.monthlyBills())
+	if !slices.ContainsFunc(g.market.MonthlyBills(), func(b ledger.SegmentBill) bool { return b.ID == "bakeries" && b.Customers == 10 }) {
+		t.Fatalf("bills %+v", g.market.MonthlyBills())
 	}
 	r := restoreSame(t, g)
-	if r.market.Segs.seg(1).wonOffer != 10 {
-		t.Fatalf("restored won_offer %d", r.market.Segs.seg(1).wonOffer)
+	if r.market.Seg(1).WonOffer() != 10 {
+		t.Fatalf("restored won_offer %d", r.market.Seg(1).WonOffer())
 	}
 	stepTo(t, g, offerTick+3*3600)
 	stepTo(t, r, offerTick+3*3600)
@@ -204,7 +205,7 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 	fresh := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
 	stepTo(t, fresh, 1)
 	before := fresh.Encode()
-	fresh.market.Segs.seg(1).active = true
+	fresh.market.Seg(1).ForceActive(true)
 	if bytes.Equal(fresh.Encode(), before) {
 		t.Fatal("the flag is not in the encoding")
 	}

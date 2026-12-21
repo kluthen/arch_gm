@@ -156,13 +156,14 @@ func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
 	db := boxIndex(t, g, "db-main-1")
 	startRestore(t, g, "db-main-1", fullOf())
 	unreached := func() (n int) {
-		for i := range g.market.Segs.Len() {
-			for _, j := range g.market.Segs.seg(i).journeys {
-				if g.place(j.tree) < 0 {
+		for i := range g.market.SegCount() {
+			for jk := range g.market.Seg(i).JourneyCount() {
+				j := g.market.Seg(i).Journey(jk)
+				if g.place(j.Tree()) < 0 {
 					continue
 				}
-				for k, st := range j.path {
-					if st.Box == db && g.traffic.Input().Journeys[g.place(j.tree)].Path[k].Unreached {
+				for k, box := range j.Boxes() {
+					if box == db && g.traffic.Input().Journeys[g.place(j.Tree())].Path[k].Unreached {
 						n++
 					}
 				}
