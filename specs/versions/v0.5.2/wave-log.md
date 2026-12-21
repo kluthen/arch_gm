@@ -2640,3 +2640,13 @@ context 314k, $4.67 at API prices.
 | driver (top level) | driver session 717ab7b1 | 51 | 180k | $3.67 |
 | chunk-builder | Build chunk 21b | 60 | 152k | $1.48 |
 | senior-executor | Build chunk 28 | 56 | 128k | $2.38 |
+
+#### Wave 9: merged (2026-12-21)
+
+- **The owner:** "ok" to the merge and push. `v0.5.2-w9` merged into
+  `main` `--no-ff` as 54c00046 and pushed (G3). Worktrees and the
+  wave's branches removed.
+- **For the next driver (wave 10, fresh session):** read the model,
+  the plan's header, gates, waves and deltas, the wave 9 gate entry's
+  last bullets and this one. κ = 2. Open: the owner's end review of
+  D619–D632 and the reviewer's three points; G9 at the release's close.
