@@ -3107,3 +3107,21 @@ worded does not hold (each leaving field is replaced by its type's);
 `Game` kept at 25 fields by sharing embedded structs (decided in the
 owner's stead in D643); G8 will likely cover fields (25 vs 20) as
 well as methods.
+
+### Chunk 26 dispatched; chunk 30's peek (documentalist, 1877188d)
+
+Chunk 26 to a `chunk-builder` (branch `v0.5.2-c26-views`), cut after
+0fc164c9. Chunk 30's peek: **PROCEED**; capture
+`specification_sim_join_reads`; `specification_sim_package_views`
+aligned to D642/D643; `specification_sim_notice_outbox` back to DRAFT
+(describes code not yet written). Three corrections to chunk 30
+(`TakeNotices` stays on `Game`, eight methods move; Revisions add
+`api_game_reads` and `rule_felt_on_whole_customer_state`;
+`CustomerStateHash`'s encoder against the view rule and allocations)
+to spec-writer as plan v40.
+- **Plan v40** (spec-writer, 6c797fce): chunk 30 only. Eight notice
+  methods move, `TakeNotices` stays on `Game`, the outbox a named field
+  (never embedded); the two Revisions; `specification_sim_join_reads`
+  on Atoms; `CustomerStateHash` a local encoder per call (no write by a
+  read type; the per-minute allocation is outside the zero-allocation
+  rule, which measures `Step`).
