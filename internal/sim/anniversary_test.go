@@ -110,7 +110,7 @@ func TestAnniversaryYearly(t *testing.T) {
 	if r.Segments[0].MRRStart != want || r.Segments[0].MRREnd != want {
 		t.Errorf("MRR %d to %d, want %d", r.Segments[0].MRRStart, r.Segments[0].MRREnd, want)
 	}
-	if v := g.value(g.monitoring.obsByName["mrr"], g.Tick()); v.Int != int64(want) {
+	if v := g.value(obsAt(g, "mrr"), g.Tick()); v.Int != int64(want) {
 		t.Errorf("the mrr observable: %+v, want %d", v, want)
 	}
 

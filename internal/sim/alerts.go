@@ -256,3 +256,12 @@ func (m *monitoring) takeAlertChanges() []AlertChange {
 	m.alertOutbox = nil
 	return out
 }
+
+// RuleCount is the number of alert rules set.
+func (m *monitoring) RuleCount() int { return len(m.rules) }
+
+// ForceRuleState sets rule i's alert's state, for a test.
+func (m *monitoring) ForceRuleState(i int, s AlertState) { m.rules[i].state = s }
+
+// ForceRuleFresh marks rule i as set in the tick being run, for a test.
+func (m *monitoring) ForceRuleFresh(i int) { m.rules[i].fresh = true }
