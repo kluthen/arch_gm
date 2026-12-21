@@ -13,6 +13,7 @@ dependents:
   - [[rule_social_spike]]
   - [[rule_support_tickets_notice]]
   - [[specification_signal_delay_lines]]
+  - [[specification_sim_market_front]]
 version: 0.3
 human_name: Signals without monitoring
 parents:

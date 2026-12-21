@@ -21,6 +21,8 @@ dependents:
   - [[rule_validator_hardware_checks]]
   - [[rule_validator_hardware_warnings]]
   - [[specification_sim_site_api]]
+  - [[specification_sim_site_front]]
+  - [[specification_sim_site_view]]
 type: REQUIREMENT
 version: 0.5
 priority: 1

@@ -9,6 +9,7 @@ parents:
   - [[rule_tick_processing_order]]
 dependents:
   - [[specification_hardware_instants_queue]]
+  - [[specification_sim_site_front]]
 type: RULE
 human_name: Hardware instants within a tick
 tags: [v0.4, hardware, determinism, clock]

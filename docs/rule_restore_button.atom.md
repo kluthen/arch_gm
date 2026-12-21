@@ -12,6 +12,7 @@ parents:
   - [[req_data_durability]]
 dependents:
   - [[specification_sim_restore]]
+  - [[specification_sim_restore_state]]
 ---
 
 # The restore button restores into its own box

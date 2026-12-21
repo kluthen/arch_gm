@@ -13,6 +13,7 @@ dependents:
   - [[specification_restore_expected_end]]
   - [[specification_sim_restore]]
   - [[specification_sim_restore_description]]
+  - [[specification_sim_restore_state]]
 ---
 
 # A restore's phases and time
