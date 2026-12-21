@@ -2342,3 +2342,56 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   plan's header, gates, waves and deltas, and this entry. κ = 2 (21 ∥
   28, then 23). Open: the owner's end review of D619–D626; G9 at the
   release's close.
+
+## Wave 9 — chunks 21, 28, 23 (started 2026-12-21)
+
+Branch `v0.5.2-w9` in `/home/bastien/work/arch_gm-wt/v0.5.2-w9`, cut
+from `main` c4681ff4 (the status fix: waves 5 and 7 marked merged, the
+versions index brought to the code; pushed on the owner's word).
+Driven from the owner's session, which started it on the owner's word
+("we will continue with the next waves"). κ = 2.
+
+### Preflight (documentalist, c6193793)
+
+| Chunk | Verdict | Sign-off pending |
+|---|---|---|
+| 21 | PROCEED | none |
+| 28 | PROCEED | none |
+| 23 | PROCEED | none |
+
+- **Captures** (DRAFT, architecture): `specification_sim_market_front`
+  (21); `specification_sim_restore_state`,
+  `specification_sim_durability_seam` (28);
+  `specification_sim_site_front`, `specification_sim_site_view` (23).
+  The 28 → 23 interface: every site call in durability stays on the
+  concrete `*site.Hardware`; no type split off `restoreState`, nor the
+  seam type, holds a site pointer.
+- **Plan corrections** to spec-writer, applied before any chunk: plan
+  v31, spec D627 (4797ab18): 23 also depends on 21 (both change
+  `segments.go`, `boxes.go`); the three chunks' Atoms lines; chunk 28's
+  ten accessors; chunk 21's file list made explicit (its coordinator
+  method moves are spec-writer's calls under the hand-over, in D627,
+  for the owner's end review).
+- **Drift for the wave sync:** `specification_durability_api` (the
+  front's accessors become `Seam()`), `specification_sim_site_api`
+  (23 changes `Reads`, `Views`, `Forces`), and
+  `specification_spares_and_orders_state` (stale paths since chunk 12).
+- **Order:** 21a ∥ 28; 21b after 21a (21's split rule); 23 after 21b
+  and 28. 21 and 28 both touch `losses_test.go` and `restore_test.go`
+  on different lines: the second to merge resolves.
+
+### Review of D619–D626 (reviewer, at the owner's request)
+
+OKAY for the set; nothing blocks waves 9–11. D619, D620, D622–D626
+sound; D621 a concern, not blocking. Three points for the owner's end
+review:
+
+1. D621 reworded MS §4 item 9, an owner-approved acceptance item (M0
+   "never re-measured between cuts" → M0's revision re-run interleaved
+   beside each wave's): confirm or restore.
+2. D622 reads cut 3's "nothing on `Game`" as allowing one-line exported
+   reads until chunk 26: confirm (G5: no cut narrowed by a log entry).
+3. Cut 3 was recorded met under G5 with its exception line
+   (`restoreState`, "removed by cut 3") still open (chunk 28 fixes it).
+   **For G9 at the release gate:** check every "removed by cut N" line
+   was removed by its cut.
