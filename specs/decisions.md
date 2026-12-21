@@ -2509,3 +2509,12 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   layout to a new `flow_layout.go`, the availability to `effects.go`,
   `consistency` to `decode.go`). Now in:
   [build plan](versions/v0.5.2/build-plan.md) v31, chunks 21, 23, 28.
+- **D628 (2026-12-21): the market's types may call each other (the
+  architect's ruling, mid-wave 9).** Structural, the architect's call,
+  no owner gate: inside the market a type reads and commands its siblings
+  through concrete pointers handed at build, changing another's state
+  only through that type's methods; `segments` at the bottom, holding no
+  market pointer; a pair that would point at each other goes through the
+  front. For chunk 22: `market` exports the added-account callback's type,
+  keyed by the segment's ID, so `sim` reads no market internals. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v32, chunks 21, 22.

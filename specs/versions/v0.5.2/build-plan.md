@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v31 (2026-12-21): wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
+Status: v32 (2026-12-21): the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -1702,6 +1702,11 @@ Architecture doc: §3.4
   methods lower by the market's share, the figure in the commit; no
   market type over the limits; each owner marked split with its
   `files` records, the ownership check passing; everything passes.
+  "Shared out" is about where logic lives, not calls (spec D628): a
+  type may read and command a sibling through a pointer handed at
+  build, changing its state only through its methods; `segments`
+  holds no pointer to another market type; two types that would point
+  at each other go through the front.
 - Verification: chunk checks.
 - Split rule: 21a signals, segments, accounts; 21b pushes, offers, the
   front.
@@ -1724,7 +1729,12 @@ Architecture doc: §2, §3.4
   `back_edges` (the push count, the blocked) exported to the
   coordinator's list of parts, the sections' four parts each in
   [MS §11.2](master-spec.md#112-the-save)'s order; the market's owners
-  marked done.
+  marked done; in 22b, the accounts' decode callback
+  (`addedAccountOf`, `internal/sim/accounts_codec.go`) declared and
+  exported by `market` and keyed by the segment's ID (a `string`), not
+  its index, with `Game.addedAccount` (`internal/sim/effects.go`) and
+  its hand-over in `internal/sim/market_sections.go` changed to match
+  (spec D628).
 - Creates: `internal/sim/market/` and its tests.
 - Changes: the market's files of chunk 21; their tests
   `internal/sim/accounts_test.go`, `internal/sim/segments_test.go`,
@@ -1735,7 +1745,9 @@ Architecture doc: §2, §3.4
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table, the exceptions list.
-- Interfaces: the market's types — chunk 21.
+- Interfaces: the market's types — chunk 21; the exported
+  added-account callback type, `func(segmentID string, ev, idx int64)
+  (registry.Account, bool)` (spec D628).
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
@@ -1743,7 +1755,9 @@ Architecture doc: §2, §3.4
   types and front are in `internal/sim/market`; `sim` holds of the
   market only `Game`'s field for it, the coordinator's calls into its
   front, the save's parts as the coordinator lists them, and
-  `market_reads.go`'s one-line exported reads (spec D622); no type
+  `market_reads.go`'s one-line exported reads (spec D622);
+  `Game.addedAccount` takes a segment's ID and reads nothing of the
+  market's (spec D628); no type
   over the limits; the market's owners marked done in the ownership
   table, with their `files` records; everything passes.
 - Verification: chunk checks.
