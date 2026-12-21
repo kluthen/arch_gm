@@ -2445,3 +2445,32 @@ to `.Seam()`.
 
 Figures: 1 agents, 134 tool calls, 26.8M tokens in / 128k out, max
 context 285k, $4.64 at API prices.
+
+### Mid-wave: the architect on 21a (spec D628, plan v32, 1b9ed6fe)
+
+ALLOWED: inside the market a type reads and commands a sibling through
+pointers handed at build, changing its state only through its own
+methods; `segments` at the bottom; a knot goes through the front.
+`addedAccountOf` acceptable (a peek, decode only). For chunk 22: the
+callback keyed by the segment's ID, its type exported by `market`
+(added to 22 by spec-writer).
+
+### Chunk 21b merged (16e62dae, merge ed44b6b8)
+
+Builder; checks green, `quality-chunk` passing but for 21a's two
+re-keys (for the gate); goldens, reports unchanged; bench first-server
+522–527 vs 507–520 on the wave branch (noise; not against M0).
+`pushes`, `offers` own types, `market` the front and split; the
+`market` exception line deleted; `Game` 246 → 245 (exceptions line
+lowered to 245). Coordinator moves done; `startPush`, `endPushes`,
+`answerOffer` kept on `Game` in a new `market_calls.go`. Choices: the
+front's five fields exported (`Sig`, `Segs`, `Acc`, `Psh`, `Ofr`) for
+the coordinator's reads; `pushOrigin` in no owner's list. Pointers:
+`pushes` → `offers` → `segments`; no cycle.
+
+**To the architect before 23:** `Game` lowered by 1 against a scope of
+27 market methods on `Game` (Done when: "lower by the market's
+share") — met or short; and the exported fields against chunks 22, 26.
+
+Figures: 1 agents, 60 tool calls, 6.5M tokens in / 48k out, max
+context 152k, $1.48 at API prices.
