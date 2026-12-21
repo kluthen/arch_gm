@@ -2395,3 +2395,19 @@ review:
    (`restoreState`, "removed by cut 3") still open (chunk 28 fixes it).
    **For G9 at the release gate:** check every "removed by cut N" line
    was removed by its cut.
+
+### Chunk 28 merged (6526aa3c, merge 33f65452)
+
+Senior owner; Done when met item by item: `restoreState` 19 fields;
+no `restoreState` exception line (shape check exits 0); `Front` 29
+methods, the test accessors and forces on `Seam`; no expectation
+changed, save bytes and goldens unchanged. Chunk checks all pass,
+`quality-chunk` included (`restore.go` excess 438 → 358).
+Deviations: a new file `durability/restore_state.go` against "Creates:
+none" (the split types kept out of the size offender `restore.go`);
+the bench left for the wave gate. No port, callback or cycle added.
+The `.Seam()` rewrite of the tests' calls was passed to 21a's owner
+for its merge.
+
+Figures: 1 agents, 56 tool calls, 5.4M tokens in / 34k out, max
+context 128k, $2.38 at API prices.

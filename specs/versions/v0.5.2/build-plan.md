@@ -1993,7 +1993,8 @@ Architecture doc: §3, §4, §6, §7
 
 ### Chunk 28 — A restore's state within the limits; the front's test seam
 
-Status: planned
+Status: merged (w9, 6526aa3c)
+Record: 28 6526aa3c (33f65452): `restoreState` 24 → 19 fields, `restoreStage`, `restoreLegs`, `restoreWay` split off in a new `internal/sim/durability/restore_state.go` (the plan said Creates none: the split types kept out of `restore.go`, a size offender; logged); its exception line gone; `Front.Seam()` and `Seam` (ten accessors, two forces), `Front` 40 → 29 methods; every site call stays on `rs.hardware *site.Hardware` (23's premise); save bytes and goldens unchanged; bench left for the gate.
 Wave: 9
 Owner: senior (the save round trip of a restore's state, field by field through the restores' encoder and decoder; the order of a restore's phases, which reads and sets the state split off)
 Depends on: chunk 20; G6
