@@ -2581,3 +2581,28 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   chunk 29, the third part of chunk 22, in wave 10 before 24 and 25.
   Now in: [build plan](versions/v0.5.2/build-plan.md) v36, chunks 22,
   24, 25, 29, gates, waves.
+- **D638 (2026-12-21): the market's views change no state and leak no
+  pointer by any route; one route to each read (the architect's wave 10
+  gate, F1–F3, F5).** Structural, the architect's call, no owner gate;
+  applied as chunk 26's changes, no fix chunk: `SettleAnniversary` a
+  front command, `HasGroups` and a groups value, `Step(i)` for `Path`,
+  the five getters on `market.View`, the ownership test following calls.
+  Now in: [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
+- **D639 (2026-12-21): `Game.Offers()` stays a coordinator read (F4;
+  decided in the owner's stead).** It joins the market's offer info with
+  the effects registry's texts, which the market doesn't own. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
+- **D640 (2026-12-21): chunk 26 narrows the direction table (F7;
+  decided in the owner's stead).** `sim/market` loses `sim/boxes`,
+  `sim/boxlife`, `sim/disks`, `sim/site`; `sim/monitoring` loses
+  `detmath`, `registry`, `notice`: none imported, and an unused
+  allowance would let the market reach `site` unreviewed. Code, so a
+  chunk's, not the sync's. The three `intText` copies are a one-line
+  `strconv` call, not a rule: no chunk. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
+- **D641 (2026-12-21): chunk 27's schedule is the market's `EventBook`
+  by pointer and owns the duration draw (F6; decided in the owner's
+  stead).** The build-time copy of the events' slice header holds only
+  while no event is added after build; the draw is a decision, not an
+  adapter's. Now in: [build plan](versions/v0.5.2/build-plan.md) v37,
+  chunk 27.
