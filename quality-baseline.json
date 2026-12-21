@@ -211,9 +211,9 @@
         "complexity": 16
       },
       {
-        "file": "internal/sim/accounts.go",
-        "line": 502,
-        "name": "(*market).checkAccount",
+        "file": "internal/sim/accounts_codec.go",
+        "line": 167,
+        "name": "(accountsSave).checkAccount",
         "complexity": 27
       },
       {
@@ -234,12 +234,7 @@
         "name": "(*restores).start",
         "complexity": 18
       },
-      {
-        "file": "internal/sim/market.go",
-        "line": 92,
-        "name": "(*market).buildSegments",
-        "complexity": 29
-      },
+
       {
         "file": "internal/sim/observables.go",
         "line": 184,
@@ -257,6 +252,12 @@
         "line": 44,
         "name": "(*Game).checks",
         "complexity": 35
+      },
+      {
+        "file": "internal/sim/segments.go",
+        "line": 308,
+        "name": "(*segments).buildSegment",
+        "complexity": 25
       },
       {
         "file": "internal/sim/state.go",
