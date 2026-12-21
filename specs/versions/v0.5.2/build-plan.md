@@ -120,9 +120,9 @@ corrected.
 | 2 | 6, 7, 8 | wave 1 | merged into `main` (2026-12-16) |
 | 3 | 9, 10 | wave 2 | merged into main (ba17708b) — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | merged into main (4a52dc1a) — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
-| 5 | 13, 14 | wave 4; G4 | gated (2026-12-16), merge on the owner's word — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
+| 5 | 13, 14 | wave 4; G4 | merged into main (81ec0b1d) — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
 | 6 | 15, 16 | wave 5 | merged into main (47eaa455) — two chunks: both change the flow phase after 14; 15 before 16 |
-| 7 | 17, 18 | wave 6 | gated (2026-12-17), merge on the owner's word — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
+| 7 | 17, 18 | wave 6 | merged into main (9bfd8c9b) — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
 | 8 | 19, 20 | wave 7 | merged into main (2026-12-17) — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
 | 9 | 21, 23, 28 | wave 8; G6 | planned — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28 then 23 (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`); 22 needs 21 |
 | 10 | 22, 24, 25 | wave 9 | planned |
