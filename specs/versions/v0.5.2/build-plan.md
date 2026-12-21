@@ -1929,7 +1929,8 @@ Architecture doc: §3.2
 
 ### Chunk 24 — Monitoring's sources and package
 
-Status: planned
+Status: merged (w10, b161217a; 24a 9fbc5648, 24b b161217a, 3cfa91be)
+Record: 24a 9fbc5648: the tests read monitoring through read and `Force…` methods. 24b b161217a, 3cfa91be (2d68ff36): `internal/sim/monitoring` (`Monitoring`, `observable`, `alertRule`; the rules' section `Encode`/`Decode`), importing `calendar`, `money`, `codec`, `clock` only; `monitoring.Source` is `Read(r Ref, at int64, player bool) Value` (`Ref{Kind, Idx, At}`; `player` answers no data where the player cannot reach: replaces `playerValue`'s switch; spec D634); `obsPorts` gone; `sim` keeps the adapters (`monitoring_sources.go`: market, books, boxes, flow, hardware, disks, workloads), the list-building `obsBuilder`, the aliases, one-line reads, `QueueAlert`, `alertStep` and the conditionals; a segment's activity handed as a func at `Open`; `monitoring` done; `Game` back to its ceiling 245 (`obsBuilder` off `Game`); goldens and reports unchanged. quality-chunk at merge: `sim` coverage 84.2 (the moved coverage): for the gate.
 Wave: 10
 Owner: builder
 Depends on: chunk 29

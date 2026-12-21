@@ -2813,3 +2813,31 @@ runs `afterSite` (no facts; goldens and sweep unchanged);
 `durability` now imports `scenario` (allowed). No cycle.
 
 Figures: 1 agents, 53 tool calls, 4.0M tokens in / 29k out, max context 102k, $0.92 at API prices.
+
+### Chunk 24 merged (24a 9fbc5648, 24b b161217a + 3cfa91be, merge 2d68ff36)
+
+Builder (beside 25, κ = 2; merged second, no conflict); Done when met:
+the alert engine in `internal/sim/monitoring` on its own types, its
+rules' section encoded there; `obsPorts` gone; the package imports
+`calendar`, `money`, `codec`, `clock` only (no subsystem, no model
+package, no `sim`); `monitoring.Source` = `Read(r Ref, at int64, player
+bool) Value`, naming only monitoring's types (spec D634); `sim` keeps
+the adapters (`monitoring_sources.go`), `obsBuilder`, the aliases, the
+one-line reads, `QueueAlert`, `alertStep`, the conditionals; `monitoring`
+done; goldens and the 8 reports unchanged.
+Checks: the chunk list passed before merge (1008 tests), targeted
+re-runs after the `nameLength` split; after merge only build, vet,
+`./internal`, `monitoring`, `tools/quality`: the full suite runs at the
+gate. `Game` hit 246 against its ceiling 245 once; the list-building
+became `obsBuilder`, back to 245. `quality-chunk`: `sim` coverage 84.2
+(the moved coverage); staticcheck 8 vs 7 fixed, not re-run by
+`quality-chunk`; the two moved complexity entries are 29's.
+Choices, for the gate's architect: `Ref.Kind` from one shared `obsKind`
+enum in `sim`; a segment's activity a func at `Open`, not a port; the
+disks source gives the percent and the flag, `sim` builds the `Value`.
+For the sync: `deps_test.go`'s `sim/monitoring` entry still allows
+`detmath`, `registry`, `notice` the package does not use (not narrowed).
+Bench interleaved best of three: base 572.3, chunk 560.0 ns/tick.
+
+Figures: 1 agents, 67 tool calls, 6.3M tokens in / 48k out, max
+context 128k, $1.41 at API prices.
