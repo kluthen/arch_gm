@@ -117,6 +117,12 @@ package under `sim` lists only the ones below it.
   market reads the events and writes the validator's reads only through two
   ports `sim` implements (`market_events.go`: `market.EventBook`,
   `market.Reads`).
+- **Under `sim`, monitoring** (chunk 24, v0.5.2): `sim/monitoring` (the
+  alert engine, the observables' list and the conditions; imports
+  `calendar`, `money`, the codec and `clock`, never `sim`, a subsystem or a
+  model package). `sim` keeps `Value`, `ObservableInfo`, the alert and
+  condition types and their constants by aliases (`monitoring_aliases.go`);
+  `Game` holds the front as the field `monitoring`.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -153,10 +159,10 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-Nine subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17,
-20 and 29): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
-`workloads`, `durability` and `market` (§2); the others are still types in
-`sim`. Those nine and monitoring are **extracted**: a
+Ten subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17,
+20, 24 and 29): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
+`workloads`, `durability`, `market` and `monitoring` (§2); the others are
+still types in `sim`. Those ten are **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Two embedded
 structs of `Game` (`internal/sim/subsystems.go`) still group fields:
@@ -805,16 +811,30 @@ saved outputs are the package's free functions (`codec.go`), the section
 registered by `sim`. A workload's caller is `traffic.CallerBox`; its back
 edges are set by `traffic` through the handle.
 
-### 3.7 Monitoring: `monitoring` (`monitoring.go`, observables, conditions)
+### 3.7 Monitoring: `monitoring` (`sim/monitoring`)
 
-Owns the observables and their lookup, whether a tick and a minute have
-run, the alert rules and their outbox. Handed once by `open`: the
-scenario, `*boxes.Fleet`, `*site.Hardware`, `*market.Market`, `*books.Books`,
-`*flowPlan` (the flow's outputs read through `traffic`'s handles).
-Per call, `obsPorts` (implemented by `*Game`): `Customers`, the disks'
-and the workloads' observables and values (still on the game). The alert
-step, the conditional events and `QueueAlert` stay on the coordinator.
-State: section 10, written by the coordinator's `encode`.
+`monitoring.Monitoring` owns the observables' list and its lookup, whether a
+tick and a minute have run, the alert rules and their outbox, the
+conditions' syntax and judgement, and the rules' section of the encoding
+(`Encode`, `Decode`). It imports no subsystem: a figure is read through
+`monitoring.Source`, one method, `Read(Ref, at, player) Value`, a `Ref`
+being the source's own numbering of its figures (kind, index, position).
+Handed once by `Open`: the one question it asks of what lies above, whether a
+segment is active.
+
+The sources are adapters in `sim` (`monitoring_sources.go`), each over one
+subsystem's reads and deciding nothing, because their figures come in the
+subsystems' own types: the market (customers, segments, reputation,
+signals), the books (cash, unbilled), the boxes (sensor readings, backlog),
+the flow's outputs (a box's and a journey's figures of the last tick), the
+hardware sensors, the disks (a percent and a flag, `sim` builds the `Value`)
+and the workloads. In the player view a source answers no data where the
+player cannot reach the figure. `observables.go` lists them, in the fixed
+order, with the source of each; `monitoring_aliases.go` keeps `Value`,
+`ObservableInfo` and the alert and condition types reachable in `sim`. The
+alert step, the conditional events and `QueueAlert` stay on the coordinator;
+`Game`'s reads of monitoring are one line each. State: section 10, written
+by `Monitoring.Encode` from the coordinator's `encode`.
 
 ## 4. The tick and the queue
 

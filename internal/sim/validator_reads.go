@@ -118,7 +118,7 @@ func (g *Game) CustomerStateHash() [sha256.Size]byte {
 // XE_s / E_s (MS v0.3 §6.4); false before a minute has ended, for a minute
 // without traffic and for a segment not active.
 func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
-	if !g.monitoring.minuteRan {
+	if !g.monitoring.MinuteRan() {
 		return 0, false
 	}
 	return g.market.Segments().MinuteApdex(i)
@@ -128,7 +128,7 @@ func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
 // response time summed over its journeys, each weighted by its arrivals:
 // Σ arrivals · response time and Σ arrivals; zeros before a tick has run.
 func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
-	if !g.monitoring.flowRan {
+	if !g.monitoring.FlowRan() {
 		return 0, 0
 	}
 	return g.market.Segments().TickResponse(i, &g.traffic)
@@ -172,7 +172,7 @@ type BoxLoad struct {
 // ClassLoads appends to dst the last tick's flow's call classes' loads, in
 // the flow's order; none before a tick has run.
 func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
-	if !g.monitoring.flowRan {
+	if !g.monitoring.FlowRan() {
 		return dst
 	}
 	scen := make([]int, g.fleet.Count()) // each flow box's scenario index
@@ -230,7 +230,7 @@ func (g *Game) BoxLoads(dst []BoxLoad) []BoxLoad {
 	for b := range g.fleet.Count() {
 		box, in := g.traffic.BoxInput(b)
 		o := g.traffic.BoxOut(b)
-		if !g.monitoring.flowRan || !in || o == nil {
+		if !g.monitoring.FlowRan() || !in || o == nil {
 			dst = append(dst, BoxLoad{})
 			continue
 		}

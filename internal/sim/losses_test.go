@@ -36,7 +36,7 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	j := g.place(market.SeamOf(&g.market).Seg(0).Journey(1).Tree())
 	before := g.traffic.Outputs()[j].PAdmit
 	g.TakeNotices()
-	size, disk := g.usedGB(db), g.diskValue(db)
+	size, disk := g.usedGB(db), gauge(g, db)
 	g.hand().DeleteData(0, 0.5, true)
 	if g.usedGB(db) != size {
 		t.Errorf("the size moved: %v GB; want %v", g.usedGB(db), size)
@@ -49,8 +49,8 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	if got := g.traffic.Outputs()[j].PAdmit; before <= 0 || got < before*0.49 || got > before*0.51 {
 		t.Errorf("the journey admits %v after the loss, %v before; want half", got, before)
 	}
-	if g.diskValue(db) != disk {
-		t.Errorf("the gauge moved: %v; want %v", g.diskValue(db), disk)
+	if gauge(g, db) != disk {
+		t.Errorf("the gauge moved: %v; want %v", gauge(g, db), disk)
 	}
 	if g.fleet.State(db) != registry.BoxUp || g.LostShare("main") != 0.5 {
 		t.Errorf("the box is %v, lost %v; want up serving with half lost", g.fleet.State(db), g.LostShare("main"))
@@ -624,4 +624,10 @@ func TestALostArrayOnADatabaseWithDataLeavesTheDataLost(t *testing.T) {
 	if g.LostShare("ledger") != 1 {
 		t.Errorf("lost %v after the array was lost; want the whole data, until a restore", g.LostShare("ledger"))
 	}
+}
+
+// gauge is box i's disk gauge as the omniscient view reads it.
+func gauge(g *Game, i int) Value {
+	v, _ := g.Lookup(g.fleet.ID(i) + "." + DiskMetric)
+	return g.OmniscientValue(v)
 }

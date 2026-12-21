@@ -165,7 +165,7 @@ func (g *Game) apply(i int) {
 	a := &g.actions[i]
 	switch a.route {
 	case routeAlert:
-		g.monitoring.applyAlert(a, g.tick, g)
+		g.monitoring.Apply(a.alertAction, a.cond, g.tick)
 		return
 	case routeOffer:
 		g.answerOffer(a.target, a.impl.(registry.OfferAction).Accepts())
@@ -361,9 +361,6 @@ func (g *Game) capacityGB(i int) (float64, bool) { return g.disk.CapacityGB(i) }
 
 // ioRates is box i's I/O capacity for the tick.
 func (g *Game) ioRates(i int) (iops, mbs float64) { return g.disk.IoRates(i) }
-
-// diskObservable tells whether box i has a disk gauge.
-func (g *Game) diskObservable(i int) bool { return g.disk.Observable(i) }
 
 // DataGB is the disk box i's data and the copies kept there use, in GB.
 func (g *Game) DataGB(i int) float64 { return g.disk.UsedGB(i) }

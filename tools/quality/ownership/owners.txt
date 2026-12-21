@@ -3,7 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes, books are done (chunk 11); the site's ten types and its front are done (chunk 23, v0.5.2); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's nine types are done (chunk 20); the market's five types and its front are done (chunk 29); the others are not yet split.
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); the site's ten types and its front are done (chunk 23, v0.5.2); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's nine types are done (chunk 20); the market's five types and its front are done (chunk 29); monitoring is done (chunk 24, v0.5.2); the others are not yet split.
 
 # The coordinator's types (spec D622): no declaration in the files of an owner
 # marked split or done names or reaches a value of them.
@@ -216,4 +216,6 @@ files restores internal/sim/durability/restore.go internal/sim/durability/restor
 done  restores
 
 owner monitoring
-type  monitoring internal/sim monitoring observable alertRule
+type  monitoring internal/sim/monitoring Monitoring observable alertRule
+files monitoring internal/sim/monitoring/monitoring.go internal/sim/monitoring/observables.go internal/sim/monitoring/alerts.go internal/sim/monitoring/conditions.go internal/sim/monitoring/codec.go internal/sim/monitoring/force.go
+done  monitoring

@@ -11,6 +11,7 @@ package sim
 import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/market"
+	"github.com/kluthen/arch_gm/internal/sim/monitoring"
 	"github.com/kluthen/arch_gm/internal/sim/workloads"
 )
 
@@ -56,35 +57,15 @@ func (g *Game) addWorkloadCallers(callers [][]int) {
 // addWorkloadObservables adds, after every other observable, the
 // omniscient-only workload.<id>.rate and .success per workload, then
 // third_party.<id>.lost per third party, in scenario order.
-func (g *Game) addWorkloadObservables(add func(name string, unit Unit, grant string, kind obsKind, idx, at int)) {
+func (g *Game) addWorkloadObservables(b obsBuilder, src monitoring.Source) {
 	for i := range g.workloads.Len() {
 		id := g.workloads.Workload(i).ID()
-		add("workload."+id+".rate", UnitNumber, "", obsWorkloadRate, i, 0)
-		add("workload."+id+".success", UnitNumber, "", obsWorkloadSuccess, i, 0)
+		b.add(src, "workload."+id+".rate", UnitNumber, "", obsWorkloadRate, i, 0)
+		b.add(src, "workload."+id+".success", UnitNumber, "", obsWorkloadSuccess, i, 0)
 	}
 	for i := range g.workloads.ThirdPartyLen() {
-		add("third_party."+g.workloads.ThirdParty(i).ID()+".lost", UnitNumber, "", obsThirdPartyLost, i, 0)
+		b.add(src, "third_party."+g.workloads.ThirdParty(i).ID()+".lost", UnitNumber, "", obsThirdPartyLost, i, 0)
 	}
-}
-
-// workloadValue is a workload or third-party observable's value: the last
-// minute's mean arrivals per second, its successful share of them (no
-// data without arrivals), or the events lost; no data before a minute
-// has ended.
-func (g *Game) workloadValue(o *observable) Value {
-	if !g.monitoring.minuteRan {
-		return Value{}
-	}
-	switch o.kind {
-	case obsWorkloadRate:
-		return floatValue(g.workloads.Workload(o.idx).Rate())
-	case obsWorkloadSuccess:
-		if v, ok := g.workloads.Workload(o.idx).Success(); ok {
-			return floatValue(v)
-		}
-		return Value{}
-	}
-	return floatValue(g.workloads.ThirdParty(o.idx).Last())
 }
 
 // workloadsSection is the workloads' optional state section, present when
