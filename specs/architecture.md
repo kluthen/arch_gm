@@ -161,8 +161,10 @@ change of state is `boxlife`'s (§3.1).
 
 Ten subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17,
 20, 24 and 29): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
-`workloads`, `durability`, `market` and `monitoring` (§2); the others are
-still types in `sim`. Those ten are **extracted**: a
+`workloads`, `durability`, `market` and `monitoring` (§2); no subsystem
+is left in `sim`, whose types are the coordinator's (the events, the
+objectives, the availability, the adapters, the joins). Those ten are
+**extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Two embedded
 structs of `Game` (`internal/sim/subsystems.go`) still group fields:
@@ -324,8 +326,8 @@ arrival fact is the last one the player's arrival (`Player.apply`) records, an o
 keeps. What its former ports answered: whether a box runs or is encrypted,
 decided by `boxlife` as it receives the fact; the player's own action
 (`OwnAction`) and a new part's id (`NewPartID`), inside it; a console's
-answer, checked by the coordinator before `RebuildArray`, which returns
-its own reason; the player's reach, by its one-method interface
+answer, checked by `Hardware.RebuildArray` itself (`ConsoleAnswers`,
+handed the `Reacher`), which returns its own reason; the player's reach, by its one-method interface
 `Reacher`, which `boxlife` answers, handed per call to `MarkUnseen` and
 `KeepKnown`, asked once a minute.
 
@@ -653,14 +655,20 @@ market type; a pair that would point at each other goes through the front.
     integrals between them), `ContractStep`, `Announce`, `LapseOffers`,
     `StartPush`, `EndPushes` (a push's copies in the flow's plan, in the
     group handed), `ReceiveOffer`, `AnswerOffer`, `OfferAccepted`,
-    `AddAccount`, and the build's `AddTrees`, `PlanContract`,
-    `BuildInvoices`, `BuildLost`;
+    `AddAccount`, `ActivateSegment`, `BeginTick`, `SegmentsMinute`, and the
+    build's `Open`, `HandEvents`, `BuildSegments`, `AddTrees`,
+    `PlanContract`, `BuildInvoices`, `BuildLost`, `CheckBroughtSegments`;
   - the reads, through one read-only value view per inner type, which the
     front returns (`Signals()`, `Segments()`, `Accounts()`, `Pushes()`,
-    `Offers()`; `market_views.go`): a view hides its pointer, has no
-    pointer result and no writing method; `SegmentsView.Seg(i)` gives a
-    `SegView`, and a `SegView` a `JourneyView`, values of the same kind. A
-    view is its type's owner's in the ownership table;
+    `Offers()`; `market_views.go`): a view hides its pointer, and
+    `SegmentsView.Seg(i)` gives a `SegView`, and a `SegView` a
+    `JourneyView`, values of the same kind. Three methods still break the
+    rule (the wave 10 gate; chunk 26 ends them): `SegView.Groups()` returns
+    the segment's `*ledger.Groups`, which `upcoming.go` puts in
+    `ledger.ComingGroups`; `JourneyView.Path()` returns the journey's own
+    slice; `SegmentsView.AnniversaryBills(at)` settles the anniversary
+    groups (`ledger.Groups.Settle`), a write, called by the month's batch
+    (`tick.go`). A view is its type's owner's in the ownership table;
   - one save-parts entry, `Save()` (`SaveParts`, `market_save.go`): the pair
     of an encoder and a decoder of each of the market's parts, which the
     coordinator lists in the save's section order (`market_sections.go`),
@@ -668,7 +676,8 @@ market type; a pair that would point at each other goes through the front.
     count, the blocked requests) among them. The accounts' decoding is
     handed `AddedAccountOf`, keyed by a segment's id (spec D628).
 - The market's exported reads are one line each in `market_reads.go`, a call
-  to a view; the coordinator's save wiring of its sections is
+  to a view, but `Offers`, which adds each offer's effects in words
+  (`effectInfos`, the effects registry's text); the coordinator's save wiring of its sections is
   `market_sections.go`; the layout of the flow's trees (the segments') is the
   coordinator's, in `flow_layout.go`, a push's copies the pushes' own
   (`pushes.addTrees`); a push's start and end and an offer's answer, which
