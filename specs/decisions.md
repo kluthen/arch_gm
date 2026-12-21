@@ -2525,3 +2525,24 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   tick's order, the save parts) and one-line reads in `market_reads.go`,
   the fields unexported, no inner pointers (D613). Now in:
   [build plan](versions/v0.5.2/build-plan.md) v33, chunk 22.
+- **D630 (2026-12-21): the site's reads reach read-only callers through
+  one value view per inner type (the architect's wave 9 gate, F1).**
+  Structural, no owner gate: `site.View` handed out inner-type pointers
+  against D612 and D613, so its nine accessors went (cbc30143); outside
+  callers use about 45 reads, too many to forward on `View` (40 methods),
+  so chunk 26 extends `View` with one read-only value view per inner
+  type, no pointer in any result. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v34, chunk 26.
+- **D631 (2026-12-21): the site's inner types are its API (the
+  architect's wave 9 gate).** Structural, no owner gate: 182 calls
+  outside `site` reach an inner type through `hardware.X()`, every write
+  through the owning type's method, all pointing down; a front-only API
+  as the market's (D629) would put about 95 pass-throughs on `Hardware`,
+  which D612 refused. Callers name the type that owns the state; writes
+  only through its methods. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v34, chunks 26, 27.
+- **D632 (2026-12-21): `Parts` stays at 40 methods (the architect's wave
+  9 gate).** Structural, no owner gate: a new read on the parts goes on
+  `Inventory` (stateless), never on `Parts`; anything else is an
+  exception the owner grants (G8). Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v34, chunks 24–27.

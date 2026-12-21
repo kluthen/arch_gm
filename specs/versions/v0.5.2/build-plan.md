@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v33 (2026-12-21): chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
+Status: v34 (2026-12-21): the architect's wave 9 gate: chunk 26 exposes the site's reads as one value view per inner type (spec D630); the site's inner types are its API (spec D631); `Parts` takes no new method (spec D632). v33: chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -1891,7 +1891,8 @@ Architecture doc: §2, §3.7
   `internal/sim/monitoring` (its tests converted in a first commit, the
   move in a second), its `deps_test.go` entry widened (workflow
   deltas); `Value`, `ObservableInfo` and the alert types kept reachable
-  in `sim` (Read first); `monitoring.Source` names only leaf and model
+  in `sim` (Read first); a new read on the parts goes on `Inventory`,
+  never on `Parts` (spec D632); `monitoring.Source` names only leaf and model
   types, or each source is an adapter in `sim` over its subsystem's
   reads (the chunk says which in its commit; `disks.Gauge` returns a
   percent and a flag and `sim` builds the `Value`, since chunk 13);
@@ -1937,7 +1938,8 @@ Architecture doc: §5, §7
   the array rebuild checks moved to `site`; the effect kind
   `"unlock_actions"` declared once, exported from `scenario`, and
   `sim`'s and durability's own constants for it gone, both using
-  `scenario`'s (spec D626). Out: `content` (unchanged).
+  `scenario`'s (spec D626); a new read on the parts goes on
+  `Inventory`, never on `Parts` (spec D632). Out: `content` (unchanged).
 - Creates: `internal/sim/ports.go`.
 - Changes: `internal/registry/engine.go`, `internal/sim/boxes.go`,
   `internal/sim/effects.go`, `internal/sim/effects_test.go`,
@@ -1966,20 +1968,42 @@ Architecture doc: §3
   method) embedded in `Game`; `site`'s is chunk 23's `site.View`
   (spec D612), extended here, never a second view type; `Game`'s
   exported one-line reads move to
-  the view of the package that owns the answer; `view`, `session`,
+  the view of the package that owns the answer. The site's reads
+  (spec D630): outside callers use about 45 of them, too many to
+  forward on `View` itself (it would pass 40 methods), so `site.View`
+  gains one read-only value view per inner type with reads
+  (`View.Parts()` returning a `PartsView` value, and so on), each
+  holding its type unexported and offering that type's reads only, no
+  pointer in any result; the read-only callers
+  (`internal/sim/site_joins_view.go`, `internal/sim/observables.go`,
+  `internal/sim/validator_reads.go`,
+  `internal/sim/durability/durability_view.go`) read the site through
+  it. Callers that command keep naming the inner type that owns the
+  state, writing only through its methods: the site's inner types are
+  its API (spec D631), not a front-only API as the market's (spec
+  D629), and this chunk doesn't route them through `Hardware`. A new
+  read on the parts goes on `Inventory`, never on `Parts` (spec D632).
+  `view`, `session`,
   `avail` and `validate` unchanged; chunk 1b's ownership test extended so
   a view type's methods write no field, assign through no pointer and
   return no pointer (spec D613).
   Out: `Game`'s own types.
 - Creates: a view file in each subsystem package but `site` (chunk
-  23's `site/view.go`).
-- Changes: `internal/sim/validator_reads.go`, `internal/sim/upcoming.go`,
+  23's `site/view.go`); in `site`, the inner types' value views beside
+  `view.go` (`internal/sim/site/view_types.go`) if `view.go` would
+  pass the file limit.
+- Changes: `internal/sim/site/view.go`,
+  `internal/sim/validator_reads.go`, `internal/sim/upcoming.go`,
   `internal/sim/result.go`, `internal/sim/state.go`,
   `internal/sim/durability_reads.go`, `internal/sim/market_reads.go`,
+  `internal/sim/site_joins_view.go`, `internal/sim/observables.go`,
+  `internal/sim/durability/durability_view.go`,
   `tools/quality/ownership/ownership.go`,
   `tools/quality/ownership/ownership_test.go`.
 - Shared: `specs/architecture.md`.
-- Interfaces: the packages — chunks 11–24.
+- Interfaces: the packages — chunks 11–24; `site.View` as the wave 9
+  gate left it (`Observable` by value, an unexported `known`; spec
+  D630); the inner types' reads — chunk 23.
 - Spec sections: [MS §10.3](master-spec.md#103-read-only-views).
 - Atoms: `module_simulation`, `module_view`.
 - Done when: no caller outside `sim` changed; one view per package;
@@ -1987,12 +2011,22 @@ Architecture doc: §3
   answers (spec D622): `durability_reads.go` and `market_reads.go`
   gone, `validator_reads.go`, `upcoming.go` and `result.go` keeping
   only the coordinator's own reads; `Game`'s declared methods lower by
-  them, the figure in the commit; each view within the
+  them, the figure in the commit; `site.View` gives the site's reads
+  through one read-only value view per inner type with reads, no
+  pointer in any result, and the four read-only callers above reach the
+  site only through it; callers that command still name the inner type
+  that owns the state (spec D631); `Parts` still at most 40 methods;
+  each view within the
   limits; the ownership test refuses a view method that writes a field,
   assigns through a pointer or returns a pointer, shown to fail on a
   planted fault for each;
   everything passes, `make e2e` at the wave gate.
 - Verification: chunk checks.
+- Split rule: projected peak about 213k, under the threshold; its
+  eleven files are the views and their read-only callers. If split:
+  26a the site's value views and their four callers (spec D630); 26b
+  the other packages' views, `Game`'s reads moved and the ownership
+  test.
 
 ### Chunk 27 — The coordinator's own types
 
@@ -2010,7 +2044,11 @@ Architecture doc: §3, §4, §6, §7
   the queue and the save's list of parts; the engine's lines leave the
   exceptions list, or `Game`'s stays by the owner's grant (G8); the
   embedded group of moved subsystems' fields (spec D608) undone only
-  if `Game` stays within 25 fields. Out:
+  if `Game` stays within 25 fields. The ports' adapters and the
+  coordinator's code name the site's inner type that owns the state,
+  writing only through its methods (spec D631), never a front-only
+  site API; a new read on the parts goes on `Inventory`, never on
+  `Parts` (spec D632). Out:
   nothing else.
 - Creates: `internal/sim/schedule.go`.
 - Changes: `internal/sim/state.go`, `internal/sim/tick.go`,
