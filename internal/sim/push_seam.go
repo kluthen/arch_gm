@@ -34,11 +34,11 @@ type PushSeam struct{ p *push }
 func (ps *pushes) Seam(k int) PushSeam { return PushSeam{&ps.list[k]} }
 
 // OriginKind is what started the push.
-func (v PushSeam) OriginKind() uint8 { return v.p.origin.kind }
+func (v PushSeam) OriginKind() PushOriginKind { return v.p.origin.kind }
 
 // Origin is the push's origin: its kind, the event's or offer's index and the
 // occurrence's or effect's.
-func (v PushSeam) Origin() (kind uint8, index, sub int64) {
+func (v PushSeam) Origin() (kind PushOriginKind, index, sub int64) {
 	return v.p.origin.kind, v.p.origin.index, v.p.origin.sub
 }
 

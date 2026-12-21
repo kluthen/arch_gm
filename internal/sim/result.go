@@ -147,11 +147,11 @@ func (g *Game) checks(t int64, cash books.TickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.Psh.objectivePushes(), Data: g.front.Reads().ObjectiveData()}
-	in.Renewals = g.market.Acc.appendDecided(in.Renewals)
-	for i := range g.market.Segs.Len() {
-		s := g.market.Segs.seg(i)
-		seg := registry.ObjectiveSegment{ID: s.ID, Customers: s.Customers, MRR: s.mrr(), LostUnhappy: s.LostUnhappy, LostOther: s.LostOther}
+	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.Pushes().ObjectivePushes(), Data: g.front.Reads().ObjectiveData()}
+	in.Renewals = g.market.Accounts().AppendDecided(in.Renewals)
+	for i := range g.market.Segments().Len() {
+		s := g.market.Segments().Seg(i)
+		seg := registry.ObjectiveSegment{ID: s.ID(), Customers: s.State().Customers, MRR: s.MRR(), LostUnhappy: s.State().LostUnhappy, LostOther: s.State().LostOther}
 		in.Customers += seg.Customers
 		in.MRR += seg.MRR
 		in.Segments = append(in.Segments, seg)
@@ -254,25 +254,25 @@ func (g *Game) Result() (r Result, ok bool) {
 	for i := range g.objectives {
 		r.Objectives = append(r.Objectives, ObjectiveResult{Index: i, Kind: g.objectives[i].kind, Status: g.objectives[i].status})
 	}
-	for i := range g.market.Segs.Len() {
-		s := g.market.Segs.seg(i)
-		startCustomers, startMRR := s.Spec().InitialCustomers, money.Amount(s.Spec().InitialCustomers)*s.monthlyValue()
+	for i := range g.market.Segments().Len() {
+		s := g.market.Segments().Seg(i)
+		startCustomers, startMRR := s.Spec().InitialCustomers, money.Amount(s.Spec().InitialCustomers)*s.MonthlyValue()
 		switch {
 		case !s.AtStart():
 			// a segment an offer activated had no customers at the start
 			startCustomers, startMRR = 0, 0
 		case s.IsContract():
-			startCustomers, startMRR = g.market.Acc.start(i)
+			startCustomers, startMRR = g.market.Accounts().Start(i)
 		}
 		r.Segments = append(r.Segments, SegmentResult{
-			ID: s.ID, CustomersStart: startCustomers, CustomersEnd: s.Customers,
-			Won: s.Won, WonPush: s.WonPush(), WonOffer: s.WonOffer(), LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
-			NotWon:   math.Round(s.NotWon*10) / 10,
+			ID: s.ID(), CustomersStart: startCustomers, CustomersEnd: s.State().Customers,
+			Won: s.State().Won, WonPush: s.WonPush(), WonOffer: s.WonOffer(), LostUnhappy: s.State().LostUnhappy, LostOther: s.State().LostOther,
+			NotWon:   math.Round(s.State().NotWon*10) / 10,
 			MRRStart: startMRR,
-			MRREnd:   s.mrr(),
+			MRREnd:   s.MRR(),
 		})
 		r.Omniscient.Segments = append(r.Omniscient.Segments, OmniscientSegment{
-			ID: s.ID, Satisfaction: s.Satisfaction, BadServiceCustomerMinutes: s.BadMinutes(),
+			ID: s.ID(), Satisfaction: s.State().Satisfaction, BadServiceCustomerMinutes: s.BadMinutes(),
 		})
 	}
 	return r, true

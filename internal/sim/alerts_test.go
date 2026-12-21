@@ -372,7 +372,7 @@ func wantChanges(t *testing.T, g *Game, want ...changeSummary) {
 
 // setCustomers forces the segment's customers, so a test controls what a
 // customers rule reads at the next evaluation.
-func setCustomers(g *Game, n int64) { g.market.Seg(0).Customers = n }
+func setCustomers(g *Game, n int64) { seamOf(&g.market).Seg(0).ForceCustomers(n) }
 
 // @test-link [[module_alert_engine]]
 // @test-link [[rule_alert_lifecycle]]

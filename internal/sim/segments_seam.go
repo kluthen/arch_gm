@@ -14,15 +14,24 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
-// SegSeam is a segment's handle for the tests: the customers' figures it
-// embeds are exported; the rest are its methods.
-type SegSeam struct {
-	*customers.Segment
-	s *segment
-}
+// SegSeam is a segment's handle for the tests: its customers' figures are a
+// copy, State; the rest are its methods.
+type SegSeam struct{ s *segment }
 
 // Seam is segment i's handle.
-func (ss *segments) Seam(i int) SegSeam { s := &ss.list[i]; return SegSeam{s.Segment, s} }
+func (ss *segments) Seam(i int) SegSeam { return SegSeam{&ss.list[i]} }
+
+// ID is the segment's id.
+func (v SegSeam) ID() string { return v.s.ID }
+
+// State is the segment's customers' state, as a copy.
+func (v SegSeam) State() customers.State { return v.s.State }
+
+// ForceCustomers sets the segment's customers.
+func (v SegSeam) ForceCustomers(n int64) { v.s.Customers = n }
+
+// ForceSatisfaction sets the segment's satisfaction.
+func (v SegSeam) ForceSatisfaction(x float64) { v.s.Satisfaction = x }
 
 // Users is the active accounts' users of a contract segment.
 func (v SegSeam) Users() int64 { return v.s.users }
@@ -100,7 +109,7 @@ func (v JourneySeam) E() float64  { return v.j.e }
 func (v JourneySeam) XE() float64 { return v.j.xe }
 
 // Last is what the last minute left of the journey's integrals.
-func (v JourneySeam) Last() journeyMinute { return v.j.last }
+func (v JourneySeam) Last() JourneyMinute { return v.j.last }
 
 // Boxes are the boxes the journey's path calls, in path order.
 func (v JourneySeam) Boxes() []int {

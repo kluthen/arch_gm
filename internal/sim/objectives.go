@@ -23,7 +23,7 @@ const (
 // decided reports whether the renewal objective's renewal was decided at
 // this tick.
 func (g *Game) decided(o *objective) bool {
-	return g.market.Acc.decidedAt(o.seg, o.acc)
+	return g.market.Accounts().DecidedAt(o.seg, o.acc)
 }
 
 // sinceStep takes, before tick t runs, the count of each pending counting
@@ -85,7 +85,7 @@ var sinceSection = &optionalSection{
 // at zero, and each push objective's period, once the events have their
 // ticks.
 func (g *Game) buildPushLost() {
-	g.market.Psh.buildLost()
+	g.market.BuildLost()
 	for i := range g.objectives {
 		if o := &g.objectives[i]; o.mode == registry.ModePush {
 			g.pushPeriod(o)

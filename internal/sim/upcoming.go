@@ -20,24 +20,24 @@ func (g *Game) Upcoming() []ledger.Upcoming {
 		c.BoxLabels = append(c.BoxLabels, b.Label)
 	}
 	var unissued ledger.Open
-	for i := range g.market.Segs.Len() {
-		s := g.market.Segs.seg(i)
+	for i := range g.market.Segments().Len() {
+		s := g.market.Segments().Seg(i)
 		if !s.Active() {
 			continue
 		}
 		label := g.sc.Customers.Segments[i].Label
 		switch {
 		case s.Groups() != nil:
-			c.Anniversary = append(c.Anniversary, ledger.ComingGroups{ID: s.ID, Label: label, Groups: s.Groups(), Price: s.Plan().Price})
+			c.Anniversary = append(c.Anniversary, ledger.ComingGroups{ID: s.ID(), Label: label, Groups: s.Groups(), Price: s.Plan().Price})
 		case s.IsContract():
-			g.market.Acc.unissued(i, &unissued)
+			g.market.Accounts().Unissued(i, &unissued)
 		default:
-			c.Monthly = append(c.Monthly, ledger.ComingSegment{ID: s.ID, Label: label, Customers: s.Customers, PricePerMonth: s.Spec().PricePerMonth})
+			c.Monthly = append(c.Monthly, ledger.ComingSegment{ID: s.ID(), Label: label, Customers: s.State().Customers, PricePerMonth: s.Spec().PricePerMonth})
 		}
 	}
 	for _, list := range [][]ledger.Invoice{g.books.Invoices().List(), unissued.List()} {
 		for _, inv := range list {
-			p := g.market.Acc.paid(inv)
+			p := g.market.Accounts().Paid(inv)
 			c.Invoices = append(c.Invoices, ledger.ComingInvoice{Account: p.Account, Label: p.Label, Amount: inv.Amount, Due: inv.Due})
 		}
 	}

@@ -64,7 +64,7 @@ func (g *Game) EncodeOutputs() []byte {
 		}
 	}
 	e.Bool(g.monitoring.minuteRan)
-	g.market.Segs.save().encodeLast(e)
+	g.market.Save().EncodeLast(e)
 	// v0.5's: each workload's last minute's arrivals and successes, then
 	// each third party's lost events; nothing in a scenario without them.
 	workloads.EncodeOutputs(&g.workloads, e)
@@ -147,10 +147,10 @@ func (g *Game) decodeState(state []byte) error {
 	g.fleet.Decode(d)
 
 	// 4. Segments.
-	g.market.Segs.save().decode(d)
+	g.market.Save().DecodeSegments(d)
 
 	// 5. The minute integrals.
-	g.market.Segs.save().decodeMinute(d)
+	g.market.Save().DecodeMinute(d)
 	g.fleet.DecodeMinute(d, g.meterOrder)
 
 	// 6. Ledger.
@@ -222,7 +222,7 @@ func (g *Game) decodeState(state []byte) error {
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.
-	g.market.Segs.save().recall()
+	g.market.Save().Recall()
 	return d.Done()
 }
 
@@ -262,7 +262,7 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 		}
 	}
 	g.monitoring.minuteRan = d.Bool()
-	g.market.Segs.save().decodeLast(d)
+	g.market.Save().DecodeLast(d)
 	workloads.DecodeOutputs(&g.workloads, d)
 	return d.Done()
 }
@@ -285,5 +285,5 @@ func (g *Game) consistency(d *decoder) {
 			return
 		}
 	}
-	g.market.Psh.checkOffers(d, g.tick)
+	g.market.Save().CheckPushOffers(d, g.tick)
 }

@@ -21,7 +21,7 @@ import (
 // originOffer is a push's origin kind for a push an accepted offer's
 // start_push started: its index is the offer's in the list, its sub the
 // effect's in the offer.
-const originOffer uint8 = originEvent + 1
+const originOffer = originEvent + 1
 
 // effectGame is the game as an accepted offer's effects act on it
 // (registry.EffectGame): offer k of the list, the effect being applied, and
@@ -63,10 +63,10 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 // applyEffects applies accepted offer k's effects in order; derive, it
 // rebuilds only what no section holds.
 func (g *Game) applyEffects(k int, derive bool) {
-	for i, ev := range g.market.Ofr.termsOf(k).Effects {
+	for i, ev := range g.market.Offers().Terms(k).Effects {
 		e, err := g.set.Effects.Lookup(ev.Kind)
 		if err != nil {
-			panic(fmt.Sprintf("sim: offer %s: %v", g.market.Ofr.idOf(k), err))
+			panic(fmt.Sprintf("sim: offer %s: %v", g.market.Offers().ID(k), err))
 		}
 		e.Impl.Apply(&effectGame{g: g, k: k, effect: i, derive: derive}, ev.Params)
 	}
@@ -75,7 +75,7 @@ func (g *Game) applyEffects(k int, derive bool) {
 // deriveOffers rebuilds, after decoding the offer list, what the accepted
 // offers brought, in acceptance order then effect order.
 func (g *Game) deriveOffers() {
-	for _, k := range g.market.Ofr.byRank() {
+	for _, k := range g.market.Offers().ByRank() {
 		g.applyEffects(k, true)
 	}
 }
@@ -85,7 +85,7 @@ func (e *effectGame) BookOfferPayment(amount money.Amount) {
 		return
 	}
 	g := e.g
-	g.bookOutside(ledger.KindOfferPayment, g.market.Ofr.idOf(e.k), g.market.Ofr.termsOf(e.k).Title, amount)
+	g.bookOutside(ledger.KindOfferPayment, g.market.Offers().ID(e.k), g.market.Offers().Terms(e.k).Title, amount)
 }
 
 func (e *effectGame) AddExpense(l registry.ExpenseLine) {
@@ -97,7 +97,7 @@ func (e *effectGame) ActivateSegment(segment string) {
 	if e.derive {
 		return
 	}
-	e.g.activateSegment(e.g.market.Ofr.segmentByID(segment), e.k)
+	e.g.activateSegment(e.g.market.Offers().SegmentByID(segment), e.k)
 }
 
 func (e *effectGame) AddAccount(segment string, a registry.Account) {
@@ -108,7 +108,7 @@ func (e *effectGame) AddAccount(segment string, a registry.Account) {
 	if e.derive {
 		return
 	}
-	e.g.market.Acc.addAccount(e.g.market.Ofr.segmentByID(segment), a, int64(e.g.market.Ofr.eventOf(e.k)), int64(e.effect), e.g.tick)
+	e.g.market.AddAccount(e.g.market.Offers().SegmentByID(segment), a, int64(e.g.market.Offers().EventOf(e.k)), int64(e.effect), e.g.tick)
 }
 
 // NoticeSegmentActivated is the notice of a segment an offer activated
@@ -128,8 +128,8 @@ const effectAddAccount = "add_account"
 // and segment_activated announces it; no customers_won notice.
 func (g *Game) activateSegment(i, k int) {
 	g.market.activateSegment(i, k, g.tick, &g.traffic)
-	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.Segs.seg(i).ID),
-		Field{Name: "segment", Value: g.market.Segs.seg(i).ID})
+	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.Segments().Seg(i).ID()),
+		Field{Name: "segment", Value: g.market.Segments().Seg(i).ID()})
 }
 
 // AddObjective adds the objective after the others, its offsets resolved
@@ -138,7 +138,7 @@ func (g *Game) activateSegment(i, k int) {
 // period started by the acceptance takes its count then.
 func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
 	g := e.g
-	at := g.clock.Instant(g.market.Ofr.answeredAt(e.k))
+	at := g.clock.Instant(g.market.Offers().AnsweredAt(e.k))
 	params := registry.Block{}
 	for name, v := range ov.Params {
 		params[name] = v.Resolved(at)
@@ -192,12 +192,12 @@ func (e *effectGame) StartPush(segment string, p registry.Push, delay time.Durat
 		return
 	}
 	g := e.g
-	g.startPush(pushOrigin{kind: originOffer, index: int64(e.k), sub: int64(e.effect)}, g.market.Ofr.segmentByID(segment), p)
+	g.startPush(pushOrigin{kind: originOffer, index: int64(e.k), sub: int64(e.effect)}, g.market.Offers().SegmentByID(segment), p)
 }
 
 // startOfferPush starts the delayed push effect i of offer k.
 func (g *Game) startOfferPush(k, i int) {
-	seg, p, _, ok := g.market.Ofr.offerPush(k, i)
+	seg, p, _, ok := g.market.Offers().Push(k, i)
 	if !ok {
 		panic(fmt.Sprintf("sim: no push effect %d in offer %d", i, k))
 	}
@@ -251,8 +251,8 @@ func (n gameNames) StartingCustomers(segment string) int64 {
 }
 
 func (n gameNames) Account(segment, id string) string {
-	if s, a, ok := n.g.market.Acc.accountIndex(segment, id); ok {
-		return n.g.market.Acc.accountLabel(s, a)
+	if s, a, ok := n.g.market.Accounts().AccountIndex(segment, id); ok {
+		return n.g.market.Accounts().AccountLabel(s, a)
 	}
 	label := id
 	n.g.sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
@@ -275,7 +275,7 @@ type EffectInfo struct {
 // effectInfos are offer k's effects in words.
 func (g *Game) effectInfos(k int) []EffectInfo {
 	var out []EffectInfo
-	for _, ev := range g.market.Ofr.termsOf(k).Effects {
+	for _, ev := range g.market.Offers().Terms(k).Effects {
 		e, err := g.set.Effects.Lookup(ev.Kind)
 		if err != nil {
 			continue
@@ -367,9 +367,9 @@ var availabilitySection = &optionalSection{
 }
 
 // addedAccount is the account the add_account effect idx of event ev adds
-// to segment i, or false when that effect is none: a peek reads the
-// effect's account and acts on no game.
-func (g *Game) addedAccount(i int, ev, idx int64) (registry.Account, bool) {
+// to the segment with the id, or false when that effect is none: a peek
+// reads the effect's account and acts on no game.
+func (g *Game) addedAccount(id string, ev, idx int64) (registry.Account, bool) {
 	if ev < 0 || ev >= int64(len(g.events)) || g.events[ev].offer == nil {
 		return registry.Account{}, false
 	}
@@ -383,7 +383,6 @@ func (g *Game) addedAccount(i int, ev, idx int64) (registry.Account, bool) {
 	}
 	var found registry.Account
 	ok := false
-	id := g.market.Segs.seg(i).ID
 	e.Impl.Apply(&effectGame{peek: func(segment string, a registry.Account) {
 		found, ok = a, segment == id
 	}}, effects[idx].Params)

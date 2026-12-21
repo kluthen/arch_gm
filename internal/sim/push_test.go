@@ -52,7 +52,7 @@ func TestPushConvertsByTheServiceItMet(t *testing.T) {
 	// holding.
 	small := playPush(t, pushSpec(", conversion: 0.02"), false)
 	big := playPush(t, pushSpec(", conversion: 0.02"), true)
-	ws, wb := small.market.Seg(0).WonPush(), big.market.Seg(0).WonPush()
+	ws, wb := seamOf(&small.market).Seg(0).WonPush(), seamOf(&big.market).Seg(0).WonPush()
 	t.Logf("won from the push: %d on vm-1, %d on vm-2", ws, wb)
 	if ws >= wb {
 		t.Fatalf("won from the push: %d on vm-1, %d on vm-2; want fewer on vm-1", ws, wb)
@@ -61,13 +61,13 @@ func TestPushConvertsByTheServiceItMet(t *testing.T) {
 		t.Errorf("won on vm-2 %d, want about 12", wb)
 	}
 	for _, g := range []*Game{small, big} {
-		s := g.market.Seg(0)
+		s := seamOf(&g.market).Seg(0)
 		won := float64(s.WonPush())
-		if math.Abs(won+s.NotWon-12) > 1 || s.Won != s.WonPush() || s.Customers != 10+s.WonPush()-s.LostUnhappy-s.LostOther {
-			t.Errorf("won %d, not won %v, of 12 who would sign up; Won %d, customers %d", s.WonPush(), s.NotWon, s.Won, s.Customers)
+		if math.Abs(won+s.State().NotWon-12) > 1 || s.State().Won != s.WonPush() || s.State().Customers != 10+s.WonPush()-s.State().LostUnhappy-s.State().LostOther {
+			t.Errorf("won %d, not won %v, of 12 who would sign up; Won %d, customers %d", s.WonPush(), s.State().NotWon, s.State().Won, s.State().Customers)
 		}
-		if g.market.PushCount() != 0 {
-			t.Errorf("%d pushes still running after the last visit", g.market.PushCount())
+		if seamOf(&g.market).PushCount() != 0 {
+			t.Errorf("%d pushes still running after the last visit", seamOf(&g.market).PushCount())
 		}
 	}
 }
@@ -88,15 +88,15 @@ func TestPushVisitorsAreNotCustomers(t *testing.T) {
 	for n := int64(0); n < 6*3600; n += 60 {
 		step(t, gw, 60)
 		step(t, go_, 60)
-		a, b := gw.market.Seg(0), go_.market.Seg(0)
-		if a.Satisfaction != b.Satisfaction || a.BadMinutes() != b.BadMinutes() || a.Customers != b.Customers {
+		a, b := seamOf(&gw.market).Seg(0), seamOf(&go_.market).Seg(0)
+		if a.State().Satisfaction != b.State().Satisfaction || a.BadMinutes() != b.BadMinutes() || a.State().Customers != b.State().Customers {
 			t.Fatalf("tick %d: satisfaction %v, bad minutes %v, customers %d with the push; %v, %v, %d without",
-				gw.Tick(), a.Satisfaction, a.BadMinutes(), a.Customers, b.Satisfaction, b.BadMinutes(), b.Customers)
+				gw.Tick(), a.State().Satisfaction, a.BadMinutes(), a.State().Customers, b.State().Satisfaction, b.BadMinutes(), b.State().Customers)
 		}
 	}
-	s := gw.market.Seg(0)
-	if s.WonPush() != 0 || math.Abs(s.NotWon-60) > 1e-6 {
-		t.Errorf("during the outage %d won, %v not won; want 0 and 60", s.WonPush(), s.NotWon)
+	s := seamOf(&gw.market).Seg(0)
+	if s.WonPush() != 0 || math.Abs(s.State().NotWon-60) > 1e-6 {
+		t.Errorf("during the outage %d won, %v not won; want 0 and 60", s.WonPush(), s.State().NotWon)
 	}
 
 	// On a server that holds, the customers' own integrals leave the
@@ -104,10 +104,10 @@ func TestPushVisitorsAreNotCustomers(t *testing.T) {
 	g := newGame(t, pushSpec(""), Options{})
 	g.Queue(resize("app", "vm-2"))
 	stepTo(t, g, pushTick+30*60+30)
-	j := g.market.Seg(0).Journey(0)
-	want := 30 * float64(g.market.Seg(0).Customers) * 0.5 // 30 ticks of the minute at 0.5 a second each
-	if math.Abs(j.E()-want) > 1e-9 || g.market.Push(0).E() < 30*50*0.5-1e-6 {
-		t.Errorf("mid-minute E_s %v, want %v; the push's E_p %v", j.E(), want, g.market.Push(0).E())
+	j := seamOf(&g.market).Seg(0).Journey(0)
+	want := 30 * float64(seamOf(&g.market).Seg(0).State().Customers) * 0.5 // 30 ticks of the minute at 0.5 a second each
+	if math.Abs(j.E()-want) > 1e-9 || seamOf(&g.market).Push(0).E() < 30*50*0.5-1e-6 {
+		t.Errorf("mid-minute E_s %v, want %v; the push's E_p %v", j.E(), want, seamOf(&g.market).Push(0).E())
 	}
 }
 
@@ -120,16 +120,16 @@ func TestPushVisitorsAreNotCustomers(t *testing.T) {
 func TestAPushsTreesAreRemovedOnce(t *testing.T) {
 	g := newGame(t, pushSpec(""), Options{})
 	stepTo(t, g, pushTick+60)
-	if g.market.PushCount() != 1 {
-		t.Fatalf("%d pushes running, want 1", g.market.PushCount())
+	if seamOf(&g.market).PushCount() != 1 {
+		t.Fatalf("%d pushes running, want 1", seamOf(&g.market).PushCount())
 	}
-	h, own := g.market.Push(0).Tree(0), g.market.Seg(0).Journey(0).Tree()
+	h, own := seamOf(&g.market).Push(0).Tree(0), seamOf(&g.market).Seg(0).Journey(0).Tree()
 	if g.place(own) != 0 || g.place(h) != 1 || g.traffic.Result(h).Arrivals <= 0 {
 		t.Fatalf("the push running: the journey at %d, its copy at %d; want 0 and 1, the copy loaded", g.place(own), g.place(h))
 	}
 	stepTo(t, g, pushTick+2*3600+10*60+60)
-	if g.market.PushCount() != 0 || g.traffic.Result(h) != nil || g.place(own) != 0 {
-		t.Fatalf("the push over: %d running, its copy laid out %v, the journey at %d", g.market.PushCount(), g.traffic.Result(h) != nil, g.place(own))
+	if seamOf(&g.market).PushCount() != 0 || g.traffic.Result(h) != nil || g.place(own) != 0 {
+		t.Fatalf("the push over: %d running, its copy laid out %v, the journey at %d", seamOf(&g.market).PushCount(), g.traffic.Result(h) != nil, g.place(own))
 	}
 	defer func() {
 		if recover() == nil {
@@ -197,7 +197,7 @@ func TestPushAnnouncements(t *testing.T) {
 	// Left out, a push is not announced.
 	g = newGame(t, s, Options{Without: []int{0, 1}})
 	step(t, g, 6*3600)
-	if got := announced(g); len(got) != 0 || g.market.PushCount() != 0 {
+	if got := announced(g); len(got) != 0 || seamOf(&g.market).PushCount() != 0 {
 		t.Errorf("left out: %+v", got)
 	}
 }
@@ -248,8 +248,8 @@ func TestRestoreDuringAPush(t *testing.T) {
 	}
 	g := newGame(t, pushSpec(""), Options{})
 	stepTo(t, g, pushTick+40*60+17)
-	if g.market.PushCount() != 1 {
-		t.Fatalf("%d pushes running", g.market.PushCount())
+	if seamOf(&g.market).PushCount() != 1 {
+		t.Fatalf("%d pushes running", seamOf(&g.market).PushCount())
 	}
 	g.TakeNotices()
 	r, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
@@ -265,14 +265,14 @@ func TestRestoreDuringAPush(t *testing.T) {
 	if !reflect.DeepEqual(r.TakeNotices(), g.TakeNotices()) {
 		t.Error("the notices differ")
 	}
-	if g.market.Seg(0).WonPush() == 0 {
+	if seamOf(&g.market).Seg(0).WonPush() == 0 {
 		t.Error("the push won nobody")
 	}
 
 	// A state whose push no event starts is refused.
 	bad := newGame(t, pushSpec(""), Options{})
 	stepTo(t, bad, pushTick+60)
-	bad.market.Push(0).ForceOriginIndex(5)
+	seamOf(&bad.market).Push(0).ForceOriginIndex(5)
 	if _, err := Restore(bad.sc, bad.set, bad.Encode(), bad.EncodeOutputs()); err == nil {
 		t.Error("a push from no event restored")
 	}

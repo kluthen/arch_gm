@@ -84,9 +84,9 @@ func TestACycleResumesAcrossASave(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, cycleEdits...)
 	step(t, g, tickAt(5, 14, 0)+17)
 	r := restored(t, g)
-	if r.backOf(r.market.Seg(2).Journey(0).Tree())[hotelsBack] != g.backOf(g.market.Seg(2).Journey(0).Tree())[hotelsBack] ||
-		g.backOf(g.market.Seg(2).Journey(0).Tree())[hotelsBack] <= 0 {
-		t.Errorf("restored back edge %v, want %v", r.backOf(r.market.Seg(2).Journey(0).Tree()), g.backOf(g.market.Seg(2).Journey(0).Tree()))
+	if r.backOf(seamOf(&r.market).Seg(2).Journey(0).Tree())[hotelsBack] != g.backOf(seamOf(&g.market).Seg(2).Journey(0).Tree())[hotelsBack] ||
+		g.backOf(seamOf(&g.market).Seg(2).Journey(0).Tree())[hotelsBack] <= 0 {
+		t.Errorf("restored back edge %v, want %v", r.backOf(seamOf(&r.market).Seg(2).Journey(0).Tree()), g.backOf(seamOf(&g.market).Seg(2).Journey(0).Tree()))
 	}
 	step(t, g, 3600)
 	step(t, r, 3600)
@@ -123,8 +123,8 @@ func TestRunningPushesResumeAcrossASave(t *testing.T) {
 	g.Queue(answer("accept_offer", "deal"))
 	step(t, g, 1)
 	running := func() (offer, background int) {
-		for k := range g.market.PushCount() {
-			switch g.market.Push(k).OriginKind() {
+		for k := range seamOf(&g.market).PushCount() {
+			switch seamOf(&g.market).Push(k).OriginKind() {
 			case originOffer:
 				offer++
 			case OriginEvent:

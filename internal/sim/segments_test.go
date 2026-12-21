@@ -93,10 +93,10 @@ func TestTwoSegmentsThreeJourneys(t *testing.T) {
 	if v := valueOf(t, g, "bakeries.export.apdex"); !v.Data {
 		t.Errorf("bakeries.export.apdex %+v, want the last minute's", v)
 	}
-	if g.traffic.Outputs()[g.place(g.market.Seg(1).Journey(0).Tree())].Arrivals != 0 {
+	if g.traffic.Outputs()[g.place(seamOf(&g.market).Seg(1).Journey(0).Tree())].Arrivals != 0 {
 		t.Error("the cafes send requests at 04:30 local")
 	}
-	if v := valueOf(t, g, "bakeries.mrr"); v.Int != int64(g.market.Seg(0).Customers)*49_000_000 {
+	if v := valueOf(t, g, "bakeries.mrr"); v.Int != int64(seamOf(&g.market).Seg(0).State().Customers)*49_000_000 {
 		t.Errorf("bakeries.mrr %d", v.Int)
 	}
 
@@ -135,10 +135,10 @@ func TestSegmentsFeelACrashAtTheirLocalHours(t *testing.T) {
 	} {
 		g := twoSegmentsGame(t, "2027-01-06T10:00:00Z", c.at)
 		step(t, g, tickAt(6, 23, 0))
-		felt, not := g.market.Seg(c.felt), g.market.Seg(c.not)
+		felt, not := seamOf(&g.market).Seg(c.felt), seamOf(&g.market).Seg(c.not)
 		if felt.BadMinutes() <= 0 || not.BadMinutes() != 0 {
 			t.Errorf("crash at %s: %s %v and %s %v bad-service customer-minutes; want the first only",
-				c.at, felt.ID, felt.BadMinutes(), not.ID, not.BadMinutes())
+				c.at, felt.ID(), felt.BadMinutes(), not.ID(), not.BadMinutes())
 		}
 	}
 }
@@ -151,7 +151,7 @@ func TestSegmentsFeelACrashAtTheirLocalHours(t *testing.T) {
 func TestSegmentFeelsWeightedJourneys(t *testing.T) {
 	g := twoSegmentsGame(t)
 	step(t, g, tickAt(4, 9, 0)+30) // half a minute of the bakeries' 10:00
-	s := g.market.Seg(0)
+	s := seamOf(&g.market).Seg(0)
 	browse, export := s.Journey(0), s.Journey(1)
 	if browse.Weight() != 1 || export.Weight() != 3 {
 		t.Fatalf("weights %v and %v, want 1 and 3", browse.Weight(), export.Weight())
@@ -173,7 +173,7 @@ func TestSegmentFeelsWeightedJourneys(t *testing.T) {
 func TestSegmentPipelineOrder(t *testing.T) {
 	g := twoSegmentsGame(t)
 	var calls []string
-	t.Cleanup(g.market.ForcePipelineTrace(func(id, stage string) { calls = append(calls, id+" "+stage) }))
+	t.Cleanup(seamOf(&g.market).ForcePipelineTrace(func(id, stage string) { calls = append(calls, id+" "+stage) }))
 	step(t, g, 60)
 	var want []string
 	for _, id := range []string{"bakeries", "cafes"} {
@@ -197,9 +197,9 @@ func TestInactiveSegment(t *testing.T) {
 	if n := len(g.traffic.Input().Journeys); n != 2 {
 		t.Fatalf("%d journeys in the flow input, want the bakeries' 2", n)
 	}
-	cafes := g.market.Seg(1)
-	if cafes.Active() || cafes.Customers != 0 {
-		t.Fatalf("the cafes: active %v, %d customers", cafes.Active(), cafes.Customers)
+	cafes := seamOf(&g.market).Seg(1)
+	if cafes.Active() || cafes.State().Customers != 0 {
+		t.Fatalf("the cafes: active %v, %d customers", cafes.Active(), cafes.State().Customers)
 	}
 	for _, name := range []string{"cafes.customers", "cafes.mrr"} {
 		if g.InPlayerView(lookup(t, g, name)) {
@@ -212,10 +212,10 @@ func TestInactiveSegment(t *testing.T) {
 	if _, err := g.CheckCondition("cafes.customers>0"); err == nil {
 		t.Error("an alert on an inactive segment's customers is accepted")
 	}
-	before := cafes.State
+	before := cafes.State()
 	step(t, g, tickAt(6, 23, 0))
-	if cafes.State != before || cafes.BadMinutes() != 0 {
-		t.Errorf("the inactive cafes moved: %+v", cafes.State)
+	if cafes.State() != before || cafes.BadMinutes() != 0 {
+		t.Errorf("the inactive cafes moved: %+v", cafes.State())
 	}
 	if segs := g.Segments(); segs[1].Active {
 		t.Error("Segments says the cafes are active")
@@ -224,7 +224,7 @@ func TestInactiveSegment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Hash() != g.Hash() || r.market.Seg(1).Active() {
+	if r.Hash() != g.Hash() || seamOf(&r.market).Seg(1).Active() {
 		t.Error("the restored game differs")
 	}
 }

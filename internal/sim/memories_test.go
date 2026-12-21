@@ -31,17 +31,17 @@ func TestPeakEndMemoriesInTheGame(t *testing.T) {
 	if !slices.Contains(g.optional, memoriesSection) {
 		t.Fatal("a peak_end game has no memories section")
 	}
-	s := g.market.Seg(0)
-	if r := valueOf(t, g, "bakeries.remembered"); !r.Data || r.Float != s.Remembered || r.Float <= s.Satisfaction {
-		t.Errorf("remembered at the start %+v; want R %v, above the stock %v", r, s.Remembered, s.Satisfaction)
+	s := seamOf(&g.market).Seg(0)
+	if r := valueOf(t, g, "bakeries.remembered"); !r.Data || r.Float != s.State().Remembered || r.Float <= s.State().Satisfaction {
+		t.Errorf("remembered at the start %+v; want R %v, above the stock %v", r, s.State().Remembered, s.State().Satisfaction)
 	}
 	stepTo(t, g, 2*86400+12*3600+10*60) // 10 minutes after the restart's end
-	if s.Worst < 0.9 || s.Grievances < 0.99 || s.Incident {
+	if s.State().Worst < 0.9 || s.State().Grievances < 0.99 || s.State().Incident {
 		t.Errorf("after the outage: worst %v, grievances %v, incident %v; want a worst episode near 1 and one grievance",
-			s.Worst, s.Grievances, s.Incident)
+			s.State().Worst, s.State().Grievances, s.State().Incident)
 	}
 	for name, want := range map[string]float64{
-		"bakeries.remembered": s.Remembered, "bakeries.worst": s.Worst, "bakeries.grievances": s.Grievances,
+		"bakeries.remembered": s.State().Remembered, "bakeries.worst": s.State().Worst, "bakeries.grievances": s.State().Grievances,
 	} {
 		if v := valueOf(t, g, name); !v.Data || v.Float != want {
 			t.Errorf("%s = %+v; want %v", name, v, want)
@@ -52,8 +52,8 @@ func TestPeakEndMemoriesInTheGame(t *testing.T) {
 		t.Fatal(err)
 	}
 	sameGame(t, r, g)
-	if r.market.Seg(0).Remembered != s.Remembered {
-		t.Errorf("restored R %v; want %v", r.market.Seg(0).Remembered, s.Remembered)
+	if seamOf(&r.market).Seg(0).State().Remembered != s.State().Remembered {
+		t.Errorf("restored R %v; want %v", seamOf(&r.market).Seg(0).State().Remembered, s.State().Remembered)
 	}
 
 	// A truncated memories section is refused.
@@ -78,9 +78,9 @@ func TestNoMemoriesWithoutPeakEnd(t *testing.T) {
 	if slices.Contains(g.optional, memoriesSection) {
 		t.Error("a game without peak_end has the memories section")
 	}
-	s := g.market.Seg(0)
+	s := seamOf(&g.market).Seg(0)
 	stepTo(t, g, 3600)
-	if v := valueOf(t, g, "bakeries.remembered"); v.Float != s.Satisfaction {
-		t.Errorf("remembered %v under asymmetric_stock; want the stock %v", v.Float, s.Satisfaction)
+	if v := valueOf(t, g, "bakeries.remembered"); v.Float != s.State().Satisfaction {
+		t.Errorf("remembered %v under asymmetric_stock; want the stock %v", v.Float, s.State().Satisfaction)
 	}
 }

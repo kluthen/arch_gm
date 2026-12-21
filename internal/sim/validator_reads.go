@@ -115,7 +115,7 @@ var customerSections = []*optionalSection{activeSection, memoriesSection, reputa
 func (g *Game) CustomerStateHash() [sha256.Size]byte {
 	e := &g.enc
 	e.Reset()
-	g.market.Segs.save().encode(e)
+	g.market.Save().EncodeSegments(e)
 	for _, sec := range g.optional {
 		if slices.Contains(customerSections, sec) {
 			sec.encode(g, e)
@@ -131,7 +131,7 @@ func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
 	if !g.monitoring.minuteRan {
 		return 0, false
 	}
-	return g.market.Segs.minuteApdex(i)
+	return g.market.Segments().MinuteApdex(i)
 }
 
 // SegmentTickResponse is segment i's last tick's requests and their
@@ -141,7 +141,7 @@ func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
 	if !g.monitoring.flowRan {
 		return 0, 0
 	}
-	return g.market.Segs.tickResponse(i, &g.traffic)
+	return g.market.Segments().TickResponse(i, &g.traffic)
 }
 
 // ClassLoad is one call class's load at its box in the last tick's flow,
@@ -210,20 +210,24 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 			dst = append(dst, l)
 		}
 	}
-	first := make([]int, g.market.Segs.Len()) // each segment's first journey's tree
+	segs := g.market.Segments()
+	first := make([]int, segs.Len()) // each segment's first journey's tree
 	tree := 0
-	g.market.Segs.eachJourney(func(i, k int, j *journey) {
-		if k == 0 {
-			first[i] = tree
+	for i := range segs.Len() {
+		first[i] = tree
+		sv := segs.Seg(i)
+		for k := range sv.JourneyCount() {
+			add(tree, sv.Journey(k).Tree())
+			tree++
 		}
-		add(tree, j.Tree())
-		tree++
-	})
-	g.market.Psh.each(func(p *push) {
-		for k := range p.journeys(&g.market.Segs) {
-			add(first[p.seg()]+k, p.tree(k))
+	}
+	pushes := g.market.Pushes()
+	for n := range pushes.Count() {
+		p := pushes.Push(n)
+		for k := range p.JourneyCount() {
+			add(first[p.Segment()]+k, p.Tree(k))
 		}
-	})
+	}
 	for i := range g.workloads.Len() {
 		add(tree+i, g.workloads.Workload(i).Tree())
 	}

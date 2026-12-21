@@ -156,9 +156,9 @@ func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
 	db := boxIndex(t, g, "db-main-1")
 	startRestore(t, g, "db-main-1", fullOf())
 	unreached := func() (n int) {
-		for i := range g.market.SegCount() {
-			for jk := range g.market.Seg(i).JourneyCount() {
-				j := g.market.Seg(i).Journey(jk)
+		for i := range seamOf(&g.market).SegCount() {
+			for jk := range seamOf(&g.market).Seg(i).JourneyCount() {
+				j := seamOf(&g.market).Seg(i).Journey(jk)
 				if g.place(j.Tree()) < 0 {
 					continue
 				}
