@@ -211,12 +211,6 @@
         "complexity": 16
       },
       {
-        "file": "internal/sim/accounts_codec.go",
-        "line": 167,
-        "name": "(accountsSave).checkAccount",
-        "complexity": 27
-      },
-      {
         "file": "internal/sim/conditions.go",
         "line": 120,
         "name": "nameLength",
@@ -234,7 +228,18 @@
         "name": "(*restores).start",
         "complexity": 18
       },
-
+      {
+        "file": "internal/sim/market/accounts_codec.go",
+        "line": 168,
+        "name": "(accountsSave).checkAccount",
+        "complexity": 27
+      },
+      {
+        "file": "internal/sim/market/segments.go",
+        "line": 309,
+        "name": "(*segments).buildSegment",
+        "complexity": 25
+      },
       {
         "file": "internal/sim/observables.go",
         "line": 184,
@@ -252,12 +257,6 @@
         "line": 44,
         "name": "(*Game).checks",
         "complexity": 35
-      },
-      {
-        "file": "internal/sim/segments.go",
-        "line": 308,
-        "name": "(*segments).buildSegment",
-        "complexity": 25
       },
       {
         "file": "internal/sim/state.go",
@@ -685,7 +684,7 @@
       "internal/save": 89.1,
       "internal/scenario": 92.1,
       "internal/session": 89.6,
-      "internal/sim": 86.3,
+      "internal/sim": 84.4,
       "internal/sim/books": 92.7,
       "internal/sim/boxes": 95.7,
       "internal/sim/boxlife": 93.6,
@@ -693,6 +692,8 @@
       "internal/sim/codec": 100,
       "internal/sim/disks": 96.2,
       "internal/sim/durability": 91.9,
+      "internal/sim/market": 89,
+      "internal/sim/monitoring": 89.5,
       "internal/sim/notice": 100,
       "internal/sim/site": 88.7,
       "internal/sim/traffic": 95,
@@ -1289,7 +1290,7 @@
       "tolerance": 0.5
     },
     "go.coverage.internal/sim": {
-      "value": 86.3,
+      "value": 84.4,
       "better": "higher",
       "tolerance": 0.5
     },
@@ -1325,6 +1326,16 @@
     },
     "go.coverage.internal/sim/durability": {
       "value": 91.9,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/market": {
+      "value": 89,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/monitoring": {
+      "value": 89.5,
       "better": "higher",
       "tolerance": 0.5
     },
