@@ -147,8 +147,8 @@ unusable; the queued player actions, the notice outbox (a
 `notice.Outbox`), the daily
 checkpoints; the state encoding and its list of optional sections; the
 validator's reads; the scenario's events, objectives and availability;
-the phase order; `entryGame`, the `registry.Game` port the entries call
-into; and the exported methods `session`, `view`, `avail` and `validate`
+the phase order; `entryGame` and `effectGame`, the adapters of the
+registry's ports (`ports.go`, §7); and the exported methods `session`, `view`, `avail` and `validate`
 call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
@@ -511,7 +511,7 @@ recovery (`recovery.failInto`). The front hands a re-save on
 broken backups) and runs durability's two routines, ransomware and the
 region's outage (`Front.Ransomware`, `Front.RegionOutage`, the outage's
 state changed through `boxlife`); the registry's port (`entryGame`'s
-`Ransomware`, `RegionOutage`, `DeleteData`, `BreakBackup`, `effects.go`)
+`Ransomware`, `RegionOutage`, `DeleteData`, `BreakBackup`, `ports.go`)
 only calls them, through the front's exported calls (`coordinator.go`). The **view** (`View`, `durability_view.go`, `reads.go`) is
 a type with no state of its own, holding the front, whose exported
 methods are the reads the game's own read the coordinator's. The front's
@@ -896,9 +896,9 @@ to monitoring; an answer to the coordinator's `answerOffer` (the
 market's offer, then the offer's effects); a hardware action to the
 coordinator's `applyHardwareAction` (the site hardware, the books, the
 entry's `ApplyOn`; each command of the site hardware's followed by its
-facts handed on, §4; `rebuild_array`'s console checked before the site
-hardware is called, which returns its own reason for an action that
-fails); a policy action to durability's front (`front.backupNow`) or
+facts handed on, §4; `rebuild_array`'s console checked by the site
+hardware itself (`site.Hardware.RebuildArray`), which returns its own
+reason, `unreachable` included, for an action that fails); a policy action to durability's front (`front.backupNow`) or
 the front's re-save (`front.resave`: the policies apply it, then the
 losses end the revealed broken backups); a box action to its entry's `Apply` through
 `entryGame`.
@@ -953,6 +953,15 @@ an invalid one is ignored and the save replayed in full.
   drivers), filled by `content.Register`. A new kind is an entry in
   `content` and, where it needs one, a capability interface in
   `registry`.
+- **The registry's ports (`ports.go`):** `registry.Game` is five named
+  ports (`BoxesPort`, `HardwarePort`, `DataPort`, `CustomersPort`,
+  `PlayerPort`), so an entry asks for the one it needs; its method set is
+  the sum of theirs. `entryGame` (the five) and `effectGame`
+  (`registry.EffectGame`) are the adapters in `sim`: each method is one
+  command of one subsystem, then its facts handed on (`afterSite`), and
+  decides nothing. The effect kind `unlock_actions` is declared once,
+  `scenario.EffectUnlockActions`; `sim` and `durability` name it. A read
+  added to the site's parts goes on `Inventory`, never on `Parts`.
 - **Where a kind is resolved:** components when the boxes are built,
   part kinds when the hardware is, events, objectives and segment models
   at build, an action's entry and route when it is queued; the entry is

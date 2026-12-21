@@ -1045,7 +1045,20 @@ const (
 // implemented by the simulation. A box is addressed by its index in the
 // scenario's order of boxes, a segment by its index in the scenario's order
 // of segments. No customer, cash or hidden quantity is reachable through it.
+//
+// It is five named ports, so an entry can ask for only the one it needs
+// (specification_sim_registry_ports): the boxes, the hardware, the data, the
+// customers and the player. Its method set is the sum of theirs.
 type Game interface {
+	BoxesPort
+	HardwarePort
+	DataPort
+	CustomersPort
+	PlayerPort
+}
+
+// BoxesPort is the boxes' port: the tick, a box's state and its change.
+type BoxesPort interface {
 	// Tick is the tick being processed.
 	Tick() int64
 	// BoxState is the box's state.
@@ -1059,18 +1072,24 @@ type Game interface {
 	// c.For later when c.For is above 0, and for a resize, metered, billed
 	// and brought up at c.Size.
 	Change(box int, c BoxChange)
+}
+
+// CustomersPort is the customers' port: what an event or an effect does to
+// the market.
+type CustomersPort interface {
 	// StartPush starts a marketing push on the segment from the current
 	// tick (MS v0.3 §8.2).
 	StartPush(segment int, p Push)
 	// OpenOffer opens the offer of the event being fired at the current
 	// tick (MS v0.3 §8.1).
 	OpenOffer()
+}
 
-	// The hardware (api_hardware_game_surface): a part is its index in the
-	// game's part list. After each, in the same tick, the arrays, the
-	// boxes and the earliest pending hardware instant follow; none emits a
-	// notice.
-
+// HardwarePort is the hardware's port (api_hardware_game_surface): a part is
+// its index in the game's part list. After each, in the same tick, the
+// arrays, the boxes and the earliest pending hardware instant follow; none
+// emits a notice.
+type HardwarePort interface {
 	// FailPart fails a working part at the current tick, its pending
 	// failure dropped, and says so; a part already failed is left as it
 	// is, false.
@@ -1093,10 +1112,6 @@ type Game interface {
 	// whether it had an effect: a cut during a cut has one only when it
 	// ends later (specification_site_power_state).
 	CutPower(site int, d DurationRange) (effect bool)
-	// GoOnSite starts the player's trip to the site from the current tick:
-	// its travel cost booked, the player elsewhere until the arrival, its
-	// travel time later (specification_player_location_state).
-	GoOnSite(site int)
 	// OpenTicket opens a repair ticket on the part with its supplier at the
 	// current tick, about recorded ("" for none), resolved on the
 	// supplier's clock (specification_suppliers_and_tickets_state).
@@ -1125,8 +1140,15 @@ type Game interface {
 	// one only when it ends later (specification_site_power_state).
 	StartOutage(site int, d DurationRange) (effect bool)
 
-	// The data-loss events (MS v0.5 §17), each at the current tick.
+	// ChangeModel sets, from the current tick, each field c gives on the
+	// shop's model of that id (specification_shop_state); an order already
+	// placed keeps its own price and delivery.
+	ChangeModel(model string, c ModelChange)
+}
 
+// DataPort is the data's port: the data-loss events (MS v0.5 §17), each at
+// the current tick.
+type DataPort interface {
 	// DeleteData loses the share of data k (an index among the game's
 	// data) as an operator's mistake, the team told unless it is a slow
 	// corruption (noticed false), and says whether it had an effect.
@@ -1144,15 +1166,15 @@ type Game interface {
 	// index) make unusable copies that report success, from now; a second
 	// one on the same target changes nothing, said false.
 	BreakBackup(target int) (effect bool)
+}
 
-	// ChangeModel sets, from the current tick, each field c gives on the
-	// shop's model of that id (specification_shop_state); an order already
-	// placed keeps its own price and delivery.
-	ChangeModel(model string, c ModelChange)
-
-	// The player's actions on a site box (MS v0.4 §10), each through the
-	// player's game only.
-
+// PlayerPort is the player's port: the player's actions on a site box
+// (MS v0.4 §10), each through the player's game only, and the player's trip.
+type PlayerPort interface {
+	// GoOnSite starts the player's trip to the site from the current tick:
+	// its travel cost booked, the player elsewhere until the arrival, its
+	// travel time later (specification_player_location_state).
+	GoOnSite(site int)
 	// Answers tells whether the box answers the player's restart: a box
 	// with no site always; a site box with the player on its site, by
 	// hand; from afar, when the player reaches it and it can answer,

@@ -10,51 +10,12 @@ package sim
 import (
 	"fmt"
 	"slices"
-	"time"
 
 	"github.com/kluthen/arch_gm/internal/ledger"
-	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/market"
 )
-
-// effectGame is the game as an accepted offer's effects act on it
-// (registry.EffectGame): offer k of the list, the effect being applied, and
-// derive set when decoding rebuilds what the accepted offers bring (the
-// expense lines, the availability, the added objectives) instead of
-// applying it: what other sections hold (cash, accounts, segments, pushes)
-// is then left to them and to the consistency pass.
-type effectGame struct {
-	g      *Game
-	k      int
-	effect int
-	derive bool
-	// peek, when set, only reads the account an add_account effect adds,
-	// as decoding resolves an added account's fields from its origin.
-	peek func(segment string, a registry.Account)
-}
-
-// DeleteData is an operator's deletion of data k (MS v0.5 §17), the
-// losses'.
-func (e *entryGame) DeleteData(k int, share float64, noticed bool) bool {
-	e.g.front.DeleteData(k, share, noticed)
-	return true
-}
-
-// BreakBackup makes the backups of the target unusable from now, on behalf of
-// the event being fired (the losses').
-func (e *entryGame) BreakBackup(int) bool { return e.g.front.BreakBackup(int(e.origin.index)) }
-
-// Ransomware is the attacker with credentials (MS v0.5 §17), durability's
-// routine.
-func (e *entryGame) Ransomware() bool { return e.g.front.Ransomware() }
-
-// RegionOutage starts a cloud region's outage for a duration drawn from d
-// (MS v0.5 §17), durability's routine.
-func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
-	return e.g.front.RegionOutage(e.g.tick+e.g.drawDuration(e.origin, d), dataLost)
-}
 
 // applyEffects applies accepted offer k's effects in order; derive, it
 // rebuilds only what no section holds.
@@ -74,37 +35,6 @@ func (g *Game) deriveOffers() {
 	for _, k := range g.market.Offers().ByRank() {
 		g.applyEffects(k, true)
 	}
-}
-
-func (e *effectGame) BookOfferPayment(amount money.Amount) {
-	if e.derive {
-		return
-	}
-	g := e.g
-	g.bookOutside(ledger.KindOfferPayment, g.market.Offers().ID(e.k), g.market.Offers().Terms(e.k).Title, amount)
-}
-
-func (e *effectGame) AddExpense(l registry.ExpenseLine) {
-	g := e.g
-	g.books.AddExpense(scenario.Expense{ID: l.ID, Label: l.Label, Amount: l.Amount, Due: l.Due})
-}
-
-func (e *effectGame) ActivateSegment(segment string) {
-	if e.derive {
-		return
-	}
-	e.g.activateSegment(e.g.market.Offers().SegmentByID(segment), e.k)
-}
-
-func (e *effectGame) AddAccount(segment string, a registry.Account) {
-	if e.peek != nil {
-		e.peek(segment, a)
-		return
-	}
-	if e.derive {
-		return
-	}
-	e.g.market.AddAccount(e.g.market.Offers().SegmentByID(segment), a, int64(e.g.market.Offers().EventOf(e.k)), int64(e.effect), e.g.tick)
 }
 
 // NoticeSegmentActivated is the notice of a segment an offer activated
@@ -128,13 +58,13 @@ func (g *Game) activateSegment(i, k int) {
 		Field{Name: "segment", Value: g.market.Segments().Seg(i).ID()})
 }
 
-// AddObjective adds the objective after the others, its offsets resolved
-// against the acceptance and its mode resolved as at load. A keep cash
-// objective held during a period joins the cash checks; a counting one whose
-// period started by the acceptance takes its count then.
-func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
-	g := e.g
-	at := g.clock.Instant(g.market.Offers().AnsweredAt(e.k))
+// addOfferObjective adds the objective an accepted offer brings after the
+// others, its offsets resolved against the acceptance (answered, a tick) and
+// its mode resolved as at load. A keep cash objective held during a period
+// joins the cash checks; a counting one whose period started by the
+// acceptance takes its count then, unless decoding derives it.
+func (g *Game) addOfferObjective(ov registry.ObjectiveValue, answered int64, derive bool) {
+	at := g.clock.Instant(answered)
 	params := registry.Block{}
 	for name, v := range ov.Params {
 		params[name] = v.Resolved(at)
@@ -148,7 +78,7 @@ func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
 	if err != nil {
 		panic(fmt.Sprintf("sim: added objective: %v", err))
 	}
-	if !e.derive && counting(&ob) && ob.first <= g.tick {
+	if !derive && counting(&ob) && ob.first <= g.tick {
 		ob.since = ob.counter.Count(*g.objectiveInputs(false), ob.params)
 	}
 	g.objectives = append(g.objectives, ob)
@@ -157,19 +87,19 @@ func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
 	}
 }
 
-func (e *effectGame) UnlockActions(kinds []string) {
+// unlockActions adds each action kind not already listed.
+func (a *availability) unlockActions(kinds []string) {
 	for _, k := range kinds {
-		if !slices.Contains(e.g.avail.actions, k) {
-			e.g.avail.actions = append(e.g.avail.actions, k)
+		if !slices.Contains(a.actions, k) {
+			a.actions = append(a.actions, k)
 		}
 	}
 }
 
-// UnlockSizes adds each size not already listed, but never one marked more;
-// decoding rebuilds the same lists, which the availability section is
-// checked against.
-func (e *effectGame) UnlockSizes(boxID string, sizes []string) {
-	g := e.g
+// unlockSizes adds to box boxID's resize list each size not already listed,
+// but never one marked more; decoding rebuilds the same lists, which the
+// availability section is checked against.
+func (g *Game) unlockSizes(boxID string, sizes []string) {
 	i := slices.Index(g.fleet.IDs(), boxID)
 	if i < 0 {
 		panic(fmt.Sprintf("sim: unlock_sizes on no box %q", boxID))
@@ -179,16 +109,6 @@ func (e *effectGame) UnlockSizes(boxID string, sizes []string) {
 			g.avail.sizes[i] = append(g.avail.sizes[i], z)
 		}
 	}
-}
-
-// StartPush starts the push at once with no delay; a delayed one starts
-// from an event-class queue entry derived from the accepted offer.
-func (e *effectGame) StartPush(segment string, p registry.Push, delay time.Duration) {
-	if e.derive || delay > 0 {
-		return
-	}
-	g := e.g
-	g.startPush(market.NewPushOrigin(market.OriginOffer, int64(e.k), int64(e.effect)), g.market.Offers().SegmentByID(segment), p)
 }
 
 // startOfferPush starts the delayed push effect i of offer k.
@@ -283,9 +203,8 @@ func (g *Game) effectInfos(k int) []EffectInfo {
 
 // The effect kinds whose presence in a scenario adds state.
 const (
-	effectUnlockActions = "unlock_actions"
-	effectUnlockSizes   = "unlock_sizes"
-	effectCash          = "cash"
+	effectUnlockSizes = "unlock_sizes"
+	effectCash        = "cash"
 )
 
 // availabilitySection is the availability as game state
@@ -297,8 +216,10 @@ const (
 // by the accepted offers, which the offers section, read before it,
 // derived.
 var availabilitySection = &optionalSection{
-	name:    "availability",
-	present: func(s *scenario.Scenario) bool { return market.HasEffect(s, effectUnlockActions, effectUnlockSizes) },
+	name: "availability",
+	present: func(s *scenario.Scenario) bool {
+		return market.HasEffect(s, scenario.EffectUnlockActions, effectUnlockSizes)
+	},
 	encode: func(g *Game, e *encoder) {
 		e.Int(int64(len(g.avail.actions)))
 		for _, a := range g.avail.actions {

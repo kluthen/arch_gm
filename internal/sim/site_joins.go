@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -142,13 +141,7 @@ func (g *Game) answers(i int) bool {
 // consoleAnswers tells whether site box i's console answers the player:
 // on its site by hand; from afar when reached and powered, a working power
 // supply on a powered site, whatever its array.
-func (g *Game) consoleAnswers(i int) bool {
-	s := &g.hardware
-	if s.Player().At() == s.Power().Place(i) {
-		return true
-	}
-	return g.PlayerReaches(i) && s.Power().SitePowered(i) && s.Parts().Powered(i)
-}
+func (g *Game) consoleAnswers(i int) bool { return g.hardware.ConsoleAnswers(i, &g.boxlife) }
 
 // actionFailed emits action_failed for the player's action of that kind on
 // box i, with the reason; its text names the action and the reason in words
@@ -168,39 +161,6 @@ func (s durabilitySite) ConsoleAnswers(i int) bool { return s.g.consoleAnswers(i
 
 func (s durabilitySite) ActionFailed(kind string, i int, reason string) {
 	s.g.actionFailed(kind, i, reason)
-}
-
-func (e *entryGame) Answers(box int) bool { return e.g.answers(box) }
-
-func (e *entryGame) ActionFailed(box int, reason string) {
-	e.g.actionFailed(e.mustAct(box), box, reason)
-	e.noticed = true
-}
-
-// RebuildArray applies the player's rebuild_array on the box: from afar it
-// needs the console, checked before the site hardware is called; a reason
-// the site hardware returns fails the action.
-func (e *entryGame) RebuildArray(box int) {
-	kind := e.mustAct(box)
-	e.noticed = true
-	if !e.g.consoleAnswers(box) {
-		e.g.actionFailed(kind, box, registry.ReasonUnreachable)
-		return
-	}
-	n := len(e.g.hardware.Facts())
-	if reason := e.g.hardware.Work().RebuildArray(box, e.g.tick); reason != "" {
-		e.g.actionFailed(kind, box, reason)
-	}
-	e.g.afterSite(n)
-}
-
-// mustAct is the kind of the player's action being applied on a site box;
-// any other caller is a bug.
-func (e *entryGame) mustAct(box int) string {
-	if !e.player || e.kind == "" || !e.g.SiteBox(box) {
-		panic(fmt.Sprintf("sim: a player's site box action on box %d, outside one", box))
-	}
-	return e.kind
 }
 
 // Supplied tells whether part i has a supplier: what open_ticket's
@@ -225,13 +185,6 @@ func (g *Game) Suppliers() []Supplier { return g.hardware.Tickets().Suppliers() 
 // Tickets lists every ticket of the game, in opening order; nil without
 // hardware.
 func (g *Game) Tickets() []Ticket { return g.hardware.Tickets().List() }
-
-// OpenTicket opens the player's ticket on the part.
-func (e *entryGame) OpenTicket(part int, about string) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.Tickets().OpenTicket(part, about, e.g.tick)
-	e.g.afterSite(n)
-}
 
 // drawDuration is a power cut's duration in seconds: a fixed one as it is;
 // a drawn one uniform in whole seconds over [from, to], both ends included,
