@@ -100,17 +100,6 @@ func (g *Game) RenewalDraws() []RenewalDraw { return slices.Clone(g.reads.renewa
 // occurrence, has won so far.
 func (g *Game) PushWon(i int) int64 { return g.reads.pushWon[int64(i)] }
 
-// recordPushWon counts customers won by a push from an event.
-func (m *market) recordPushWon(o pushOrigin, won int64) {
-	if o.kind != originEvent {
-		return
-	}
-	if m.reads.pushWon == nil {
-		m.reads.pushWon = map[int64]int64{}
-	}
-	m.reads.pushWon[o.index] += won
-}
-
 // customerSections are the optional sections holding the customers' state:
 // which segments are active, their memories, the reputation, the signals'
 // delay lines, the contract accounts with their term means, the pushes.
@@ -126,7 +115,7 @@ var customerSections = []*optionalSection{activeSection, memoriesSection, reputa
 func (g *Game) CustomerStateHash() [sha256.Size]byte {
 	e := &g.enc
 	e.Reset()
-	g.market.segs.save().encode(e)
+	g.market.Segs.save().encode(e)
 	for _, sec := range g.optional {
 		if slices.Contains(customerSections, sec) {
 			sec.encode(g, e)
@@ -142,7 +131,7 @@ func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
 	if !g.monitoring.minuteRan {
 		return 0, false
 	}
-	return g.market.segs.minuteApdex(i)
+	return g.market.Segs.minuteApdex(i)
 }
 
 // SegmentTickResponse is segment i's last tick's requests and their
@@ -152,7 +141,7 @@ func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
 	if !g.monitoring.flowRan {
 		return 0, 0
 	}
-	return g.market.segs.tickResponse(i, &g.traffic)
+	return g.market.Segs.tickResponse(i, &g.traffic)
 }
 
 // ClassLoad is one call class's load at its box in the last tick's flow,
@@ -221,21 +210,20 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 			dst = append(dst, l)
 		}
 	}
-	first := make([]int, g.market.segs.Len()) // each segment's first journey's tree
+	first := make([]int, g.market.Segs.Len()) // each segment's first journey's tree
 	tree := 0
-	g.market.segs.eachJourney(func(i, k int, j *journey) {
+	g.market.Segs.eachJourney(func(i, k int, j *journey) {
 		if k == 0 {
 			first[i] = tree
 		}
 		add(tree, j.Tree())
 		tree++
 	})
-	for i := range g.market.pushes {
-		p := &g.market.pushes[i]
-		for k := range p.journeys(&g.market.segs) {
-			add(first[p.segment]+k, p.trees[k])
+	g.market.Psh.each(func(p *push) {
+		for k := range p.journeys(&g.market.Segs) {
+			add(first[p.seg()]+k, p.tree(k))
 		}
-	}
+	})
 	for i := range g.workloads.Len() {
 		add(tree+i, g.workloads.Workload(i).Tree())
 	}

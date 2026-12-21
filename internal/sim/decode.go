@@ -64,7 +64,7 @@ func (g *Game) EncodeOutputs() []byte {
 		}
 	}
 	e.Bool(g.monitoring.minuteRan)
-	g.market.segs.save().encodeLast(e)
+	g.market.Segs.save().encodeLast(e)
 	// v0.5's: each workload's last minute's arrivals and successes, then
 	// each third party's lost events; nothing in a scenario without them.
 	workloads.EncodeOutputs(&g.workloads, e)
@@ -147,10 +147,10 @@ func (g *Game) decodeState(state []byte) error {
 	g.fleet.Decode(d)
 
 	// 4. Segments.
-	g.market.segs.save().decode(d)
+	g.market.Segs.save().decode(d)
 
 	// 5. The minute integrals.
-	g.market.segs.save().decodeMinute(d)
+	g.market.Segs.save().decodeMinute(d)
 	g.fleet.DecodeMinute(d, g.meterOrder)
 
 	// 6. Ledger.
@@ -222,7 +222,7 @@ func (g *Game) decodeState(state []byte) error {
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.
-	g.market.segs.save().recall()
+	g.market.Segs.save().recall()
 	return d.Done()
 }
 
@@ -262,7 +262,28 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 		}
 	}
 	g.monitoring.minuteRan = d.Bool()
-	g.market.segs.save().decodeLast(d)
+	g.market.Segs.save().decodeLast(d)
 	workloads.DecodeOutputs(&g.workloads, d)
 	return d.Done()
+}
+
+// consistency is the final pass of decoding, after every optional section
+// (specification_offer_state): what other sections hold that the offers
+// derive is checked against the offer list. A failure names an objective
+// the game has; a push an offer started is an accepted offer's start_push,
+// on its segment, running at the game's tick. A segment is active exactly
+// when it was at the start or an accepted offer activated it; the accounts
+// offers brought are checked against their first term's start (spec D244).
+func (g *Game) consistency(d *decoder) {
+	if err := g.market.checkBroughtSegments(g.tick); err != nil {
+		d.Fail("%v", err)
+		return
+	}
+	for _, f := range g.failures {
+		if !f.Bankrupt && f.Objective >= len(g.objectives) {
+			d.Fail("failure of objective %d, of %d", f.Objective, len(g.objectives))
+			return
+		}
+	}
+	g.market.Psh.checkOffers(d, g.tick)
 }

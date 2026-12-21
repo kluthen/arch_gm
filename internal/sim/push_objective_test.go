@@ -51,7 +51,7 @@ func TestPushObjectiveCountsAndJudges(t *testing.T) {
 			continue
 		}
 		minutes := (g.Tick() - pushTick) / 60
-		if got := g.market.objectivePushes()[0].NotWon; got != handNotWon(minutes) {
+		if got := g.market.Psh.objectivePushes()[0].NotWon; got != handNotWon(minutes) {
 			t.Fatalf("after %d minutes of the push: %d not won, want %d", minutes, got, handNotWon(minutes))
 		}
 		if g.Tick() <= pushLastTick && o.status != ObjectivePending {
@@ -64,8 +64,8 @@ func TestPushObjectiveCountsAndJudges(t *testing.T) {
 	// The other push, also during the outage, adds to the segment's not won
 	// and never to the count.
 	stepTo(t, g, pushTick+4*3600)
-	if got := g.market.objectivePushes()[0].NotWon; got != 60 || g.market.segs.seg(0).NotWon < 60+29 {
-		t.Errorf("after the other push: %d counted, %v not won in the segment; want 60 and at least 89", got, g.market.segs.seg(0).NotWon)
+	if got := g.market.Psh.objectivePushes()[0].NotWon; got != 60 || g.market.Segs.seg(0).NotWon < 60+29 {
+		t.Errorf("after the other push: %d counted, %v not won in the segment; want 60 and at least 89", got, g.market.Segs.seg(0).NotWon)
 	}
 
 	g = newGame(t, pushObjectiveSpec("10"), Options{})
@@ -104,8 +104,8 @@ func TestPushObjectiveRestores(t *testing.T) {
 	for _, at := range []int64{pushTick + 30*60 + 17, pushLastTick + 1} {
 		stepTo(t, g, at)
 		r := restoreSame(t, g)
-		if !slices.Equal(r.market.objectivePushes(), g.market.objectivePushes()) || r.market.pushLost[0].notWon != g.market.pushLost[0].notWon {
-			t.Fatalf("tick %d: restored count %v, want %v", at, r.market.pushLost, g.market.pushLost)
+		if !slices.Equal(r.market.Psh.objectivePushes(), g.market.Psh.objectivePushes()) || r.market.Psh.lost[0].notWon != g.market.Psh.lost[0].notWon {
+			t.Fatalf("tick %d: restored count %v, want %v", at, r.market.Psh.lost, g.market.Psh.lost)
 		}
 		step(t, g, 600)
 		step(t, r, 600)
@@ -124,7 +124,7 @@ func TestPushObjectiveRestores(t *testing.T) {
 	}
 
 	plain := newGame(t, pushSpec(""), Options{})
-	if slices.Contains(plain.optional, pushLostSection) || len(plain.market.pushLost) != 0 {
+	if slices.Contains(plain.optional, pushLostSection) || len(plain.market.Psh.lost) != 0 {
 		t.Error("a game without the objective has the push_prospects_lost section")
 	}
 }

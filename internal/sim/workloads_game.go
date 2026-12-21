@@ -20,7 +20,7 @@ type gameSegments struct{ g *Game }
 var _ workloads.Segments = gameSegments{}
 
 func (s gameSegments) segment(i int) *segment {
-	if seg := s.g.market.segs.seg(i); seg.Active() {
+	if seg := s.g.market.Segs.seg(i); seg.Active() {
 		return seg
 	}
 	return nil
@@ -42,9 +42,9 @@ func (s gameSegments) ActiveCustomers(i int) float64 {
 
 // buildWorkloads builds the scenario's third parties and workloads.
 func (g *Game) buildWorkloads() error {
-	ids := make([]string, g.market.segs.Len())
-	for i := range g.market.segs.Len() {
-		ids[i] = g.market.segs.seg(i).ID
+	ids := make([]string, g.market.Segs.Len())
+	for i := range g.market.Segs.Len() {
+		ids[i] = g.market.Segs.seg(i).ID
 	}
 	return g.workloads.Build(g.sc, g.set, g.fleet.Index, ids)
 }

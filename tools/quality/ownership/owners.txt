@@ -65,9 +65,10 @@ done  workloads
 
 # The market (chunk 21, v0.5.2): five types and a front. The signals, the
 # segments and the accounts are split (21a), each with the files of its free
-# functions; the pushes and the offers (still the type market's, with the
-# front) follow (21b). The segments' types are the segment and its journeys;
-# the accounts' are an account and a contract segment's accounts.
+# functions; the pushes, the offers and the front follow (21b). The segments'
+# types are the segment and its journeys; the accounts' are an account and a
+# contract segment's accounts; the pushes' a push and a counted
+# push's prospects not won; the offers' an offer.
 owner signals
 type  signals internal/sim signals
 files signals internal/sim/signals.go
@@ -83,8 +84,20 @@ type  accounts internal/sim accounts account contract
 files accounts internal/sim/accounts.go internal/sim/accounts_step.go internal/sim/accounts_codec.go
 split accounts
 
+owner pushes
+type  pushes internal/sim pushes push pushLost
+files pushes internal/sim/push.go internal/sim/push_codec.go internal/sim/push_objective.go
+split pushes
+
+owner offers
+type  offers internal/sim offers offer
+files offers internal/sim/offers.go internal/sim/offers_codec.go
+split offers
+
 owner market
-type  market internal/sim market offer push
+type  market internal/sim market
+files market internal/sim/market.go internal/sim/market_front.go
+split market
 
 # Durability is the package sim/durability (chunk 20, v0.5.2): nine types (§8),
 # each held apart by this check alone, each marked done with the files of its

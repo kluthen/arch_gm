@@ -452,7 +452,7 @@ func TestReachIsPerCall(t *testing.T) {
 	g := powerGame(t, reachPerCall()...)
 	web := boxIndex(t, g, "web")
 	step(t, g, 10*3600-3600) // 11:00 local, Monday
-	bakeries, cafes := g.place(g.market.segs.seg(0).journeys[0].tree), g.place(g.market.segs.seg(1).journeys[0].tree)
+	bakeries, cafes := g.place(g.market.Segs.seg(0).journeys[0].tree), g.place(g.market.Segs.seg(1).journeys[0].tree)
 	if g.traffic.Outputs()[cafes].ErrorRate != 0 || g.traffic.Outputs()[bakeries].ErrorRate != 0 {
 		t.Fatalf("online: error rates %v, %v; want 0", g.traffic.Outputs()[bakeries].ErrorRate, g.traffic.Outputs()[cafes].ErrorRate)
 	}

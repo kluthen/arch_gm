@@ -207,7 +207,7 @@ func (g *Game) Queue(a Action) {
 	}
 	switch route := registry.RouteOf(e.Impl); route {
 	case registry.RouteOffer:
-		k, open := g.market.openOfferIndex(a.Target)
+		k, open := g.market.Ofr.openIndex(a.Target)
 		if !open {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
@@ -319,7 +319,7 @@ func (g *Game) targetID(e *event) string {
 	case e.target < 0:
 		return ""
 	case e.impl.Target() == registry.TargetSegment:
-		return g.market.segs.seg(e.target).ID
+		return g.market.Segs.seg(e.target).ID
 	case e.impl.Target() == registry.TargetPart:
 		return g.hardware.Reads().PartID(e.target)
 	case e.impl.Target() == registry.TargetSite:
@@ -364,3 +364,24 @@ func (g *Game) DataGB(i int) float64 { return g.disk.UsedGB(i) }
 // the ransom note is given until an image restore or a reinstall clears it
 // (boxlife's record).
 func (g *Game) Encrypted(i int) bool { return g.boxlife.Encrypted(i) }
+
+// StartPush starts a push from the event being fired.
+func (e *entryGame) StartPush(segment int, p registry.Push) {
+	if !e.canPush {
+		panic("sim: StartPush outside an event")
+	}
+	e.g.startPush(e.origin, segment, p)
+}
+
+// OpenOffer opens the offer of the event being fired, or of its background
+// occurrence, at the tick being processed, with offer_received. In an
+// accept run (Options.Accept) the offer is accepted at once.
+func (e *entryGame) OpenOffer() {
+	if !e.canPush {
+		panic("sim: OpenOffer outside an event")
+	}
+	g := e.g
+	if k, accept := g.market.Ofr.receive(int(e.origin.index), e.origin.sub, g.tick); accept {
+		g.answerOffer(k, true)
+	}
+}
