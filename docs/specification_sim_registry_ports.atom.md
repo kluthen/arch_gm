@@ -25,7 +25,7 @@ An entry of the registry asks of the game only the port it needs, and each port 
 - A read added to a subsystem's parts goes on its Inventory, never on Parts.
 
 ## TECHNICAL INTERFACE
-internal/registry/engine.go (Game as the five ports, EffectGame); internal/sim/ports.go, boxes.go and effects.go (the adapters entryGame and effectGame); internal/scenario/effects.go (the exported unlock_actions constant); internal/sim/durability/presence.go (names it).
+internal/registry/engine.go (Game as the five ports BoxesPort, HardwarePort, DataPort, CustomersPort and PlayerPort, and EffectGame); internal/sim/ports.go (the adapters entryGame and effectGame); internal/scenario/effects.go (the exported unlock_actions constant); internal/sim/durability/presence.go (names it).
 
 ## EXPECTATION
 - No entry of content changes; the golden replays pass unchanged.

@@ -1,3 +1,4 @@
+// @spec-link [[specification_sim_registry_ports]]
 package registry
 
 // @spec-link [[api_registry_entry_interfaces]]

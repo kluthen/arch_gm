@@ -1,3 +1,4 @@
+// @spec-link [[specification_sim_registry_ports]]
 package durability
 
 // What makes the durability section present (MS v0.5 §13): the scenario's

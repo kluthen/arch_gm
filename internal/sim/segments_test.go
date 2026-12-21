@@ -171,6 +171,7 @@ func TestSegmentFeelsWeightedJourneys(t *testing.T) {
 //
 // @test-link [[specification_segment_minute_pipeline]]
 // @test-link [[rule_segment_minute_order]]
+// @test-link [[specification_sim_market_front]]
 func TestSegmentPipelineOrder(t *testing.T) {
 	g := twoSegmentsGame(t)
 	var calls []string

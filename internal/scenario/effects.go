@@ -1,3 +1,4 @@
+// @spec-link [[specification_sim_registry_ports]]
 package scenario
 
 // @spec-link [[req_offer_effects]]

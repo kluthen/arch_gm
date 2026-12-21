@@ -1,3 +1,4 @@
+// @spec-link [[specification_sim_monitoring_source]]
 package monitoring
 
 // RuleCount is the number of alert rules set.
