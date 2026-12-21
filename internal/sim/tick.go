@@ -129,7 +129,7 @@ func (g *Game) step() (fired bool, err error) {
 		g.books.ResetCash()
 		g.market.BeginTick()
 	}
-	g.sinceStep(t)
+	g.objectives.sinceStep(t)
 	g.disk.CloseStorageDay(t, g.clock.Start())
 	g.begin(LayerQueue)
 	g.queuePhase(t)
@@ -465,7 +465,7 @@ func (g *Game) minutePhase(t int64) error {
 	g.monitoring.SetMinuteRan(true)
 	g.market.RecordMinute()
 	g.workloads.Minute()
-	g.evaluateConditionals(t)
+	g.schedule.evaluate(t)
 	g.market.ResetMinute()
 	g.fleet.ClearMinutes()
 	return nil

@@ -115,15 +115,11 @@ func (g *Game) encode() {
 
 	// 7. Events, in file order: a background event's byte is left out or
 	// not fired, its occurrences' outcomes being in background_occurrences.
-	for i := range g.events {
-		e.Byte(uint8(g.events[i].outcome))
-	}
+	g.schedule.encodeOutcomes(e)
 
 	// 8. Objectives, in file order; those offers add are in the offers
 	// section.
-	for i := range g.sc.Objectives {
-		e.Byte(uint8(g.objectives[i].status))
-	}
+	g.objectives.encodeStatuses(e)
 
 	// 9. The final tick's failures: −1 for bankruptcy, else the objective's
 	// index; empty while the game runs.

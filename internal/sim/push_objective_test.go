@@ -42,7 +42,7 @@ func handNotWon(n int64) int64 { return int64(math.Floor(0.5 * float64(min(n, 12
 // @test-link [[specification_push_prospects_lost_count]]
 func TestPushObjectiveCountsAndJudges(t *testing.T) {
 	g := newGame(t, pushObjectiveSpec("60"), Options{})
-	o := &g.objectives[1]
+	o := &g.objectives.list[1]
 	if o.mode != registry.ModePush || o.first != pushTick || o.last != pushLastTick {
 		t.Fatalf("mode %v over [%d, %d]; want push over [%d, %d]", o.mode, o.first, o.last, pushTick, pushLastTick)
 	}
@@ -70,7 +70,7 @@ func TestPushObjectiveCountsAndJudges(t *testing.T) {
 	}
 
 	g = newGame(t, pushObjectiveSpec("10"), Options{})
-	o = &g.objectives[1]
+	o = &g.objectives.list[1]
 	stepTo(t, g, pushTick+22*60-1)
 	if o.status != ObjectivePending {
 		t.Fatalf("after 21 minutes, 10 not won: %v, want pending", o.status)
@@ -86,7 +86,7 @@ func TestPushObjectiveCountsAndJudges(t *testing.T) {
 	s.end = "2027-01-04T02:00:00Z"
 	g = newGame(t, s, Options{})
 	stepTo(t, g, 2*3600)
-	if o := g.objectives[1]; !g.Ended() || o.status != ObjectiveUnresolved {
+	if o := g.objectives.list[1]; !g.Ended() || o.status != ObjectiveUnresolved {
 		t.Errorf("a game ending mid-push: ended %t, %v; want unresolved", g.Ended(), o.status)
 	}
 }

@@ -9,9 +9,10 @@ package sim
 
 import (
 	"fmt"
-	"github.com/kluthen/arch_gm/internal/sim/monitoring"
 	"slices"
 	"time"
+
+	"github.com/kluthen/arch_gm/internal/sim/monitoring"
 
 	"github.com/kluthen/arch_gm/internal/sim/durability"
 	"github.com/kluthen/arch_gm/internal/sim/market"
@@ -117,36 +118,6 @@ func (o EventOutcome) String() string {
 	return fmt.Sprintf("EventOutcome(%d)", int(o))
 }
 
-// event is one scenario event.
-type event struct {
-	id     string
-	kind   string
-	impl   registry.EventKind
-	target int // the target's index within its kind's list; -1 for none
-	params registry.Block
-	tick   int64 // drawn once, at New; a background event's first occurrence, -1 without one
-	// outcome is the event's own; a background event's is left out or not
-	// fired, its firings being its occurrences'.
-	outcome EventOutcome
-	// background is true for a background event, whose occurrences' ticks,
-	// in time order, are drawn at New and never encoded, and whose
-	// occurrences each have an outcome
-	// (specification_background_occurrences).
-	background bool
-	occTicks   []int64
-	occOutcome []EventOutcome
-	// when is a conditional event's condition and progress; its tick is
-	// -1 until it is triggered, then the tick it is due
-	// (specification_conditional_event_state).
-	when *conditional
-	// push is a marketing push's parameters, nil for another kind.
-	push *registry.Push
-	// offer is an opportunity's terms, nil for another kind; accept says
-	// the game accepts its offers as they open (Options.Accept).
-	offer  *registry.Offer
-	accept bool
-}
-
 // ObjectiveStatus is an objective's status (MS §11.6).
 type ObjectiveStatus uint8
 
@@ -167,32 +138,6 @@ func (s ObjectiveStatus) String() string {
 		return n
 	}
 	return fmt.Sprintf("ObjectiveStatus(%d)", int(s))
-}
-
-// objective is one scenario objective, its mode resolved to ticks
-// (specification_objective_mode).
-type objective struct {
-	kind   string
-	impl   registry.Objective
-	params registry.Block
-	mode   registry.ObjectiveMode
-	// due is an on objective's tick: the last tick before its instant, or
-	// tick 0. A during objective's period is the ticks from first to last,
-	// last being the last tick before its to.
-	due         int64
-	first, last int64
-	cash        bool // held during a period on the cash checks' result
-	// counter is a kind counting over its period, and since its count at
-	// the period's first tick, taken before that tick ran (0 for a period
-	// from the start).
-	counter registry.ObjectiveCounter
-	since   int64
-	// seg and acc are a renewal objective's segment and account, by index.
-	seg, acc int
-	// push is an objective judged over a push's event, by index; its
-	// period, first to last, is the push's.
-	push   int
-	status ObjectiveStatus
 }
 
 // The flow plan's types, as traffic names them: a call tree's step and
@@ -247,13 +192,15 @@ type Game struct {
 	flowPlan
 	monitoring monitoring.Monitoring
 
-	// avail is the scenario layer of availability, game state
-	// (specification_availability_state).
-	avail availability
+	// The coordinator's own types (MS §10.4): the events' schedule
+	// (schedule.go), the objectives (objectives.go) and the availability,
+	// game state (availability.go). Their reads from outside sim are
+	// embedded with the packages' views.
+	schedule     schedule
+	objectives   objectives
+	availability availability
 
-	events     []event
-	objectives []objective
-	failures   []Failure // the final tick's, once the game has ended
+	failures []Failure // the final tick's, once the game has ended
 
 	actions     []queuedAction // queued for the tick the game is at
 	queue       []entry        // reused by the queue phase
@@ -345,8 +292,9 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g.boxlife.Build(&g.fleet, &g.hardware, &g.disk)
+	bindOwnTypes(g)
 	g.packageViews = viewsOf(g)
-	g.buildAvailability()
+	g.availability.build()
 	g.market.Open(s, set, c, &g.books, &g.outbox, &g.reads)
 	if err := g.market.BuildSegments(g.fleet.Index); err != nil {
 		return nil, err
@@ -363,23 +311,34 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		Books: &g.books, Traffic: &g.traffic, TransferGroup: &g.groups.transfers, Boxlife: &g.boxlife, Outbox: &g.outbox}, durabilitySite{g})
 	g.markFrom()
 	g.layoutFlow()
-	if err := g.buildObjectives(); err != nil {
+	if err := g.objectives.build(); err != nil {
 		return nil, err
 	}
 	g.buildLedger()
 	g.market.BuildInvoices()
-	if err := g.buildEvents(opt.Without, opt.Accept); err != nil {
+	if err := g.schedule.build(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
-	g.market.HandEvents(eventBook(g.events))
+	g.front.BuildLosses()
+	g.market.HandEvents(&g.schedule)
 	g.buildPushLost()
 	g.buildObservables()
-	if err := g.buildConditionals(); err != nil {
+	if err := g.schedule.buildConditionals(); err != nil {
 		return nil, err
 	}
 	g.buildOptional()
 	g.started()
 	return g, nil
+}
+
+// bindOwnTypes hands the coordinator's own types what they read and write,
+// at build.
+func bindOwnTypes(g *Game) {
+	g.schedule = schedule{sc: g.sc, set: g.set, fleet: &g.fleet, hardware: &g.hardware, disk: &g.disk, front: &g.front,
+		market: market.ViewOf(&g.market), monitoring: &g.monitoring}
+	g.objectives = objectives{sc: g.sc, set: g.set, clock: g.clock, now: &g.tick, book: &g.schedule,
+		market: market.ViewOf(&g.market), money: &g.books, durable: &g.front}
+	g.availability = availability{sc: g.sc, set: g.set, fleet: &g.fleet}
 }
 
 func (g *Game) buildSensors() error {
@@ -397,53 +356,12 @@ func (g *Game) buildSensors() error {
 	return nil
 }
 
-func (g *Game) buildObjectives() error {
-	for i, o := range g.sc.Objectives {
-		ob, err := g.newObjective(o)
-		if err != nil {
-			return fmt.Errorf("sim: objective %d: %w", i, err)
-		}
-		g.objectives = append(g.objectives, ob)
-	}
-	return nil
-}
-
-// newObjective is a scenario objective, or one an offer adds, as the game
-// judges it.
-func (g *Game) newObjective(o scenario.Objective) (objective, error) {
-	e, err := g.set.Objectives.Lookup(o.Kind)
-	if err != nil {
-		return objective{}, err
-	}
-	ob := objective{kind: o.Kind, impl: e.Impl, params: o.Params, mode: o.Mode.Mode}
-	ob.counter, _ = e.Impl.(registry.ObjectiveCounter)
-	switch o.Mode.Mode {
-	case registry.ModeOn:
-		ob.due = max(g.clock.TicksTo(o.Mode.On)-1, 0)
-	case registry.ModeDuring:
-		// A period from the start to the start, judged on tick 0.
-		ob.first = g.clock.TicksTo(o.Mode.From)
-		ob.last = max(g.clock.TicksTo(o.Mode.To)-1, ob.first)
-		_, ob.cash = e.Impl.CashFloor(o.Params)
-	case registry.ModeWholeGame:
-	case registry.ModeRenewal:
-		var ok bool
-		if ob.seg, ob.acc, ok = g.marketView.Accounts().AccountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
-			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
-		}
-	case registry.ModePush:
-		var ok bool
-		if ob.push, ok = g.eventIndex(o.Params[paramPush].Text); !ok {
-			return objective{}, fmt.Errorf("no event %q", o.Params[paramPush].Text)
-		}
-		if g.events != nil {
-			// An offer's objective: the events have their ticks.
-			g.pushPeriod(&ob)
-		}
-	default:
-		return objective{}, fmt.Errorf("mode %v", o.Mode.Mode)
-	}
-	return ob, nil
+// buildPushLost lays out the counts of the pushes the objectives name, all
+// at zero, and each push objective's period, once the events have their
+// ticks.
+func (g *Game) buildPushLost() {
+	g.market.BuildLost()
+	g.objectives.setPushPeriods()
 }
 
 func (g *Game) buildLedger() {
@@ -462,116 +380,10 @@ func (g *Game) buildLedger() {
 	for _, z := range g.sc.Catalogue.Sizes {
 		prices[z.ID] = z.PricePerMonth
 	}
-	var floors []ledger.CashObjective
-	for i, o := range g.objectives {
-		if amount, ok := o.impl.CashFloor(o.params); ok && o.cash {
-			floors = append(floors, ledger.CashObjective{Index: i, Amount: amount})
-		}
-	}
 	g.books.Open(g.sc, ledger.Config{
 		Start: g.sc.Start, StartingCash: g.sc.Economy.StartingCash, Overdraft: g.sc.Economy.Overdraft,
-		Boxes: ids, Owned: owned, SizePrices: prices, CashObjectives: floors,
+		Boxes: ids, Owned: owned, SizePrices: prices, CashObjectives: g.objectives.cashFloors(),
 	})
-}
-
-// buildEvents sets each event's ticks through its timing, each drawing
-// from its own stream, left-out events included, so leaving one out shifts
-// no other, and resolves its target by its kind
-// (specification_event_target_kind).
-func (g *Game) buildEvents(without, accept []int) error {
-	for _, ev := range g.sc.Events {
-		kind, err := g.set.EventKinds.Lookup(ev.Kind)
-		if err != nil {
-			return fmt.Errorf("sim: event %s: %w", ev.ID, err)
-		}
-		timing, err := g.set.EventTimings.Lookup(ev.Timing.Kind)
-		if err != nil {
-			return fmt.Errorf("sim: event %s: %w", ev.ID, err)
-		}
-		target, err := g.eventTarget(kind.Impl.Target(), ev)
-		if err != nil {
-			return err
-		}
-		e := event{id: ev.ID, kind: ev.Kind, impl: kind.Impl, target: target, params: ev.Params, tick: -1}
-		if pk, ok := kind.Impl.(registry.PushKind); ok {
-			p := pk.Push(ev.Params)
-			e.push = &p
-		}
-		if ok, isOffer := kind.Impl.(registry.OfferKind); isOffer {
-			o := ok.Offer(ev.Params)
-			e.offer = &o
-		}
-		ticks := timing.Impl.Ticks(scenario.TimingInputOf(g.sc, ev))
-		switch ev.Timing.Kind {
-		case scenario.TimingWhen:
-			e.when = newConditional(ev)
-		case scenario.TimingBackground:
-			e.background, e.occTicks = true, ticks
-			e.occOutcome = make([]EventOutcome, len(ticks))
-			if len(ticks) > 0 {
-				e.tick = ticks[0]
-			}
-		default:
-			if len(ticks) != 1 {
-				return fmt.Errorf("sim: event %s: its %s timing gives %d ticks, not one", ev.ID, ev.Timing.Kind, len(ticks))
-			}
-			e.tick = ticks[0]
-		}
-		g.events = append(g.events, e)
-	}
-	g.front.BuildLosses()
-	for _, i := range without {
-		if i < 0 || i >= len(g.events) {
-			return fmt.Errorf("sim: Without: no event at index %d", i)
-		}
-		e := &g.events[i]
-		e.outcome = EventLeftOut
-		for n := range e.occOutcome {
-			e.occOutcome[n] = EventLeftOut
-		}
-	}
-	for _, i := range accept {
-		if i < 0 || i >= len(g.events) || g.events[i].offer == nil {
-			return fmt.Errorf("sim: Accept: no opportunity event at index %d", i)
-		}
-		g.events[i].accept = true
-	}
-	return nil
-}
-
-// eventTarget is the index of an event's target within its kind's list: a
-// box's among the boxes, a segment's among the segments, a part's in the
-// part list, a site's among the sites, -1 for a kind acting on nothing.
-func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error) {
-	switch k {
-	case registry.TargetBox:
-		if i, ok := g.fleet.Index(ev.Target); ok {
-			return i, nil
-		}
-	case registry.TargetSegment:
-		for i := range g.marketView.Segments().Len() {
-			if g.marketView.Segments().Seg(i).ID() == ev.Target {
-				return i, nil
-			}
-		}
-	case registry.TargetPart:
-		if g.hardware.HasHardware() {
-			if i, ok := g.hardware.Parts().Index(ev.Target); ok {
-				return i, nil
-			}
-		}
-	case registry.TargetSite:
-		if k, ok := g.hardware.Power().SiteIndex(ev.Target); ok {
-			return k, nil
-		}
-	case registry.TargetData, registry.TargetBackup:
-		if i, ok := g.front.Reads().EventTarget(k, ev.Target); ok {
-			return i, nil
-		}
-	case registry.TargetNone:
-		return -1, nil
-	}
-	return 0, fmt.Errorf("sim: event %s: unknown target %s %q", ev.ID, k, ev.Target)
 }
 
 // backgroundSection is the background events' optional state section: for
@@ -583,24 +395,8 @@ var backgroundSection = &optionalSection{
 	present: func(s *scenario.Scenario) bool {
 		return slices.ContainsFunc(s.Events, func(e scenario.Event) bool { return e.Timing.Kind == scenario.TimingBackground })
 	},
-	encode: func(g *Game, e *encoder) {
-		for i := range g.events {
-			for _, o := range g.events[i].occOutcome {
-				e.Byte(uint8(o))
-			}
-		}
-	},
-	decode: func(g *Game, d *decoder) {
-		for i := range g.events {
-			ev := &g.events[i]
-			for n := range ev.occOutcome {
-				ev.occOutcome[n] = EventOutcome(d.Enum(uint8(EventLeftOut)+1, "background occurrence outcome"))
-				if d.Err() == nil && (ev.occOutcome[n] == EventLeftOut) != (ev.outcome == EventLeftOut) {
-					d.Fail("event %s: occurrence %d is %s, and the event %s", ev.id, n+1, ev.occOutcome[n], ev.outcome)
-				}
-			}
-		}
-	},
+	encode: func(g *Game, e *encoder) { g.schedule.encodeOccurrences(e) },
+	decode: func(g *Game, d *decoder) { g.schedule.decodeOccurrences(d) },
 }
 
 // Tick is the tick the game is at: ticks 0 … Tick−1 have been processed.

@@ -27,6 +27,11 @@ type packageViews struct {
 	durabilityView
 	marketView
 	siteView
+	// The coordinator's own types' reads from outside sim, each over one of
+	// the game's own fields; no package's View.
+	scheduleReads
+	objectiveReads
+	availabilityReads
 }
 
 // The views' embedded names: every package's type is named View, two embedded
@@ -48,6 +53,6 @@ type (
 func viewsOf(g *Game) packageViews {
 	return packageViews{
 		boxes.ViewOf(&g.fleet), books.ViewOf(&g.books), boxlife.ViewOf(&g.boxlife), disks.ViewOf(&g.disk),
-		monitoring.ViewOf(&g.monitoring), durability.ViewOf(&g.front), market.ViewOf(&g.market), g.hardware.View(),
+		monitoring.ViewOf(&g.monitoring), durability.ViewOf(&g.front), market.ViewOf(&g.market), g.hardware.View(), scheduleReads{&g.schedule}, objectiveReads{&g.objectives}, availabilityReads{&g.availability},
 	}
 }

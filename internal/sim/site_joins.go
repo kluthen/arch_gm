@@ -4,10 +4,8 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/boxlife"
-	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 	"github.com/kluthen/arch_gm/internal/sim/site"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
@@ -111,22 +109,6 @@ func (g *Game) markFrom() {
 	g.traffic.MarkFrom(s, l)
 }
 
-// answers tells whether site box i answers the player's restart: on its
-// site by hand; from afar when reached, powered, with a working power
-// supply and its array not lost.
-func (g *Game) answers(i int) bool {
-	s := &g.hardware
-	if !s.Parts().SiteBox(i) || s.Player().At() == s.Power().Place(i) {
-		return true
-	}
-	return g.consoleAnswers(i) && !s.Arrays().ArrayLost(i)
-}
-
-// consoleAnswers tells whether site box i's console answers the player:
-// on its site by hand; from afar when reached and powered, a working power
-// supply on a powered site, whatever its array.
-func (g *Game) consoleAnswers(i int) bool { return g.hardware.ConsoleAnswers(i, &g.boxlife) }
-
 // actionFailed emits action_failed for the player's action of that kind on
 // box i, with the reason; its text names the action and the reason in words
 // ("could not reach" is for unreachable alone, MS v0.5 §21.4).
@@ -141,7 +123,9 @@ func (g *Game) actionFailed(kind string, i int, reason string) {
 // in it.
 type durabilitySite struct{ g *Game }
 
-func (s durabilitySite) ConsoleAnswers(i int) bool { return s.g.consoleAnswers(i) }
+func (s durabilitySite) ConsoleAnswers(i int) bool {
+	return s.g.hardware.ConsoleAnswers(i, &s.g.boxlife)
+}
 
 func (s durabilitySite) ActionFailed(kind string, i int, reason string) {
 	s.g.actionFailed(kind, i, reason)
@@ -152,17 +136,6 @@ func (s durabilitySite) ActionFailed(kind string, i int, reason string) {
 // part with no supplier.
 func (g *Game) TicketTerms(i int) (SupplierRef, time.Time, bool) {
 	return g.hardware.Tickets().TicketTerms(i, g.tick)
-}
-
-// drawDuration is a power cut's duration in seconds: a fixed one as it is;
-// a drawn one uniform in whole seconds over [from, to], both ends included,
-// on power:<event id>:<n>, n the firing's occurrence counted from 1.
-func (g *Game) drawDuration(o eventOrigin, d registry.DurationRange) int64 {
-	if !d.Drawn() {
-		return clk.Seconds(d.From)
-	}
-	key := "power:" + OccurrenceID(g.events[o.index].id, int(o.sub)+1)
-	return rng.New(uint64(g.sc.Seed), key).Between(clk.Seconds(d.From), clk.Seconds(d.To))
 }
 
 // appendNew appends v to s when s does not hold it yet.

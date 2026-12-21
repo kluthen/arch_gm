@@ -61,3 +61,6 @@ func (g *Game) successOf(h handle) float64 { return g.traffic.Success(h) }
 // backOf is tree h's back-edge values, one per step of its path; nil
 // without a back edge.
 func (g *Game) backOf(h handle) []float64 { return g.traffic.BackValues(h) }
+
+// value is observable i's omniscient value once ticks 0 … at−1 have run.
+func (g *Game) value(i int, at int64) Value { return g.monitoring.Value(i, at, false) }

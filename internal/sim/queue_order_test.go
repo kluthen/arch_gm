@@ -101,10 +101,10 @@ func TestSameTickOrder(t *testing.T) {
 			game: func(t *testing.T) (*Game, int64) {
 				g := newGame(t, collisionEvents(), Options{})
 				dawn := eventIndex(t, g, "dawn")
-				if g.events[dawn].tick != 0 || g.events[dawn].outcome == EventNotFired {
-					t.Fatalf("dawn at tick %d, outcome %v: want fired at tick 0", g.events[dawn].tick, g.events[dawn].outcome)
+				if g.schedule.events[dawn].tick != 0 || g.schedule.events[dawn].outcome == EventNotFired {
+					t.Fatalf("dawn at tick %d, outcome %v: want fired at tick 0", g.schedule.events[dawn].tick, g.schedule.events[dawn].outcome)
 				}
-				g.events[dawn].outcome = EventNotFired
+				g.schedule.events[dawn].outcome = EventNotFired
 				return g, 0
 			},
 			want: []string{"announcement dawn", "event dawn"},
@@ -165,8 +165,8 @@ func collisionEvents() spec {
 
 func eventIndex(t *testing.T, g *Game, id string) int {
 	t.Helper()
-	for i := range g.events {
-		if g.events[i].id == id {
+	for i := range g.schedule.events {
+		if g.schedule.events[i].id == id {
 			return i
 		}
 	}
@@ -212,11 +212,11 @@ func describe(g *Game, e entry) string {
 		switch e.kind {
 		case entryOfferPush:
 			k := int(e.seq)
-			return fmt.Sprintf("offer push %s effect %d", g.events[market.SeamOf(&g.market).Offer(k).Event].id, e.gen)
+			return fmt.Sprintf("offer push %s effect %d", g.schedule.events[market.SeamOf(&g.market).Offer(k).Event].id, e.gen)
 		case entryAnnouncement:
-			return "announcement " + g.events[e.seq].id
+			return "announcement " + g.schedule.events[e.seq].id
 		}
-		return "event " + g.events[e.seq].id
+		return "event " + g.schedule.events[e.seq].id
 	case classAction:
 		a := g.actions[e.seq]
 		if a.route == routeAlert {

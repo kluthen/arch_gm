@@ -345,7 +345,7 @@ func TestAnOutagesDrawnDuration(t *testing.T) {
 	if !e.StartOutage(0, registry.DurationRange{From: 10 * time.Minute, To: 2 * time.Hour}) {
 		t.Fatal("no effect")
 	}
-	want := rng.New(uint64(g.sc.Seed), "power:"+OccurrenceID(g.events[0].id, 3)).Between(600, 7200)
+	want := rng.New(uint64(g.sc.Seed), "power:"+OccurrenceID(g.schedule.events[0].id, 3)).Between(600, 7200)
 	if d := siteNowOf(g, 0).outageEnd - start; d != want || d < 600 || d > 7200 {
 		t.Errorf("drawn %d s, want %d in [600, 7200]", d, want)
 	}

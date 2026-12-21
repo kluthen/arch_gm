@@ -62,8 +62,8 @@ func TestBackgroundOccurrencesFire(t *testing.T) {
 			t.Errorf("occurrence %s at %d: %s at the end", o.ID, o.Tick, o.Outcome)
 		}
 	}
-	if g.events[0].outcome != EventNotFired {
-		t.Errorf("the background event's own outcome is %s", g.events[0].outcome)
+	if g.schedule.events[0].outcome != EventNotFired {
+		t.Errorf("the background event's own outcome is %s", g.schedule.events[0].outcome)
 	}
 
 	s.events += backgroundCrash("flaky-db", "db", "3d")
@@ -116,14 +116,14 @@ func TestBackgroundOccurrencesEncoding(t *testing.T) {
 	stepTo(t, g, ticks[2]+1)
 	stepTo(t, r, ticks[2]+1)
 	sameGame(t, r, g)
-	if !bytes.Equal(g.Encode()[len(g.Encode())-len(ticks):], occurrenceBytes(g.events[1].occOutcome)) {
+	if !bytes.Equal(g.Encode()[len(g.Encode())-len(ticks):], occurrenceBytes(g.schedule.events[1].occOutcome)) {
 		t.Error("the state does not end with one byte per occurrence")
 	}
 
 	for name, corrupt := range map[string]func(*Game){
-		"a fired background event":        func(c *Game) { c.events[1].outcome = EventFiredWithEffect },
-		"an occurrence left out alone":    func(c *Game) { c.events[1].occOutcome[0] = EventLeftOut },
-		"an event left out, not its occ.": func(c *Game) { c.events[1].outcome = EventLeftOut },
+		"a fired background event":        func(c *Game) { c.schedule.events[1].outcome = EventFiredWithEffect },
+		"an occurrence left out alone":    func(c *Game) { c.schedule.events[1].occOutcome[0] = EventLeftOut },
+		"an event left out, not its occ.": func(c *Game) { c.schedule.events[1].outcome = EventLeftOut },
 	} {
 		c := newGame(t, s, Options{})
 		stepTo(t, c, 1) // a state at tick 0 restores only as the start

@@ -129,20 +129,7 @@ func (g *Game) due(t int64) []entry {
 		}
 	}
 	q = dueHardware(g, t, q)
-	for i := range g.events {
-		e := &g.events[i]
-		if e.background {
-			// one event's occurrences never share a tick: gaps are at
-			// least a second
-			if n, ok := slices.BinarySearch(e.occTicks, t); ok && e.occOutcome[n] == EventNotFired {
-				q = append(q, entry{kind: entryEvent, seq: int64(i), gen: int64(n)})
-			}
-			continue
-		}
-		if e.tick == t && e.outcome == EventNotFired {
-			q = append(q, entry{kind: entryEvent, seq: int64(i)})
-		}
-	}
+	q = g.schedule.due(t, q)
 	g.marketView.Pushes().DueAnnouncements(t, func(event, occurrence int64) {
 		q = append(q, entry{kind: entryAnnouncement, seq: event, gen: occurrence})
 	})

@@ -105,7 +105,7 @@ var accountsSection = &optionalSection{
 		return false
 	},
 	encode: func(g *Game, e *encoder) { g.market.Save().EncodeAccounts(e) },
-	decode: func(g *Game, d *decoder) { g.market.Save().DecodeAccounts(d, g.tick, g.addedAccount) },
+	decode: func(g *Game, d *decoder) { g.market.Save().DecodeAccounts(d, g.tick, g.schedule.addedAccount) },
 }
 
 // invoicesSection is the open invoices' optional state section, present in
@@ -190,13 +190,13 @@ var offersSection = &optionalSection{
 	present: market.HasOffers,
 	encode: func(g *Game, e *encoder) {
 		g.market.Save().EncodeOffers(e)
-		g.encodeAddedObjectives(e)
+		g.objectives.encodeAdded(e)
 	},
 	decode: func(g *Game, d *decoder) {
 		g.market.Save().DecodeOffers(d, g.tick)
 		if d.Err() == nil {
 			g.deriveOffers()
-			g.decodeAddedObjectives(d)
+			g.objectives.decodeAdded(d)
 		}
 	},
 }
