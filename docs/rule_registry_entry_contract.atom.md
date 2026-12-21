@@ -15,6 +15,7 @@ dependents:
   - [[module_content]]
   - [[module_registry]]
   - [[specification_offer_effects_registry]]
+  - [[specification_sim_registry_ports]]
 ---
 
 # What every registry entry carries

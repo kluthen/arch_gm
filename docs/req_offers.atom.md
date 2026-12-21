@@ -21,6 +21,7 @@ dependents:
   - [[rule_playtester_answers_offers]]
   - [[rule_validator_accept_run]]
   - [[specification_offer_state]]
+  - [[specification_sim_market_api]]
   - [[specification_sim_market_front]]
 type: REQUIREMENT
 ---

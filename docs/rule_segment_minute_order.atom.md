@@ -11,6 +11,7 @@ priority: 2
 tags: [v0.3, customer-model]
 dependents:
   - [[specification_segment_minute_pipeline]]
+  - [[specification_sim_market_api]]
   - [[specification_sim_market_front]]
 ---
 

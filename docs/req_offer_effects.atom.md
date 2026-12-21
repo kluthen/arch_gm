@@ -15,6 +15,7 @@ dependents:
   - [[rule_unlock_models_offer_effect]]
   - [[specification_offer_effects_registry]]
   - [[specification_segment_activation]]
+  - [[specification_sim_registry_ports]]
 ---
 
 # Offer effects

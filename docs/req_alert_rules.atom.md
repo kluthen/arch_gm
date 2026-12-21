@@ -19,6 +19,7 @@ dependents:
   - [[rule_alert_lifecycle]]
   - [[rule_alerts_listing_fields]]
   - [[rule_firing_alert_drops_speed_to_x1]]
+  - [[specification_sim_monitoring_source]]
 ---
 
 # Player alert rules
