@@ -126,7 +126,7 @@ corrected.
 | 8 | 19, 20 | wave 7 | merged into main (2026-12-17) — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
 | 9 | 21, 23, 28 | wave 8; G6 | merged into main (54c00046) — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28, then 23 once both are merged (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`) and in 21's (`segments.go`, `boxes.go`); 22 needs 21 |
 | 10 | 22, 29, 24, 25 | wave 9 | merged into main (2026-12-21) — 22b, then 29 (the third part of chunk 22, its move; spec D637), then 24 and 25 (κ = 2); the chain 22b → 29 → 24 is one chunk's parts in order, then one edge |
-| 11 | 26, 27, 30 | wave 10 | planned — a chain of three in order: `Game`'s last reads, types and joins. All three change the same files of `sim`, and 30's joins read through 26's views and 27's types; 30 (inserted, spec D644) is the end of cut 6 and nothing follows it, so a wave of its own would hold one chunk |
+| 11 | 26, 27, 30 | wave 10 | gated (2026-12-22), not merged — a chain of three in order: `Game`'s last reads, types and joins. All three change the same files of `sim`, and 30's joins read through 26's views and 27's types; 30 (inserted, spec D644) is the end of cut 6 and nothing follows it, so a wave of its own would hold one chunk |
 
 ```
 1 ─┬──────────────────────────────▶ (every later chunk: the checks)
@@ -2644,7 +2644,8 @@ Architecture doc: §3, §7
   25 fields; `playerReads` 26/16, `resultReads` 11/18. Differs: seven
   wording methods moved, not eight (no `notify` beside `Notify`);
   `sources()` became `sourcesOf(g)`; `upcoming.go`, `calls.go`,
-  `site_joins_orders.go` emptied and deleted. G5 cut 6 awaits G8.
+  `site_joins_orders.go` emptied and deleted. G5 cut 6 met under G8's
+  grant (spec D647).
 
 ## Release gate
 
