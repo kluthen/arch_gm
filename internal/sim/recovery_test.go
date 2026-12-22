@@ -37,10 +37,10 @@ func cloudRecoveryGame(t *testing.T) *Game {
 }
 
 // siteImageGame is the office app server with a day-old image copy on cloud
-// object storage, restore offered.
-func siteImageGame(t *testing.T) *Game {
+// object storage, restore offered; more are further edits of the fixture.
+func siteImageGame(t *testing.T, more ...string) *Game {
 	t.Helper()
-	g := newHardwareGame(t, noDraws,
+	g := newHardwareGame(t, noDraws, edits([]string{
 		`    - {id: db-1,    for: database, vcpu: 1, ram_mb: 2048,  disk_gb: 20,   price_per_month: "25.00"}`,
 		`    - {id: db-1,    for: database, vcpu: 1, ram_mb: 2048,  disk_gb: 20,   price_per_month: "25.00"}
     - {id: s3, for: object_storage, price_gb_month: "0.023"}`,
@@ -49,7 +49,7 @@ func siteImageGame(t *testing.T) *Game {
     - {id: backups, kind: object_storage, label: "Backups", size: s3}`,
 		"actions: [restart]", "actions: [restart, rebuild_array, restore]",
 		"sizes: {app: [tower-1], db: [db-1]}", "sizes: {app: [tower-1], db: [db-1], backups: [s3]}",
-		"\ncustomers:\n", "\npolicies:\n"+strings.NewReplacer("service-a-1", "app", "backups-1", "backups").Replace(imagePolicies)+"\ncustomers:\n")
+		"\ncustomers:\n", "\npolicies:\n" + strings.NewReplacer("service-a-1", "app", "backups-1", "backups").Replace(imagePolicies) + "\ncustomers:\n"}, more)...)
 	step(t, g, 60)
 	g.TakeNotices()
 	return g
