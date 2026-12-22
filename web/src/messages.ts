@@ -741,6 +741,8 @@ export const messages = {
     rebuildStartedBare: "Rebuild of {box}'s array started.",
     rebuildFinished: "Rebuild of {box}'s array finished.",
     rebuildFailed: "Rebuild of {box}'s array failed: the array is lost.",
+    rebuildFailedReplacement:
+      "Rebuild of {box}'s array failed: the replacement disk failed, and the array is still degraded.",
     rebuildFailedCauses: {
       unreadable_sector: " A disk could not read a sector back (an unrecoverable read error).",
       member_failed: " Another disk of the array failed during the rebuild.",

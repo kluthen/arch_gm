@@ -174,8 +174,15 @@ addition to the background draw; a part already failed is unaffected
   tolerance loses it at once (that comes from the members' own draws;
   no correlated-failure mechanic in v0.4) and halts the rebuild: on
   that tick `rebuild_failed` (`member_failed`) is sent, after any
-  `data_lost`, wherever the site. A failure within the tolerance leaves
-  the rebuild running.
+  `data_lost`, wherever the site. A disk the rebuild copies onto (a
+  replaced member, not yet in sync) failing without losing the array
+  halts it on that tick too, wherever the site: `rebuild_failed`
+  (`replacement_failed`), no `data_lost`; the array stays degraded, the
+  box serves on, and the player swaps the disk and rebuilds again. With
+  two replacements copied onto at once (3- and 4-disk raid1), either
+  one's failure halts the whole rebuild (proposed: our reading, D656).
+  A member in sync failing within the tolerance leaves the rebuild
+  running.
 - **A lost array** needs every failed member swapped, then
   `rebuild_array` reinstalls the box: the box's `reinstall_time`
   (default 4 h), then its boot time. (v0.5 turns this into a restore
@@ -259,7 +266,9 @@ restoration guarantee is `{business, 4}` or `{always, 4}`.
 ## 9. Actions
 
 Every action keeps v0.1's rule: a precondition depends only on what the
-player can see. A failed part does not change the listing; any part may
+player can see. A failed part does not change the listing until a
+failure is announced: one that halts the player's rebuild sends
+`rebuild_failed`, and `rebuild_array` is listed again (§5). Any part may
 be swapped (a preventive replacement is legitimate), and an action
 whose effect depends on hidden state reports its outcome in a notice.
 
@@ -278,8 +287,8 @@ with "could not reach", whatever the reason, so it never tells a dead
 server from a dead switch. The player on site restarts by hand: a box
 down for a failed part boots and goes back down. `rebuild_array` is
 available while no rebuild of the player's is in progress, which runs
-to its scheduled end, unless a disk failure loses its array: it halts
-at that failure.
+to its scheduled end, unless a disk failure halts it: one that loses its
+array, or that of a disk it copies onto (§5).
 `order_part` never orders a line or a contract.
 
 v0.4 keeps an array's level fixed (the GM's choice at start): changing

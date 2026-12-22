@@ -14,13 +14,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  noticeWords,
-  severityChip,
-  WORDED_KINDS,
-  type NoticeContext,
-  type NoticeLike,
-} from "../src/notices";
+import { noticeWords, WORDED_KINDS, type NoticeContext, type NoticeLike } from "../src/notices";
+import { severityChip } from "../src/severity";
 import { uiHardware } from "./ui-hardware";
 
 // The golden scenarios' names, as their player view gives them.
@@ -610,6 +605,13 @@ describe("each v0.4 hardware kind", () => {
     });
     expect(hw("reinstall_finished", { box: "app" })).toMatchObject({
       text: "Reinstall of App server finished.",
+      link: box("app", "App server"),
+    });
+  });
+
+  it("rebuild_failed by the replacement: the array still degraded, not lost", () => {
+    expect(hw("rebuild_failed", { box: "app", cause: "replacement_failed" })).toMatchObject({
+      text: "Rebuild of App server's array failed: the replacement disk failed, and the array is still degraded.",
       link: box("app", "App server"),
     });
   });

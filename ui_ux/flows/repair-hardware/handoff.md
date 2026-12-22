@@ -72,6 +72,7 @@ flowchart TD
   rbing["Rebuilding · ends … (the box's action)"]
   rok["rebuild_finished: array ● OK"]
   rlost["rebuild_failed (unreadable sector / another disk failed):<br/>array ◆ LOST, box down"]
+  rrepl["rebuild_failed (the replacement disk failed):<br/>array △ DEGRADED, box still up"]
   reinst["every failed member swapped; Rebuild array<br/>starts the reinstall: Reinstalling · ends …"]
   rdone["reinstall_finished: Booting · up at …, then up"]
   tupd["ticket_updated: △ KNOWN INCIDENT, open until the outage ends"]
@@ -100,6 +101,7 @@ flowchart TD
   rebuild -->|"from afar: box unreachable or unpowered"| unreach
   rbing --> rok
   rbing --> rlost --> reinst --> rdone
+  rbing --> rrepl -->|"swap the failed replacement, then Rebuild array"| read
   read -->|"free place, Install a part offered"| install --> form
   form -->|"line: no doer"| inst
   form --> refused
@@ -268,17 +270,24 @@ flowchart TD
   Wait). The array's chip reads "○ REBUILDING" when the state is known,
   "? NOT KNOWN" otherwise.
 - **Runs to its end.** A rebuild cannot be stopped, and counts as in
-  progress until its scheduled end unless a disk failure loses its
-  array, which halts it at once.
+  progress until its scheduled end unless a disk failure halts it at
+  once: one that loses its array, or that of the replacement disk it
+  copies onto.
 - **Finished.** The `rebuild_finished` notice (`○ INFO`); the array
   reads "● OK" on the re-read.
 - **Failed.** The `rebuild_failed` notice (`◆ CRITICAL`) is worded by
   its `cause`: `unreadable_sector` (a disk could not read a sector
-  back) or `member_failed` (another disk of the array failed during the
-  rebuild) ([screens/game](../../screens/game/handoff.md#notice-wording),
-  Notice Wording: rebuild_failed), sent at the failure for
-  `member_failed` and at the scheduled end for `unreadable_sector`; the
-  array reads "◆ LOST", the box is down and the rebuild's line goes.
+  back), `member_failed` (another disk of the array failed during the
+  rebuild) or `replacement_failed` (the disk the rebuild copies onto
+  failed) ([screens/game](../../screens/game/handoff.md#notice-wording),
+  Notice Wording: rebuild_failed), sent at the scheduled end for
+  `unreadable_sector` and at the failure for the other two. The
+  rebuild's line goes. For the first two the array reads "◆ LOST" and
+  the box is down.
+- **Replacement failed.** For `replacement_failed` the array is not
+  lost: it reads "△ DEGRADED" where known, the box serves on, and
+  "Rebuild array" is listed again. The player swaps the failed
+  replacement (through Swapping), then presses "Rebuild array".
 - **Lost array.** The player swaps every failed member (each through
   Swapping), then presses "Rebuild array" again, which starts the
   reinstall: the box's `action` `reinstall`, "Reinstalling · ends
@@ -409,8 +418,10 @@ controls alone.
   array".
 - **Rebuild pressed.** Send `rebuild_array`; on acceptance, re-read;
   focus to the array's state.
-- **Rebuild failed.** On `rebuild_failed`, re-read: the array is lost;
-  the way back is a swap of every failed member, then "Rebuild array".
+- **Rebuild failed.** On `rebuild_failed`, re-read. For
+  `replacement_failed` the array is still degraded: the way back is a
+  swap of the failed replacement, then "Rebuild array". Otherwise the
+  array is lost: a swap of every failed member, then "Rebuild array".
 - **Open repair ticket pressed.** Open the Suppliers drawer (closing
   the briefing or glossary drawer) with the New Repair Ticket form on
   the part's supplier's card, the part chosen; focus to the form's

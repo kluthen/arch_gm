@@ -2702,3 +2702,18 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   methods, an excess over the limit of 40 down from 445 to 18, the rest
   under the lease until v0.8 (D650). Now in: v0.5.1
   [build plan](versions/v0.5.1/build-plan.md) v16, G5.
+- **D656 (2026-12-22): a rebuild halts when a disk it copies onto fails;
+  extends D652 (the owner: "ok for ISS 017").** When that failure does
+  not lose the array, `rebuild_failed` (`replacement_failed`, a new
+  cause) is sent on that tick, wherever the site: "Rebuild of App
+  server's array failed: the replacement disk failed, and the array is
+  still degraded." No `data_lost`, the box serves on, `rebuild_array` is
+  listed again. A member in sync failing within the tolerance leaves the
+  rebuild running, as in D652. Our reading, not the owner's: of two
+  replacements copied onto at once (3- and 4-disk raid1 only), either
+  one's failure halts it all. Also signed off ("ok for the rule
+  addition"): a listing is identical whether a part has failed or not,
+  until a failure is announced
+  ([atom](../docs/rule_preconditions_depend_on_visible_state.atom.md)).
+  Now in: [sites and hardware](sites-and-hardware.md) §5 and the actions,
+  [repair hardware](../ui_ux/flows/repair-hardware/handoff.md).

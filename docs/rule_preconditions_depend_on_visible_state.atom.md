@@ -21,7 +21,7 @@ priority: 2
 The actions listing never announces hidden state.
 
 ## THE RULE / LOGIC
-An action's precondition may depend only on what the player can see; otherwise the list would leak hidden state (a restart appearing only when a box is down would announce the crash). restart is available on a box, and resize on a box with no site, unless the player's own restart or resize is in progress on it: a box that is up, down, or restarting after running out of memory looks the same to the player, so all three allow both actions. The listing of a site box, its parts and its site is identical whether a part has failed or not; an outcome that depends on hidden state comes back as a notice.
+An action's precondition may depend only on what the player can see; otherwise the list would leak hidden state (a restart appearing only when a box is down would announce the crash). restart is available on a box, and resize on a box with no site, unless the player's own restart or resize is in progress on it: a box that is up, down, or restarting after running out of memory looks the same to the player, so all three allow both actions. The listing of a site box, its parts and its site is identical whether a part has failed or not, until a failure is announced: one that halts the player's rebuild sends rebuild_failed, and rebuild_array is listed again. An outcome that depends on hidden state comes back as a notice.
 
 ## TECHNICAL INTERFACE
 The actions listing.

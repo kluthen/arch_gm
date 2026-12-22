@@ -253,8 +253,9 @@ func (h *Hardware) OpenReach(callers [][]int) {
 // FailPart fails part i at the tick the game is at, its pending failure
 // dropped; a part already failed is left as it is. Its facts: its box's
 // equipment changed, then, for an array it loses, the array's data lost and
-// the rebuild running on it halted, said failed; a UPS failing with its site
-// on battery turns the site off.
+// the rebuild running on it halted, said failed; for a disk the rebuild copies
+// onto, its array not lost, the rebuild halted, said failed; a UPS failing
+// with its site on battery turns the site off.
 func (h *Hardware) FailPart(i int) bool {
 	if !h.parts.fail(i) {
 		return false
@@ -262,10 +263,12 @@ func (h *Hardware) FailPart(i int) bool {
 	if place, at := h.parts.placeOf(i); place == registry.PlaceSite && h.parts.Kind(i) == KindUPS && h.power.OnBattery(at) {
 		h.power.PowerOff(at)
 	}
-	if h.arrays.partFailed(i) {
-		box := h.parts.At(i)
+	switch box := h.parts.At(i); {
+	case h.arrays.partFailed(i):
 		h.log.record(Fact{Kind: FactDataLost, At: box})
-		h.work.haltRebuild(box)
+		h.work.haltRebuild(box, CauseMemberFailed)
+	case h.arrays.awaitsSync(i):
+		h.work.haltRebuild(box, CauseReplacementFailed)
 	}
 	return true
 }

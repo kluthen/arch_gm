@@ -221,6 +221,105 @@ func TestMemberFailingMidRebuildHaltsIt(t *testing.T) {
 	}
 }
 
+// mirrorOf is the edit putting n disks, d1 to dn, in the app's RAID 1.
+func mirrorOf(n int) []string {
+	d2 := "            - {id: d2, model: hdd-4tb-nas, installed: \"2025-03-01T00:00:00Z\"}\n"
+	more := d2
+	for k := 3; k <= n; k++ {
+		more += "            - {id: d" + strconv.Itoa(k) + ", model: hdd-4tb-nas}\n"
+	}
+	return []string{d2, more}
+}
+
+// The replacement failing mid-rebuild leaves the array degraded and halts
+// the rebuild at once: rebuild_failed with replacement_failed on that tick,
+// the box up, no work of the player's left, nothing more at the rebuild's
+// scheduled end. A new swap is rebuilt as the first was.
+//
+// @test-link [[rule_rebuild_window]]
+// @test-link [[rule_hardware_notice_kinds]]
+// @test-link [[rule_rebuild_array_action]]
+func TestReplacementFailingMidRebuildHaltsIt(t *testing.T) {
+	g := newHardwareGame(t, noDraws)
+	step(t, g, 60)
+	degradedAndSwapped(t, g)
+	n := only(t, act(t, g, rebuildArrayOn("app")))
+	end := n.Tick + rebuildSeconds(4000, 150)
+	g.forceHit(boxApp, false)
+	step(t, g, 3600)
+	at := g.tick
+	eventGame(g).FailPart(partD1)
+	if g.ArrayState(boxApp) != ArrayDegraded || g.BoxState(boxApp) != registry.BoxUp {
+		t.Errorf("d1 failed: array %s, box %v; want degraded, up", g.ArrayState(boxApp), g.BoxState(boxApp))
+	}
+	if n := only(t, g.TakeNotices()); n.Kind != NoticeRebuildFailed || n.Tick != at || field(n, "cause") != causeReplacementFailed || n.Severity != Critical ||
+		n.Text != "Rebuild of App server's array failed: the replacement disk failed, and the array is still degraded." {
+		t.Errorf("d1 failed: %+v, want rebuild_failed replacement_failed at tick %d", n, at)
+	}
+	if a, ok := g.OwnAction(boxApp); ok || g.OwnWorkInProgress(boxApp) {
+		t.Errorf("the box's action %+v %v, want the rebuild over", a, ok)
+	}
+	roundTrip(t, g)
+	stepTo(t, g, end+1)
+	if ns := g.TakeNotices(); len(ns) != 0 {
+		t.Errorf("notices after the halt: %+v", ns)
+	}
+	eventGame(g).ReplacePart(partD1, "hdd-4tb-nas")
+	n = only(t, act(t, g, rebuildArrayOn("app")))
+	if n.Kind != NoticeRebuildStarted {
+		t.Fatalf("rebuilding again: %+v, want rebuild_started", n)
+	}
+	g.forceHit(boxApp, false)
+	stepTo(t, g, n.Tick+rebuildSeconds(4000, 150)+1)
+	if n := only(t, g.TakeNotices()); n.Kind != NoticeRebuildFinished || g.ArrayState(boxApp) != ArrayOK {
+		t.Errorf("rebuilt again: %+v, array %s; want rebuild_finished, ok", n, g.ArrayState(boxApp))
+	}
+}
+
+// In a three-disk mirror, a member in sync failing mid-rebuild leaves a disk
+// to copy from and the one copied onto: the rebuild runs on to its end.
+//
+// @test-link [[rule_rebuild_window]]
+func TestSyncedMemberFailingWithinToleranceLeavesTheRebuildRunning(t *testing.T) {
+	g := newHardwareGame(t, noDraws, mirrorOf(3)...)
+	step(t, g, 60)
+	degradedAndSwapped(t, g)
+	n := only(t, act(t, g, rebuildArrayOn("app")))
+	g.forceHit(boxApp, false)
+	step(t, g, 3600)
+	fail(t, g, "d3")
+	if ns := g.TakeNotices(); len(ns) != 0 || g.ArrayState(boxApp) != ArrayRebuilding {
+		t.Fatalf("d3 failed: notices %+v, array %s; want none, rebuilding", ns, g.ArrayState(boxApp))
+	}
+	stepTo(t, g, n.Tick+rebuildSeconds(4000, 150)+1)
+	if n := only(t, g.TakeNotices()); n.Kind != NoticeRebuildFinished {
+		t.Errorf("at its end: %+v, want rebuild_finished", n)
+	}
+}
+
+// With two replacements copied onto at once, in a three-disk mirror, one of
+// them failing halts the rebuild: the other waits for the next one.
+//
+// @test-link [[rule_rebuild_window]]
+func TestOneOfTwoReplacementsFailingHaltsTheRebuild(t *testing.T) {
+	g := newHardwareGame(t, noDraws, mirrorOf(3)...)
+	step(t, g, 60)
+	degradedAndSwapped(t, g)
+	fail(t, g, "d3")
+	eventGame(g).ReplacePart(part(t, g, "d3"), "hdd-4tb-nas")
+	act(t, g, rebuildArrayOn("app"))
+	g.forceHit(boxApp, false)
+	step(t, g, 3600)
+	fail(t, g, "d3")
+	if n := only(t, g.TakeNotices()); field(n, "cause") != causeReplacementFailed || g.OwnWorkInProgress(boxApp) {
+		t.Errorf("d3 failed: %+v, want rebuild_failed replacement_failed, the rebuild over", n)
+	}
+	if n := only(t, act(t, g, rebuildArrayOn("app"))); n.Kind != NoticeRebuildStarted {
+		t.Errorf("rebuilding onto d1 alone: %+v, want rebuild_started", n)
+	}
+	roundTrip(t, g)
+}
+
 // A disk failing mid-rebuild on a box with declared data, by its own hidden
 // failure, as in play: on that tick the data is lost and said so, the
 // rebuild fails, and an alert rule on the array fires where the sensor
@@ -395,8 +494,9 @@ func TestRemoteRestartNeverTellsWhy(t *testing.T) {
 }
 
 // A game mid-rebuild restores to the same bytes, its count, end and draw
-// included; a work kind out of range, a reinstall on an array not lost,
-// and the player's boot on a box not booting, are refused.
+// included; a work kind out of range, a reinstall on an array not lost, a
+// rebuild with no disk to copy onto, and the player's boot on a box not
+// booting, are refused.
 //
 // @test-link [[specification_hardware_state_section]]
 func TestWorkRoundTrips(t *testing.T) {
@@ -413,6 +513,11 @@ func TestWorkRoundTrips(t *testing.T) {
 		t.Error("a reinstall of an array not lost was restored")
 	}
 	g.forceWorkKind(boxApp, workRebuild)
+	g.forces().Arrays.ForceInSync(boxApp, 0, true)
+	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil || !strings.Contains(err.Error(), "no disk to copy onto") {
+		t.Errorf("a rebuild with no disk to copy onto: %v", err)
+	}
+	g.forces().Arrays.ForceInSync(boxApp, 0, false)
 	state := g.Encode()
 	// The rebuild's kind is followed by its end, its draw and whether the
 	// box's boot is the player's, then the tickets' count, 0, and
