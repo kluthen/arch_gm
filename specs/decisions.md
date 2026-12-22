@@ -2666,3 +2666,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   closes, `Game` is within 40 methods and 20 fields, or the owner rules
   again. Now in: [roadmap](../docs/roadmap.md) v0.8,
   [build plan](versions/v0.5.2/build-plan.md) v43, G8, G9.
+- **D653 (2026-12-22): Node goes to 26.15.1; D183's accepted risk is
+  over (the owner: "upgrade node if it fixes the problem, otherwise we
+  will extend").** It does fix it: 26.15.1 clears the 17 CVEs whose
+  acceptance lapsed on 2026-12-16, and CVE-2026-143945, which 26.15.0
+  still has. Now in: `.node-version`, `web/package.json` and
+  `web/package-lock.json`, `Dockerfile`, `.devcontainer/Dockerfile`,
+  `.tech`, [the game image atom](../docs/specification_game_image.atom.md).
