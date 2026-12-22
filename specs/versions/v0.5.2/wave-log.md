@@ -3444,3 +3444,31 @@ at their ceilings. Left: README's open issues lack ISS-013/014 and
 - **Next:** the owner's overall code review and measurements batch,
   then a fix wave if need be, then the release gate (G9; M1 best of
   three; M4; the sweep).
+
+## Wave 12 — chunks 31, 32: the tick cost (started 2026-12-22)
+
+Branch `v0.5.2-w12` in `/home/bastien/work/arch_gm-wt/v0.5.2-w12`, cut
+from `main` 278a0cd2 (the v0.8 lease, D650); `main` merged in after
+the stale-paths cleanup (5acb8d0c) and the views fix (0618b549). The
+owner's ruling: the tick cost fixes in this version, as extra (D651);
+M1 stays the acceptance item. Plan v44 (1316ec7e). κ = 1 (bench).
+
+- **After wave 11, merged into `main` on the owner's word ("once all
+  this has been concluded"), not pushed:** `game-lease-v08` (D650:
+  `sim.Game`'s line a temporary lease until v0.8, no new declared
+  method; the v0.8 roadmap item); `atd-stale-paths` (49 atoms' paths,
+  a dangling and two malformed tags, nine first test links; drift
+  left: the disk atoms' `addStored`/`resetStored`/`AddWrites`; the
+  split proposals for `module_simulation`, `…_package_views`);
+  `views-clone` (`ObjectiveTerms`, the offers' `Terms` and so
+  `Offers()` hand out copies; `registry` `Block.Clone`, `Offer.Clone`;
+  the cash effect's booking now copies an offer on an accept tick:
+  for the final review; two extensions of the view check proposed).
+- **Preflight** (documentalist, no commit): 31 PROCEED, 32 PROCEED; no
+  sign-off; no plan correction. For 31's brief: `@test-link
+  [[rule_push_announcement]]` and `[[specification_sim_market_api]]` on
+  `push_announce_test.go`. For the sync: 31's Revision; a `@spec-link`
+  from `result.go` to `specification_objective_mode`.
+- **The owner's sequence to the close:** wave 12, then a reviewer over
+  every change since wave 11's merge, then the release gate, the
+  archive, the cleanup, the tag and the push.
