@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "gateway-cycle",
     "sha256": "a90695e37b4923d3a34444fa029b72f65efa37a384b22d6fc1d76fb8adc991e4",

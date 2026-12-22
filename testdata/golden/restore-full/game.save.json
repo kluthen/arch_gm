@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "restore-full",
     "sha256": "0be2bb051584d3c2fa598e2bad4af41501848c83c8292f2cb95943afcca6e731",

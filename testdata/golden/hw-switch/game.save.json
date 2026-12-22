@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "hw-switch",
     "sha256": "5cefb84f869d54dbde7b22f0b7228e223e86c1584a5ed67b6f891a552d1e576c",

@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "broken-backup",
     "sha256": "29a65d4d8591509101ec11981c9926bf41f270e0a5e4548db7cd23c046eafb9c",
