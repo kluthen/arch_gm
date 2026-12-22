@@ -24,6 +24,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/books"
+	"github.com/kluthen/arch_gm/internal/sim/site"
 )
 
 // StopReason is why Step stopped.
@@ -104,7 +105,7 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 		if fired && on.Alert {
 			return Stop{Reason: StopAlert, Ticks: ran}, nil
 		}
-		if g.market.Offers().OpenedThisTick() && !fired && on.Offer && g.status == running {
+		if g.marketView.Offers().OpenedThisTick() && !fired && on.Offer && g.status == running {
 			return Stop{Reason: StopOffer, Ticks: ran}, nil
 		}
 		if on.Arrival && g.status == running && g.LastArrival() == g.tick-1 {
@@ -129,7 +130,7 @@ func (g *Game) step() (fired bool, err error) {
 		g.books.ResetCash()
 		g.market.BeginTick()
 	}
-	g.sinceStep(t)
+	g.objectives.sinceStep(t)
 	g.disk.CloseStorageDay(t, g.clock.Start())
 	g.begin(LayerQueue)
 	g.queuePhase(t)
@@ -253,14 +254,14 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 // the next month's: a scenario without day-level cash.
 func (g *Game) bill(t int64) {
 	r := g.books.Bill(t, g.month())
-	g.billed(r.Revenue, nil, r.Charges, r.Expenses, r.Balance)
+	g.outbox.billed(g.tick, r.Revenue, nil, r.Charges, r.Expenses, r.Balance)
 	g.books.AddCash(r.Failures)
 }
 
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
 func (g *Game) month() books.Month {
-	return books.Month{Segments: g.market.Segments().MonthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
+	return books.Month{Segments: g.marketView.Segments().MonthlyBills(), Fees: g.ServiceFees(), Storage: g.disk.StorageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -275,58 +276,48 @@ func (g *Game) batch(t int64) {
 		in := g.month()
 		m = &in
 	}
-	r, booked := g.books.Batch(t, m, g.market.Segments().AnniversaryBills(g.clock.Instant(t)), g.market.Accounts().Paid)
+	r, booked := g.books.Batch(t, m, g.market.SettleAnniversary(g.clock.Instant(t)), g.marketView.Accounts().Paid)
 	if !booked {
 		return
 	}
-	g.billed(r.Revenue, &r.Payments, r.Charges, r.Expenses, r.Balance)
+	g.outbox.billed(g.tick, r.Revenue, &r.Payments, r.Charges, r.Expenses, r.Balance)
 	g.books.AddCash(r.Failures)
 }
 
-// serviceFees is what the 1st's service fees are for, in booking order:
-// each line in use in the part list's order (a line installed during play
-// included, a failed one too), but none on a site whose network is the
-// landlord's, the rent covering it; then each site box's support contract,
-// in the boxes' order. Nil without hardware.
-func (g *Game) serviceFees() []ledger.ServiceFee {
-	var fees []ledger.ServiceFee
-	for _, f := range g.comingFees(false) {
-		fees = append(fees, f.ServiceFee)
-	}
-	return fees
-}
-
 // comingFees are the service fees, each from the tick after which its 1sts
-// pay it: those serviceFees gives, from 0, and, with subscribed, the lines
-// subscribed and not yet installed, from their installation tick, in that
-// order, after the lines in use. Each pays the price fixed when subscribed
+// pay it, in booking order: each line in use in the part list's order (a
+// line installed during play included, a failed one too), but none on a
+// site whose network is the landlord's, the rent covering it; then each site
+// box's support contract, in the boxes' order; from 0, and, with subscribed,
+// the lines subscribed and not yet installed, from their installation tick,
+// after the lines in use. Nil without hardware. It is the one join of the
+// 1st's batch, ServiceFees and Upcoming. Each pays the price fixed when subscribed
 // (specification_spares_and_orders_state): the scenario's model's for a
 // line or a contract there at the start, the shop's on its day for a line
 // subscribed in play. A line's fee is labelled with its model's label and
 // its site's, a contract's with its model's and its box's.
-func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
-	r := g.hardware
+func comingFees(sc *scenario.Scenario, r *site.Hardware, subscribed bool) []ledger.ComingFee {
 	if !r.HasHardware() {
 		return nil
 	}
 	var fees []ledger.ComingFee
 	for i := range r.Parts().Count() {
-		fee, ok := g.PartFee(i)
+		fee, ok := r.View().PartFee(i)
 		if !ok {
 			continue
 		}
 		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: r.Parts().ID(i),
-			Label: r.Inventory().ModelLabel(i) + ", " + g.sc.Hardware.Sites[r.Parts().At(i)].Label, Amount: fee}})
+			Label: r.Inventory().ModelLabel(i) + ", " + sc.Hardware.Sites[r.Parts().At(i)].Label, Amount: fee}})
 	}
 	if subscribed {
 		for _, l := range r.Orders().ComingLines() {
 			// Its part has no id until the provider installs it: the row's
 			// subject is its site.
-			fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: g.sc.Hardware.Sites[l.Site].ID,
-				Label: l.Label + ", " + g.sc.Hardware.Sites[l.Site].Label, Amount: l.Fee}, From: l.At})
+			fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: sc.Hardware.Sites[l.Site].ID,
+				Label: l.Label + ", " + sc.Hardware.Sites[l.Site].Label, Amount: l.Fee}, From: l.At})
 		}
 	}
-	for _, b := range g.sc.Architecture.Boxes {
+	for _, b := range sc.Architecture.Boxes {
 		if b.Hardware == nil || b.Hardware.Support == "" {
 			continue
 		}
@@ -465,7 +456,7 @@ func (g *Game) minutePhase(t int64) error {
 	g.monitoring.SetMinuteRan(true)
 	g.market.RecordMinute()
 	g.workloads.Minute()
-	g.evaluateConditionals(t)
+	g.schedule.evaluate(t)
 	g.market.ResetMinute()
 	g.fleet.ClearMinutes()
 	return nil
@@ -492,9 +483,9 @@ var dailyBatchSection = &optionalSection{
 func (g *Game) segmentsMinute(t int64) error {
 	var shocks [][]float64
 	if g.front.Reads().AnyShock() {
-		shocks = make([][]float64, g.market.Segments().Len())
+		shocks = make([][]float64, g.marketView.Segments().Len())
 		for i := range shocks {
-			if s := g.market.Segments().Seg(i); s.Active() {
+			if s := g.marketView.Segments().Seg(i); s.Active() {
 				shocks[i] = g.front.Reads().ShocksFor(s.CallsBox)
 			}
 		}

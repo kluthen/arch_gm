@@ -38,15 +38,25 @@ quality`; *reviewed* ones are read at review.
   fields, checked per type, with no total: a type over a limit is on
   `tools/quality/type-exceptions.txt` at a ceiling that only falls
   (adding a line or raising a ceiling is the owner's decision), or the
-  gate fails. The ownership check (`tools/quality/ownership`) fails a
-  function that touches an unexported field of another owner's type,
-  for the owners its table marks split.
-- **Dependencies (checked).** The package direction: transports
-  never import `sim`, `save` never imports `session`, `registry`
-  imports no model package; a test (`internal/deps_test.go`) lists
-  the allowed directions, described in `specs/architecture.md`.
+  gate fails. `sim.Game` is at its ceilings: a new subsystem adds no
+  field or method to it.
+- **Ownership (checked, in `make test-go`).** `tools/quality/ownership`,
+  for the owners its table (`owners.txt`) marks split or done: no
+  function touches an unexported field of another owner's type, and none
+  of their files reaches `Game`. A read-only view changes no state and
+  hands none out. A new package under `internal/sim` is added to the
+  table by hand: nothing reports one left out.
+- **Dependencies (checked).** The package direction: `httpapi`,
+  `stream`, `live` and `client` never import `sim`; only `sim` and the
+  packages under it import one under `internal/sim/`, and those never
+  import `sim`; `save` never imports `session`; `registry` imports no
+  model package but `customers`, the one known exception. A test
+  (`internal/deps_test.go`) lists the allowed directions, described in
+  `specs/architecture.md`.
 - **Architecture (reviewed).** `specs/architecture.md` describes the
   code as it is; a change of structure updates it in the same change.
+  `specs/growth.md` holds the rules a new part follows, changed only
+  with the owner's sign-off.
 - **Responsibility (reviewed).** One package, one sentence. No god
   object: a type's methods grouped by responsibility, three or more
   groups of four or more are separate types. A feature's state lives
@@ -82,6 +92,9 @@ and after any dependency change.
   agents (`.claude/agents/`).
 - Read [specs/README.md](specs/README.md) first: it says where the spec,
   the build plan and the decisions are.
+- To add a subsystem to the engine, follow
+  [docs/adding-a-subsystem.md](docs/adding-a-subsystem.md): the files in
+  order, the check that holds each and the command that proves it.
 - Build and test through `make` on the host: `make check-env`, `build`
   (the UI, then `archgm` with it embedded), `test`, `lint`, `e2e`,
   `check-lockfile`, `generate`; `test-go`, `lint-go`, `test-web` and
@@ -101,7 +114,9 @@ and after any dependency change.
   logged decision ([docs/quality.md](docs/quality.md)).
 - `make bench` measures the cost per tick of the reference scenarios;
   `make golden` rewrites the golden replays, a model change said in its
-  commit message.
+  commit message; `make check-reports` compares each scenario's
+  validation report with the committed one; `make test-race` runs the
+  race detector on the packages that start goroutines.
 - `deploy/vps/` (the owner's VPS deployment) is local tooling, ignored
   by git: never commit it.
 - `.devcontainer/` describes the one toolchain (Go 1.27.5, linux/amd64,

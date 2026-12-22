@@ -68,9 +68,10 @@ package under `sim` lists only the ones below it.
   and the part kinds) declared again from the package's.
 - **Under `sim`, the two lowest subsystems** (chunk 11, v0.5.2):
   `sim/boxes` (the `Fleet`, `StateCode` and `DecodeState`; imports
-  `flow`, `scenario`, the codec and the registry) and `sim/books` (the
-  `Books`, its `TickCash`, `Month` and `BillTally`; imports `boxes`, the
-  `ledger`, `scenario` and the codec). `sim` holds them as `Game`'s
+  `detmath`, `flow`, `scenario`, the codec and the registry) and
+  `sim/books` (the `Books`, its `TickCash`, `Month` and `BillTally`;
+  imports `boxes`, the `ledger`, `money`, `scenario` and the codec). `sim`
+  holds them as `Game`'s
   `fleet` and `books` fields and keeps `SensorObservables` and the action
   kinds reachable by an alias and constants declared again. Each has a
   test seam in `force.go`: `Force…` methods, plain assignments for the
@@ -90,9 +91,8 @@ package under `sim` lists only the ones below it.
   `boxlife`, `disks`, `site` and the codec) and `sim/workloads` (the
   `Workloads`, their `Workload` and `ThirdParty`; imports `calendar`,
   `customers`, `detmath`, `flow`, `registry`, `scenario`, the codec and
-  `traffic`). `sim` keeps `pathStep`, `callTree`, `handle` and `group` as
-  aliases of traffic's (`state.go`); `traffic.BackEdge` is named where it
-  is read.
+  `traffic`). `sim` keeps `pathStep` and `handle` as aliases of traffic's
+  (`state.go`) and names the rest in full.
 - **Under `sim`, durability** (chunk 20, v0.5.2): `sim/durability` (the
   `Front`, its nine types, the `View`; imports `calendar`, `detmath`,
   `flow`, `ledger`, `money`, `registry`, `scenario`, `boxes`, `books`,
@@ -149,15 +149,85 @@ package under `sim` lists only the ones below it.
 
 `sim.Game` is the **coordinator**. It holds the scenario, the registry
 set, the clock and tick, the status, the error that made the game
-unusable; the queued player actions, the notice outbox (a
-`notice.Outbox`), the daily
+unusable; the queued player actions, the notice outbox (`noticeOutbox`,
+below), the daily
 checkpoints; the state encoding and its list of optional sections; the
-validator's reads; the scenario's events, objectives and availability;
-the phase order; `entryGame` and `effectGame`, the adapters of the
-registry's ports (`ports.go`, §7); and the exported methods `session`, `view`, `avail` and `validate`
-call, thin delegations where a subsystem owns the answer. An effect
+validator's records; the final tick's failures; its own types (below); the
+phase order; `entryGame` and `effectGame`, the adapters of the
+registry's ports (`ports.go`, §7); and the entry points (`Step`, `StepOn`,
+`Queue`, `QueueAlert`, `Encode`, `EncodeOutputs`, `Hash`, `TakeNotices`,
+`TakeAlertChanges`, `Checkpoints`, `Tick`, `Now`, `EndTick`, `Ended`).
+The reads of `session`, `view`, `avail`, `content` and `validate` are not
+declared on it: they are promoted from the join types and the packages'
+views (below). An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
-change of state is `boxlife`'s (§3.1).
+change of state is `boxlife`'s (§3.1). `New`'s builders are free
+functions, called in one order (`state.go`).
+
+The **outbox** is `sim`'s own type around `notice.Outbox` (`notices.go`):
+it holds the wording of the coordinator's notice kinds (game started,
+billing, action started and completed, objective met and failed, game
+ended), each handed the tick. `Game` holds it in a named field, so no
+caller outside `sim` can emit; `notice` knows no kind's wording.
+
+**The coordinator's own types** (chunk 27, MS §10.4), rules of the game
+rather than of a subsystem, each with its state and its receivers, handed
+pointers to what it reads or writes once, at build (`bindOwnTypes`,
+`state.go`, calling each one's constructor), never `Game`. Each is a named
+field; what is read from outside `sim` is on a small reads type over it
+(`scheduleReads`, `objectiveReads`, `availabilityReads`), embedded in
+`packageViews`, so callers read `Game` as before. These are no package's
+`View`, but the ownership table's `view` record holds them to the view rule
+(below). Each of the three is an owner marked split: its file reaches
+neither `Game` nor another owner's unexported field, so the registrations
+of their state sections, which take the game, are in `conditions.go` (the
+background events' in `state.go`).
+
+- `schedule` (`schedule.go`), a field: the events with their drawn ticks,
+  outcomes and conditionals' progress, their state sections, the
+  conditionals' judging, the draw of a drawn duration, and the added account
+  a decoded state names. By pointer it is the market's `EventBook`, so an
+  event added after build is seen (spec D641). It reads the boxes, the site,
+  the disks, durability's front, the market's view and monitoring. Its one
+  read from outside `sim` is `Events`.
+- `objectives` (`objectives.go`): each objective with its mode and
+  status, their building, the ones offers add, their judging on a tick's
+  state and their state sections. It reads the schedule, the market's view,
+  the books, durability's front and the tick; the one thing it writes
+  outside itself is an added cash objective's floor, to the books. The
+  coordinator's `checks` keeps what a judgment brings: the notices, the
+  failures and the end.
+- `availability` (`availability.go`): the actions and each box's
+  sizes, their build, the unlocks, the reads (copies of the state's lists)
+  and the section's encoding, reading the scenario and the boxes' ids.
+
+**The join types** (chunk 30, spec D644, D646): two read-only types for the
+reads that join several owners or need the coordinator's own state, never
+made on a quiet tick (the coordinator itself calls a few: a hardware action's
+doer, an alert rule's condition check, a drawn failure's effect, the monthly
+batch's `ServiceFees`). `playerReads` (`player_reads.go`), for `view`, `session`,
+`avail` and `content`: the upcoming cash and the next cash check, the
+expense lines, the segments' statuses, the calls and their rates, a box's
+cause and its storage charge, the player's site, trip and doers, the spares,
+the ticket terms, the observables' values, the alert conditions' checks,
+`HasDurability` and `Offers` with each offer's effects in words.
+`resultReads` (`result_reads.go`), for `validate` and the end's result:
+`Result`, `CustomerStateHash`, `ServiceFees`, the class and box loads and
+the ablation's reads. Each holds pointers to the subsystems, to their views
+or to `Game`'s own fields (the tick, the queued actions, the optional
+sections, the validator's records), never `Game`: these point into the
+game, safe because a `Game` is never copied. Both are owners marked split
+and under the view rule. `CustomerStateHash` writes through an encoder of
+its own, with the customer sections' list (`customerSections`,
+`validator_reads.go`) naming each section's encoding over the market's save
+parts, the one the save's section calls. Recording a drawn failure is a
+write and stays on `Game`. `Game` embeds one struct, `gameReads`
+(`views.go`): the two join types and, a level below them, `packageViews`,
+bound once, at build.
+
+The adapters hold the game, as the coordinator's types: a method of theirs
+is one command, what it decided being its owner's (the draw of a duration
+the schedule's, a console's answer the site's).
 
 Ten subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17,
 20, 24 and 29): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
@@ -167,14 +237,46 @@ objectives, the availability, the adapters, the joins). Those ten are
 **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Two embedded
-structs of `Game` (`internal/sim/subsystems.go`) still group fields:
+structs of `Game` (`internal/sim/subsystems.go`) group subsystems' fields:
 `durabilityState` holds the disks (`disk`), durability's front
 (`front`) and `boxlife` (§3.1, §3.3; D605, D608), each a package's
 type with its code in its package; the flow's working values are
 `traffic`'s, its `Traffic` a field of the embedded `flowPlan` with the
-`workloads` (§3.6), which the others reach through its handles. `Game`
-remains the type with the most methods, the largest share the site's
-joins (`site_joins.go`, `site_joins_orders.go`, `site_joins_view.go`).
+`workloads` (§3.6), which the others reach through its handles. A third,
+`stateEncoding` (`state.go`), holds the encoder and the optional sections the
+game has. `Game` declares 58 methods and 25 fields, over both limits (§8) by
+the owner's grant (spec D647).
+
+**The views** (chunk 26, spec D612, D630, D638, D643). Each package that
+holds state the coordinator reads has one type `View`, a value with no
+exported field and no method that changes anything: `boxes`, `books`,
+`boxlife`, `disks`, `monitoring` (`view.go`), `durability`
+(`durability_view.go`, `reads.go`), `market` (`market_views.go`) and `site`
+(`view.go`); `traffic` and `workloads` have none, no read of the game
+answering from either alone. `Game` embeds them through one struct,
+`packageViews` (`views.go`, itself in `gameReads`), under unexported aliases,
+so a package's reads are `Game`'s without a forward and callers outside
+`sim` read as before; they are bound once, at build, and hold pointers into
+the game; the coordinator's own types' reads are among them. The site's
+and the market's views embed one read-only value view per inner type with
+reads, so those reads are promoted too. `views_test.go` fails on a name two
+views or two join types promote, or that a join type or a shallower
+declaration hides, but for `Segments` and `Offers`, where `playerReads`'
+reads hide the market view's getters. A view
+gives no pointer to, and no slice or map of, its package's state: a slice is
+cloned, an anniversary segment's groups are a value, a journey's path is read
+step by step. The ownership check holds every type named `View` or ending in
+`View`, and those the table's `view` record names (the two join types and
+the three reads types), to it (`tools/quality/ownership/views.go`): no
+write, down every call in its package, and no state handed out; a call
+through an interface or a function value, and a value stored into an element
+or a field of a local, are its stated limits. Three reads pass by those
+limits with a map or a slice of the game's own inside the value they return,
+which callers only read: `ObjectiveTerms` (each objective's `Params`),
+`Offers` (each effect's `Params`) and the offers' `Terms` (the event's
+effects). A read that needs more than its
+package (`Value`, `OmniscientValue` and `TicketTerms`, which take the tick;
+`Offers`, which adds the effects' words; the site's joins) is on a join type.
 
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
 
@@ -264,16 +366,22 @@ instants, saved part and force methods, are:
   actions waiting for its arrival;
 - `Known` (`known.go`): what the player can know of the hardware, its
   projection and `hardware_rev`;
-- `View` (`view.go`), which holds no state: the one read type, giving the
-  inner types whose reads are exposed, and `Observable` by value.
+- `View` (`view.go`), which holds no state: the one read type, embedding one
+  read-only value view per inner type with reads (`ShopView`, `PartsView`,
+  `InventoryView`, `ArraysView`, `PowerView`, `ReachView`, `WorkView`,
+  `OrdersView`, `TicketsView`, `PlayerView`, `KnownView`), each holding its
+  type unexported.
 
 The front gives each inner type (`Shop()`, `Parts()`, …, `View()`); what
-lies above reads and commands through them: the coordinator, the
-subsystems under it and the tests call the type that owns the state.
+lies above commands through the inner type that owns the state (spec D631),
+and reads through it or the view; the read-only callers
+(`player_reads.go`, `result_reads.go`, `observables.go`,
+`durability_view.go`) read through the view.
 The package holds the facts' vocabulary (`facts.go`: `Fact`, `FactKind` and
 its seven kinds, `NoticeFact`; `ThenAction` in `location.go`); the joins that read it
 together with the boxes, the segments, the actions or the notices stay in
-`sim` (`site_joins.go`, `site_joins_view.go`, `site_joins_orders.go`), and
+`sim` (the reads in `player_reads.go`, the commands in `site_joins.go` and
+`site_joins_view.go`), and
 the hardware section is `sim`'s `hardwareSection`, calling the front's
 `Encode` and `Decode`, each inner type writing and reading its own part.
 For the tests only, `Forces` (`force.go`) gives the types that have
@@ -327,7 +435,8 @@ keeps. What its former ports answered: whether a box runs or is encrypted,
 decided by `boxlife` as it receives the fact; the player's own action
 (`OwnAction`) and a new part's id (`NewPartID`), inside it; a console's
 answer, checked by `Hardware.RebuildArray` itself (`ConsoleAnswers`,
-handed the `Reacher`), which returns its own reason; the player's reach, by its one-method interface
+handed the `Reacher`), which returns its own reason, and by
+`Hardware.Answers`, what the player's restart asks of a box; the player's reach, by its one-method interface
 `Reacher`, which `boxlife` answers, handed per call to `MarkUnseen` and
 `KeepKnown`, asked once a minute.
 
@@ -343,7 +452,7 @@ and `DropIO`, `AddWritten` (the KB one writing class of the tick's flow
 wrote at a box, which `traffic` hands it class by class in the input's
 order), `GrowData`, `CloseStorageDay`, and `SetDataGB` (a restored
 copy's size); the rest is answers (`UsedGB`, `CapacityGB`, `Full`,
-`IORates`, `Gauge`, `DataIndex`, `DataGB`, and so on), `Input` among
+`IoRates`, `Gauge`, `DataIndex`, `DataGB`, and so on), `Input` among
 them: a box's disk figures set in a flow box its caller builds, never the
 flow's input itself. The
 two saved parts are free functions of the package (`EncodeIO`,
@@ -435,11 +544,11 @@ The saved transfers' checks
 against their source's records run where the decoder holds both
 (`Front.checkTransferSource`, `parts.go`, handed to `transfers.decode`: a
 run's by `checkPolicyTransfer` over the policies' records, a restore's
-by `checkRestoreTransfer` through the restores' reads). The game keeps the nine reads `view`,
+by `checkRestoreTransfer` through the restores' reads). The nine reads `view`,
 `session`, `avail` and `validate` make of the six (`RunReports`,
 `Policies`, `CheckPolicyAction`, `CheckBackup`, `Copies`, `Estimate`,
-`Runs`, `Disks`, `Window`) as one-line delegations in
-`durability_reads.go`, to the package's `View` (`reads.go`). The others reach a record through its read
+`Runs`, `Disks`, `Window`) are the package's `View`'s (`reads.go`), which
+`Game` embeds. The others reach a record through its read
 methods (`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's
 file) and change it through its owner's commands (`copyList.retain`,
 `copyList.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
@@ -476,7 +585,7 @@ moves), never the running record (`specification_sim_restore_description`).
 What the restores and the choices ask of what they do not hold goes
 through one interface the restores declare (`restoreAsks`): the
 recovery's reads (`hasImage`, `downForRecovery`, `needsSwap`,
-`reinstallView`), a site box's console (`consoleAnswers`), and the writes
+`reinstallView`), a site box's console (`ConsoleAnswers`), and the writes
 `actionFailed`, `beginReinstall`, `enterRestoring`, `leaveRestoring`,
 `bootAfterRecovery` (the recovery's and the site's) and `cover`,
 `uncover`, `coverLosses`, `revealBroken` (the losses'); the front's
@@ -490,9 +599,9 @@ declares (`ConsoleAnswers`, `ActionFailed`), answered by the coordinator's `dura
 The site's other reads (`SiteBox`, `OwnWorkInProgress`,
 `ArrayLost`, `RemakeArray`), the disks' (`CapacityGB`, `UsedGB`,
 `StoredOn`) and the notices (the outbox) are reached through `lower`'s
-concrete pointers. The game keeps the five reads of the restores and the
+concrete pointers. The five reads of the restores and the
 choices (`RestoreOutcomes`, `RestoreRunning`, `HoldsData`, `Restores`,
-`CheckRestore`) as one-line delegations in `durability_reads.go`. The
+`CheckRestore`) are the view's too. The
 **losses** (`losses`, over each data's loss records, the broken backups'
 states and the shocks waiting for the customers' minute; `losses.go`: a
 loss recorded, covered, settled and judged by the data's tier, the
@@ -522,7 +631,7 @@ state changed through `boxlife`); the registry's port (`entryGame`'s
 `Ransomware`, `RegionOutage`, `DeleteData`, `BreakBackup`, `ports.go`)
 only calls them, through the front's exported calls (`coordinator.go`). The **view** (`View`, `durability_view.go`, `reads.go`) is
 a type with no state of its own, holding the front, whose exported
-methods are the reads the game's own read the coordinator's. The front's
+methods are the reads `Game` promotes and the coordinator calls (`ViewOf`). The front's
 and the view's files (`front.go`, `coordinator.go`, `reads.go`,
 `parts.go`, `presence.go`, `names.go`, `holders.go`,
 `durability_view.go`, `front_seam.go`) are the package's, listed by no owner: they hold no
@@ -537,11 +646,9 @@ durability is `Game`'s one field, the section's registration
 calls of `Front.EncodeParts` and `DecodeParts`, the parts and their byte
 order being the package's, `parts.go`), the coordinator's answer to the
 front's asks (`durabilitySite`, `site_joins.go`), the aliases
-(`durability_aliases.go`) and durability's exported reads as one-line
-delegations in `durability_reads.go`, to the view or a type's read; the disks' and the
-boxes' life's reads it makes (`usedGB`, `capacityGB`, `ioRates`,
-`diskObservable`, `DataGB`, `Encrypted`) are in `boxes.go`,
-`HasDurability` in `encode.go`. The front, the losses and the restores
+(`durability_aliases.go`) and the embedded view; the disks' reads the
+tests make (`usedGB`, `capacityGB`, `ioRates`) are in `export_test.go`,
+`HasDurability` in `player_reads.go`. The front, the losses and the restores
 call the six through their methods; the front, the losses and the
 recovery call the restores' (`restores.phase`, `tests`, `way`, `start`,
 `abort`, `at`) and the choices' (`copyDisk`, `fullCopy`). The restores,
@@ -646,38 +753,37 @@ market type; a pair that would point at each other goes through the front.
   segments, the pushes read the offers (the offers read no push), and the
   accounts hand the segments their figures, through pointers handed at
   build; the segments hold no pointer to any of them. What the coordinator
-  asks of the market goes through three kinds of entry, 31 methods of the
+  asks of the market goes through three kinds of entry, 27 methods of the
   front in all:
   - the commands, in the tick's order: `Ask` (the pushes' arrivals, then the
     segments' demands), `AddMinute` (the pushes', then the segments'
     integrals: disjoint state, the traffic's results read only),
     `RecordMinute` and `ResetMinute` (the conditionals read the minute's
     integrals between them), `ContractStep`, `Announce`, `LapseOffers`,
+    `SettleAnniversary` (the anniversary groups' bills, the groups settled),
     `StartPush`, `EndPushes` (a push's copies in the flow's plan, in the
     group handed), `ReceiveOffer`, `AnswerOffer`, `OfferAccepted`,
     `AddAccount`, `ActivateSegment`, `BeginTick`, `SegmentsMinute`, and the
     build's `Open`, `HandEvents`, `BuildSegments`, `AddTrees`,
     `PlanContract`, `BuildInvoices`, `BuildLost`, `CheckBroughtSegments`;
-  - the reads, through one read-only value view per inner type, which the
-    front returns (`Signals()`, `Segments()`, `Accounts()`, `Pushes()`,
-    `Offers()`; `market_views.go`): a view hides its pointer, and
-    `SegmentsView.Seg(i)` gives a `SegView`, and a `SegView` a
-    `JourneyView`, values of the same kind. Three methods still break the
-    rule (the wave 10 gate; chunk 26 ends them): `SegView.Groups()` returns
-    the segment's `*ledger.Groups`, which `upcoming.go` puts in
-    `ledger.ComingGroups`; `JourneyView.Path()` returns the journey's own
-    slice; `SegmentsView.AnniversaryBills(at)` settles the anniversary
-    groups (`ledger.Groups.Settle`), a write, called by the month's batch
-    (`tick.go`). A view is its type's owner's in the ownership table;
+  - the reads, through one read-only value view per inner type, which
+    `market.View` embeds and gives (`Signals()`, `Segments()`, `Accounts()`,
+    `Pushes()`, `Offers()`; `ViewOf`, `market_views.go`; the front has no
+    getter): a view hides its pointer, and `SegmentsView.Seg(i)` gives a
+    `SegView`, and a `SegView` a `JourneyView`, values of the same kind.
+    `SegView.Groups()` is a copy of an anniversary segment's groups
+    (`HasGroups()` says whether it has any), put by value in
+    `ledger.ComingGroups`, and `JourneyView.Step(i)` reads its path one step
+    at a time. A view is its type's owner's in the ownership table;
   - one save-parts entry, `Save()` (`SaveParts`, `market_save.go`): the pair
     of an encoder and a decoder of each of the market's parts, which the
     coordinator lists in the save's section order (`market_sections.go`),
     the market's parts of `gates` and `back_edges` (the running pushes'
     count, the blocked requests) among them. The accounts' decoding is
     handed `AddedAccountOf`, keyed by a segment's id (spec D628).
-- The market's exported reads are one line each in `market_reads.go`, a call
-  to a view, but `Offers`, which adds each offer's effects in words
-  (`effectInfos`, the effects registry's text); the coordinator's save wiring of its sections is
+- The market's exported reads are promoted from `market.View`, but `Offers`,
+  which adds each offer's effects in words (`effectInfos`, the effects
+  registry's text; `player_reads.go`); the coordinator's save wiring of its sections is
   `market_sections.go`; the layout of the flow's trees (the segments') is the
   coordinator's, in `flow_layout.go`, a push's copies the pushes' own
   (`pushes.addTrees`); a push's start and end and an offer's answer, which
@@ -760,12 +866,11 @@ share its box's. They read the site (`*site.Hardware`: `Reach().Rev()`, `Reach()
 nil without callers to check) and the boxes' life (`*boxlife.Boxlife`:
 `Rev`, `Restoring`; nil without hardware or backups) through the
 concrete pointers handed once at build (`MarkFrom`, the coordinator's
-`markFrom`, called by `New` after the site's reach, the disks and
+`markFrom`, a function `New` calls after the site's reach, the disks and
 durability are built, not inside `traffic.Build`: whether a pointer is
 nil depends on all three), and each box's lost share, which durability
-tells it (`SetLost`). The interfaces `siteMarks` and `lifeMarks`, which
-pointed downward against design §2.4, and the coordinator's `siteReach`
-adapter are gone (spec D620). `Run` marks only when a
+tells it (`SetLost`), with no interface or adapter between (spec D620).
+`Run` marks only when a
 layout made new classes, a lost share moved, or either revision moved
 since it last marked; a quiet tick compares two numbers. No other code
 writes a class `Classes` returns.
@@ -778,7 +883,7 @@ running pushes' copies (added at a push's start and when
 the `marketing_pushes` section is read, removed when it ends), the
 workloads, the transfers' classes (durability's, §3.3, in its visiting
 order). `traffic` holds no list of sources and names no transfer.
-`layoutFlow` (the coordinator, `segments.go`) has `traffic` reach and lay
+`layoutFlow` (the coordinator, `flow_layout.go`) has `traffic` reach and lay
 out the groups' trees in group then source order, then index the
 classes. It runs at one place in
 the tick, the run phase's layout step (`layoutStep`, §4), when the plan
@@ -787,7 +892,7 @@ game is built and once when a save is loaded, before its outputs are
 read. A box's own fields come from the first segment's,
 workload's or transfer's tree crossing it, in that group order, never a
 push's copy. The readers of a tree's place or result (the observables,
-the validator's reads, `calls.go`, the transfers) reach it through its
+the join types' reads, the transfers) reach it through its
 handle. `traffic` reaches the subsystems through the concrete pointers
 to `boxes`, `boxlife` and `disks` it is handed at `Build` (the fill and
 the writes) and to the site and the boxes' life (the marks). State: its parts of `gates`
@@ -799,8 +904,8 @@ market, traffic, market; `back_edges` is traffic, market, traffic,
 traffic). Marked done in the ownership table.
 
 `pathStep`, a call tree's step, is `traffic.PathStep` (its fields
-exported, `Back` set by traffic), and `callerBox`, the box a step is called
-from, `traffic.CallerBox`, which the marks, the workloads and the
+exported, `Back` set by traffic); `traffic.CallerBox` is the box a step is
+called from, which the marks, the workloads and the
 coordinator's site joins call; `traffic.StepCosts` gives a step its costs
 beyond CPU, for a journey's and a workload's alike. The layout (`Layout`,
 `NewLayout`, `HasCycle`) is in `layout.go`.
@@ -842,7 +947,7 @@ player cannot reach the figure. `observables.go` lists them, in the fixed
 order, with the source of each; `monitoring_aliases.go` keeps `Value`,
 `ObservableInfo` and the alert and condition types reachable in `sim`. The
 alert step, the conditional events and `QueueAlert` stay on the coordinator;
-`Game`'s reads of monitoring are one line each. State: section 10, written
+`InPlayerView`, `Observables`, `Lookup` and `Alerts` are `monitoring.View`'s. State: section 10, written
 by `Monitoring.Encode` from the coordinator's `encode`.
 
 ## 4. The tick and the queue
@@ -898,13 +1003,13 @@ hardware surface, a hardware action) is followed by the coordinator's
 order, and hands each to its receiver by the fixed table `routes`, the
 row chosen by `routeFact` from the fact alone (no access to the game or
 any subsystem's state): a box's change, power back and a reinstall's end
-to `boxlife`; an array's data lost to durability (`arrayLostData`); a
+to `boxlife`; an array's data lost to durability (`Front.ArrayLost`); a
 notice to the outbox; the player's arrival to the coordinator, which
 applies the waiting actions one by one, each through the player's entry
 for its kind; a failure to record to the validator's reads
 (`recordFailure`). What a receiver returns is a fact for the same table:
-"a restoring box changed" to durability (`settleRestoring`), "the swap
-booted the box" to the site hardware (`markPlayerBoot`). **The hand-on
+"a restoring box changed" to durability (`Front.SettleRecovery`), "the swap
+booted the box" to the site hardware (`Work.MarkPlayerBoot`). **The hand-on
 rule:** everything a receiver returns is handed on, in order, before the
 next fact is taken (an array lost while its box restores: the restore
 failed, then data lost). A receiver may run a command of its own (an
@@ -927,8 +1032,8 @@ coordinator's `applyHardwareAction` (the site hardware, the books, the
 entry's `ApplyOn`; each command of the site hardware's followed by its
 facts handed on, §4; `rebuild_array`'s console checked by the site
 hardware itself (`site.Hardware.RebuildArray`), which returns its own
-reason, `unreachable` included, for an action that fails); a policy action to durability's front (`front.backupNow`) or
-the front's re-save (`front.resave`: the policies apply it, then the
+reason, `unreachable` included, for an action that fails); a policy action to durability's front (`Front.BackupNow`) or
+the front's re-save (`Front.Resave`: the policies apply it, then the
 losses end the revealed broken backups); a box action to its entry's `Apply` through
 `entryGame`.
 
@@ -978,6 +1083,13 @@ an invalid one is ignored and the save replayed in full.
 
 ## 7. Extension points
 
+- **A new subsystem:** the steps, files and checks are the manual
+  [adding a subsystem](../docs/adding-a-subsystem.md), the rules
+  [growth.md](growth.md). `Game` is at its ceilings (§3), so it joins an
+  embedded struct, not `Game` itself. Two joins still open an existing
+  package: bytes kept on a box's disk (the list of `disks.Holder`s asked
+  is durability's own, §3.3) and a charge of a new kind (`ledger`,
+  `books.Month`).
 - **The registries:** sixteen in `registry.Set` (components to workload
   drivers), filled by `content.Register`. A new kind is an entry in
   `content` and, where it needs one, a capability interface in
@@ -1004,8 +1116,9 @@ an invalid one is ignored and the save replayed in full.
   - expandability (v0.7.2): one resolution point per kind at build, the
     resolved entry kept, the hardware kinds' table kept a table;
   - moving boxes (v0.7.1): a box's site is read through
-    `site.Hardware.Place` (`hw.siteOf` read nowhere else), except the
-    ledger's owned-box flag, read from the scenario at build; the flow's
+    `Hardware.Power().Place` (`Power`'s `siteOf` read nowhere else), except
+    whether a box is owned, read from the scenario: the ledger's flag, set
+    at build, and `view`'s costs; the flow's
     layout is recomputed by `layoutFlow` at the run phase's layout step,
     and the calls' reach marked again when the site's revision moved
     (§3.6); new state goes in an optional
@@ -1032,6 +1145,8 @@ check in `tools/quality/ownership`, with its table
 `tools/quality/ownership/owners.txt`: no function touches an unexported
 field of a type another owner holds, for the owners marked split or done,
 and no declaration in a split or done owner's files names or reaches the
-coordinator's types (its `coordinator` record, spec D622).
+coordinator's types (its `coordinator` record, spec D622); it also holds
+the view types to the view rule (§3, "The views"). A package absent from
+the table is held to nothing but that rule.
 Both lists are shared: a chunk that cuts a type or an owner edits them in
 its own commit.

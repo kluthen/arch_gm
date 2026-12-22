@@ -22,7 +22,7 @@ type gameSegments struct{ g *Game }
 var _ workloads.Segments = gameSegments{}
 
 func (s gameSegments) segment(i int) (market.SegView, bool) {
-	seg := s.g.market.Segments().Seg(i)
+	seg := s.g.marketView.Segments().Seg(i)
 	return seg, seg.Active()
 }
 
@@ -41,23 +41,23 @@ func (s gameSegments) ActiveCustomers(i int) float64 {
 }
 
 // buildWorkloads builds the scenario's third parties and workloads.
-func (g *Game) buildWorkloads() error {
-	ids := make([]string, g.market.Segments().Len())
-	for i := range g.market.Segments().Len() {
-		ids[i] = g.market.Segments().Seg(i).ID()
+func buildWorkloads(g *Game) error {
+	ids := make([]string, g.marketView.Segments().Len())
+	for i := range g.marketView.Segments().Len() {
+		ids[i] = g.marketView.Segments().Seg(i).ID()
 	}
 	return g.workloads.Build(g.sc, g.set, g.fleet.Index, ids)
 }
 
 // addWorkloadCallers adds each workload's callers to the boxes' callers.
-func (g *Game) addWorkloadCallers(callers [][]int) {
+func addWorkloadCallers(g *Game, callers [][]int) {
 	g.workloads.EachCaller(func(box, from int) { callers[box] = appendNew(callers[box], from) })
 }
 
 // addWorkloadObservables adds, after every other observable, the
 // omniscient-only workload.<id>.rate and .success per workload, then
 // third_party.<id>.lost per third party, in scenario order.
-func (g *Game) addWorkloadObservables(b obsBuilder, src monitoring.Source) {
+func addWorkloadObservables(g *Game, b obsBuilder, src monitoring.Source) {
 	for i := range g.workloads.Len() {
 		id := g.workloads.Workload(i).ID()
 		b.add(src, "workload."+id+".rate", UnitNumber, "", obsWorkloadRate, i, 0)

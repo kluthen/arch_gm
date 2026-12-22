@@ -75,7 +75,7 @@ func routeFact(f site.Fact) route {
 // handNotice hands a notice to the outbox.
 func handNotice(g *Game, f site.Fact) settled {
 	n := &f.Notice
-	g.notify(n.Kind, n.Sev, n.Text, n.Fields...)
+	g.outbox.Notify(g.tick, n.Kind, n.Sev, n.Text, n.Fields...)
 	return settledNothing
 }
 

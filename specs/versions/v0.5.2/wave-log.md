@@ -2985,3 +2985,445 @@ context 128k, $1.41 at API prices.
   last bullets and this one. κ = 2. Open: M1 (above); the owner's end
   review of D619–D641 and the reviewer's three points; G9 at the
   release's close.
+
+## Wave 11 — chunks 26, 27 (started 2026-12-21)
+
+Branch `v0.5.2-w11` in `/home/bastien/work/arch_gm-wt/v0.5.2-w11`, cut
+from `main` f31bf677 (wave 10 merged, logged and pushed). Driven from a
+fresh session on the owner's word ("let's work on next wave"). κ = 2,
+moot: 26 → 27 is a chain. The last wave of v0.5.2; the release gate
+follows.
+
+- **The owner, at the wave's start:** wave 10's open M1 re-measure is
+  dropped; after this wave, an overall code review and a new batch of
+  measurements, then a wave of fixes if need be; `make e2e` run now as
+  a baseline on f31bf677; the remaining open questions (D619–D641 and
+  the reviewer's three points) go to a `reviewer`, judged against the
+  version's goal (the engine's refactor) and the app's (an
+  architecture/SRE teaching game), whose verdict the owner accepts.
+
+### Preflight (documentalist, 56469b40)
+
+- **Verdicts:** 26 PROCEED, 27 PROCEED; no sign-off pending.
+- **Capture:** `specification_sim_package_views` (DRAFT, architecture,
+  parent `req_quality`: the parent is the documentalist's choice, for
+  the owner's end review).
+- **Governing, beyond the Atoms lines:** 26 `specification_sim_site_view`,
+  `specification_sim_market_api`, `specification_sim_market_front`,
+  `specification_sim_durability_front`, `…_receivers`,
+  `specification_sim_monitoring_source`, `specification_package_dependencies`,
+  `specification_quality_shared_lists`; 27 `specification_sim_registry_ports`,
+  `specification_sim_market_api`, `specification_availability_state`,
+  `specification_objective_mode`, `specification_conditional_event_state`,
+  `specification_sim_site_api`. D638–D641's five corrections confirmed
+  still to do at f31bf677.
+- **Plan corrections** to spec-writer before any chunk: 26's Changes
+  (the getters' callers `boxes.go`, `calls.go`, `flow_layout.go`,
+  `workloads_game.go`, `objectives.go`, `queue.go`, `ports.go`), 26's
+  Shared (the exceptions list, the ownership table), both chunks'
+  Atoms (`module_view` and `module_availability` are the wrong atoms),
+  27's Changes (`effects.go`, the availability type), 26's Creates
+  named per file, the Revisions lines.
+
+### The owner's end review, delegated (reviewer, 2026-12-21)
+
+**OKAY**, accepted as the owner's ruling (the owner's word: "I'll
+accept its verdict"). D619–D641 all confirmed (D635 a numbering gap,
+no ruling); the three points of the earlier review confirmed: D621's
+rewording of MS §4 item 9 stands (wave 10's M1 set aside does not
+waive the release gate's M1, best of three on an idle host); D622's
+reading of cut 3 stands (the reads close at chunk 26, cut 6); G9's
+check suffices (the only "removed by cut N" lines left are
+`sim.Game`'s two, cut 6). Notes: D631 ties callers to the site's inner
+split (v0.7.1 touches more call sites; the alternative was worse); the
+bench trend (~3 % over M0 at wave 9) matters for v0.6.1.
+**Raised:** `Game` at 244 methods / 25 fields against 40 / 20; chunks
+26 and 27 as planned leave `site_joins*.go` (~57) and `boxes.go` (~23)
+on it, so 27 would end far above 40 and come to the owner under G8.
+Sent to the architect for an estimate before chunk 26 starts.
+
+### Plan v38 (spec-writer, 07353b03)
+
+The preflight's six corrections applied, plus three files the
+preflight missed (`monitoring.go`, `conditions.go`,
+`site_joins_orders.go`: `Game`'s one-line reads of `monitoring` and
+`site`). Chunk 26: view files named (new in `boxes`, `books`,
+`boxlife`, `disks`, `monitoring`; `durability` and `site` extended;
+`market.View` in `market_views.go`; none in `traffic` or `workloads`,
+whose reads are joins), Revisions line added, peak ~282k (no split).
+Chunk 27: `effects.go` in Changes, `availability.go` created (the type
+and its own methods), atoms fixed, Revisions line added. **D642**
+decided in the owner's stead (no view in `traffic`/`workloads`;
+`availability.go`): cheap to reverse, for the owner's end review. For
+the wave sync: `specification_sim_package_views` says "each subsystem
+package that holds state has one view": narrow to "each package `Game`
+reads through".
+
+### `Game`'s end count (architect, before chunk 26)
+
+Estimate (grep-based): 244 methods today; as planned ~150–180 after
+26 and ~95–130 after 27. ~91 one-line forwards, ~45 joins across
+owners, ~32 phases and queue, ~12 save list, ~10 builders, ~55 chunk
+27's types, 9 notices. Fields 25, ~33 if each view embeds alone.
+- **Gap A (structural, the architect's call):** chunk 26 as worded
+  keeps the site's ~32 forwards on `Game` (Go promotes through
+  embedded fields, not through returned values): `site.View` and
+  `market.View` embed their per-type value views so the reads are
+  promoted with callers unchanged; the views grouped in one embedded
+  struct for the field count; 26 checks no two views share a
+  promoted name. To spec-writer before 26.
+- **Gap B (the owner's: an MS §10.4 amendment):** the ~45 joins have
+  no home in the spec; proposed a read-only join type in `sim`,
+  embedded, plus notices onto `noticeOutbox` and builders into `New`'s
+  functions, as an inserted chunk after 27; G8 then at ~50. Sent to a
+  reviewer under the owner's delegation.
+- **Gap B ruled** (reviewer, under the owner's delegation): **CONFIRM**
+  with conditions: two join types (player-facing; validator/result),
+  each holding the subsystems' pointers or views, never `*Game`,
+  listed as split owners in the ownership table, under chunk 26's view
+  rule; embedded, callers and goldens unchanged, `Game`'s fields
+  ceiling not raised; notices onto `noticeOutbox`, builders into
+  `New`'s functions. No per-tick cost (the joins are called from
+  outside `sim`). D639 re-worded, not reversed. Now, not in the fix
+  wave, so G8 reaches the owner at ~50 with the review seeing the
+  final shape. To spec-writer with gap A: plan v39, inserted chunk 30
+  (after 27; G5 cut 6 and G8 move to it).
+- **e2e baseline** (f31bf677, wave worktree, host): `make e2e` 294
+  passed, 8 skipped, 0 failed (7.1 min, Chromium and Firefox).
+
+### Plan v39 (spec-writer, d9d18e6b)
+
+D643 (gap A: `Game` embeds one `packageViews` struct; `site.View` and
+`market.View` embed their per-type views; `views_test.go` refuses a
+name promoted twice; the views under unexported aliases; colliding
+reads renamed to `Game`'s names) and D644 (gap B: MS §10.4 amended,
+the two join types `playerReads` and `resultReads`; D639 re-worded).
+Chunk 30 inserted after 27 (G5 cut 6 and G8 moved to it); 27's
+Changes completed. `chunk-cost`: 26 294k, 27 233k, 30 240k; 26 its own
+owner, 27 and 30 one owner each. Wave 11 a chain of three (one over
+the model's two: the three change the same files; 30 alone would be a
+one-chunk wave). **For the owner's end review:** condition (c) as
+worded does not hold (each leaving field is replaced by its type's);
+`Game` kept at 25 fields by sharing embedded structs (decided in the
+owner's stead in D643); G8 will likely cover fields (25 vs 20) as
+well as methods.
+
+### Chunk 26 dispatched; chunk 30's peek (documentalist, 1877188d)
+
+Chunk 26 to a `chunk-builder` (branch `v0.5.2-c26-views`), cut after
+0fc164c9. Chunk 30's peek: **PROCEED**; capture
+`specification_sim_join_reads`; `specification_sim_package_views`
+aligned to D642/D643; `specification_sim_notice_outbox` back to DRAFT
+(describes code not yet written). Three corrections to chunk 30
+(`TakeNotices` stays on `Game`, eight methods move; Revisions add
+`api_game_reads` and `rule_felt_on_whole_customer_state`;
+`CustomerStateHash`'s encoder against the view rule and allocations)
+to spec-writer as plan v40.
+- **Plan v40** (spec-writer, 6c797fce): chunk 30 only. Eight notice
+  methods move, `TakeNotices` stays on `Game`, the outbox a named field
+  (never embedded); the two Revisions; `specification_sim_join_reads`
+  on Atoms; `CustomerStateHash` a local encoder per call (no write by a
+  read type; the per-minute allocation is outside the zero-allocation
+  rule, which measures `Step`).
+
+### Chunk 26 merged (e18179a2, merge 1ec9d56f)
+
+Builder; Done when met item by item: only `ledger` changed outside
+`sim` (`ComingGroups.Groups` by value); views for boxes, books,
+boxlife, disks, monitoring, durability, market, site (none in traffic,
+workloads), embedded through `packageViews`; `site.View` and
+`market.View` embed their value views; `Game` 244 → 154 methods
+(ceiling lowered), 25 fields (`enc`, `optional` in `stateEncoding`);
+the front 31 → 27; `Parts` 40; `views_test.go` fails on a planted
+duplicate and a planted shadow, only `Segments` and `Offers` hidden,
+restored-game reads equal; `durability_reads.go`, `market_reads.go`
+gone; `SettleAnniversary`, `HasGroups`, `Step(i)`; direction table
+narrowed; the view check (`ownership/views.go`) fails on planted
+faults, through called methods too. No golden, report or save byte
+moved. Chunk checks all pass, `quality-chunk` included.
+Choices, for the gate's architect: fresh pointers (not the package's
+state) allowed (`durability.View`'s refusals); `OffersView.Terms`
+returns event terms through `EventBook` (the check's stated limit:
+no interface call); two copies added (`BoxProfile` via
+`registry.Profile.Clone`, the site's `FailureCurve`); `Game`'s promoted
+surface grew (coordinator-only reads `ID`, `Terms`, `Paid`,
+`CheckRecovery`, `ShocksFor`, `HasCallers`: D643's consequence);
+distinct names for the site's non-exported reads; `ReachView` has no
+reader yet; `TicketTerms`, `ServiceFees`, `EndTick`, `Now` kept on
+`Game`; `ViewOf(x)` functions. For the sync: the Revisions not
+applied; also `specification_durability_api` and
+`specification_sim_restore_description` name the gone files.
+No new port, callback or cycle; `obsBuilder`, `marketSource`,
+`flowSource` hold value views.
+Bench (load ~2.3): chunk 361.4 vs base 363.2 ns/tick, both ~+5 % over
+M0: M1 on an idle host at the gate.
+
+Figures: 1 agents, 71 tool calls, 12.8M tokens in / 87k out, max
+context 294k, $2.86 at API prices.
+
+### Chunk 27 merged (5e3d8cd4, merge cca8400f)
+
+Builder; Done when met: `schedule` (28 methods, 9 fields),
+`objectives` (22, 9), `availability` (8, 5), each with its own
+receivers; adapters one command each; the schedule the market's
+`EventBook` by pointer with `drawDuration` (`schedule_test.go`: a
+later event seen; its red was a compile failure only); `Game` 154 →
+121 methods (ceiling 121), 25 fields. Chunk checks pass,
+`quality-chunk` included; reports, goldens, save bytes unchanged.
+Choices and deviations: `scheduleReads`, `objectiveReads`,
+`availabilityReads` embedded in `packageViews` instead of the types
+(embedding `schedule` would export `EventBook`'s methods on `Game`;
+by-value embedding ~30 staticcheck findings), not named `…View`
+(`AvailableActions`, `ObjectiveTerms` return slices/maps as before);
+`site.Hardware.Answers(i, Reacher)` added (a join over four site inner
+types, read as allowed by D631); `buildConditionals`,
+`buildObjectives`, `buildEvents` moved onto their types (one fewer for
+30); `applyEffects`, `deriveOffers` kept on `Game` (a judgement call);
+`front.BuildLosses()` reordered on the error path only; `Game.value`
+to `export_test.go`; the three types not added as owners to the
+ownership table. **Cycle:** market → `schedule` (`EventBook`) and
+`schedule` → market (its view, segment ids), previously hidden
+through `Game`. **Bench:** +0.7 % over its base (350.1 / 352.6),
++2.5 % over M0; the `checks` layer slower (~25–33 ns/tick, non-inlined
+`judge`/`verdict`?): look at the gate, `api-gateway` especially.
+Report items touching chunk 30 sent to the architect before 30.
+
+Figures: 1 agents, 63 tool calls, 8.3M tokens in / 67k out, max
+context 216k, $2.00 at API prices.
+
+### Before chunk 30: the architect's check of 27's choices
+
+Structural, the architect's calls. ACCEPT: the market ↔ `schedule`
+reading (`EventBook` the market's read-only interface; no call or
+import cycle); `site.Hardware.Answers` (D631, D632 hold);
+`applyEffects`, `deriveOffers` on `Game` (coordinator commands).
+CHANGE in 30: 27's three `…Reads` under the view rule (the check
+matched the `View` suffix only; a scratch run fails `AvailableActions`
+and `AvailableSizes`, which return the state's own slice), through a
+`view` record in `owners.txt`; 27's three types marked split (24
+violations in a scratch run, four causes); `playerReads` and
+`resultReads` lists corrected (seven reads already on the views
+struck; reads and helpers added; `handsBy`'s `*Game` hand-out to an
+adapter); builders and test-only helpers. **`Game`'s target ≈ 60, not
+≈ 50.** Gate note: measure the `checks` layer on the idle host; a fix
+only if M1 fails. For the owner at G8: ~60 methods vs 40, fields up to
+25 vs 20. To spec-writer as plan v41.
+- **Plan v41** (spec-writer, dd59327e): **D646** (the architect's,
+  structural). Chunk 30 amended; peak ~313k, no split (halves named:
+  30a join types, `view` record, owners; 30b notices, builders,
+  ceilings). `specification_sim_join_reads` lags the plan's lists until
+  its Revision: the builder told the plan's lists win.
+
+### Chunk 30 merged (5739c750, merge 0b69f94a)
+
+Builder, unsplit; Done when met: `Game` 121 → **58** declared methods
+(ceiling 58), 25 fields (ceiling 25); no join, notice wording or
+builder left on it; `playerReads` 26 methods / 16 fields,
+`resultReads` 11 / 18; five owners split with `files` (`playerreads`,
+`resultreads`, `schedule`, `objectives`, `availability`), each refusing
+a planted reach to `Game` and to another owner's field; the `view`
+record covers the five types (planted writes refused; fixture
+`Reads.Writes`); clones from `AvailableActions`/`AvailableSizes`;
+`effectGame` without `peek` (`accountPeek`); the names test covers the
+join types (only `Segments`, `Offers` hidden); restored-game joins read
+its own state; no diff outside `sim` in `internal/`, `testdata`,
+`scenarios`, `schema`, `web`; architecture §3 updated (the never-copied
+argument). Chunk checks pass, `quality-chunk` included; reports
+identical; nothing re-recorded.
+Choices: seven wording methods moved, not eight; `customerSections`
+pairs each with its `market.SaveParts` method; `comingFees` a free
+function, `serviceFees` gone; `sourcesOf(g)`; long constructor
+parameter lists (the check refuses a keyed literal in a coordinator
+file); `upcoming.go`, `calls.go`, `site_joins_orders.go` deleted.
+No new package dependency, no cycle. Risk: `AvailableActions`,
+`AvailableSizes` and the `HandsFree` adapter allocate on reads and
+queued actions only (the zero-allocation tests pass).
+**G5 cut 6: not met until G8.** The residual: methods 58 vs 40 —
+phases 19, queue handlers 5, commands across subsystems 15, save list
+8, entry points 11; fields 25 vs 20 — scenario/time/status 7,
+subsystems 7, coordinator's types 3, queue and journal 5, save and
+reads 3.
+Bench (load ~2): `archgm bench` first-server 512.2 vs base 512.3;
+`BenchmarkTick` 378.5 vs base 352.7 vs M0 343.9 (+7 %, read as code
+layout: `-randlayout` over 8 seeds, base 386–430, chunk 377–425):
+re-measure idle.
+
+Figures: 1 agents, 69 tool calls, 10.2M tokens in / 70k out, max
+context 240k, $2.30 at API prices.
+
+### Wave 11 gate (2026-12-21/22)
+
+- **Checks** (wave worktree at 9be0d636; AMD Ryzen 5 PRO 8640HS, host,
+  go1.27.5, `GOAMD64=v1`; a coding-executor): `make lint`, `make
+  quality` (no figure worse), `make test-race`, `make generate` no
+  diff, M2 `make check-reports` (8 identical, no re-record this wave),
+  `doc-ids lint spec`, `doc-get lint plan` (30 chunks, 0 unresolved):
+  pass. **`make e2e`: 294 passed, 8 skipped, 0 failed** (as the
+  baseline on f31bf677). No fix commit.
+- **M1** (D621's method; M0 a227d13a, w10 f31bf677, w11 9be0d636, plain
+  `go build`, `go version -m` clean; three interleaved rounds, means;
+  load 0.94 → 1.4–1.6 with the bench's own thread):
+
+  | Scenario | M0 | w10 | w11 | w11/M0 | w11/w10 |
+  |---|---|---|---|---|---|
+  | first-server | 338.7 | 366.4 | 372.3 | **+9.9 %** | +1.6 % |
+  | v04-reference | 1060.2 | 1148.1 | 1106.9 | +4.4 % | −3.6 % |
+  | api-gateway | 1632.9 | 1662.3 | 1679.5 | +2.9 % | +1.0 % |
+  | v03-reference | 1077.9 | 1139.7 | 1090.7 | +1.2 % | −4.3 % |
+  | caps | 75732 | 73635 | 74144 | −2.1 % | +0.7 % |
+
+  **Not met on first-server** (+9.9 %, ~8 points already at w10). The
+  `checks` layer +8–12 ns/tick in wave 11 (first-server 24.7 → 32.9;
+  chunk 27; cause not confirmed); the `queue` layer up since M0, mostly
+  before wave 11 (first-server 41 → 58 → 61, api-gateway 80 → 122 →
+  133). Go benchmarks (not gating): `Tick` 343.5 / 374.5 / 378.2, the
+  rest within a few % or faster; allocations unchanged (0 per tick;
+  Caps, LayersCaps 1; CapsRestoring 2). Per the owner's plan at the
+  wave's start, M1 goes to the measurements batch after the overall
+  code review, and to a fix wave if need be. Raw runs kept outside the
+  repo (the driver's scratchpad, `keep/w11-m1-bench.log`).
+- **M3:** every exceptions line at its ceiling, nothing to lower:
+  `sim.Game` 58/58 methods, 25/25 fields; `live.Game` 45, 23;
+  `scenario.decoder` 46; `scenario.semantics` 67; `session.Session`
+  57; `validate.Run` 32 fields; `view.Document` 35 fields.
+- **G8: granted by the owner** (2026-12-22, asked directly): `sim.Game`'s
+  line at 58 methods / 25 fields, the coordinator's residual (phases
+  19, queue handlers 5, commands across subsystems 15, save list 8,
+  entry points 11; fields: scenario/time/status 7, subsystems 7, the
+  coordinator's types 3, queue and journal 5, save and reads 3); the
+  overall code review after this wave may still propose a further
+  split as a fix wave. **G5 cut 6: met under the grant.**
+- **Architect: ON COURSE** (cut 6 met under D647; no new package
+  dependency or cycle). architecture.md fixed 256f8547 (stale names;
+  the grant, the entry points, `stateEncoding`, the joins; §3's prose
+  for M4 still). Findings, for the owner's code review and fix wave:
+  F1 `pushes.dueAnnouncements` calls `EventBook.Event(i)` per event per
+  tick, copying a `market.Event` (an interface on the tick path,
+  growth §3; predates wave 11): the pushes hold the indexes announced
+  ahead. F2 the view rule's three holes within the check's limit
+  (`ObjectiveTerms`, `Offers`' `Params`, the offers' `Terms` return the
+  game's own map/slice in a value; no writer seen): clone, off the
+  tick. F3 `growth.md` still "draft, for the owner's sign-off"; §6
+  omits the embedded view and the ownership table (left unedited).
+  **Per-tick cost** (probes, host not idle): `queue` +~18 ns since M0,
+  ~8–12 of it F1, part likely `EndPushes` now every tick in the queue
+  layer (at M0 only while a push ran); `checks` +~8 ns from chunk 27's
+  `judge` → `verdict` → `periodVerdict` (not inlined) and `TickCash`
+  copied into `judgment` (a pointer recovered 5–6 ns in 3 of 4
+  rounds). For later versions: `Game` at its 25-field ceiling (a new
+  subsystem's "one field", growth §6, fails the gate); promoted view
+  names (`ID`, `Start`, `Terms`, `Paid` taken); v0.6 `meterBox` decides
+  in the coordinator; v0.6.1 `gameSegments` a second per-tick interface
+  holding `*Game`; v0.7.1 a box's ownership read from the scenario
+  (`buildLedger`, `view.go:742`), `buildReach` once at build, D631's
+  call sites.
+- **Wave sync** (documentalist, d232de3f): every merged chunk's
+  Revisions applied (market api F1–F3 closed; market front; site view;
+  durability front, receivers, restore description, durability api;
+  package dependencies; registry ports; availability state; join
+  reads; package views; notice outbox; site api; shared lists' `view`
+  record; `api_game_reads`, `rule_felt_on_whole_customer_state`
+  Technical Interface only; `module_simulation` without the 58/25
+  figure, which goes stale as ceilings fall); four more atoms' file
+  paths fixed. Two `@test-link` tags (`views_test.go`); none in
+  `tools/quality` (the owner's rule: tooling carries no ATD links).
+  `atd lint`, `atd check` pass; `--full` 644 atoms, 583 implemented,
+  575 tested. No status advanced. Drift left, for the owner: ~45
+  atoms name `internal/sim` files gone before this wave (a Technical
+  Interface cleanup pass); `module_simulation` and
+  `specification_sim_package_views` flagged bloated; several atoms in
+  the area without a test link. No dependency changed (no
+  security-advisor check). `doc-ids compare main v0.5.2-w11`: 0
+  collisions.
+- **The owner, after the gate:** a developer's manual for adding a
+  subsystem (`docs/adding-a-subsystem.md`), a section in `growth.md`
+  pointing to such manuals, and what is outdated revised in
+  `growth.md`, `architecture.md`, the README and CLAUDE.md: to the
+  architect, on the wave branch.
+
+### v0.5.2 wave 11
+
+- Time: 2026-12-21 20:43 → 2026-12-22 08:50 (12h07)
+- Agents: 19 · tool calls: 546 · model turns: 435
+- Tokens in: 58.0M (fresh 890, cache write 2.7M, cache read 55.3M) · out: 464k
+- Max context: 294k (chunk-builder: Build chunk 26 — Read-only views)
+- Cost: $25.27 at API list prices (checked 2026-12-21)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 6d5fa9c6
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 3 | 203 | 31.4M | 224k | $7.16 | 28% | 294k |
+| driver (top level) | 1 | 65 | 11.5M | 56k | $6.18 | 24% | 214k |
+| spec-writer | 5 | 74 | 4.7M | 59k | $4.50 | 18% | 205k |
+| architect | 4 | 85 | 4.0M | 47k | $4.15 | 16% | 244k |
+| documentalist | 3 | 72 | 4.5M | 54k | $1.81 | 7% | 161k |
+| reviewer | 2 | 28 | 939k | 13k | $0.86 | 3% | 55k |
+| coding-executor | 1 | 19 | 920k | 10k | $0.61 | 2% | 64k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 26 | 1 | 71 | 12.8M | 87k | $2.86 | 11% | 294k |
+| 27 | 1 | 63 | 8.3M | 67k | $2.00 | 8% | 216k |
+| 30 | 1 | 69 | 10.2M | 70k | $2.30 | 9% | 240k |
+| outside chunks |  |  |  |  | $18.10 | 72% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 18 | 3% |  | 19k |
+| doc-get | 19 | 3% |  | 140k |
+| plan | 88 | 16% | 21 | 541k |
+| spec | 54 | 10% | 5 | 360k |
+| intent | 25 | 5% |  | 179k |
+| other docs | 9 | 2% | 1 | 85k |
+| source | 13 | 2% | 9 | 23k |
+| checks | 1 | 0% |  | 2k |
+| git | 30 | 5% |  | 195k |
+| shell other | 244 | 45% | 47 | 1.4M |
+| skills | 11 | 2% |  | 393 |
+| other files | 16 | 3% |  | 248k |
+| other tools | 18 | 3% |  | 2k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| chunk-builder | Build chunk 26 — Read-only views | 71 | 294k | $2.86 |
+| architect | v0.5.2 w11 structural review | 44 | 244k | $2.07 |
+| chunk-builder | Build chunk 30 — Game's joins | 69 | 240k | $2.30 |
+| chunk-builder | Build chunk 27 — coordinator's own types | 63 | 216k | $2.00 |
+| driver (top level) | driver session a586fd0e | 65 | 214k | $6.18 |
+
+### After the gate: the subsystem manual and the docs (architect, 195cbfee, 338c779d)
+
+`docs/adding-a-subsystem.md` (13 steps; log collection file by file;
+the import, grouping, view and save steps tried on a throwaway `logs`
+package: `Game` stayed at 25 fields, the checks passed). `growth.md`
+revised and **marked stable on the owner's word** ("you may mark the
+growth doc as stable", 2026-12-22; given before the revised text was
+final: two new rules for the owner to read once, §4 the coordinator's
+size a ceiling that only falls, systems held in groups; §6 an upward
+question's asker is handed the list of those it asks), §8 the
+manuals. `architecture.md`, README (status and roadmap stopped at
+v0.4), CLAUDE.md (the dependency rule, the ownership rule, targets),
+four lexicon terms, `specs/README.md`'s growth row. Findings: joining
+is not wiring alone for bytes on a box's disk (durability's holders)
+or a new kind of charge (`ledger`, `books`); no check reports a
+package missing from `owners.txt`; four scenario/validate/view types
+at their ceilings. Left: README's open issues lack ISS-013/014 and
+`issues/README.md` lists ISS-006/008/009 open though closed;
+`docs/quality.md` omits the view rule; stale file names in
+`subsystems.go`, `state.go` comments.
+- **D648** (spec-writer, cd93c417): `growth.md` signed off stable
+  (195cbfee marked it). `specs/README.md` and the versions' READMEs
+  brought to the record (v0.5.1 all six waves merged and pushed; v0.5
+  pushed). For the owner: v0.5.1's release gate has no record of being
+  run or waived; O87 (v0.5.1's halving of `Game`'s excess) still open,
+  closable on v0.5.2's 485 → 58.
+- **Methodology review** (reviewer, at the owner's request):
+  [methodology-review.md](methodology-review.md). Fit: good at
+  protecting behaviour, weak at projecting the end state. Eight of its
+  nine recommendations are the dev team's shared method, not this
+  repository.

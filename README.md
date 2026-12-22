@@ -59,6 +59,7 @@ resume it later.
 | `office-server` | An ageing mirrored pair whose first disk failure is silent |
 | `power-cut` | The office's power, and what a UPS buys |
 | `coworking-space` | The landlord's network outage, a repair ticket, a second site |
+| `api-gateway` | Six boxes behind one gateway, and backups: how much data the business can lose, how long it can wait |
 
 ## Play
 
@@ -141,8 +142,9 @@ the check.
 
 Each version adds one area of the trade. Built so far: the engine and
 its client (v0.1), the browser UI (v0.2), customers and business in depth
-(v0.3), sites and hardware (v0.4). Next come data durability and backups,
-observability and alerting, the world around the company, the service's
+(v0.3), sites and hardware (v0.4), more boxes and data durability with
+its backups (v0.5). Next come observability and alerting, the world
+around the company, the service's
 architecture, scaling out, change management, hosting outside the
 office, going global, SLOs and SLAs, third parties and security, up to
 v1.0. Going online (accounts, observers, an online game master) comes
@@ -152,22 +154,31 @@ after v1.0. The whole plan is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Status
 
-**v0.1 is released** (2026-12-09). **v0.2, v0.3 and v0.4 are built and
-merged into `main`**, each through its release gate's automated checks;
-each is released once the owner's items close (the end reviews, a
-first-time player, CI on GitHub). What each version does, its measured
+**v0.1 is released** (2026-12-09). **v0.2 to v0.5 are built and
+merged into `main`**; each is released once the owner's items close (the
+end reviews, a first-time player, CI on GitHub). Two refactors follow
+v0.5, with no new behaviour: v0.5.1 (code quality), built, and v0.5.2
+(the engine reorganized into one package per subsystem), being
+finished. What each version does, its measured
 figures and its known limits are in its release notes:
 [v0.1](specs/versions/v0.1/release-notes.md),
 [v0.2](specs/versions/v0.2/release-notes.md),
 [v0.3](specs/versions/v0.3/release-notes.md),
-[v0.4](specs/versions/v0.4/release-notes.md). The live state of the work
+[v0.4](specs/versions/v0.4/release-notes.md),
+[v0.5](specs/versions/v0.5/release-notes.md). The live state of the work
 is in [specs/README.md](specs/README.md).
 
 ## How it is built
 
 - **The engine and the server** are in Go (`cmd/`, `internal/`). The
   engine is deterministic: a game is its scenario and its actions, and
-  replays the same on any linux/amd64 machine.
+  replays the same on any linux/amd64 machine. The simulation is
+  `internal/sim`, which orders the tick, and one package under it per
+  subsystem (the boxes, the site, the market, durability, …):
+  [specs/architecture.md](specs/architecture.md) describes the code.
+- **Adding to the engine:** the rules are in
+  [specs/growth.md](specs/growth.md), the steps in
+  [docs/adding-a-subsystem.md](docs/adding-a-subsystem.md).
 - **The UI** is Vue and Tailwind (`web/`), built into the `archgm`
   binary. It reads the same tick-stamped state stream as every client.
 - **Scenarios** (`scenarios/`) and the **hardware catalogue**
@@ -193,6 +204,8 @@ On the host, through `make` (every target checks the toolchain first;
 | `make check-lockfile` | The supply-chain check of the UI's lockfile |
 | `make generate` | Rewrites the generated files: the JSON Schemas, the agents' references, the UI's API types and golden streams |
 | `make quality` | The quality gate: a ratchet against `quality-baseline.json` ([docs/quality.md](docs/quality.md)); `make quality-chunk BASE=<branch>` checks only what changed |
+| `make golden` | Rewrites the golden replays, after a wanted change of the model |
+| `make check-reports` | Compares each scenario's validation report with the committed one |
 | `make bench` | The cost per tick of the reference scenarios |
 | `make image-check` | Builds the game image, plays a game against it with the client, then first-server to its end in the browser |
 | `make whole-game` | The whole-game checks: every scenario, replay, fuzz target, the image and its browser step |

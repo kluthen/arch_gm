@@ -8,7 +8,10 @@ their checks. Behaviour unchanged, but one fix: the alerts listing
 reads in the request's view (ISS-006, spec D549). Also fixed: ISS-008,
 ISS-009.
 
-Status: **scoped 2026-12-15 on branch `v0.5.1-prep` under the owner's
-delegation; awaiting the owner's approval** of the
+Status: **built** (2026-12-15): six waves merged into `main` (1dcb6ea3)
+and pushed; the owner closed its building with chunk 22b, 22a dropped
+(spec D576), its structural debt to v0.5.2 (spec D577). Still the
+owner's: the release gate (run it, or close without it) and O87. The
 [master spec](master-spec.md), the [build plan](build-plan.md) and the
-[review register](review.md) (calls spec D550–D559, D561; the owner's rulings D549, D560: ISS-006 folded in, the architecture document).
+[review register](review.md) are approved (spec D563); what happened is
+in the [wave log](wave-log.md).

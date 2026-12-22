@@ -357,7 +357,7 @@ func TestOrderMinuteRanBeforeConditionals(t *testing.T) {
 	s.events = conditionalCrash("fine", "journey.apdex", ">=", "0", "3m", "1h")
 	g := newGame(t, s, Options{})
 	stepTo(t, g, 60)
-	if n := g.events[0].when.count; n != 1 {
+	if n := g.schedule.events[0].when.count; n != 1 {
 		t.Errorf("the first minute's end counted %d; want 1", n)
 	}
 }

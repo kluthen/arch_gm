@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637). v35: wave 10's preflight corrections (spec D633); `monitoring.Source` names no model or subsystem type, adapters in `sim` (spec D634). v34: the architect's wave 9 gate: chunk 26 exposes the site's reads as one value view per inner type (spec D630); the site's inner types are its API (spec D631); `Parts` takes no new method (spec D632). v33: chunk 22b removes the coordinator's reach into the front's exported fields, counted (spec D629). v32: the market's types call each other by pointer; chunk 22 exports the added-account callback (spec D628). v31: wave 9's preflight corrections (spec D627): 23 after both 21 and 28; the three chunks' atoms; chunk 21's files listed. v30: G6 cleared, cuts 4–6 in this release (spec D625); chunk 28 for the architect's wave 8 findings (spec D626); κ = 2 from wave 9.
+Status: v42 (2026-12-22): G8 granted for `sim.Game`, cut 6 met under it; the owner's code review and measurements placed before the release gate (spec D647). v41 (2026-12-21): the architect's check after chunk 27: chunk 30's reads, builders, view record and owners settled, 27's three types split there (spec D646). v40 (2026-12-21): chunk 30's peek: `TakeNotices` stays on `Game`, two Revisions and an atom added, the customers' hash takes a local encoder per call. v39 (2026-12-21): chunk 26 embeds the views, value views included, so `Game` keeps no forward (spec D643); chunk 30 inserted for the coordinator's joins, notices and builders, cut 6 and G8 now end there (spec D644). v38 (2026-12-21): wave 11's preflight corrections (spec D642): chunks 26 and 27's files, atoms and Revisions; 26's view files named, 27 moves the availability out of `effects.go`. v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637).
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -106,11 +106,11 @@ corrected.
 | G2 | The owner rules on O89: the per-type exceptions list's opening content ([MS §13.1](master-spec.md#131-per-type)) | owner | chunk 1 | done (2026-12-15, spec D589: every type over a limit at its count, a ceiling that only falls) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G4 | The probe's result (chunk 6). All identical, or every difference one MS §4 allows (an accidental order or value with its cause, the reports within 1 %; determinism, snapshot and resume, allocations and the bench held; spec D597): the driver records it and the gate clears. Any other difference: the owner rules before cut 2 | driver, or owner | chunk 14 | done (2026-12-16, the driver: D-b identical on every check; chunks 14 and 16 hold to it, spec D606) |
-| G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 29; cut 5: 23; cut 6: 27) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing |
+| G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 29; cut 5: 23; cut 6: 30) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing; cut 6 met (2026-12-22, under G8's grant, spec D647) |
 | G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9 and 14) with cuts 4–6 their own version | owner | chunks 21–28 | done (2026-12-17, spec D625: cuts 4–6 in this release) |
 | G7 | A test that cannot be converted without changing what it checks (MS §12) | owner | the chunk that meets it | standing |
-| G8 | Adding a line to the exceptions list or raising a ceiling (MS §13.1), including `Game` at chunk 27 if it stays over a limit | owner | the chunk that needs it | standing |
-| G9 | **The exceptions list re-evaluated at the release's close** (MS §17 item 14; spec D589): the release gate puts each remaining line to the owner with its count, its ceiling and what removing it would take; whichever cut the release closes on (after cut 3 by G6, or after cut 6) | owner | the release's close | open |
+| G8 | Adding a line to the exceptions list or raising a ceiling (MS §13.1), including `Game` at chunk 30 if it stays over a limit, put with its count and the residual named | owner | the chunk that needs it | standing; `sim.Game` done (2026-12-22, spec D647: granted at 58 methods, 25 fields, ceilings that only fall) |
+| G9 | **The exceptions list re-evaluated at the release's close** (MS §17 item 14; spec D589): the release gate puts each remaining line to the owner with its count, its ceiling and what removing it would take; whichever cut the release closes on (after cut 3 by G6, or after cut 6). `sim.Game`'s line was ruled at G8 (spec D647) | owner | the release's close | open |
 
 ## Waves
 
@@ -126,14 +126,14 @@ corrected.
 | 8 | 19, 20 | wave 7 | merged into main (2026-12-17) — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
 | 9 | 21, 23, 28 | wave 8; G6 | merged into main (54c00046) — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28, then 23 once both are merged (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`) and in 21's (`segments.go`, `boxes.go`); 22 needs 21 |
 | 10 | 22, 29, 24, 25 | wave 9 | merged into main (2026-12-21) — 22b, then 29 (the third part of chunk 22, its move; spec D637), then 24 and 25 (κ = 2); the chain 22b → 29 → 24 is one chunk's parts in order, then one edge |
-| 11 | 26, 27 | wave 10 | planned — two chunks: `Game`'s last reads and types; 27 needs 26's views |
+| 11 | 26, 27, 30 | wave 10 | gated (2026-12-22), not merged — a chain of three in order: `Game`'s last reads, types and joins. All three change the same files of `sim`, and 30's joins read through 26's views and 27's types; 30 (inserted, spec D644) is the end of cut 6 and nothing follows it, so a wave of its own would hold one chunk |
 
 ```
 1 ─┬──────────────────────────────▶ (every later chunk: the checks)
 2 ─┴─▶ 7 ──▶ 8 ──▶ 9 ──▶ 10 ──▶ 11 ──▶ 12 ──▶ 13 ──▶ 14 ──▶ 15 ──▶ 16
 3,4 ──▶ 8          5 ──▶ 9                         6 ─(G4)─▶ 14
 16 ──▶ 17 ──▶ 18 ──▶ 19 ──▶ 20 ─(G6)─┬─▶ 21 ─┬──▶ 22 ──▶ 29 ─┬─▶ 24
-                                     │       └─▶ 23 ─────────┴─▶ 25 ──▶ 26 ──▶ 27
+                                     │       └─▶ 23 ─────────┴─▶ 25 ──▶ 26 ──▶ 27 ──▶ 30
                                      └─▶ 28 ─────▲
 ```
 
@@ -150,7 +150,8 @@ commands), 11 → 12 (the `boxes` and `books` packages' API), 13 → 14 (the
 28 → 23 (a restore's state and the front's seam), 21 → 23 (the
 market's front), 22 → 29 (the front-only API; one chunk's parts),
 29 → 24 and 29 → 25
-(the `market` package's API), 26 → 27 (the views).
+(the `market` package's API), 26 → 27 (the views), 27 → 30 (the
+coordinator's own types, and the two join types).
 The probe (6) is in wave 2, well before cut 2, rather than wave 1,
 which holds the five guards cut 1 needs.
 
@@ -289,7 +290,7 @@ which holds the five guards cut 1 needs.
 | M2. `make check-reports` passes against the reports as last committed; the wave's re-records listed (chunk, commit, scenarios moved, largest figure moved, all within 1 %; spec D597) | every wave gate; the release gate | pass and the re-records, or the diff |
 | M3. The per-type check's report: each exception's count against its ceiling; ceilings lowered to the counts reached (anyone may lower) | every wave gate | the list's changes |
 | M4. The architecture document against the merged code, statement by statement (an independent `reviewer` or `codebase-explorer`) | the release gate | statements checked, any false one and its fix |
-| M5. The cut's condition (G5) | the chunk that ends the cut; confirmed at its wave's gate | met, or the owner's ruling |
+| M5. The cut's condition (G5) | the chunk that ends the cut (cut 6: 30); confirmed at its wave's gate | met, or the owner's ruling |
 
 ## Chunks
 
@@ -2035,7 +2036,7 @@ Architecture doc: §5, §7
 
 ### Chunk 26 — Read-only views
 
-Status: planned
+Status: merged (w11, 1ec9d56f)
 Wave: 11
 Owner: builder
 Depends on: chunks 24, 25
@@ -2044,16 +2045,28 @@ Architecture doc: §3
 
 - Goal: [MS §10.3](master-spec.md#103-read-only-views).
 - Scope: in: each package's one `View` (no exported field, no changing
-  method) embedded in `Game`; `site`'s is chunk 23's `site.View`
+  method), all grouped in one struct `packageViews` that `Game` embeds
+  (spec D643); `site`'s is chunk 23's `site.View`
   (spec D612), extended here, never a second view type; `Game`'s
   exported one-line reads move to
   the view of the package that owns the answer. The site's reads
   (spec D630): outside callers use about 45 of them, too many to
   forward on `View` itself (it would pass 40 methods), so `site.View`
-  gains one read-only value view per inner type with reads
-  (`View.Parts()` returning a `PartsView` value, and so on), each
-  holding its type unexported and offering that type's reads only, no
-  pointer in any result; the read-only callers
+  **embeds** one read-only value view per inner type with reads
+  (`PartsView` and so on), each holding its type unexported and offering
+  that type's reads only, no pointer in any result. Go promotes methods
+  through embedded fields only, never through a value a method returns,
+  so the embedding is what lets a caller outside `sim` keep
+  `g.ArrayState(i)` with no forward left on `Game`: a value view's read
+  that `Game` exports today carries `Game`'s name for it
+  (`Parts()`, not `Status()`), and `site.View` has no accessor named
+  after an inner type (`Parts()`, `Tickets()`, `Shop()` would hide the
+  reads of those names). An embedded view goes under an unexported alias
+  (`type siteView = site.View`, `type partsView = PartsView`): every
+  package's type is named `View`, two embedded under one name do not
+  compile, and an exported one would be an exported field. The views are
+  bound once, at build;
+  the read-only callers
   (`internal/sim/site_joins_view.go`, `internal/sim/observables.go`,
   `internal/sim/validator_reads.go`,
   `internal/sim/durability/durability_view.go`) read the site through
@@ -2066,7 +2079,18 @@ Architecture doc: §3
   views, one per inner type (chunk 22b; spec D636), the pattern D630
   sets for `site`, and adds no read of its own beside them; the five
   getters (`Signals`, `Segments`, `Accounts`, `Pushes`, `Offers`) move
-  off the front onto `market.View`, one route to each read (spec D638).
+  off the front onto `market.View`, one route to each read (spec D638),
+  and `market.View` embeds those value views too (spec D643), the reads
+  `Game` exports renamed to its names (`ReputationLevel` to
+  `Reputation`, `Outcomes` to `AccountOutcomes`, `OpenedSince` to
+  `OfferOpenedSince`), and the names two of them share made distinct
+  (`Count` and `Push`, on both `PushesView` and `OffersView`); its
+  getters `Segments` and `Offers` stay hidden behind `Game`'s own reads
+  of those names. `Game`'s fields stay at 25: `packageViews` adds one,
+  and `enc` and `optional`, the save's encoder and list, go into one
+  embedded struct, their names promoted, no use of them changed. A read
+  that needs more than its package (`Value` and `OmniscientValue`, which
+  take the game's tick) stays `Game`'s until chunk 30.
   The views' three breaks (spec D638): settling the anniversary groups
   becomes the front command `Market.SettleAnniversary(at)
   []ledger.AnniversaryBill`, called by the tick, and
@@ -2077,7 +2101,8 @@ Architecture doc: §3
   reading by index, a caller that needs the whole path off the tick
   (the callers' joins on a replan) taking a copy. `Game.Offers()` is a
   join (the market's offer info and the effects registry's texts) and
-  stays a coordinator read, beside the effects (spec D639). The
+  stays a coordinator read, beside the effects (spec D639), until chunk
+  30 declares it on the player-facing join type (spec D644). The
   direction table narrowed to what the packages import (spec D640).
   `view`, `session`,
   `avail` and `validate` unchanged; chunk 1b's ownership test extended so
@@ -2087,14 +2112,31 @@ Architecture doc: §3
   own package's functions and methods, a write anywhere down that
   chain refused (spec D613, D638); calls through an interface or a
   function value are its stated limit.
-  Out: `Game`'s own types.
-- Creates: a view file in each subsystem package but `site` (chunk
-  23's `site/view.go`); in `site`, the inner types' value views beside
-  `view.go` (`internal/sim/site/view_types.go`) if `view.go` would
-  pass the file limit.
+  Out: `Game`'s own types (27) and its joins (30).
+- Creates: `internal/sim/views.go` (`packageViews`, its aliases and its
+  binding at build), `internal/sim/views_test.go` (the names); a `View`
+  in each subsystem package `Game` reads through,
+  new in `internal/sim/boxes/view.go`, `internal/sim/books/view.go`,
+  `internal/sim/boxlife/view.go`, `internal/sim/disks/view.go` and
+  `internal/sim/monitoring/view.go`; `durability`'s is the one in
+  `durability/durability_view.go`, extended; `market.View` goes in
+  `market/market_views.go`, beside the per-type value views it gives;
+  `site`'s is chunk 23's `site/view.go`, the inner types' value views
+  beside it (`internal/sim/site/view_types.go`) if `view.go` would
+  pass the file limit. `traffic` and `workloads` take none: no `Game`
+  read answers from either alone (`CallCount`, `AddCallRates`,
+  `BoxLoads`, `ClassLoads` are joins, coordinator reads).
 - Changes: `internal/sim/site/view.go`,
+  `internal/sim/boxes.go`, `internal/sim/calls.go`,
+  `internal/sim/flow_layout.go`, `internal/sim/workloads_game.go`,
+  `internal/sim/objectives.go`, `internal/sim/queue.go`,
+  `internal/sim/ports.go` (the five getters' callers; the last three
+  also 27's, 26 first), `internal/sim/monitoring.go`,
+  `internal/sim/conditions.go`, `internal/sim/site_joins_orders.go`
+  (`Game`'s one-line reads of `monitoring` and `site` declared there),
   `internal/sim/validator_reads.go`, `internal/sim/upcoming.go`,
   `internal/sim/result.go`, `internal/sim/state.go`,
+  `internal/sim/decode.go`,
   `internal/sim/durability_reads.go`, `internal/sim/market_reads.go`,
   `internal/sim/site_joins_view.go`, `internal/sim/observables.go`,
   `internal/sim/durability/durability_view.go`,
@@ -2106,25 +2148,52 @@ Architecture doc: §3
   `internal/ledger/upcoming.go`, `internal/ledger/upcoming_test.go`,
   `tools/quality/ownership/ownership.go`,
   `tools/quality/ownership/ownership_test.go`.
-- Shared: `internal/deps_test.go`, `specs/architecture.md`.
+- Shared: `internal/deps_test.go`, `specs/architecture.md`,
+  `tools/quality/type-exceptions.txt` (`Game`'s methods ceiling falls),
+  `tools/quality/ownership/owners.txt` (the new view files on their
+  owners' `files` lines).
 - Interfaces: the packages — chunks 11–24 and 29; `site.View` as the wave 9
   gate left it (`Observable` by value, an unexported `known`; spec
   D630); the inner types' reads — chunk 23; the market's per-type
   value views — chunk 22 (22b), in `market` since chunk 29 (spec
   D636).
 - Spec sections: [MS §10.3](master-spec.md#103-read-only-views).
-- Atoms: `module_simulation`, `module_view`.
+- Atoms: `module_simulation`, `specification_sim_package_views`,
+  `specification_sim_site_view`, `specification_sim_market_api`,
+  `specification_sim_market_front`, `specification_sim_durability_front`,
+  `specification_sim_durability_receivers`,
+  `specification_package_dependencies`.
+- Revisions: `specification_sim_market_api` (F1–F3 removed, its third
+  bullet rewritten for `SettleAnniversary`, `HasGroups`, `Step`;
+  `market_reads.go` gone from its Technical Interface);
+  `specification_sim_market_front` (`market_reads.go` gone, the front at
+  27 methods); `specification_sim_site_view` (one value view per inner
+  type); `specification_sim_durability_front` and
+  `specification_sim_durability_receivers` (`durability_reads.go` gone);
+  `module_simulation` (the views, `Game`'s reads moved);
+  `specification_package_dependencies` (the narrowed direction table);
+  `specification_sim_package_views` brought to the code.
 - Done when: no caller outside `sim` changed, but `ledger`'s
-  `ComingGroups` holding the groups by value (spec D638); one view per package;
+  `ComingGroups` holding the groups by value (spec D638); one view per
+  package `Game` reads through, none in `traffic` or `workloads`, all
+  embedded through the one struct `packageViews`, `site.View` and
+  `market.View` embedding their value views, so that no one-line forward
+  to a view is left on `Game` (spec D643); `Game`'s fields at most 25;
+  a test lists every name the views promote and fails on one promoted
+  twice (the compiler reports an ambiguity only where the name is used,
+  and a method set drops it in silence), shown to fail on a planted
+  duplicate, and on one hidden by a shallower declaration other than
+  `Segments` and `Offers`; the same reads on a game just restored give
+  its own state;
   `Game` declares none of the exported reads a package's view now
   answers (spec D622): `durability_reads.go` and `market_reads.go`
   gone (its stale "until the market is a package" comment with it),
-  `Game.Offers()` and `OfferInfo` a coordinator read beside the
-  effects (spec D639), `validator_reads.go`, `upcoming.go` and
+  `Offers()` and `OfferInfo` a coordinator read beside the
+  effects (spec D639; on its join type from chunk 30), `validator_reads.go`, `upcoming.go` and
   `result.go` keeping only the coordinator's own reads; `Game`'s declared methods lower by
   them, the figure in the commit; `site.View` gives the site's reads
-  through one read-only value view per inner type with reads, no
-  pointer in any result, and the four read-only callers above reach the
+  through one embedded read-only value view per inner type with reads,
+  no pointer in any result, and the four read-only callers above reach the
   site only through it; callers that command still name the inner type
   that owns the state (spec D631); `market.View` gives the market's
   reads through the front's per-type value views, no pointer and no
@@ -2138,7 +2207,7 @@ Architecture doc: §3
   journey's own; `internal/deps_test.go` allows `sim/market` and
   `sim/monitoring` only the packages they import (spec D640);
   `Parts` still at most 40 methods;
-  each view within the
+  each view type, value views counted one by one, within the
   limits; the ownership test refuses a view method that writes a field,
   assigns through a pointer or returns a pointer or a slice of the
   package's state, itself or through a method it calls in its
@@ -2146,28 +2215,36 @@ Architecture doc: §3
   through a called method);
   everything passes, `make e2e` at the wave gate.
 - Verification: chunk checks.
-- Split rule: projected peak about 229k (v37), under the threshold;
-  its files are the views, their read-only callers and the market's
-  three corrections' call sites. If split: 26a the site's value views
+- Split rule: projected peak about 294k (v39), under the threshold;
+  over five new files, but each new view file is a few one-line
+  forwards; its files are the views, their read-only callers and the
+  market's three corrections' call sites. 26 and 27 share files as a
+  chain (27 after 26). If split: 26a the site's value views
   and their four callers (spec D630); 26b the other packages' views,
   the market's corrections (spec D638), `Game`'s reads moved, the
   direction table and the ownership test.
+- Record: e18179a2 (merge 1ec9d56f); `Game` 244 → 154 methods, 25
+  fields; the front 31 → 27. Beyond the lists: `registry.Profile.Clone`,
+  `ownership/views.go` and its testdata, `boxes/view_test.go`, a
+  `classSum` type in `monitoring_sources.go`. Choices for the gate's
+  architect (wave log): fresh pointers allowed, `OffersView.Terms`
+  passes on the check's stated limit, `Game`'s promoted surface grew
+  (D643), `ViewOf(x)` functions, `TicketTerms`/`ServiceFees`/`EndTick`/
+  `Now` kept on `Game`.
 
 ### Chunk 27 — The coordinator's own types
 
-Status: planned
+Status: merged (w11, cca8400f)
 Wave: 11
 Owner: builder
 Depends on: chunk 26
 Architecture capture: none
 Architecture doc: §3, §4, §6, §7
 
-- Goal: [MS §10.4](master-spec.md#104-the-coordinators-own-types) and
-  cut 6's condition.
+- Goal: [MS §10.4](master-spec.md#104-the-coordinators-own-types): the
+  schedule, the objectives, the availability and the adapters.
 - Scope: in: the events' schedule, the objectives, the availability and
-  the ports' adapters as types of their own; `Game` holds the phases,
-  the queue and the save's list of parts; the engine's lines leave the
-  exceptions list, or `Game`'s stays by the owner's grant (G8); the
+  the ports' adapters as types of their own; the
   embedded group of moved subsystems' fields (spec D608) undone only
   if `Game` stays within 25 fields. The ports' adapters and the
   coordinator's code name the site's inner type that owns the state,
@@ -2178,31 +2255,58 @@ Architecture doc: §3, §4, §6, §7
   event added after build is seen (no copy of the list's header); the
   duration draw (`Game.drawDuration`, a decision) moves onto it, the
   ports' adapters calling it and staying one command each (spec
-  D641). Out:
-  nothing else.
-- Creates: `internal/sim/schedule.go`.
-- Changes: `internal/sim/state.go`, `internal/sim/tick.go`,
+  D641). Out: the joins, the notices and the builders left on `Game`,
+  and cut 6's condition (chunk 30, spec D644).
+- Creates: `internal/sim/schedule.go`; `internal/sim/availability.go`
+  (the availability type, its build, unlocks, reads, save section and
+  check as its own receivers, out of `effects.go`: today only
+  `unlockActions` is its receiver, the rest `Game`'s).
+- Changes: `internal/sim/effects.go`, `internal/sim/state.go`, `internal/sim/tick.go`,
   `internal/sim/objectives.go`, `internal/sim/conditions.go`,
   `internal/sim/queue.go`, `internal/sim/market_events.go`,
   `internal/sim/ports.go`, `internal/sim/site_joins.go`,
-  `internal/sim/power_test.go`.
+  `internal/sim/boxes.go`, `internal/sim/result.go`,
+  `internal/sim/encode.go`, `internal/sim/decode.go` (the events' and
+  the objectives' readers); the tests that name them:
+  `internal/sim/power_test.go`, `internal/sim/background_test.go`,
+  `internal/sim/conditional_test.go`, `internal/sim/order_flow_test.go`,
+  `internal/sim/queue_order_test.go`, `internal/sim/reach_test.go`,
+  `internal/sim/effects_test.go`,
+  `internal/sim/objective_modes_test.go`,
+  `internal/sim/push_objective_test.go`.
 - Shared: `specs/architecture.md`, the exceptions list, the ownership
   table.
 - Interfaces: the views — chunk 26.
 - Spec sections: [MS §10.4](master-spec.md#104-the-coordinators-own-types);
-  definition of done items 10–13.
-- Atoms: `module_simulation`, `module_availability`.
-- Done when: cut 6's condition holds (G5), in the code (spec D622):
+  definition of done items 10, 11.
+- Atoms: `module_simulation`, `specification_availability_state`,
+  `specification_sim_registry_ports`, `specification_sim_market_api`.
+- Revisions: `specification_sim_market_api` (the `EventBook` bullet:
+  implemented by the schedule, by pointer) and
+  `specification_sim_registry_ports` (the duration draw on the
+  schedule, each adapter one command; spec D641);
+  `specification_availability_state` (its Technical Interface: the
+  availability's own file and receivers); `module_simulation` (the
+  coordinator's own types).
+- Done when: in the code (spec D622):
   the events' schedule, the objectives, the availability and the
   ports' adapters each a type with its own receivers, holding their
   own state; the schedule is the market's `EventBook` by pointer and
   holds the duration draw, `Game` declaring neither `eventBook` nor
-  `drawDuration`, each adapter method one command (spec D641); `Game`'s fields are the phases, the queue, the save's
-  list of parts, the subsystems and the views; `Game`'s remaining
-  methods are the phases', the queue's and the save list's, and the
-  entry points `view`, `session`, `avail` and `validate` call, within
-  the limits or by the owner's grant (G8); everything passes.
+  `drawDuration`, each adapter method one command (spec D641); `Game`
+  declares no method that serves one of these types alone (a type whose
+  reads are called from outside `sim`, as `AvailableActions` is, is
+  embedded, its callers unchanged); its fields at most 25; both figures
+  in the commit; everything passes.
 - Verification: chunk checks.
+- Record: 5e3d8cd4 (merge cca8400f); `Game` 154 → 121 methods, 25
+  fields; `schedule` 28, `objectives` 22, `availability` 8 methods.
+  Differs: the three types are named fields, their `…Reads` embedded
+  in `packageViews` (not the types); `site.Hardware.Answers` added;
+  `buildConditionals`, `buildObjectives`, `buildEvents` moved onto
+  their types (30's); `applyEffects`, `deriveOffers` kept on `Game`; a
+  market ↔ `schedule` cycle made visible (wave log; to the architect
+  before chunk 30).
 
 ### Chunk 28 — A restore's state within the limits; the front's test seam
 
@@ -2355,7 +2459,197 @@ Architecture doc: §2, §3.4
   peak projects over the threshold, 29a the tests' exports and moved
   tests, 29b the move.
 
+### Chunk 30 — The coordinator's joins, notices and builders
+
+Status: merged (w11, 0b69f94a)
+Wave: 11
+Owner: builder
+Depends on: chunk 27
+Architecture capture: the two join types: what each may hold and what it may do (as amended by spec D646, under Revisions)
+Architecture doc: §3, §7
+
+- Goal: cut 6's end: `Game` keeps the phases, the queue, the save's list
+  and the entry points (inserted; [MS §10.4](master-spec.md#104-the-coordinators-own-types)
+  as amended, spec D644).
+- Scope: in: **two read-only join types** in `sim`, for the reads that
+  join several owners or need the coordinator's own state (never per
+  tick), each sorted by its callers; what a package's view already
+  answers stays there:
+  - `playerReads`, for `view`, `session`, `avail` and `content`:
+    `Upcoming`, `Doers`, `Spares`, `BoxCause`, `TicketTerms`,
+    `Segments`, `CallCount`, `AddCallRates`, `StorageSoFar`, `Value`,
+    `OmniscientValue`, `PlayerSite`, `Trip`, `NextCashCheck`,
+    `ExpenseLines`, `HasDurability`, `CheckCondition`,
+    `CheckConditionIn`, and `Offers` with `OfferInfo`: a coordinator
+    read still, declared here instead of on `Game` (D639 re-worded);
+    with their helpers `plannedTrip`, `startsTrip`, `handsBy`,
+    `takesSpare`, `actionImpl`, `effectInfos`, `hasCashEffect`;
+  - `resultReads`, for `validate` and the end's result: `Result`,
+    `CustomerStateHash`, `ServiceFees`, `ClassLoads`, `BoxLoads`, the
+    ablation's reads (`DrawnFailures`, `RenewalDraws`, `PushWon`,
+    `SegmentMinuteApdex`, `SegmentTickResponse`) and their helper
+    `failureEffect`.
+
+  Trap: `handsBy` passes the `*Game` to `HandsFree` as a
+  `registry.HardwareView`; it passes a small adapter over the site's
+  view and `playerReads` instead. `playerReads` holds the views in
+  named fields: embedding them makes the promoted names ambiguous.
+
+  A read both sides call goes once, on the type of its first use, never
+  twice (`ServiceFees`, which `view` calls too, and `Upcoming` share the
+  fees' one join). Each type holds pointers to the subsystems, to their
+  views, or to the coordinator's own field it reads (the tick, the
+  queued actions, the validator's records), never `*Game`, nor a value
+  or a function that reaches it: the offers' names (`gameNames`) hold
+  the scenario and the market instead of the game. No method writes
+  state or returns a pointer, down its call chain (chunk 26's view
+  rule); filling a slice the caller hands in (`ClassLoads`, `BoxLoads`,
+  `AddCallRates`) is no write of state. `CustomerStateHash` writes
+  through `Game`'s encoder and the optional sections' functions, which
+  take a `*Game`, today: it gets an encoder of its own, local to the
+  call (a scratch field on `resultReads` would be a write of state; the
+  allocation it costs is outside the zero-allocation rule, which holds
+  `Step`: the hash is read between steps, once a minute, by the
+  validator's runs only), and the six
+  customer sections' encoding becomes one function each over the
+  market's `SaveParts`, used by the save's list and by the hash, so
+  the list of customer sections stays the only one. Recording a drawn
+  failure is a write: `recordFailure` stays on `Game`.
+  The two are embedded with `packageViews` in one struct that `Game`
+  embeds in its place, so the joins sit one level above the views
+  (`Segments` and `Offers` hide the market's getters) and `Game` gains
+  no field.
+  In as well: the notices' wording (`notify` and its seven kinds: eight
+  methods) onto the outbox:
+  `noticeOutbox`, an alias of `notice.Outbox` today, becomes `sim`'s
+  own type embedding it, the tick handed per call. `TakeNotices` stays
+  declared on `Game`, an entry point `session` calls; `Game` holds the
+  outbox in a named field, never embedded, which would let a caller
+  outside `sim` emit through `Notify`. The package
+  `notice` still knows no kind's wording. The builders `Game` still
+  declares (nine: the sensors, the ledger, the order, the reach, the
+  workloads, the metering order, the pushes lost, the observables, the
+  optional sections; with `markFrom`, `addWorkloadCallers` and
+  `addWorkloadObservables`) become `New`'s own functions, in today's
+  order. `usedGB`, `capacityGB` and `ioRates`, read by tests only, go
+  to `export_test.go`.
+  In as well (spec D646), **the view rule on named types**: the check
+  goes by the `View` suffix, which chunk 27's `…Reads` types escape (a
+  `Reads` suffix would catch `validatorReads`, which writes by design).
+  A record `view PKGDIR TYPE...` in `owners.txt` names the types held
+  to the rule beside the suffix's: the two join types, `scheduleReads`,
+  `objectiveReads` and `availabilityReads`. `AvailableActions` and
+  `AvailableSizes`, which return the state's own slice today, return
+  clones. The check's stated limits gain one: a value stored into an
+  element or a field of a local is not followed (why `ObjectiveTerms`'
+  `Params` pass; accepted: the terms are fixed once built).
+  **Chunk 27's three types as owners marked split:** `schedule` (with
+  `event`, `conditional`), `objectives` (with `objective`) and
+  `availability`, each with its `…Reads` and its file. The split guard
+  needs four moves first: a constructor for each in its own file, in
+  place of `bindOwnTypes`' literals; `conditional` and `newConditional`
+  into `schedule.go`; `sinceSection` and `availabilitySection`, which
+  name `*Game`, into a file of the coordinator's; `addedAccount`'s peek
+  as its own small `registry.EffectGame`, `effectGame.peek` dropped.
+  Out: any change of a read's result, of a notice's text or of the
+  build's order; a move onto a subsystem's view (26's); `applyEffects`
+  and `deriveOffers`, the coordinator's commands, which stay on `Game`;
+  G8's ruling.
+- Creates: `internal/sim/player_reads.go`,
+  `internal/sim/result_reads.go`.
+- Changes: `internal/sim/views.go`, `internal/sim/views_test.go`,
+  `internal/sim/state.go`, `internal/sim/tick.go`,
+  `internal/sim/notices.go`, `internal/sim/effects.go`,
+  `internal/sim/result.go`, `internal/sim/validator_reads.go`,
+  `internal/sim/upcoming.go`, `internal/sim/calls.go`,
+  `internal/sim/observables.go`, `internal/sim/site_joins.go`,
+  `internal/sim/site_joins_orders.go`,
+  `internal/sim/site_joins_view.go`, `internal/sim/boxes.go`,
+  `internal/sim/monitoring.go`, `internal/sim/market_sections.go`,
+  `internal/sim/encode.go`, `internal/sim/decode.go`,
+  `internal/sim/facts.go`, `internal/sim/flow_layout.go`,
+  `internal/sim/workloads_game.go`, `internal/sim/conditions.go`,
+  `internal/sim/objectives.go`, `internal/sim/schedule.go`,
+  `internal/sim/availability.go`, `internal/sim/ports.go`,
+  `internal/sim/export_test.go`, `internal/sim/hardware_test.go`,
+  `tools/quality/ownership/ownership.go` (the `view` record),
+  `tools/quality/ownership/views.go` (the types it names, the stated
+  limit), `tools/quality/ownership/ownership_test.go`,
+  `tools/quality/ownership/testdata/view/view.go`.
+- Shared: `internal/sim/subsystems.go`, `specs/architecture.md`,
+  `tools/quality/type-exceptions.txt`,
+  `tools/quality/ownership/owners.txt`.
+- Interfaces: the packages' views and `packageViews` — chunk 26; the
+  schedule, the objectives and the availability — chunk 27;
+  `market.SaveParts` — chunk 29; `notice.Outbox` (`Notify`, `Take`) —
+  `internal/sim/notice/notice.go`.
+- Spec sections: [MS §10.3](master-spec.md#103-read-only-views),
+  [MS §10.4](master-spec.md#104-the-coordinators-own-types),
+  [MS §14.3](master-spec.md#143-the-cuts); definition of done items
+  10–13.
+- Atoms: `module_simulation`, `specification_sim_join_reads`,
+  `specification_sim_package_views`,
+  `specification_sim_notice_outbox`,
+  `specification_quality_shared_lists`,
+  `specification_availability_state`, `api_game_reads`,
+  `rule_felt_on_whole_customer_state`.
+- Revisions: `specification_sim_join_reads` (the lists of reads as in
+  Scope: what the package views answer struck, the added reads named;
+  the view rule applied through the `view` record; spec D646);
+  `specification_quality_shared_lists` (the ownership table's `view`
+  record); `specification_availability_state` (its section's file, if
+  named);
+  `specification_sim_package_views` (what joins several
+  packages is on the two join types, not on `Game`; the view rule also
+  holds the types the table names, and its added limit);
+  `specification_sim_notice_outbox` (`noticeOutbox` is `sim`'s type
+  around the package's outbox and holds the wording);
+  `module_simulation` (the join types, `New`'s functions);
+  `api_game_reads` and `rule_felt_on_whole_customer_state`, their
+  Technical Interface sections only (the files and names the chunk
+  moves: `validator_reads.go`, `customerSections` and the like). The
+  rules and the reads themselves are unchanged.
+- Done when: cut 6's condition is put to the test (G5), in the code
+  (spec D622, D644): `Game`'s declared methods are the phases', the
+  queue's, the save list's and the entry points (`Step`, `StepOn`,
+  `Queue`, `QueueAlert`, `Encode`, `Hash`, `TakeNotices`, the clock's
+  reads and the like), about 60, the figure in the commit: no read
+  that joins owners, no notice's wording and no builder among them;
+  the joins on `playerReads` and `resultReads`, each within the limits
+  of 40 methods and 20 fields; five owners marked split in
+  `tools/quality/ownership/owners.txt` with their `files` (the two join
+  types, `schedule`, `objectives`, `availability`), so the check
+  refuses in them any reach to `Game` or to another owner's unexported
+  field, shown to fail on a planted fault of each; five types under
+  the view rule by the `view` record (the two join types and chunk 27's
+  three `…Reads`), shown to fail on a planted write in a type the
+  record names; `AvailableActions` and `AvailableSizes` returning
+  clones; `effectGame` without `peek`; the names test of chunk 26
+  covering the join types; `Offers()` declared
+  on `playerReads`; `Game`'s fields at most 25, its ceiling not
+  raised, both ceilings lowered to the counts reached;
+  `specs/architecture.md` §3 says the joins point into `Game`'s own
+  fields, safe because a `Game` is never copied; a restored game's
+  joins read its own state; no caller outside `sim` changed; moves
+  only: goldens, reports and save bytes unchanged with no re-record.
+  Then G8: `Game` stays over both limits (about 60 methods for 40, up
+  to 25 fields for 20), so its line is put to the owner with the counts
+  reached and the residual named group by group; cut 6 is met by that
+  grant.
+- Verification: chunk checks.
+- Split rule: projected peak about 313k (v41), under the threshold; two
+  new files. If split: 30a the two join types, the `view` record and
+  the five owners; 30b the notices, the builders and the ceilings.
+- Record: 5739c750 (merge 0b69f94a), unsplit; `Game` 121 → 58 methods,
+  25 fields; `playerReads` 26/16, `resultReads` 11/18. Differs: seven
+  wording methods moved, not eight (no `notify` beside `Notify`);
+  `sources()` became `sourcesOf(g)`; `upcoming.go`, `calls.go`,
+  `site_joins_orders.go` emptied and deleted. G5 cut 6 met under G8's
+  grant (spec D647).
+
 ## Release gate
+
+Before it, the owner's plan after wave 11 (spec D647): an overall code review and a batch of measurements (M1 not met on `first-server` at wave 11's gate: +9.9 % against M0, about 8 points of it already there at wave 10; the `checks` and `queue` layers up), then a fix wave if need be.
 
 On `v0.5.2-rg`, after the last wave's gate (wave 11; spec D625): every item of
 [MS §17](master-spec.md#17-definition-of-done) that the release covers

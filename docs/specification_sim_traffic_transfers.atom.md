@@ -29,7 +29,7 @@ A transfer loads the lines and boxes it crosses as any other source of load does
 - A box killed for running out of memory is killed by the coordinator after the loop over the boxes, with the same state as before.
 
 ## TECHNICAL INTERFACE
-internal/sim/durability/transfers.go and internal/sim/durability/continuous.go (the transfers' trees and their asks), internal/sim/traffic.go (the boxes' input, the returns per box), internal/sim/tick.go (the loop over the boxes, the memory kills after it), internal/sim/disks (receives the written KB; holds no index into the input), internal/sim/durability/durability_view.go and internal/sim/validator_reads.go (readers through the handles and by value). The place methods AppendPath, AskAt, Output and ClaimBox, and BoxIn and FlowBox, are gone.
+internal/sim/durability/transfers.go and internal/sim/durability/continuous.go (the transfers' trees and their asks), internal/sim/traffic.go (the boxes' input, the returns per box), internal/sim/tick.go (the loop over the boxes, the memory kills after it), internal/sim/disks (receives the written KB; holds no index into the input), internal/sim/durability/durability_view.go and internal/sim/result_reads.go (readers through the handles and by value). The place methods AppendPath, AskAt, Output and ClaimBox, and BoxIn and FlowBox, are gone.
 
 ## EXPECTATION
 - Several policies starting on one tick, a later leg starting ahead of a running transfer, and a save taken after it and resumed, give state hash for state hash the run kept going; the same test fails on the order the transfers were added in.

@@ -331,6 +331,10 @@ term of the engine's code and its API, not shown to the player;
 | subsystem **(engine)** | A part of the engine that owns one area of the game's state (the boxes, the books, the site, the disks, a box's life, the traffic, the market, durability, monitoring) and alone changes it. From v0.5.2, one Go package each. | module (a module is a unit of the service's software in the game, v0.8) |
 | coordinator **(engine)** | The game object that decides only the order: the phases of a tick, the queue, and the hand-offs between subsystems. | controller, manager |
 | fact **(engine)** | What a subsystem's command reports happened, in order, for the coordinator to hand on to the subsystem whose job it is (v0.5.2: the site's facts, a box's equipment changed, an array's data lost). | callback, event (an event is a scenario's scheduled happening) |
+| view (of a package) **(engine)** | The read-only type a subsystem's package gives of itself: it changes nothing and hands out no pointer, slice or map of the state. The coordinator embeds them all, so callers outside read the game in one place. Not the player's or the omniscient *view*, which is what one audience may see. | getters, snapshot (a snapshot is a copy of a game's state) |
+| join (read) **(engine)** | A read that needs several subsystems, or the tick with one: it is no package's, and sits on a read-only type beside the coordinator. | |
+| port **(engine)** | A named, small set of commands through which an action or an event changes the game (the boxes', the hardware's, the data's, the customers', the player's), so that an entry never holds the whole game. Not a network port, nor a switch's. | hook, API |
+| save part **(engine)** | The piece of the encoded state one subsystem writes and reads itself, in the coordinator's fixed list. | |
 | dependency cycle | Two or more parts of the code that each need the other, so neither can be understood, tested or changed alone. Go refuses one between packages. | circular dependency (fine) |
 | probe | A trial of a design idea on today's code with temporary files laid over the build, nothing committed but its report. | spike (fine), experiment |
 

@@ -1,14 +1,16 @@
 package market
 
-// The market's read-only value views (spec D636): one per inner type, which
-// the front returns by value. A view hides its pointer, has no pointer result
-// and no writing method; the coordinator reads the market through them and
-// through the one-line reads of market_reads.go. A view is its type's owner's,
-// so it reads the type's state apart from the coordinator's reach.
+// The market's read-only views (spec D636, D643): one value view per inner
+// type, and the View that embeds them. A view hides its pointer, has no pointer
+// result and no writing method; the coordinator reads the market through them.
+// A value view is its type's owner's, so it reads the type's state apart from
+// the coordinator's reach.
 //
 // @spec-link [[specification_sim_market_api]]
+// @spec-link [[specification_sim_package_views]]
 
 import (
+	"slices"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -18,20 +20,49 @@ import (
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
+// View is the market's read-only view (spec D643): the value views, embedded,
+// so that their reads are its own, and the getters of each. The front has no
+// getter of a view: ViewOf gives the one View.
+type View struct {
+	signalsView
+	segmentsView
+	accountsView
+	pushesView
+	offersView
+}
+
+// The value views' embedded names: unexported, an exported one would be an
+// exported field.
+type (
+	signalsView  = SignalsView
+	segmentsView = SegmentsView
+	accountsView = AccountsView
+	pushesView   = PushesView
+	offersView   = OffersView
+)
+
+// ViewOf gives the market's view.
+func ViewOf(m *Market) View {
+	return View{
+		SignalsView{&m.sig}, SegmentsView{&m.segs}, AccountsView{&m.acc}, PushesView{&m.psh, &m.segs},
+		OffersView{&m.ofr},
+	}
+}
+
 // Signals is the signals' view.
-func (m *Market) Signals() SignalsView { return SignalsView{&m.sig} }
+func (v View) Signals() SignalsView { return v.signalsView }
 
 // Segments is the segments' view.
-func (m *Market) Segments() SegmentsView { return SegmentsView{&m.segs} }
+func (v View) Segments() SegmentsView { return v.segmentsView }
 
 // Accounts is the accounts' view.
-func (m *Market) Accounts() AccountsView { return AccountsView{&m.acc} }
+func (v View) Accounts() AccountsView { return v.accountsView }
 
 // Pushes is the pushes' view.
-func (m *Market) Pushes() PushesView { return PushesView{&m.psh, &m.segs} }
+func (v View) Pushes() PushesView { return v.pushesView }
 
 // Offers is the offers' view.
-func (m *Market) Offers() OffersView { return OffersView{&m.ofr} }
+func (v View) Offers() OffersView { return v.offersView }
 
 // SignalsView reads the signals.
 type SignalsView struct{ sg *signals }
@@ -54,8 +85,8 @@ func (v SegmentsView) Seg(i int) SegView { return SegView{&v.ss.list[i]} }
 // Index is the index of the segment with the id.
 func (v SegmentsView) Index(id string) (int, bool) { return v.ss.indexOf(id) }
 
-// ReputationLevel is the company's reputation.
-func (v SegmentsView) ReputationLevel() float64 { return v.ss.reputationLevel() }
+// Reputation is the company's reputation.
+func (v SegmentsView) Reputation() float64 { return v.ss.reputationLevel() }
 
 // Customers is the customers of every segment.
 func (v SegmentsView) Customers() int64 { return v.ss.customers() }
@@ -66,12 +97,6 @@ func (v SegmentsView) MeterOrder(boxes int) []int { return v.ss.meterOrder(boxes
 
 // MonthlyBills is what each segment billed on the 1st pays.
 func (v SegmentsView) MonthlyBills() []ledger.SegmentBill { return v.ss.monthlyBills() }
-
-// AnniversaryBills is what each anniversary segment's groups pay at the
-// instant at.
-func (v SegmentsView) AnniversaryBills(at time.Time) []ledger.AnniversaryBill {
-	return v.ss.anniversaryBills(at)
-}
 
 // MinuteApdex is segment i's last minute's Apdex as it felt it.
 func (v SegmentsView) MinuteApdex(i int) (float64, bool) { return v.ss.minuteApdex(i) }
@@ -109,9 +134,19 @@ func (v SegView) Activity() float64 { return v.s.activity }
 // BadMinutes is the customer-minutes of bad service.
 func (v SegView) BadMinutes() float64 { return v.s.badMinutes }
 
-// Groups is an anniversary segment's customers by billing day, nil for a
-// segment billed on the 1st.
-func (v SegView) Groups() *ledger.Groups { return v.s.groups }
+// HasGroups tells whether the segment is billed on each customer's
+// anniversary, its customers held by billing day.
+func (v SegView) HasGroups() bool { return v.s.groups != nil }
+
+// Groups is an anniversary segment's customers by billing day, a copy; the
+// zero value for a segment billed on the 1st.
+func (v SegView) Groups() ledger.Groups {
+	g := v.s.groups
+	if g == nil {
+		return ledger.Groups{}
+	}
+	return ledger.Groups{Yearly: g.Yearly, Pending: g.Pending, Days: slices.Clone(g.Days)}
+}
 
 // Plan is an anniversary segment's plan.
 func (v SegView) Plan() registry.AnniversaryPlan { return v.s.plan }
@@ -155,8 +190,8 @@ func (v JourneyView) Weight() float64 { return v.j.weight }
 // PathLen is the number of steps of the journey's path.
 func (v JourneyView) PathLen() int { return len(v.j.path) }
 
-// Path is the journey's path, one step per call.
-func (v JourneyView) Path() []traffic.PathStep { return v.j.path }
+// Step is step i of the journey's path, one step per call, i below PathLen.
+func (v JourneyView) Step(i int) traffic.PathStep { return v.j.path[i] }
 
 // Tree is the journey's call tree's handle in the flow's plan.
 func (v JourneyView) Tree() traffic.Handle { return v.j.tree }
@@ -173,8 +208,9 @@ type AccountsView struct{ acs *accounts }
 // Receivables is the open invoices, in the open list's order.
 func (v AccountsView) Receivables() []Receivable { return v.acs.receivables() }
 
-// Outcomes lists every contract account's outcome.
-func (v AccountsView) Outcomes() []AccountOutcome { return v.acs.outcomes() }
+// AccountOutcomes lists every contract account's outcome, segments in
+// scenario order, accounts in list order.
+func (v AccountsView) AccountOutcomes() []AccountOutcome { return v.acs.outcomes() }
 
 // DecidedAt reports whether the account's renewal was decided this tick.
 func (v AccountsView) DecidedAt(seg, acc int) bool { return v.acs.decidedAt(seg, acc) }
@@ -213,11 +249,11 @@ type PushesView struct {
 	segs *segments
 }
 
-// Count is the number of pushes running.
-func (v PushesView) Count() int { return len(v.ps.list) }
+// PushCount is the number of pushes running.
+func (v PushesView) PushCount() int { return len(v.ps.list) }
 
-// Push is running push k's view.
-func (v PushesView) Push(k int) PushView { return PushView{&v.ps.list[k], v.segs} }
+// PushAt is running push k's view.
+func (v PushesView) PushAt(k int) PushView { return PushView{&v.ps.list[k], v.segs} }
 
 // ObjectivePushes are the counted pushes' prospects not won, by event id.
 func (v PushesView) ObjectivePushes() []registry.ObjectivePush { return v.ps.objectivePushes() }
@@ -264,11 +300,11 @@ type OfferInfo struct {
 // OffersView reads the offers.
 type OffersView struct{ of *offers }
 
-// Count is the number of offers that have opened.
-func (v OffersView) Count() int { return v.of.count() }
+// OfferCount is the number of offers that have opened.
+func (v OffersView) OfferCount() int { return v.of.count() }
 
-// OpenedSince reports whether an offer opened at or after tick since.
-func (v OffersView) OpenedSince(since int64) bool { return v.of.openedSince(since) }
+// OfferOpenedSince reports whether an offer opened at or after tick since.
+func (v OffersView) OfferOpenedSince(since int64) bool { return v.of.openedSince(since) }
 
 // OpenedThisTick says whether an offer opened in the tick being processed.
 func (v OffersView) OpenedThisTick() bool { return v.of.openedThisTick() }
@@ -297,8 +333,9 @@ func (v OffersView) OpenIndex(id string) (int, bool) { return v.of.openIndex(id)
 // SegmentByID is the index of the segment with the id.
 func (v OffersView) SegmentByID(id string) int { return v.of.segmentByID(id) }
 
-// Push is the push effect i of offer k: its segment, its terms, its delay.
-func (v OffersView) Push(k, i int) (seg int, p registry.Push, delay time.Duration, ok bool) {
+// OfferPush is the push effect i of offer k: its segment, its terms, its
+// delay.
+func (v OffersView) OfferPush(k, i int) (seg int, p registry.Push, delay time.Duration, ok bool) {
 	return v.of.offerPush(k, i)
 }
 

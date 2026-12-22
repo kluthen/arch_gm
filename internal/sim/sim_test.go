@@ -503,20 +503,20 @@ func TestWithoutKeepsTheOtherEventsTicks(t *testing.T) {
 	all := newGame(t, s, Options{})
 	for i, without := range [][]int{{1}, {0, 2}, {0, 1, 2}} {
 		g := newGame(t, s, Options{Without: without})
-		for j := range g.events {
-			if g.events[j].tick != all.events[j].tick {
-				t.Errorf("case %d: event %d drawn at %d, %d with every event", i, j, g.events[j].tick, all.events[j].tick)
+		for j := range g.schedule.events {
+			if g.schedule.events[j].tick != all.schedule.events[j].tick {
+				t.Errorf("case %d: event %d drawn at %d, %d with every event", i, j, g.schedule.events[j].tick, all.schedule.events[j].tick)
 			}
-			if left := slices.Contains(without, j); left != (g.events[j].outcome == EventLeftOut) {
-				t.Errorf("case %d: event %d outcome %v", i, j, g.events[j].outcome)
+			if left := slices.Contains(without, j); left != (g.schedule.events[j].outcome == EventLeftOut) {
+				t.Errorf("case %d: event %d outcome %v", i, j, g.schedule.events[j].outcome)
 			}
 		}
 	}
-	if want := int64(8*86400 + 2*3600); all.events[0].tick != want {
-		t.Errorf("the fixed event's tick = %d, want %d", all.events[0].tick, want)
+	if want := int64(8*86400 + 2*3600); all.schedule.events[0].tick != want {
+		t.Errorf("the fixed event's tick = %d, want %d", all.schedule.events[0].tick, want)
 	}
 	lo, hi := int64(16*86400+9*3600), int64(16*86400+14*3600)
-	if tk := all.events[1].tick; tk < lo || tk > hi {
+	if tk := all.schedule.events[1].tick; tk < lo || tk > hi {
 		t.Errorf("the windowed event's tick %d is outside [%d, %d]", tk, lo, hi)
 	}
 	sc, set := load(t, s)

@@ -6,7 +6,7 @@ owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
 18; spec D606: section 7.2; spec D609: section 6.1; spec D615: sections 2,
 4, 8, 11.2, 16; spec D616, D618: sections 5.2, 7.1, 7.2, 11.2; spec D619: sections
-7.1, 7.2, 7.4, 11.1; spec D621: section 4).
+7.1, 7.2, 7.4, 11.1; spec D621: section 4; spec D644: section 10.4).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -542,7 +542,18 @@ use).
 `sim` keeps `Game` and a few types that are rules of the game rather
 than of a subsystem, each its own type: the events' schedule, the
 objectives, the availability, the ports' adapters. `Game` holds the
-phases, the queue and the save's list of parts.
+phases, the queue, the save's list of parts and the entry points.
+
+The reads that join several owners, which no package's view can answer,
+are on **two read-only join types** in `sim`: one for the player's side
+(`view`, `session`, `avail`, `content`), one for the validator and the
+end's result. Each holds pointers to the subsystems, to their views or
+to the coordinator's own field it reads, never `Game`; each is an owner
+marked split (section 13.2), so the check refuses any reach to `Game` or
+to another owner's private field; each keeps section 10.3's rule: it
+changes nothing and returns no pointer. Both are embedded in `Game`, so
+callers outside `sim` are unchanged. The notices' wording is on the
+notice outbox, and what builds a game is `New`'s own functions.
 
 ## 11. The tick and the save
 

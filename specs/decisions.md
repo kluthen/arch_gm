@@ -2606,3 +2606,54 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   while no event is added after build; the draw is a decision, not an
   adapter's. Now in: [build plan](versions/v0.5.2/build-plan.md) v37,
   chunk 27.
+- **D642 (2026-12-21): wave 11's preflight corrections.** Chunk 26 lists
+  the five getters' callers, `Game`'s read files, the exceptions list and
+  the owners table, names its view files (none in `traffic` or
+  `workloads`: no `Game` read is theirs alone) and takes the atoms it
+  revises; chunk 27 moves the availability into `availability.go`, its
+  receivers its own, and takes its atoms. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v38, chunks 26, 27.
+- **D643 (2026-12-21): chunk 26 embeds the views, value views included
+  (the architect's structural call, before chunk 26).** Go promotes
+  methods through embedded fields only, so views returned by methods would
+  leave the site's ~32 forwards on `Game`; one embedded struct groups the
+  packages' views, and a test proves no two promoted names collide. In the
+  owner's stead: `enc` and `optional` share one embedded struct, so
+  `Game` stays at 25 fields. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v39, chunk 26.
+- **D644 (2026-12-21): two read-only join types take the coordinator's
+  joins; amends MS §10.4 (a reviewer's verdict, CONFIRM with conditions,
+  accepted in advance by the owner).** About 45 reads join several owners
+  and had no home but `Game`; the types never hold `*Game` and are owners
+  marked split. Notices go on the outbox, builders into `New`'s functions,
+  in inserted chunk 30, where cut 6 (G5) and G8 now end. D639 is
+  re-worded, not reversed: `Offers()` stays a coordinator read, on the
+  player-facing type. Now in: [MS §10.4](versions/v0.5.2/master-spec.md#104-the-coordinators-own-types),
+  [build plan](versions/v0.5.2/build-plan.md) v39, chunks 26, 27, 30.
+- **D646 (2026-12-21): the architect's check after chunk 27 (its
+  structural call, no owner gate).** The market ↔ schedule reading,
+  `site.Hardware.Answers` and `applyEffects`/`deriveOffers` on `Game` are
+  accepted: `EventBook` is the market's read-only interface, with no call
+  or import cycle. Chunk 27's three types become split owners in chunk 30,
+  and the view rule covers types the ownership table names, since a `Reads`
+  suffix would catch `validatorReads`, which writes by design. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v41, chunk 30.
+- **D647 (2026-12-22): G8 granted for `sim.Game`: its line stays at 58
+  methods and 25 fields (the owner, asked directly by the driver).**
+  What is left after chunk 30 is the coordinator's own work: methods:
+  phases 19, queue handlers 5, commands across subsystems 15, save list
+  8, entry points 11; fields: scenario, time and status 7, subsystems 7,
+  its own types 3, queue and journal 5, save and reads 3. The ceilings
+  only fall; cut 6 (G5) is met under the grant. The overall code review
+  after wave 11 may still propose a further split (the 15 commands into
+  a type of their own, say) as a fix wave. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v42, G5, G8, G9 and
+  Release gate.
+- **D648 (2026-12-22): [growth.md](growth.md) signed off as stable, as
+  the architect revised it (195cbfee); D582 stands: it changes only with
+  the owner's sign-off.** The owner: "you may mark the growth doc as
+  stable", said before the revised text was final. So the owner reads
+  its two new rules once: §4, the coordinator's size has a ceiling that
+  only falls, and systems are held in groups; §6, whoever asks an upward
+  question is handed the list of those it asks. §8 is new: the manuals,
+  starting with [adding a subsystem](../docs/adding-a-subsystem.md).

@@ -13,7 +13,6 @@ package sim
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
@@ -39,7 +38,7 @@ func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 // with no return and nothing announced.
 func (g *Game) complete(i int, gen int64) {
 	if kind, own := g.boxlife.Complete(i, gen, g.tick); own {
-		g.actionCompleted(kind, g.fleet.ID(i))
+		g.outbox.actionCompleted(g.tick, kind, g.fleet.ID(i))
 	}
 }
 
@@ -53,17 +52,13 @@ func (g *Game) oom(i int, t int64) {
 // fire fires event i on its target, or occurrence n of a background event,
 // and records whether it had an effect.
 func (g *Game) fire(i, n int) {
-	ev := &g.events[i]
+	impl, target, params := g.schedule.firing(i)
 	eg := &entryGame{g: g, origin: eventOrigin{index: int64(i), sub: int64(n)}, canPush: true}
 	o := EventFiredWithoutEffect
-	if ev.impl.Fire(eg, ev.target, ev.params) {
+	if impl.Fire(eg, target, params) {
 		o = EventFiredWithEffect
 	}
-	if ev.background {
-		ev.occOutcome[n] = o
-		return
-	}
-	ev.outcome = o
+	g.schedule.fired(i, n, o)
 }
 
 // apply applies queued player action i: an alert action, or a box action
@@ -106,7 +101,7 @@ func (g *Game) apply(i int) {
 		}
 		upAt = g.fleet.Pending(a.target)
 	}
-	g.actionStarted(a.Kind, a.Target, size, upAt)
+	g.outbox.actionStarted(g.tick, &g.clock, a.Kind, a.Target, size, upAt)
 }
 
 // Queue queues a player action, already checked by its caller, for the
@@ -122,7 +117,7 @@ func (g *Game) Queue(a Action) {
 	}
 	switch route := registry.RouteOf(e.Impl); route {
 	case registry.RouteOffer:
-		k, open := g.market.Offers().OpenIndex(a.Target)
+		k, open := g.marketView.Offers().OpenIndex(a.Target)
 		if !open {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
@@ -144,135 +139,5 @@ func (g *Game) Queue(a Action) {
 	}
 }
 
-// Boxes lists the box ids, in scenario order: a box's index is its place
-// here.
-func (g *Game) Boxes() []string { return g.fleet.IDs() }
-
-// BoxState is box i's state.
-func (g *Game) BoxState(i int) registry.BoxState { return g.fleet.State(i) }
-
-// BoxSize is box i's current size id.
-func (g *Game) BoxSize(i int) string { return g.fleet.Size(i) }
-
-// BoxProfile is the resource profile of box i's component (MS v0.5 §11.1).
-func (g *Game) BoxProfile(i int) registry.Profile { return g.fleet.Profile(i) }
-
-// OwnActionInProgress reports whether the player's own restart or resize is
-// in progress on box i: what an action's precondition reads.
-func (g *Game) OwnActionInProgress(i int) bool { return g.fleet.Own(i) }
-
-// Readings are box i's latest sensor readings, sensors in registry order
-// and readings in their observables' order; no data before the first
-// minute.
-func (g *Game) Readings(i int) []registry.Reading {
-	return append([]registry.Reading(nil), g.fleet.Readings(i)...)
-}
-
-// SensorObservables lists, per sensor on every box in registry order, its
-// name and its observables: the order of a box's readings.
-func (g *Game) SensorObservables() []SensorObservables { return g.fleet.SensorObservables() }
-
 // SensorObservables is one sensor's observables.
 type SensorObservables = boxes.SensorObservables
-
-// EventStatus is one scenario event's drawn tick and outcome. A background
-// event's Tick is its first occurrence's (-1 without one) and its Outcome
-// sums its occurrences': fired with effect if one was, else fired without
-// effect if one fired, else not fired, or left out.
-type EventStatus struct {
-	ID      string
-	Kind    string
-	Target  string // the box's, the segment's, the part's or the site's id; empty for a kind without target
-	Tick    int64  // drawn once, at New
-	Outcome EventOutcome
-	// Occurrences are a background event's, in time order; nil for
-	// another timing.
-	Occurrences []OccurrenceStatus
-}
-
-// OccurrenceStatus is one background occurrence: its id <event-id>:<n>,
-// counted from 1, its drawn tick and its outcome.
-type OccurrenceStatus struct {
-	ID      string
-	Tick    int64
-	Outcome EventOutcome
-}
-
-// Events lists each scenario event, in file order, with its drawn tick and
-// whether it has fired, with or without effect, or not yet, or was left
-// out.
-func (g *Game) Events() []EventStatus {
-	out := make([]EventStatus, len(g.events))
-	for i := range g.events {
-		e := &g.events[i]
-		s := EventStatus{ID: e.id, Kind: e.kind, Target: g.targetID(e), Tick: e.tick, Outcome: e.outcome}
-		if e.background {
-			s.Occurrences = make([]OccurrenceStatus, len(e.occTicks))
-			for n, t := range e.occTicks {
-				o := e.occOutcome[n]
-				s.Occurrences[n] = OccurrenceStatus{ID: OccurrenceID(e.id, n+1), Tick: t, Outcome: o}
-				switch {
-				case o == EventFiredWithEffect:
-					s.Outcome = o
-				case o == EventFiredWithoutEffect && s.Outcome != EventFiredWithEffect:
-					s.Outcome = o
-				}
-			}
-		}
-		out[i] = s
-	}
-	return out
-}
-
-// OccurrenceID is the id of a background event's occurrence n, counted
-// from 1 (specification_background_occurrences): anything it opens takes it.
-func OccurrenceID(event string, n int) string { return event + ":" + strconv.Itoa(n) }
-
-// targetID is the id of an event's target, empty for none.
-func (g *Game) targetID(e *event) string {
-	switch {
-	case e.target < 0:
-		return ""
-	case e.impl.Target() == registry.TargetSegment:
-		return g.market.Segments().Seg(e.target).ID()
-	case e.impl.Target() == registry.TargetPart:
-		return g.hardware.Parts().ID(e.target)
-	case e.impl.Target() == registry.TargetSite:
-		return g.sc.Hardware.Sites[e.target].ID
-	case e.impl.Target() == registry.TargetData:
-		return registry.WhatData + g.disk.DataID(e.target)
-	case e.impl.Target() == registry.TargetBackup && e.target < g.disk.DataCount():
-		return registry.WhatData + g.disk.DataID(e.target)
-	case e.impl.Target() == registry.TargetBackup:
-		return registry.WhatImage + g.fleet.ID(e.target-g.disk.DataCount())
-	}
-	return g.fleet.ID(e.target)
-}
-
-// BoxID is box i's id.
-func (g *Game) BoxID(i int) string { return g.fleet.ID(i) }
-
-// BoxIndex is the index of the box of that id.
-func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.Index(id) }
-
-// SizeDiskGB is the size's disk, in GB.
-func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.SizeOf(size).DiskGB }
-
-// The disks' reads, as the game's (specification_sim_disks).
-
-// usedGB is the disk box i uses: its data, and the copies kept there.
-func (g *Game) usedGB(i int) float64 { return g.disk.UsedGB(i) }
-
-// capacityGB is box i's disk space in GB, and whether it is bounded.
-func (g *Game) capacityGB(i int) (float64, bool) { return g.disk.CapacityGB(i) }
-
-// ioRates is box i's I/O capacity for the tick.
-func (g *Game) ioRates(i int) (iops, mbs float64) { return g.disk.IoRates(i) }
-
-// DataGB is the disk box i's data and the copies kept there use, in GB.
-func (g *Game) DataGB(i int) float64 { return g.disk.UsedGB(i) }
-
-// Encrypted tells whether box i is encrypted by ransomware, from the tick
-// the ransom note is given until an image restore or a reinstall clears it
-// (boxlife's record).
-func (g *Game) Encrypted(i int) bool { return g.boxlife.Encrypted(i) }

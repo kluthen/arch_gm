@@ -61,3 +61,17 @@ func (g *Game) successOf(h handle) float64 { return g.traffic.Success(h) }
 // backOf is tree h's back-edge values, one per step of its path; nil
 // without a back edge.
 func (g *Game) backOf(h handle) []float64 { return g.traffic.BackValues(h) }
+
+// value is observable i's omniscient value once ticks 0 … at−1 have run.
+func (g *Game) value(i int, at int64) Value { return g.monitoring.Value(i, at, false) }
+
+// The disks' reads, as the game's (specification_sim_disks).
+
+// usedGB is the disk box i uses: its data, and the copies kept there.
+func (g *Game) usedGB(i int) float64 { return g.disk.UsedGB(i) }
+
+// capacityGB is box i's disk space in GB, and whether it is bounded.
+func (g *Game) capacityGB(i int) (float64, bool) { return g.disk.CapacityGB(i) }
+
+// ioRates is box i's I/O capacity for the tick.
+func (g *Game) ioRates(i int) (iops, mbs float64) { return g.disk.IoRates(i) }

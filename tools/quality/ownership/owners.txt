@@ -9,6 +9,10 @@
 # marked split or done names or reaches a value of them.
 coordinator internal/sim Game entryGame effectGame
 
+# The types held to the view rule (spec D646) beside those named View: they
+# change no state and hand none out.
+view internal/sim playerReads resultReads scheduleReads objectiveReads availabilityReads
+
 owner clock
 type  clock internal/sim/clock Clock
 files clock internal/sim/clock/clock.go
@@ -22,13 +26,13 @@ files notice internal/sim/notice/notice.go
 done  notice
 
 owner boxes
-type  boxes internal/sim/boxes Fleet box sensor SensorObservables
-files boxes internal/sim/boxes/boxes.go internal/sim/boxes/force.go
+type  boxes internal/sim/boxes Fleet box sensor SensorObservables View BoxStatus
+files boxes internal/sim/boxes/boxes.go internal/sim/boxes/force.go internal/sim/boxes/view.go
 done  boxes
 
 owner books
-type  books internal/sim/books Books TickCash Month BillTally
-files books internal/sim/books/books.go internal/sim/books/force.go
+type  books internal/sim/books Books TickCash Month BillTally View
+files books internal/sim/books/books.go internal/sim/books/force.go internal/sim/books/view.go
 done  books
 
 # The site (chunk 12, then chunk 23, v0.5.2): ten inner types and a front, each
@@ -44,52 +48,52 @@ done  books
 # types' logic is on their own receivers; the files listed hold each type's
 # constructor and the free functions that read no sibling's state.
 owner shop
-type  shop internal/sim/site Shop shopModel
+type  shop internal/sim/site Shop shopModel ShopView
 files shop internal/sim/site/shop.go
 done  shop
 
 owner parts
-type  parts internal/sim/site Parts hwPart
+type  parts internal/sim/site Parts hwPart PartsView
 files parts internal/sim/site/parts.go internal/sim/site/parts_codec.go
 done  parts
 
 owner arrays
-type  arrays internal/sim/site Arrays hwArray
+type  arrays internal/sim/site Arrays hwArray ArraysView
 files arrays internal/sim/site/arrays.go
 done  arrays
 
 owner power
-type  power internal/sim/site Power sitePower
+type  power internal/sim/site Power sitePower PowerView
 files power internal/sim/site/power.go
 done  power
 
 owner reach
-type  reach internal/sim/site Reach
+type  reach internal/sim/site Reach ReachView
 files reach internal/sim/site/reach.go
 done  reach
 
 owner work
-type  work internal/sim/site Work hwWork
+type  work internal/sim/site Work hwWork WorkView
 files work internal/sim/site/rebuild.go
 done  work
 
 owner orders
-type  orders internal/sim/site Orders order subscription
+type  orders internal/sim/site Orders order subscription OrdersView
 files orders internal/sim/site/orders.go
 done  orders
 
 owner tickets
-type  tickets internal/sim/site Tickets hwSupplier hwTicket
+type  tickets internal/sim/site Tickets hwSupplier hwTicket TicketsView
 files tickets internal/sim/site/tickets.go
 done  tickets
 
 owner player
-type  player internal/sim/site Player trip
+type  player internal/sim/site Player trip PlayerView
 files player internal/sim/site/location.go
 done  player
 
 owner known
-type  known internal/sim/site Known HwObservable
+type  known internal/sim/site Known HwObservable KnownView
 files known internal/sim/site/known.go
 done  known
 
@@ -99,13 +103,13 @@ files sitefront internal/sim/site/front.go internal/sim/site/facts.go
 done  sitefront
 
 owner disks
-type  disks internal/sim/disks Disks dataState Stored
-files disks internal/sim/disks/codec.go internal/sim/disks/disks.go internal/sim/disks/force.go internal/sim/disks/holder.go
+type  disks internal/sim/disks Disks dataState Stored View
+files disks internal/sim/disks/view.go internal/sim/disks/codec.go internal/sim/disks/disks.go internal/sim/disks/force.go internal/sim/disks/holder.go
 done  disks
 
 owner boxlife
-type  boxlife internal/sim/boxlife Boxlife recoveryState
-files boxlife internal/sim/boxlife/boxlife.go internal/sim/boxlife/force.go
+type  boxlife internal/sim/boxlife Boxlife recoveryState View
+files boxlife internal/sim/boxlife/boxlife.go internal/sim/boxlife/force.go internal/sim/boxlife/view.go
 done  boxlife
 
 # traffic and workloads are packages (chunk 17). traffic holds the plan's
@@ -156,8 +160,8 @@ files offers internal/sim/market/offers.go internal/sim/market/offers_codec.go i
 done  offers
 
 owner market
-type  market internal/sim/market Market SaveParts
-files market internal/sim/market/market.go internal/sim/market/market_front.go internal/sim/market/market_seam.go
+type  market internal/sim/market Market SaveParts View
+files market internal/sim/market/market_views.go internal/sim/market/market.go internal/sim/market/market_front.go internal/sim/market/market_seam.go
 done  market
 
 # Durability is the package sim/durability (chunk 20, v0.5.2): nine types (§8),
@@ -216,6 +220,35 @@ files restores internal/sim/durability/restore.go internal/sim/durability/restor
 done  restores
 
 owner monitoring
-type  monitoring internal/sim/monitoring Monitoring observable alertRule
-files monitoring internal/sim/monitoring/monitoring.go internal/sim/monitoring/observables.go internal/sim/monitoring/alerts.go internal/sim/monitoring/conditions.go internal/sim/monitoring/codec.go internal/sim/monitoring/force.go
+type  monitoring internal/sim/monitoring Monitoring observable alertRule View
+files monitoring internal/sim/monitoring/view.go internal/sim/monitoring/monitoring.go internal/sim/monitoring/observables.go internal/sim/monitoring/alerts.go internal/sim/monitoring/conditions.go internal/sim/monitoring/codec.go internal/sim/monitoring/force.go
 done  monitoring
+
+# The coordinator's own types (chunk 30, v0.5.2): the two join types (spec
+# D644) and the events' schedule, the objectives and the availability (chunk
+# 27), each split: they stay in sim and reach neither the game nor another
+# owner's state.
+owner playerreads
+type  playerreads internal/sim playerReads
+files playerreads internal/sim/player_reads.go
+split playerreads
+
+owner resultreads
+type  resultreads internal/sim resultReads
+files resultreads internal/sim/result_reads.go
+split resultreads
+
+owner schedule
+type  schedule internal/sim schedule event conditional scheduleReads
+files schedule internal/sim/schedule.go
+split schedule
+
+owner objectives
+type  objectives internal/sim objectives objective objectiveReads
+files objectives internal/sim/objectives.go
+split objectives
+
+owner availability
+type  availability internal/sim availability availabilityReads
+files availability internal/sim/availability.go
+split availability

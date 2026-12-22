@@ -127,8 +127,8 @@ type obsBuilder struct {
 	mon   *monitoring.Monitoring
 	sc    *scenario.Scenario
 	fleet *boxes.Fleet
-	hw    *site.Hardware
-	mk    *market.Market
+	hw    site.View
+	mk    market.View
 	disk  *disks.Disks
 	src   sources
 }
@@ -147,11 +147,11 @@ func (b obsBuilder) addSeg(seg int, src monitoring.Source, name string, unit Uni
 // granted by their sensors; then the omniscient-only ones, without a
 // grant. The sensors' readings are integer percents: v0.1's one sensor,
 // host_metrics_basic, grants cpu and mem in percent.
-func (g *Game) buildObservables() {
-	g.monitoring.Open(func(seg int) bool { return g.market.Segments().Seg(seg).Active() })
-	src := g.sources()
-	b := obsBuilder{mon: &g.monitoring, sc: g.sc, fleet: &g.fleet, hw: &g.hardware, mk: &g.market, disk: &g.disk, src: src}
-	mk, segs := src.market, g.market.Segments()
+func buildObservables(g *Game) {
+	g.monitoring.Open(func(seg int) bool { return g.marketView.Segments().Seg(seg).Active() })
+	src := sourcesOf(g)
+	b := obsBuilder{mon: &g.monitoring, sc: g.sc, fleet: &g.fleet, hw: g.siteView, mk: g.marketView, disk: &g.disk, src: src}
+	mk, segs := src.market, g.marketView.Segments()
 	b.add(mk, "customers", UnitCount, GrantGame, obsCustomers, 0, 0)
 	for i := range segs.Len() {
 		b.addSeg(i, mk, segs.Seg(i).ID()+".customers", UnitCount, GrantGame, obsSegCustomers, 0)
@@ -184,7 +184,7 @@ func (g *Game) buildObservables() {
 			}
 		}
 	}
-	g.addWorkloadObservables(b, src.workloads)
+	addWorkloadObservables(g, b, src.workloads)
 	// v0.5's disk gauge, on each data-holding box, granted with its basic
 	// host metrics (MS v0.5 §21.1).
 	if len(g.fleet.SensorObservables()) > 0 {
@@ -266,17 +266,17 @@ func (b obsBuilder) addHardwareObservables() {
 	if !r.HasHardware() {
 		return
 	}
-	for at := range r.Known().ObservableCount() {
-		o := r.Known().Observable(at)
+	for at := range r.ObservableCount() {
+		o := r.Observable(at)
 		var ids []string
 		switch o.On {
 		case registry.TargetPart:
-			for i := range r.Parts().Fixed() {
-				ids = append(ids, r.Parts().ID(i))
+			for i := range r.FixedParts() {
+				ids = append(ids, r.PartID(i))
 			}
 		case registry.TargetBox:
 			for i := range b.fleet.Count() {
-				if r.Parts().SiteBox(i) {
+				if r.SiteBox(i) {
 					ids = append(ids, b.fleet.ID(i))
 				}
 			}
@@ -287,7 +287,7 @@ func (b obsBuilder) addHardwareObservables() {
 		}
 		for _, id := range ids {
 			idx := b.hardwareIndex(o.On, id)
-			if slices.Contains(b.sc.Hardware.Sites[r.Power().TargetSite(o.On, idx)].Sensors, o.Grant) {
+			if slices.Contains(b.sc.Hardware.Sites[r.SiteOf(o.On, idx)].Sensors, o.Grant) {
 				b.add(src, id+"."+o.Name, UnitCount, o.Grant, obsHardware, idx, at)
 			}
 		}
@@ -298,13 +298,13 @@ func (b obsBuilder) addHardwareObservables() {
 func (b obsBuilder) hardwareIndex(on registry.TargetKind, id string) int {
 	switch on {
 	case registry.TargetPart:
-		i, _ := b.hw.Parts().Index(id)
+		i, _ := b.hw.PartIndex(id)
 		return i
 	case registry.TargetBox:
 		i, _ := b.fleet.Index(id)
 		return i
 	}
-	k, _ := b.hw.Power().SiteIndex(id)
+	k, _ := b.hw.SiteIndex(id)
 	return k
 }
 
@@ -331,46 +331,5 @@ type SegmentStatus struct {
 	Remembered, Worst, Grievances, NotWon float64
 }
 
-// Segments lists the segments, in scenario order.
-func (g *Game) Segments() []SegmentStatus {
-	out := make([]SegmentStatus, g.market.Segments().Len())
-	for i := range g.market.Segments().Len() {
-		s := g.market.Segments().Seg(i)
-		out[i] = SegmentStatus{
-			ID: s.ID(), Customers: s.State().Customers, PricePerMonth: s.Spec().PricePerMonth, Active: s.Active(), MRR: s.MRR(),
-			Won: s.State().Won, WonPush: s.WonPush(), WonOffer: s.WonOffer(), LostUnhappy: s.State().LostUnhappy, LostOther: s.State().LostOther,
-			Remembered: s.State().Remembered, Worst: s.State().Worst, Grievances: s.State().Grievances, NotWon: s.State().NotWon,
-		}
-		if s.Groups() != nil {
-			out[i].Anniversary, out[i].Yearly = true, s.Plan().Yearly
-			if s.Plan().Yearly {
-				out[i].AnnualPrice = s.Plan().Price
-			}
-		}
-		if s.IsContract() {
-			out[i].Accounts = g.market.Accounts().Statuses(i)
-		}
-	}
-	return out
-}
-
-// OwnAction is the player's own restart or resize in progress on box i,
-// else their rebuild, reinstall or the boot after it, and false when there
-// is none: never a crash, a recovery or an out-of-memory restart, which
-// are no one's.
-func (g *Game) OwnAction(i int) (OwnAction, bool) { return g.hardware.Work().OwnAction(i) }
-
 // BoxStatus is a box's whole state, for the omniscient view.
-type BoxStatus struct {
-	State      registry.BoxState
-	Size       string // the size it runs at
-	BilledSize string // the size it is billed at: the new one from a resize's start
-	Own        bool   // the player's own restart or resize is in progress
-	Pending    int64  // the tick of its pending completion, −1 when none
-}
-
-// BoxStatus is box i's whole state.
-func (g *Game) BoxStatus(i int) BoxStatus {
-	f := &g.fleet
-	return BoxStatus{State: f.State(i), Size: f.Size(i), BilledSize: f.BilledSize(i), Own: f.Own(i), Pending: f.Pending(i)}
-}
+type BoxStatus = boxes.BoxStatus

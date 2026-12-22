@@ -11,14 +11,10 @@ package sim
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import (
-	"math"
-	"slices"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
-	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/books"
 )
 
@@ -44,123 +40,36 @@ const (
 func (g *Game) checks(t int64, cash books.TickCash) {
 	last := t+1 == g.clock.EndTick()
 	bankrupt := len(cash.Failures) > 0 && cash.Failures[0].Bankrupt
-	cashFailed := func(i int) bool {
-		for _, f := range cash.Failures {
-			if !f.Bankrupt && f.Objective == i {
-				return true
-			}
-		}
-		return false
-	}
-	var in *registry.ObjectiveInputs
-	holds := func(o *objective) bool {
-		if in == nil {
-			in = g.objectiveInputs(bankrupt)
-		}
-		own := *in
-		own.Since = o.since
-		own.Final = last
-		return o.impl.Holds(own, o.params)
-	}
-
 	var failures []Failure
 	if bankrupt {
 		failures = append(failures, Failure{Bankrupt: true})
 	}
-	for i := range g.objectives {
-		o := &g.objectives[i]
-		if o.status != ObjectivePending {
-			continue
-		}
-		judged, met, failed := false, false, false
-		switch o.mode {
-		case registry.ModeOn:
-			if t == o.due {
-				judged = true
-				met = holds(o)
-				failed = !met
-			}
-		case registry.ModeDuring, registry.ModePush:
-			// Over a push: its period is the push's, its count moving only
-			// at a minute's end.
-			if t < o.first || t > o.last {
-				break
-			}
-			judged = true
-			switch {
-			case o.cash:
-				failed = cashFailed(i)
-			case endsMinute(t) || cash.Checked || t == o.last:
-				failed = !holds(o)
-			}
-			met = !failed && t == o.last
-		case registry.ModeWholeGame:
-			if cash.Checked || last {
-				judged = true
-				failed = !holds(o)
-				met = !failed && last
-			}
-		case registry.ModeRenewal:
-			if g.decided(o) {
-				judged = true
-				met = holds(o)
-				failed = !met
-			}
-		}
-		if !judged {
-			continue
-		}
-		switch {
-		case met:
-			o.status = ObjectiveMet
+	j := judgment{tick: t, last: last, bankrupt: bankrupt, cash: cash}
+	for i := range g.objectives.count() {
+		switch g.objectives.judge(i, &j) {
+		case ObjectiveMet:
 			if !last {
-				g.objectiveMet(i, o.kind)
+				g.outbox.objectiveMet(g.tick, i, g.objectives.kindOf(i))
 			}
-		case failed:
-			o.status = ObjectiveFailed
+		case ObjectiveFailed:
 			failures = append(failures, Failure{Objective: i})
-			g.objectiveFailed(i, o.kind)
+			g.outbox.objectiveFailed(g.tick, i, g.objectives.kindOf(i))
 		}
 	}
 
 	switch {
 	case len(failures) > 0:
-		for i := range g.objectives {
-			if g.objectives[i].status == ObjectivePending {
-				g.objectives[i].status = ObjectiveUnresolved
-			}
-		}
+		g.objectives.giveUp()
 		g.failures = failures
 		g.status = ended
-		g.gameEnded(OutcomeLost, failures[0].String())
+		g.outbox.gameEnded(g.tick, OutcomeLost, failures[0].String())
 	case last:
 		// The end-of-game evaluation judged every objective, met here.
-		for i := range g.objectives {
-			if g.objectives[i].status == ObjectivePending {
-				g.objectives[i].status = ObjectiveUnresolved
-			}
-		}
+		g.objectives.giveUp()
 		g.status = ended
-		g.gameEnded(OutcomeWon, ReasonEnd)
+		g.outbox.gameEnded(g.tick, OutcomeWon, ReasonEnd)
 	}
 }
-
-// objectiveInputs are a judgment's inputs on the state after the tick.
-func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.Pushes().ObjectivePushes(), Data: g.front.Reads().ObjectiveData()}
-	in.Renewals = g.market.Accounts().AppendDecided(in.Renewals)
-	for i := range g.market.Segments().Len() {
-		s := g.market.Segments().Seg(i)
-		seg := registry.ObjectiveSegment{ID: s.ID(), Customers: s.State().Customers, MRR: s.MRR(), LostUnhappy: s.State().LostUnhappy, LostOther: s.State().LostOther}
-		in.Customers += seg.Customers
-		in.MRR += seg.MRR
-		in.Segments = append(in.Segments, seg)
-	}
-	return in
-}
-
-// Balance is the company's cash.
-func (g *Game) Balance() money.Amount { return g.books.Ledger().Balance() }
 
 // Result is the end-of-game result (MS §11.6): its player part, then the
 // omniscient part.
@@ -219,96 +128,4 @@ type OmniscientSegment struct {
 	// BadServiceCustomerMinutes is the customer-minutes of bad service:
 	// minutes whose Apdex was below adequacy, times the customers active.
 	BadServiceCustomerMinutes float64
-}
-
-// Result gives the end-of-game result once the game has ended; ok is false
-// while it runs.
-func (g *Game) Result() (r Result, ok bool) {
-	if g.status != ended {
-		return Result{}, false
-	}
-	r = Result{
-		Outcome:  OutcomeWon,
-		Reason:   ReasonEnd,
-		Failures: append([]Failure(nil), g.failures...),
-		End:      g.clock.Instant(g.tick),
-		Cash:     g.books.Ledger().Balance(),
-		Unbilled: g.books.Ledger().Unbilled(g.tick),
-	}
-	if len(g.failures) > 0 {
-		r.Outcome, r.Reason = OutcomeLost, g.failures[0].String()
-	}
-	journal := g.books.Ledger().Journal()
-	if g.hardware.HasHardware() {
-		totals := journal.HardwareTotals()
-		r.Hardware = &totals
-	}
-	r.RestoreOutcomes = g.RestoreOutcomes()
-	if len(r.RestoreOutcomes) == 0 {
-		r.RestoreOutcomes = nil
-	}
-	r.LowestBalance = journal.StartingCash()
-	for _, e := range journal.Entries(0) {
-		r.LowestBalance = min(r.LowestBalance, e.BalanceAfter)
-	}
-	for i := range g.objectives {
-		r.Objectives = append(r.Objectives, ObjectiveResult{Index: i, Kind: g.objectives[i].kind, Status: g.objectives[i].status})
-	}
-	for i := range g.market.Segments().Len() {
-		s := g.market.Segments().Seg(i)
-		startCustomers, startMRR := s.Spec().InitialCustomers, money.Amount(s.Spec().InitialCustomers)*s.MonthlyValue()
-		switch {
-		case !s.AtStart():
-			// a segment an offer activated had no customers at the start
-			startCustomers, startMRR = 0, 0
-		case s.IsContract():
-			startCustomers, startMRR = g.market.Accounts().Start(i)
-		}
-		r.Segments = append(r.Segments, SegmentResult{
-			ID: s.ID(), CustomersStart: startCustomers, CustomersEnd: s.State().Customers,
-			Won: s.State().Won, WonPush: s.WonPush(), WonOffer: s.WonOffer(), LostUnhappy: s.State().LostUnhappy, LostOther: s.State().LostOther,
-			NotWon:   math.Round(s.State().NotWon*10) / 10,
-			MRRStart: startMRR,
-			MRREnd:   s.MRR(),
-		})
-		r.Omniscient.Segments = append(r.Omniscient.Segments, OmniscientSegment{
-			ID: s.ID(), Satisfaction: s.State().Satisfaction, BadServiceCustomerMinutes: s.BadMinutes(),
-		})
-	}
-	return r, true
-}
-
-// ExpenseLines are the recurring expense lines: the scenario's in file
-// order, then those offers added in acceptance order.
-func (g *Game) ExpenseLines() []scenario.Expense {
-	return append(slices.Clone(g.sc.Economy.RecurringExpenses), g.books.AddedExpenses()...)
-}
-
-// ObjectiveTerms is an objective as it is judged: its kind, its parameter
-// block (an added objective's offsets resolved at its acceptance) and the
-// modes its kind takes.
-type ObjectiveTerms struct {
-	Kind   string
-	Params registry.Block
-	Modes  registry.ObjectiveModes
-}
-
-// ObjectiveTerms lists each objective's terms, the scenario's in file order
-// then those offers added in acceptance order.
-func (g *Game) ObjectiveTerms() []ObjectiveTerms {
-	out := make([]ObjectiveTerms, len(g.objectives))
-	for i := range g.objectives {
-		o := &g.objectives[i]
-		out[i] = ObjectiveTerms{Kind: o.kind, Params: o.params, Modes: o.impl.Modes()}
-	}
-	return out
-}
-
-// Objectives lists each objective's status, in file order.
-func (g *Game) Objectives() []ObjectiveResult {
-	out := make([]ObjectiveResult, len(g.objectives))
-	for i := range g.objectives {
-		out[i] = ObjectiveResult{Index: i, Kind: g.objectives[i].kind, Status: g.objectives[i].status}
-	}
-	return out
 }

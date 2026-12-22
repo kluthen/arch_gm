@@ -23,7 +23,7 @@ A restore's plan is made from a description of the restore, so planning does not
 - The restore tests' holder is the restores type, and planning is the restore choices' (restore_choices.go).
 
 ## TECHNICAL INTERFACE
-internal/sim/durability: restore.go (restores, restoreAsks, describe), restore_choices.go (the restore choices, restorePlan and the planning that takes it), restore_seam.go; the five exported reads of restores and choices are View methods (durability_view.go) with one-line delegations in internal/sim durability_reads.go; holders.go.
+internal/sim/durability: restore.go (restores, restoreAsks, describe), restore_choices.go (the restore choices, restorePlan and the planning that takes it), restore_seam.go; the five exported reads of restores and choices are View methods (durability_view.go), reached on the game through the embedded view; holders.go.
 
 ## EXPECTATION
 - A plan made from the description equals the plan made from the running restore, tick for tick.

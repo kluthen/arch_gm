@@ -26,7 +26,7 @@ The alert engine and the observables' list live in one package that imports no s
 - The rules and their alerts' states are written by the coordinator's encode, as before.
 
 ## TECHNICAL INTERFACE
-internal/sim/monitoring/ (monitoring.go with Source and Ref, observables.go, alerts.go, conditions.go, codec.go, force.go and their tests). internal/sim keeps the sources' adapters (monitoring_sources.go), the names it keeps for monitoring's types (monitoring_aliases.go), the coordinator's call of the alert step and Game's one-line reads (monitoring.go).
+internal/sim/monitoring/ (monitoring.go with Source and Ref, observables.go, alerts.go, conditions.go, codec.go, force.go and their tests). internal/sim keeps the sources' adapters (monitoring_sources.go), the names it keeps for monitoring's types (monitoring_aliases.go), the coordinator's call of the alert step and the alert changes the session takes (monitoring.go); monitoring's reads are its View's (monitoring/view.go).
 
 ## EXPECTATION
 - The alerts section and the observables keep their bytes and order; the golden replays pass unchanged.

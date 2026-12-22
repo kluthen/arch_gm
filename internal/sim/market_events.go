@@ -8,15 +8,14 @@ package sim
 
 import "github.com/kluthen/arch_gm/internal/sim/market"
 
-// eventBook is the game's events as the market reads them, where they stand.
-type eventBook []event
+// The schedule is the market's event book: the game's events as the market
+// reads them, where they stand.
+var _ market.EventBook = (*schedule)(nil)
 
-var _ market.EventBook = eventBook(nil)
+func (s *schedule) Len() int { return len(s.events) }
 
-func (b eventBook) Len() int { return len(b) }
-
-func (b eventBook) Event(i int) market.Event {
-	e := &b[i]
+func (s *schedule) Event(i int) market.Event {
+	e := &s.events[i]
 	return market.Event{
 		ID: e.id, Background: e.background, Conditional: e.when != nil, Target: e.target, Tick: e.tick,
 		NotFired: e.outcome == EventNotFired, FiredWithEffect: e.outcome == EventFiredWithEffect,
@@ -24,13 +23,15 @@ func (b eventBook) Event(i int) market.Event {
 	}
 }
 
-func (b eventBook) OccurrenceNotFired(i, n int) bool { return b[i].occOutcome[n] == EventNotFired }
-
-func (b eventBook) OccurrenceFiredWithEffect(i, n int) bool {
-	return b[i].occOutcome[n] == EventFiredWithEffect
+func (s *schedule) OccurrenceNotFired(i, n int) bool {
+	return s.events[i].occOutcome[n] == EventNotFired
 }
 
-func (b eventBook) OccurrenceID(i, n int) string { return OccurrenceID(b[i].id, n) }
+func (s *schedule) OccurrenceFiredWithEffect(i, n int) bool {
+	return s.events[i].occOutcome[n] == EventFiredWithEffect
+}
+
+func (s *schedule) OccurrenceID(i, n int) string { return OccurrenceID(s.events[i].id, n) }
 
 var _ market.Reads = (*validatorReads)(nil)
 

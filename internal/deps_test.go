@@ -71,9 +71,9 @@ var allowed = map[string][]string{
 	"sim/boxlife":    {"calendar", "detmath", "money", "registry", "sim/boxes", "sim/books", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site"},
 	"sim/traffic":    {"calendar", "detmath", "flow", "money", "registry", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site"},
 	"sim/workloads":  {"calendar", "customers", "detmath", "flow", "money", "registry", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
-	"sim/market":     {"calendar", "customers", "detmath", "flow", "ledger", "money", "registry", "rng", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
+	"sim/market":     {"calendar", "customers", "detmath", "flow", "ledger", "money", "registry", "rng", "scenario", "sim/books", "sim/clock", "sim/codec", "sim/notice", "sim/traffic"},
 	"sim/durability": {"calendar", "detmath", "flow", "ledger", "money", "registry", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
-	"sim/monitoring": {"calendar", "detmath", "money", "registry", "sim/clock", "sim/codec", "sim/notice"},
+	"sim/monitoring": {"calendar", "money", "sim/clock", "sim/codec"},
 }
 
 // violations returns, sorted, each import between the packages under

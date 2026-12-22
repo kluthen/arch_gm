@@ -15,6 +15,7 @@ package registry
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -680,6 +681,12 @@ type Profile struct {
 	// box on a site, in place of the entry's (object storage's latency_ms:
 	// 1 on a site, 20 in the cloud); nil for none.
 	SiteDefaults map[string]string
+}
+
+// Clone is a copy of the profile that shares no memory with it.
+func (p Profile) Clone() Profile {
+	p.SiteDefaults = maps.Clone(p.SiteDefaults)
+	return p
 }
 
 // SegmentSpec is a segment's own parameters.

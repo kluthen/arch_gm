@@ -18,6 +18,9 @@
 // an owner's logic is on its own types, handed concrete pointers, never the
 // coordinator.
 //
+// A view type's methods are held to the view rule (views.go): every type named
+// View or ending in View, and the types a "view" record names.
+//
 // The table's format, one record per line, "#" starts a comment:
 //
 //	owner NAME
@@ -26,6 +29,7 @@
 //	split NAME                  NAME is held to the rule
 //	done  NAME                  NAME's package passes; held, and never goes back
 //	coordinator PKGDIR TYPE...  the coordinator's types, which no held owner's file reaches
+//	view  PKGDIR TYPE...        types held to the view rule beside those named for it
 package ownership
 
 import (
@@ -63,6 +67,8 @@ type Table struct {
 	fileOwner map[string]string
 	// Coordinator are the coordinator's types, "pkgdir TypeName".
 	Coordinator []string
+	// Views are the types the view rule holds by name, "pkgdir TypeName".
+	Views []string
 }
 
 // coordinatorHolder is a violation's Holder when it reaches the
@@ -94,6 +100,8 @@ func (t *Table) record(f []string) error {
 	switch f[0] {
 	case "coordinator":
 		return t.recordCoordinator(f)
+	case "view":
+		return t.recordViews(f)
 	case "owner":
 		return t.recordOwner(f[1])
 	}
@@ -123,6 +131,16 @@ func (t *Table) recordCoordinator(f []string) error {
 	}
 	for _, name := range f[2:] {
 		t.Coordinator = append(t.Coordinator, f[1]+" "+name)
+	}
+	return nil
+}
+
+func (t *Table) recordViews(f []string) error {
+	if len(f) < 3 {
+		return fmt.Errorf("view needs a package directory and a type")
+	}
+	for _, name := range f[2:] {
+		t.Views = append(t.Views, f[1]+" "+name)
 	}
 	return nil
 }
@@ -183,6 +201,9 @@ type Violation struct {
 }
 
 func (v Violation) String() string {
+	if v.Holder == viewHolder {
+		return fmt.Sprintf("%s: view method %s %s", v.Pos, v.Function, v.Field)
+	}
 	who := v.Owner
 	if who == "" {
 		who = "no owner"
@@ -291,6 +312,7 @@ func (c *checker) pkg(dir string) error {
 	for _, f := range files {
 		c.file(dir, f, info)
 	}
+	c.views(dir, files, info, p)
 	return nil
 }
 
@@ -299,6 +321,11 @@ func (c *checker) tableHolds(dirs []string) error {
 	for _, k := range c.t.Coordinator {
 		if !c.declared[k] {
 			missing = append(missing, fmt.Sprintf("coordinator: type %s", k))
+		}
+	}
+	for _, k := range c.t.Views {
+		if !c.declared[k] {
+			missing = append(missing, fmt.Sprintf("view: type %s", k))
 		}
 	}
 	for _, o := range c.t.Owners {
