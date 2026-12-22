@@ -3317,3 +3317,103 @@ context 240k, $2.30 at API prices.
   holding `*Game`; v0.7.1 a box's ownership read from the scenario
   (`buildLedger`, `view.go:742`), `buildReach` once at build, D631's
   call sites.
+- **Wave sync** (documentalist, d232de3f): every merged chunk's
+  Revisions applied (market api F1–F3 closed; market front; site view;
+  durability front, receivers, restore description, durability api;
+  package dependencies; registry ports; availability state; join
+  reads; package views; notice outbox; site api; shared lists' `view`
+  record; `api_game_reads`, `rule_felt_on_whole_customer_state`
+  Technical Interface only; `module_simulation` without the 58/25
+  figure, which goes stale as ceilings fall); four more atoms' file
+  paths fixed. Two `@test-link` tags (`views_test.go`); none in
+  `tools/quality` (the owner's rule: tooling carries no ATD links).
+  `atd lint`, `atd check` pass; `--full` 644 atoms, 583 implemented,
+  575 tested. No status advanced. Drift left, for the owner: ~45
+  atoms name `internal/sim` files gone before this wave (a Technical
+  Interface cleanup pass); `module_simulation` and
+  `specification_sim_package_views` flagged bloated; several atoms in
+  the area without a test link. No dependency changed (no
+  security-advisor check). `doc-ids compare main v0.5.2-w11`: 0
+  collisions.
+- **The owner, after the gate:** a developer's manual for adding a
+  subsystem (`docs/adding-a-subsystem.md`), a section in `growth.md`
+  pointing to such manuals, and what is outdated revised in
+  `growth.md`, `architecture.md`, the README and CLAUDE.md: to the
+  architect, on the wave branch.
+
+### v0.5.2 wave 11
+
+- Time: 2026-12-21 20:43 → 2026-12-22 08:50 (12h07)
+- Agents: 19 · tool calls: 546 · model turns: 435
+- Tokens in: 58.0M (fresh 890, cache write 2.7M, cache read 55.3M) · out: 464k
+- Max context: 294k (chunk-builder: Build chunk 26 — Read-only views)
+- Cost: $25.27 at API list prices (checked 2026-12-21)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 6d5fa9c6
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 3 | 203 | 31.4M | 224k | $7.16 | 28% | 294k |
+| driver (top level) | 1 | 65 | 11.5M | 56k | $6.18 | 24% | 214k |
+| spec-writer | 5 | 74 | 4.7M | 59k | $4.50 | 18% | 205k |
+| architect | 4 | 85 | 4.0M | 47k | $4.15 | 16% | 244k |
+| documentalist | 3 | 72 | 4.5M | 54k | $1.81 | 7% | 161k |
+| reviewer | 2 | 28 | 939k | 13k | $0.86 | 3% | 55k |
+| coding-executor | 1 | 19 | 920k | 10k | $0.61 | 2% | 64k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 26 | 1 | 71 | 12.8M | 87k | $2.86 | 11% | 294k |
+| 27 | 1 | 63 | 8.3M | 67k | $2.00 | 8% | 216k |
+| 30 | 1 | 69 | 10.2M | 70k | $2.30 | 9% | 240k |
+| outside chunks |  |  |  |  | $18.10 | 72% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 18 | 3% |  | 19k |
+| doc-get | 19 | 3% |  | 140k |
+| plan | 88 | 16% | 21 | 541k |
+| spec | 54 | 10% | 5 | 360k |
+| intent | 25 | 5% |  | 179k |
+| other docs | 9 | 2% | 1 | 85k |
+| source | 13 | 2% | 9 | 23k |
+| checks | 1 | 0% |  | 2k |
+| git | 30 | 5% |  | 195k |
+| shell other | 244 | 45% | 47 | 1.4M |
+| skills | 11 | 2% |  | 393 |
+| other files | 16 | 3% |  | 248k |
+| other tools | 18 | 3% |  | 2k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| chunk-builder | Build chunk 26 — Read-only views | 71 | 294k | $2.86 |
+| architect | v0.5.2 w11 structural review | 44 | 244k | $2.07 |
+| chunk-builder | Build chunk 30 — Game's joins | 69 | 240k | $2.30 |
+| chunk-builder | Build chunk 27 — coordinator's own types | 63 | 216k | $2.00 |
+| driver (top level) | driver session a586fd0e | 65 | 214k | $6.18 |
+
+### After the gate: the subsystem manual and the docs (architect, 195cbfee, 338c779d)
+
+`docs/adding-a-subsystem.md` (13 steps; log collection file by file;
+the import, grouping, view and save steps tried on a throwaway `logs`
+package: `Game` stayed at 25 fields, the checks passed). `growth.md`
+revised and **marked stable on the owner's word** ("you may mark the
+growth doc as stable", 2026-12-22; given before the revised text was
+final: two new rules for the owner to read once, §4 the coordinator's
+size a ceiling that only falls, systems held in groups; §6 an upward
+question's asker is handed the list of those it asks), §8 the
+manuals. `architecture.md`, README (status and roadmap stopped at
+v0.4), CLAUDE.md (the dependency rule, the ownership rule, targets),
+four lexicon terms, `specs/README.md`'s growth row. Findings: joining
+is not wiring alone for bytes on a box's disk (durability's holders)
+or a new kind of charge (`ledger`, `books`); no check reports a
+package missing from `owners.txt`; four scenario/validate/view types
+at their ceilings. Left: README's open issues lack ISS-013/014 and
+`issues/README.md` lists ISS-006/008/009 open though closed;
+`docs/quality.md` omits the view rule; `specs/README.md`'s phase and
+status lines; stale file names in `subsystems.go`, `state.go` comments.
+The owner also asked for a methodology audit of v0.5.2 (a reviewer).
