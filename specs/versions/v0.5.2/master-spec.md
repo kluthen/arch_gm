@@ -1,6 +1,8 @@
 # arch_gm v0.5.2 — master spec: the engine reorganized
 
-**Approved by the owner** (2026-12-15, spec D591); amended by the
+**Released 2026-12-22** on a short review; of section 4 item 9 and
+section 17, items 8 and 14, the release's final checks were waived (spec
+D657). **Approved by the owner** (2026-12-15, spec D591); amended by the
 owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
@@ -85,10 +87,10 @@ cut demands it, so that:
   No chunk is planned for them; what no cut fixes is fixed after
   v0.5.2, as its own change (the two together if neither is):
   - the stale hardware revision after an image restore
-    ([issue](../../../issues/ISS-013_20261215_hardware_rev_stale_after_recovery.md));
+    (ISS-013);
   - a rebuild lost to an unreadable sector loses the array without
     losing its data
-    ([issue](../../../issues/ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md)):
+    (ISS-014):
     a bug (a lost array loses its data whatever lost it).
 
 **Out:**
