@@ -367,7 +367,7 @@ clock, about 260 accesses, are not about any subsystem's state.
 |---|---|
 | About 900 private reads in the tests (D551) | 1,499 lines |
 | 22 ports for durability, whole (D572) | Same picture, counted differently. The number is high because it counts eight groups at once, and because the joins count as calls back |
-| `hardware_rev` moves on every change the player can see | It stays stale after an image restore ends: [ISS-013](../../../issues/ISS-013_20261215_hardware_rev_stale_after_recovery.md), shown by a temporary test. Found here, not caused by v0.5.1's split as far as I checked: not traced to a commit |
+| `hardware_rev` moves on every change the player can see | It stays stale after an image restore ends: ISS-013, shown by a temporary test. Found here, not caused by v0.5.1's split as far as I checked: not traced to a commit |
 
 ISS-013 matters to this release: the fix changes saved state, so a
 byte-identical refactor must reproduce the defect, or the fix be its own

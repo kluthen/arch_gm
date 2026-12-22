@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "gateway-tree-gate",
     "sha256": "86a6828a75ff364f3c7e98c6366083d9003ca885783523a8b9937039143648dd",

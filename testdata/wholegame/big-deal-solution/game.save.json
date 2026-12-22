@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "big-deal",
     "sha256": "b4d21fb46bb276c795e82cf9707bcf4a697b5469ce100a84003f9f406948cbe0",

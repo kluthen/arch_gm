@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "runway-longer-than-game",
     "sha256": "8f65b5b4b956e98505ae4adb432f8dde5c96a509ba1af2b7458a309437025fa8"

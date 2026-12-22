@@ -21,7 +21,12 @@ O58–O63 (by D424–D429) in
 O65 (by D433–D435), O67–O76 (by D439, D440, D442, D444, D445–D452),
 O78 (by D523) and O79 (by D524) in
 [open-questions-O65-O79.md](archive/v0.5-built/open-questions-O65-O79.md).
-O66 and O77 were never used. Concept-note
+O66 and O77 were never used. Closed in v0.5.2 and archived at its
+release (D658), in [archive/v0.5.2/](archive/v0.5.2/README.md): O89 (by
+D589) in [open-questions-O89.md](archive/v0.5.2/open-questions-O89.md);
+O92 and O93 (by D603, D602) in
+[open-questions-O92-O93.md](archive/v0.5.2/open-questions-O92-O93.md).
+Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -124,15 +129,14 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   For the v0.6 master spec; carried as a named gap in the v0.5 master
   spec (§31). Owner.
 
-## v0.5.2's questions, closed, kept here for their IDs until its archive
-
-- **O89 (2026-12-15) — the per-type exceptions list's opening content
-  (v0.5.2).** Closed by D589: option (a), re-evaluated at v0.5.2's end.
-- **O92 (2026-12-16) — an order test's expectation under D597
-  (v0.5.2).** Closed by D603: option (b), a changed order test stays a
-  stop.
-- **O93 (2026-12-16) — does D600's narrowing reach chunk 4 (map rows
-  5–8)? (v0.5.2).** Closed by D602: option (a), yes.
+- **O94 (2026-12-22) — which failures halt a rebuild when the array
+  survives?** The owner ruled that a rebuild halts when the disk it
+  copies onto fails (D656). Two readings built with it are not
+  confirmed: with two replacements copied onto at once (3- and 4-disk
+  raid1 only), either one's failure halts the whole rebuild; and a
+  member in sync failing within the tolerance leaves the rebuild
+  running (D652). Recommended: keep both. In
+  [sites-and-hardware.md](sites-and-hardware.md) §5. Owner.
 
 ## v0.5.1's questions, closed, kept here for their IDs until its archive
 

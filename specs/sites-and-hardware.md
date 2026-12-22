@@ -180,9 +180,9 @@ addition to the background draw; a part already failed is unaffected
   (`replacement_failed`), no `data_lost`; the array stays degraded, the
   box serves on, and the player swaps the disk and rebuilds again. With
   two replacements copied onto at once (3- and 4-disk raid1), either
-  one's failure halts the whole rebuild (proposed: our reading, D656).
+  one's failure halts the whole rebuild (proposed: O94).
   A member in sync failing within the tolerance leaves the rebuild
-  running.
+  running (proposed: O94).
 - **A lost array** needs every failed member swapped, then
   `rebuild_array` reinstalls the box: the box's `reinstall_time`
   (default 4 h), then its boot time. (v0.5 turns this into a restore

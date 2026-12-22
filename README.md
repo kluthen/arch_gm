@@ -157,16 +157,17 @@ after v1.0. The whole plan is in [docs/roadmap.md](docs/roadmap.md).
 **v0.1 is released** (2026-12-09). **v0.2 to v0.5 are built and
 merged into `main`**; each is released once the owner's items close (the
 end reviews, a first-time player, CI on GitHub). Two refactors follow
-v0.5, with no new behaviour: v0.5.1 (code quality), built, and v0.5.2
-(the engine reorganized into one package per subsystem), being
-finished. What each version does, its measured
+v0.5, with no new behaviour: v0.5.1 (code quality), closed without
+release notes, and v0.5.2 (the engine reorganized into one package
+per subsystem), released 2026-12-22. What each version does, its measured
 figures and its known limits are in its release notes:
 [v0.1](specs/versions/v0.1/release-notes.md),
 [v0.2](specs/versions/v0.2/release-notes.md),
 [v0.3](specs/versions/v0.3/release-notes.md),
 [v0.4](specs/versions/v0.4/release-notes.md),
-[v0.5](specs/versions/v0.5/release-notes.md). The live state of the work
-is in [specs/README.md](specs/README.md).
+[v0.5](specs/versions/v0.5/release-notes.md),
+[v0.5.2](specs/versions/v0.5.2/release-notes.md). The live state of the
+work is in [specs/README.md](specs/README.md).
 
 ## How it is built
 

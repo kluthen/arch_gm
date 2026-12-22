@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "idle-run-won",
     "sha256": "63505b11528c3124aa45f0bf68fd372807fcff0e01307af1e1c678549ecec011"

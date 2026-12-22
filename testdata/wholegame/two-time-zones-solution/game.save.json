@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "two-time-zones",
     "sha256": "473a28b64162a78ce547e06cc7725f6d430f29af4978ef2b67d5c61ad7a07486",

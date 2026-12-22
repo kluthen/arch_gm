@@ -3593,3 +3593,22 @@ For the pre-release review: `specification_state_encoding` should say
 the alert conditions are checked after the optional sections;
 `EventBook`'s comment (chunk 31's obligation). Next: the reviewer over
 every change since a60a58a5, then the release gate.
+
+### Release (2026-12-22)
+
+The owner: "ok have a short review then, if pass, tag this version."
+Reviewer over a60a58a5..main: OKAY, no blocking bug (two older
+findings added to ISS-018). Release branch: engine 0.5.2 (462fa2af,
+goldens bb7e3620), release notes, ISS-018; checks all exit 0 (lint, go
+test, check-reports, generate with no diff, test-web, make e2e 296
+passed / 8 skipped, doc-ids lint). D657: the short review replaces the
+release gate (M1's idle re-measure, M4, whole-game, image-check and G9
+line by line waived). D658: the archive (specs/archive/v0.5.2/). O94
+opened (which failures halt a rebuild when the array survives).
+Earlier versions tagged retroactively: v0.2 108fb814, v0.3 fb49e5c6,
+v0.4 dccfb94b, v0.5 51d50128, v0.5.1 120b56f4. Tag v0.5.2 on the
+release merge.
+
+Carried: the `EventBook` comment (v0.6); v0.5.1's archive; the owner's
+review of D611–D614, D616, D618, D642, D643; O94; ISS-018; the
+methodology review's recommendations.

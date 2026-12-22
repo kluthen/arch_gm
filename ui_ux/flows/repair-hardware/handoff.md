@@ -1,5 +1,11 @@
 # Repair hardware: handoff
 
+> **Changes since v0.5**
+> - *Changed:* a disk failure can halt a rebuild before its end ([Rebuilding](#rebuilding): Runs to its end; Failed)
+> - *New:* a rebuild halted by its replacement disk's failure, the array not lost ([Rebuilding](#rebuilding): Replacement failed)
+> - *Changed:* the way back after a failed rebuild, by cause ([Routing Rules](#routing-rules): Rebuild failed)
+> - *Removed:* nothing
+
 From a cause seen to a box serving again: select the site or the box,
 read what is known, go on site, get a part, swap it with a doer, rebuild
 a disk's array, open a repair ticket, install a part, and read each
@@ -72,6 +78,7 @@ flowchart TD
   rbing["Rebuilding · ends … (the box's action)"]
   rok["rebuild_finished: array ● OK"]
   rlost["rebuild_failed (unreadable sector / another disk failed):<br/>array ◆ LOST, box down"]
+  %% v0.5.2 new: rrepl and its edges
   rrepl["rebuild_failed (the replacement disk failed):<br/>array △ DEGRADED, box still up"]
   reinst["every failed member swapped; Rebuild array<br/>starts the reinstall: Reinstalling · ends …"]
   rdone["reinstall_finished: Booting · up at …, then up"]
@@ -269,13 +276,13 @@ flowchart TD
   ([screens/game](../../screens/game/handoff.md#formats), Formats:
   Wait). The array's chip reads "○ REBUILDING" when the state is known,
   "? NOT KNOWN" otherwise.
-- **Runs to its end.** A rebuild cannot be stopped, and counts as in
+- **[v0.5.2 changed]** **Runs to its end.** A rebuild cannot be stopped, and counts as in
   progress until its scheduled end unless a disk failure halts it at
   once: one that loses its array, or that of the replacement disk it
   copies onto.
 - **Finished.** The `rebuild_finished` notice (`○ INFO`); the array
   reads "● OK" on the re-read.
-- **Failed.** The `rebuild_failed` notice (`◆ CRITICAL`) is worded by
+- **[v0.5.2 changed]** **Failed.** The `rebuild_failed` notice (`◆ CRITICAL`) is worded by
   its `cause`: `unreadable_sector` (a disk could not read a sector
   back), `member_failed` (another disk of the array failed during the
   rebuild) or `replacement_failed` (the disk the rebuild copies onto
@@ -284,7 +291,7 @@ flowchart TD
   `unreadable_sector` and at the failure for the other two. The
   rebuild's line goes. For the first two the array reads "◆ LOST" and
   the box is down.
-- **Replacement failed.** For `replacement_failed` the array is not
+- **[v0.5.2 new]** **Replacement failed.** For `replacement_failed` the array is not
   lost: it reads "△ DEGRADED" where known, the box serves on, and
   "Rebuild array" is listed again. The player swaps the failed
   replacement (through Swapping), then presses "Rebuild array".
@@ -418,7 +425,7 @@ controls alone.
   array".
 - **Rebuild pressed.** Send `rebuild_array`; on acceptance, re-read;
   focus to the array's state.
-- **Rebuild failed.** On `rebuild_failed`, re-read. For
+- **[v0.5.2 changed]** **Rebuild failed.** On `rebuild_failed`, re-read. For
   `replacement_failed` the array is still degraded: the way back is a
   swap of the failed replacement, then "Rebuild array". Otherwise the
   array is lost: a swap of every failed member, then "Rebuild array".

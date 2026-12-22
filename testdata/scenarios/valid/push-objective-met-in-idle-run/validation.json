@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "push-objective-met-in-idle-run",
     "sha256": "bf50b129959d5093c1425bd17e2b0e24f80b13dc3cc97862716998ceba9fc64c"

@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "hw-past-retirement",
     "sha256": "f53579877ff73aa79e66f7b3a68da61feb79d22f5c2b33f48dba1d42e37f6c4c"

@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "hw-shortage",
     "sha256": "6045d53c3540124eeedc1e8e12637adf3c0868585d4d303fd7437c1b58a74ea7",

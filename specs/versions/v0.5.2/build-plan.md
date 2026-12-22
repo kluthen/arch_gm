@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v44 (2026-12-22): wave 12 inserted, the tick cost's fix wave: chunks 31 and 32 (spec D651). v43 (2026-12-22): G8's grant for `sim.Game` is a temporary lease until v0.8 (spec D650). v42 (2026-12-22): G8 granted for `sim.Game`, cut 6 met under it; the owner's code review and measurements placed before the release gate (spec D647). v41 (2026-12-21): the architect's check after chunk 27: chunk 30's reads, builders, view record and owners settled, 27's three types split there (spec D646). v40 (2026-12-21): chunk 30's peek: `TakeNotices` stays on `Game`, two Revisions and an atom added, the customers' hash takes a local encoder per call. v39 (2026-12-21): chunk 26 embeds the views, value views included, so `Game` keeps no forward (spec D643); chunk 30 inserted for the coordinator's joins, notices and builders, cut 6 and G8 now end there (spec D644). v38 (2026-12-21): wave 11's preflight corrections (spec D642): chunks 26 and 27's files, atoms and Revisions; 26's view files named, 27 moves the availability out of `effects.go`. v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637).
+Status: **released** (2026-12-22, spec D657). v45 (2026-12-22): the release gate replaced by a short review on the owner's ruling, G9 closed, waves 11 and 12 marked merged (spec D657). v44 (2026-12-22): wave 12 inserted, the tick cost's fix wave: chunks 31 and 32 (spec D651). v43 (2026-12-22): G8's grant for `sim.Game` is a temporary lease until v0.8 (spec D650). v42 (2026-12-22): G8 granted for `sim.Game`, cut 6 met under it; the owner's code review and measurements placed before the release gate (spec D647). v41 (2026-12-21): the architect's check after chunk 27: chunk 30's reads, builders, view record and owners settled, 27's three types split there (spec D646). v40 (2026-12-21): chunk 30's peek: `TakeNotices` stays on `Game`, two Revisions and an atom added, the customers' hash takes a local encoder per call. v39 (2026-12-21): chunk 26 embeds the views, value views included, so `Game` keeps no forward (spec D643); chunk 30 inserted for the coordinator's joins, notices and builders, cut 6 and G8 now end there (spec D644). v38 (2026-12-21): wave 11's preflight corrections (spec D642): chunks 26 and 27's files, atoms and Revisions; 26's view files named, 27 moves the availability out of `effects.go`. v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637).
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -110,7 +110,7 @@ corrected.
 | G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9 and 14) with cuts 4–6 their own version | owner | chunks 21–28 | done (2026-12-17, spec D625: cuts 4–6 in this release) |
 | G7 | A test that cannot be converted without changing what it checks (MS §12) | owner | the chunk that meets it | standing |
 | G8 | Adding a line to the exceptions list or raising a ceiling (MS §13.1), including `Game` at chunk 30 if it stays over a limit, put with its count and the residual named | owner | the chunk that needs it | standing; `sim.Game` done (2026-12-22, spec D647: granted at 58 methods, 25 fields, ceilings that only fall; a temporary lease until v0.8, `Game` gaining no declared method meanwhile, spec D650) |
-| G9 | **The exceptions list re-evaluated at the release's close** (MS §17 item 14; spec D589): the release gate puts each remaining line to the owner with its count, its ceiling and what removing it would take; whichever cut the release closes on (after cut 3 by G6, or after cut 6). `sim.Game`'s line was ruled at G8 (spec D647): a temporary lease that expires at v0.8, when `Game` is within 40 methods and 20 fields or the owner rules again (spec D650) | owner | the release's close | open |
+| G9 | **The exceptions list re-evaluated at the release's close** (MS §17 item 14; spec D589): the release gate puts each remaining line to the owner with its count, its ceiling and what removing it would take; whichever cut the release closes on (after cut 3 by G6, or after cut 6). `sim.Game`'s line was ruled at G8 (spec D647): a temporary lease that expires at v0.8, when `Game` is within 40 methods and 20 fields or the owner rules again (spec D650) | owner | the release's close | closed (2026-12-22): the line-by-line pass waived (spec D657); `sim.Game`'s lines stand under the lease, the others at their ceilings |
 
 ## Waves
 
@@ -126,8 +126,8 @@ corrected.
 | 8 | 19, 20 | wave 7 | merged into main (2026-12-17) — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
 | 9 | 21, 23, 28 | wave 8; G6 | merged into main (54c00046) — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28, then 23 once both are merged (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`) and in 21's (`segments.go`, `boxes.go`); 22 needs 21 |
 | 10 | 22, 29, 24, 25 | wave 9 | merged into main (2026-12-21) — 22b, then 29 (the third part of chunk 22, its move; spec D637), then 24 and 25 (κ = 2); the chain 22b → 29 → 24 is one chunk's parts in order, then one edge |
-| 11 | 26, 27, 30 | wave 10 | gated (2026-12-22), not merged — a chain of three in order: `Game`'s last reads, types and joins. All three change the same files of `sim`, and 30's joins read through 26's views and 27's types; 30 (inserted, spec D644) is the end of cut 6 and nothing follows it, so a wave of its own would hold one chunk |
-| 12 | 31, 32 | wave 11 | gated (2026-12-22), not merged — two chunks: the tick cost's fix wave, all the owner allowed into this version (spec D651); in order, κ = 1, though their files are disjoint, so that a chunk running beside does not spoil the bench readings |
+| 11 | 26, 27, 30 | wave 10 | merged into main (d64a203b) — a chain of three in order: `Game`'s last reads, types and joins. All three change the same files of `sim`, and 30's joins read through 26's views and 27's types; 30 (inserted, spec D644) is the end of cut 6 and nothing follows it, so a wave of its own would hold one chunk |
+| 12 | 31, 32 | wave 11 | merged into main (c0c31583) — two chunks: the tick cost's fix wave, all the owner allowed into this version (spec D651); in order, κ = 1, though their files are disjoint, so that a chunk running beside does not spoil the bench readings |
 
 ```
 1 ─┬──────────────────────────────▶ (every later chunk: the checks)
@@ -2747,6 +2747,21 @@ Architecture doc: none
 - Verification: chunk checks; `BenchmarkTickLayers` as above.
 
 ## Release gate
+
+**Replaced by a short review (2026-12-22, the owner's ruling, spec
+D657).** The reviewer read a60a58a5..`main`: OKAY, no blocking bug.
+
+- **Run:** the version commit (engine `0.5.2`), the release notes, `make
+  lint`, `go test`, `make check-reports`, `make generate` with no diff,
+  `make test-web`, `make e2e` (296 passed, 8 skipped), `doc-ids lint
+  spec`; the whole-game Go test (8 cases) on `main` before the version
+  commit.
+- **Waived, not run:** M1's re-measure on an idle host (wave 12's gate:
+  first-server +7.9 % on the plain build, −2.8 % over 8 randomized
+  layouts); M4; `make whole-game` and `make image-check`; G9 line by
+  line.
+
+What the full gate asked for:
 
 Before it, the owner's plan after wave 11 (spec D647): an overall code
 review and a batch of measurements; then wave 12, the tick cost's fixes

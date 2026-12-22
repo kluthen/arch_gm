@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "arbitrary-ticks",
     "sha256": "f0e8a7905c08fb0f47d26243a8b427e568c894cd0f1ec37f1c72fcaab2950f5a",

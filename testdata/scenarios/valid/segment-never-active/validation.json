@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "segment-never-active",
     "sha256": "7d5edefaac4d1e0707525730db70cadbc8f7557651bd77595bf0d1404d6bc5b7"

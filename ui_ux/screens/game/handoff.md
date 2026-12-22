@@ -31,6 +31,11 @@
 > - *New:* a restoring, a partially restoring and an encrypted box ([States](#states): Restoring; Partial restore; Encrypted)
 > - *Removed:* nothing
 
+> **Changes since v0.5**
+> - *Changed:* a rebuild shows until its end or the disk failure that halts it ([Map](#map): Rebuilding)
+> - *Changed:* a failed rebuild's row, with its own words when the replacement disk failed ([Notice Wording](#notice-wording): rebuild_failed)
+> - *Removed:* nothing
+
 The game screen at `/games/{id}`: the top bar, the banners, the alert
 strip, the map over the notices strip, and the rail's frame. **[v0.5
 changed]** The map's Lanes view is specified in its own screen,
@@ -804,7 +809,7 @@ listing the lines.
   - **Array row.** On a site box, the progress row also
     says an array's trouble, in the same `div.map-progress`, from two
     sources, each read for one thing:
-    - **Rebuilding.** The box's `action` of kind `rebuild`: "○
+    - **[v0.5.2 changed]** **Rebuilding.** The box's `action` of kind `rebuild`: "○
       Rebuilding · ends 18:20" ([Formats](#formats): Wait), its end the
       action's `up_at`, with the `.progress` under it, its fill from
       the action's start to `up_at` as game time moves. It shows
@@ -1881,18 +1886,18 @@ given for each kind.
   App server's array started."
 - **rebuild_finished.** `box` (info), "Open box":
   "Rebuild of App server's array finished."
-- **rebuild_failed.** `box`, `cause` (critical, so
+- **[v0.5.2 changed]** **rebuild_failed.** `box`, `cause` (critical, so
   announced), "Open box": "Rebuild of App server's array failed: the
   array is lost.", except for `replacement_failed`. Then, by `cause`:
   - **Unreadable sector.** `unreadable_sector` adds " A disk could not
     read a sector back (an unrecoverable read error)."
   - **Member failed.** `member_failed` adds " Another disk of the
     array failed during the rebuild."
-  - **Replacement failed.** `replacement_failed` has its own whole
+  - **[v0.5.2 new]** **Replacement failed.** `replacement_failed` has its own whole
     row, the array not being lost: "Rebuild of App server's array
     failed: the replacement disk failed, and the array is still
     degraded."
-  - **Other cause.** Any other cause adds nothing, and the row keeps
+  - **[v0.5.2 changed]** **Other cause.** Any other cause adds nothing, and the row keeps
     its array-lost words: an unlisted cause never sends the row to the
     fallback.
 - **reinstall_finished.** `box` (info), "Open box":

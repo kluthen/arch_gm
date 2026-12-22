@@ -2,8 +2,27 @@
 
 Read this first. Then [open-questions.md](open-questions.md).
 
-## Status (2026-12-15)
+## Status (2026-12-22)
 
+- **v0.5.2, the engine reorganized: released** (2026-12-22, branch
+  `v0.5.2-release`), with no design round. Two handoffs changed, for
+  ISS-016 and ISS-017 (spec D652, spec D656): a disk failure halts a
+  rebuild and says so
+  ([flows/repair-hardware](flows/repair-hardware/handoff.md#rebuilding),
+  [screens/game](screens/game/handoff.md#notice-wording)). Marked
+  `v0.5.2` at the root. No `versions/v0.5.2/`: the release tag holds
+  the root as shipped. No correction in `versions/v0.5/` either: v0.5
+  shipped the earlier behaviour. Nothing to archive: no question,
+  decision or todo item of this tree belonged to v0.5.2. v0.5.1
+  changed nothing here.
+- **v0.5.2, still open:**
+  - spec D656's reading, not confirmed by the owner: when two
+    replacements are copied onto at once, either one's failure halts
+    the rebuild. The handoffs say "the replacement disk" and follow
+    the ruling if it changes.
+  - ISS-018 ([issues/](../issues/README.md)): a disk swapped while a
+    rebuild runs counts as rebuilt. Its fix may change
+    [flows/repair-hardware](flows/repair-hardware/handoff.md#rebuilding).
 - **v0.5, "more boxes" and durability: released and frozen** at its
   milestone archive (2026-12-15, branch `v0.5-archive`, after the
   release gate merged as 51d5012) in
@@ -149,5 +168,6 @@ None is left.
 6. When v0.5's end review closes: apply any call the owner changes, at
    the root and as a recorded correction in `versions/v0.5/` (its
    specimens included) if v0.5 ships it, then archive D215 to D535.
-7. When design work on the next version starts: clear v0.5's marks at
-   the root in one pass first (`versions/v0.5/` keeps them).
+7. When design work on the next version starts: clear v0.5's and
+   v0.5.2's marks at the root in one pass first (`versions/v0.5/` keeps
+   v0.5's, the release tag `v0.5.2` keeps v0.5.2's).

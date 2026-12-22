@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "gateway-six-boxes",
     "sha256": "7bf5c1a4ed14cfbca9ee192b09a0d3c64b42874b534c6b76fddfa045a41aed20"

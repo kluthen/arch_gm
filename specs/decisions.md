@@ -19,6 +19,11 @@ D415–D481 (v0.5's preparation: the owner's rulings and direction, the
 calls the owner confirmed with the master spec, the lexicon's terms) in
 [archive/v0.5-built/decisions-D415-D481.md](archive/v0.5-built/decisions-D415-D481.md);
 where each now lives: [archive/v0.5-built/README.md](archive/v0.5-built/README.md).
+D577–D610 and D619–D641 (v0.5.2: the owner's rulings, and the calls and
+structural rulings settled within them) in
+[archive/v0.5.2/decisions-D577-D610.md](archive/v0.5.2/decisions-D577-D610.md) and
+[archive/v0.5.2/decisions-D619-D641.md](archive/v0.5.2/decisions-D619-D641.md);
+where each now lives: [archive/v0.5.2/README.md](archive/v0.5.2/README.md).
 
 From D310 the entries are v0.4's, after its preparation: the owner's
 rulings and, marked "Call W…", calls made in the owner's stead, kept
@@ -34,6 +39,10 @@ and the calls made in the owner's stead while v0.5 was built, kept
 live for the owner's end review (the
 [wave log](versions/v0.5/wave-log.md)'s owner end-review lists). In
 them, "MS v0.5" is the [v0.5 master spec](versions/v0.5/master-spec.md).
+D548–D576 are the point releases' and v0.5.1's, not archived yet;
+D611–D618 and those from D642 are v0.5.2's, kept live because some hold
+calls the owner has not reviewed and some still apply (D647, D650:
+until v0.8).
 
 The entries below are v0.2's rulings, kept live for the owner's end
 review (v0.2's plan gate G11). D84–D95, D104–D107 and D132–D133 were
@@ -2141,214 +2150,6 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   unbuilt and unscheduled until v0.6.1's spec session takes them up.
   22a's share of methods stays on `Game` for O87 (G5). Now in: v0.5.1
   [build plan](versions/v0.5.1/build-plan.md) v15 (chunk 22a, Gates, Waves).
-- **D577 (2026-12-15): a new v0.5.2, the engine reorganized, next
-  after v0.5.1 and before v0.6; amends D572, D573 and D576.** Owner's
-  ruling: "0.5.2 as newly defined have the hefty tasks to break our
-  conundrum. engine is still too tighly coupled". It takes v0.5.1's
-  structural debt: durability's ports designed (due "before v0.7.1" by
-  D572, D573) and durability extracted, cycle and continuous shipping
-  included; the flow plan extracted with its slots and MS §13's flow
-  seams (unscheduled by D576); the rest of `sim.Game`'s coupling. Not
-  specified yet: its scope comes from its own session. The number was
-  free since D573; older records' "v0.5.2" is expandability (v0.7.2).
-  Now in: [roadmap](../docs/roadmap.md) "v0.5.2", [versions](versions/README.md).
-- **D578 (2026-12-15): v0.5.2's design approved, its §1
-  recommendations ruled as proposed.** One package per subsystem,
-  reached through types split inside `sim` first; `boxlife` owns a
-  box's state by one guarded route; the flow's working values all in
-  `traffic`, `backRef.val` an index; durability one package of nine
-  types with a front and a view, the disks and recovery records out;
-  site and market split along their groups after durability; the
-  tests converted in two steps, never in a code move's commit; limits
-  per type with named exceptions and no total; read-only views per
-  package embedded in `Game`, the limit counting declared methods, each
-  view held to it. Owner's ruling. Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §5–§13.
-- **D579 (2026-12-15): the coordinator routes facts by a fixed table
-  and reads no state; amends design §3.1.** Every box fact goes to
-  `boxlife`, which returns "a restoring box changed" for durability and
-  "the swap booted the box" for `site`. Owner's ruling (condition A).
-  Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §5.1,
-  §6.1.
-- **D580 (2026-12-15): the flow's values moving to `traffic` are probed
-  before their cut.** Owner's ruling (condition B: a probe opening cut
-  2 or in cut 0). Placed in cut 0 (chunk 6, wave 2), spec-writer's
-  choice of the two: risk first. It also probes the transfers, since
-  design §12 and §4 name the cuts differently. Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §14.2;
-  [build plan](versions/v0.5.2/build-plan.md) chunk 6, G4.
-- **D581 (2026-12-15): a stop after cut 3, reported to the owner
-  before cut 4.** If the budget runs short, cuts 4–6 become their own
-  version with nothing half done. Owner's ruling (condition C). Now
-  in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §14.3, §17;
-  [build plan](versions/v0.5.2/build-plan.md) G6.
-- **D582 (2026-12-15): `specs/growth.md`, seeded from design §8 and
-  §10.** What the structure absorbs, and what it does not (a new reason
-  for a box not to run). Owner's ruling (condition D). Now in:
-  [growth.md](growth.md).
-- **D583 (2026-12-15): the coordinator hands on what a fact's receiver
-  returns before it takes the next fact.** Else an array lost during a
-  restore would announce "data lost" before "restore failed", today's
-  order reversed; a consequence of D579 and the order invariant,
-  raised at the hand-over from the code. Spec-writer's. Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §6.1.
-- **D585 (2026-12-15): the architect's review of v0.5.2's plan:
-  chunk 10's routing function takes only the fact.** It has no access
-  to `Game` or any subsystem's state and is named for the wave gate's
-  review (`routeFact`, a name spec-writer chose); chunk 3's restore case
-  pins the hand-on rule; §7 and §6 of the architecture document added
-  to chunks 10, 8 and 9. Owner's ruling (items 1, 5). Now in: v0.5.2
-  [build plan](versions/v0.5.2/build-plan.md) chunks 8, 9, 10.
-- **D586 (2026-12-15): every owner bound by the ownership table.** The
-  chunks that split or move an owner (12, 13, 17, 19, 20, 22, 23, 24)
-  say in Done when that it is marked split or done there; chunk 26
-  extends the ownership test so a view writes no field and assigns
-  through no pointer, shown to fail on a planted fault. Owner's ruling
-  (items 2, 3). Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md).
-- **D587 (2026-12-15): a new source changes no existing package.**
-  `sim` registers the flow's groups at build in today's order;
-  `traffic` holds no list of sources. Settles the open point of
-  [growth.md](growth.md) §4 (that document is the architect's to
-  rewrite). Owner's ruling (item 4). Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §7.2;
-  [build plan](versions/v0.5.2/build-plan.md) chunk 14.
-- **D588 (2026-12-15): [growth.md](growth.md) signed off (729a8343),
-  with one rule added.** The engine's growth rules, as the architect
-  rewrote them, are the owner's. Its open point (§8) becomes a rule in
-  §7: a new transition of an owned state adds one row to the owner's
-  table of transitions, behind its one guarded route, and nothing else;
-  §8 is dropped. Owner's ruling.
-- **D589 (2026-12-15): the per-type exceptions list opens with every
-  type over a limit, each at its count as a ceiling that only falls;
-  closes O89.** The engine's lines name the cut that removes them, the
-  others say "outside v0.5.2"; the aim is for them to go down. The list
-  is re-evaluated with the owner at v0.5.2's close, whichever cut it
-  closes on. Owner's ruling (option a). Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §13.1, §17 item 14;
-  [build plan](versions/v0.5.2/build-plan.md) G2, G9, chunk 1.
-- **D590 (2026-12-15): the ownership line also on chunks 7, 8, 11, 18
-  and 21; extends D586.** Each says in Done when that its owners are
-  marked split or done in the ownership table, so the guard binds every
-  owner. Owner's ruling. Now in: v0.5.2
-  [build plan](versions/v0.5.2/build-plan.md) chunks 7, 8, 11, 18, 21.
-- **D591 (2026-12-15): v0.5.2 approved, ready to build.** The
-  [master spec](versions/v0.5.2/master-spec.md), [growth.md](growth.md)
-  (signed off, D588) and the [build plan](versions/v0.5.2/build-plan.md)
-  v4, as amended by D585–D587, D589 and D590; gate G1 cleared. Owner's
-  ruling.
-- **D592 (2026-12-16): an order proven to commute counts as met; it
-  gets no order test.** The proof: the state each side reads and writes
-  named, the two sets shown disjoint, the swap shown passing the suites;
-  a claim without it is still a stop. Holds for every later order test.
-  Owner's ruling on wave 1's stop. Now in: v0.5.2 [map](versions/v0.5.2/map.md)
-  §6 rows 1 and 3; [master spec](versions/v0.5.2/master-spec.md) §14.1,
-  §17 item 2; [build plan](versions/v0.5.2/build-plan.md) Read first, chunks 3–5.
-- **D593 (2026-12-16): a stop on one chunk holds only that chunk and its
-  dependents; the wave's independent chunks go on.** A driving rule for
-  v0.5.2. Owner's ruling. Now in: v0.5.2
-  [build plan](versions/v0.5.2/build-plan.md) workflow deltas.
-- **D594 (2026-12-16): ISS-014 is a bug, fixed after v0.5.2 with
-  ISS-013.** A lost array loses its data whatever lost it. Owner's
-  ruling. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md)
-  §2 (out of scope).
-- **D595 (2026-12-16): `Game`'s method count is the per-type check's,
-  485.** The shape tool's count is the measure; MS §13.1 said 497.
-  Owner's ruling. Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §13.1.
-- **D597 (2026-12-16): goldens may change in v0.5.2; a rule of the game
-  may not.** Owner's ruling 5, stated in full in MS §4; ISS-013 and
-  ISS-014 may be fixed under it, no chunk planned (amends D594).
-  Spec-writer's reading: other tests' pinned values move with the
-  goldens, an order test's does not (O92). Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §2–§4, §12, §14, §16–§18;
-  [build plan](versions/v0.5.2/build-plan.md) Read first, workflow deltas, G4, M2, chunk 6.
-- **D598 (2026-12-16): a cut may write its package fresh from
-  `design.md` instead of moving the old code, as long as its Done when
-  holds.** Owner's ruling 6. It lifts nothing of MS §12 (spec-writer's
-  reading): the tests are converted first against the old code, and a
-  test rewrite is never in the same commit as a code move or a fresh
-  package replacing the old code. Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §2, §12, §14.3;
-  [build plan](versions/v0.5.2/build-plan.md) Read first.
-- **D599 (2026-12-16): each wave's log entry opens with a results
-  table:** subsystems done as packages, `Game`'s methods, cycles among
-  subsystems, types over the limit, bench vs M0. Owner's ruling 7. Now
-  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) workflow deltas
-  (the figures' sources).
-- **D600 (2026-12-16): chunk 5 narrowed: of map rows 9–14, only an order
-  that decides a rule of the game (an outcome, what is lost, what is
-  charged) is pinned; WIP 2c4ed725's pins kept; `chargeEgress` against
-  `finishTransfers` gets a surgery test; every other order is listed
-  as accidental, left to the goldens (D597), no pin, no proof.** A builder
-  resumes if it can finish that. Owner's ruling on chunk 5 only (chunk 4: O93).
-  Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 5, Read first;
-  [map](versions/v0.5.2/map.md) §6; [master spec](versions/v0.5.2/master-spec.md) §14.1, §17.
-- **D601 (2026-12-16): the architect's wave 1 findings ruled as
-  proposed** ("ok agreed with the architect"): chunk 8 marks only
-  `boxlife` split, `boxes` at chunk 11, each mark with its owner's
-  `files` records; chunk 9 moves `dataState`'s loss fields to
-  durability; only `sim` imports its nested packages (aliases); the
-  table gaps; imports widened by creating chunks; the cycles count. Now
-  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) v8.
-- **D602 (2026-12-16): D600's narrowing reaches chunk 4 (map rows
-  5–8).** Of those rows, only an order that decides a rule of the game
-  is pinned; the rest are listed as accidental, no proof needed. The
-  same reasoning as chunk 5's. Owner's ruling, resolves O93 (option a).
-  Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 4,
-  Read first; [map](versions/v0.5.2/map.md) §6; [master spec](versions/v0.5.2/master-spec.md) §14.1, §17.
-- **D603 (2026-12-16): a cut may not change an order an order test
-  pins; a changed order test stays a stop.** Those orders are what a
-  cut, or a package written fresh (D598), is checked against. Owner's
-  ruling, resolves O92 (option b). Now in: v0.5.2
-  [master spec](versions/v0.5.2/master-spec.md) §4 item 4, §18;
-  [build plan](versions/v0.5.2/build-plan.md) Read first, the golden procedure; [map](versions/v0.5.2/map.md) §6.
-- **D604 (2026-12-16): a box's completion is allowed from down
-  (auto-recovery), restarting and resizing, when due.** A crash with
-  auto-recovery leaves the box down with its completion scheduled
-  (`req_box_states`); the table's old row would make it panic, a rule
-  of the game changed (D597). Owner's ruling on chunk 8 ("fix the
-  spec"). Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §6.2;
-  [design](versions/v0.5.2/design.md) §3.2; [build plan](versions/v0.5.2/build-plan.md) chunk 8.
-- **D605 (2026-12-16): `boxlife`'s field stays inside the embedded
-  `durability` struct (`internal/sim/subsystems.go`, reached as
-  `g.boxlife`), not a field of `Game`,** whose 25 fields stay at their
-  ceiling with no G8 raise; it leaves `durability` when `boxlife`
-  becomes a package (chunk 13). Owner's ruling on chunk 8 ("keep it in
-  durability"). Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 8, 13.
-- **D606 (2026-12-16): inside a flow group, trees follow their source's
-  order; the transfers', durability's visiting order.** Precision
-  implied by MS §4 item 2: a reload sorts the transfers, so the add
-  order (the probe's D-a) breaks snapshot and resume. Spec-writer, no
-  new rule. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §7.2;
-  [design](versions/v0.5.2/design.md) §4.2; [build plan](versions/v0.5.2/build-plan.md) chunks 14, 16.
-- **D607 (2026-12-16): the Go tick benchmarks' drift at wave 2 is
-  accepted; every wave gate records them from now on.** Wave 2's
-  scenarios passed M1 (worst +2.9 %), but `BenchmarkTick` ran +6.6 %
-  over M0 and `BenchmarkTickHardware` +6.0 %, likely chunk 7's leaf
-  packages changing what inlines. M1 still gates on the scenarios' means
-  only. Owner's ruling ("accept, watch it"). Now in: v0.5.2
-  [build plan](versions/v0.5.2/build-plan.md) M1, workflow deltas (the results table).
-- **D608 (2026-12-16): no `Game` ceiling is raised for the subsystems'
-  moves; their fields stay grouped in one embedded struct until cut 6.**
-  `boxlife`'s and `disk`'s fields leaving `durability` at chunk 13
-  (D605) would take `Game` to 26–27 fields over its 25. `Game` stays
-  at most 25 fields; G8 stays standing for other cases. Owner's ruling
-  ("keep them grouped"). Now in: v0.5.2
-  [build plan](versions/v0.5.2/build-plan.md) chunks 13, 20, 27.
-- **D609 (2026-12-16): no fact kind for "the entry an action resolves
-  to"; `entryFor` is gone.** The arrival fact carries the waiting
-  actions, the coordinator applies each through the player's entry; a
-  line installs inside `site` (`installPart`), its reach replanned.
-  Chunk 10 built it so; the architect judged it design §3.1's intent.
-  Spec-writer, under delegation; no rule of the game changes. Now in:
-  v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §6.1;
-  [design](versions/v0.5.2/design.md) §3.1.
-- **D610 (2026-12-16): `boxlife.settle` returns its own result type,
-  one row per value in `sim`'s table, at chunk 12 (12b).** So `site`
-  never exports kinds only `boxlife` produces, and its API is captured
-  once; at chunk 13 the type just moves with `boxlife`. Architect's
-  recommendation, landing chosen by spec-writer under delegation. Now
-  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 12, 13.
 - **D611 (2026-12-16): the tests that force a box's or the books'
   state keep doing so through a test seam in `boxes` and `books`.**
   Exported `Force…` assignments, one file per package, the generation
@@ -2417,195 +2218,6 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   under delegation; for the owner's end review. Now in: v0.5.2
   [master spec](versions/v0.5.2/master-spec.md) §7.2;
   [build plan](versions/v0.5.2/build-plan.md) chunks 15, 17.
-- **D619 (2026-12-16): the spec follows chunk 15's layout and order.**
-  In the tick the layout has one site, `layoutStep` at the run phase's
-  end; outside it, once at build and once in `Restore` (the outputs are
-  the last layout's). The pushes end before that layout, not at the flow's
-  start, else removed trees stay in the input (D592 proof: ff42284b's
-  message). `site`'s revision moving at each replan only over-marks.
-  Spec-writer, under delegation; for the owner's end review. Now in:
-  v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §7.1, §7.2, §7.4,
-  §11.1; [build plan](versions/v0.5.2/build-plan.md) v24, chunks 15, 16.
-- **D620 (2026-12-16): `traffic` fills the boxes' input through concrete pointers.**
-  The interface fill cost first-server +17.7 % over M0; this one +1.0 %.
-  The architect's design; the driver's call under the owner's hand-over,
-  for the owner's end review. Now in: v0.5.2 [design](versions/v0.5.2/design.md)
-  §4.3; [build plan](versions/v0.5.2/build-plan.md) v25, chunks 16, 17.
-- **D621 (2026-12-17): chunk 19 gives durability's six types their logic, in three thirds.**
-  Chunk 18b split the six types by file only; 93 of their `Game` methods
-  remain. 19a moves them onto the types (concrete pointers, never
-  `*Game`; transfers returns its end or failure outcome to the front);
-  19b restores, 19c losses, the front, the view; chunk 20 stays a move,
-  in wave 8. Not an 18c (one more wave), not one `Durability` receiver
-  (MS §8's god object). M1 interleaves M0's revision with the wave's
-  (one build moves ±15 ns by layout). The architect's wave 7 review;
-  the driver's call under the owner's hand-over, for the owner's end
-  review. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md)
-  §4 item 9; [build plan](versions/v0.5.2/build-plan.md) v27, chunks
-  19, 20, M1.
-- **D622 (2026-12-17): the split guard — "split" is the code's end state, and the check refuses a split by file.**
-  Chunk 18b met "marked split, passes the checks" by sorting 93 `Game`
-  methods into owner files, which the ownership check attributes to the
-  file's owner; and its Done when named the check, not the code. Two
-  measures: 19a tightens the check (a split or done owner's `files` may
-  name no coordinator type, `Game`, `entryGame`, `effectGame`; it fails
-  today on the six durability owners alone); chunks 19–27's Done whens
-  state which type holds which logic and what `Game` loses. Cut 3's
-  "nothing on `Game`" keeps the exported one-line reads until chunk 26
-  (MS §10.3). The driver's call under the owner's hand-over, for the
-  owner's end review. Now in: [build plan](versions/v0.5.2/build-plan.md)
-  v28, workflow deltas, chunks 19–24, 26, 27.
-- **D623 (2026-12-17): chunk 19's last two thirds follow the code after 19a; the coordinator may answer durability's declared asks.**
-  The architect's mid-wave check (ON COURSE): 19c keeps today's phase
-  order (losses before the has-work test), folds `durabilityState`
-  into the front and ends `durAsks` and the restores' interim adapter;
-  transfers returns what it shipped (option (a)); 19b gives the
-  restores the tests' holder and one asks interface. Site joins left
-  as asks stay the coordinator's answer at chunk 20, keeping 20 a move.
-  The driver's call under the owner's hand-over, for the owner's end
-  review. Now in: [build plan](versions/v0.5.2/build-plan.md) v29,
-  chunks 19, 20.
-- **D624 (2026-12-17): wave 8's gate re-keys four baseline entries; no
-  figure is accepted worse.** `go.complexity_over_15`:
-  `(*Game).restoreStart` (18) becomes `(*restores).start` in
-  `internal/sim/durability/restore.go`, same complexity, the function
-  moved by chunks 19 and 20. `go.shape.file_lines.offenders`:
-  `internal/sim/losses.go` (798) and `internal/sim/restore.go` (1350)
-  become `internal/sim/durability/losses.go` (637) and
-  `internal/sim/durability/restore.go` (1038), the same files moved by
-  chunk 20b, their excess lower. Chunk 19a's `(*Table).record` of the
-  ownership check (17) was a new entry and is split by record kind, not
-  accepted. The per-package coverage of `internal/sim` reads 86.3 against
-  88.6 because chunk 20b moved durability's covered code into
-  `internal/sim/durability` (91.9); the two together read 88.7 (statements
-  covered, deduplicated across runs: 5415 of 6105), the total 88.4 against
-  88. Attribution, not lost coverage: the baseline reads `internal/sim`
-  at 86.3 and adds `internal/sim/durability` at 91.9 (the driver's call
-  under the owner's hand-over, `make quality-baseline` committed with
-  this entry; the nested packages' coverage added as measured; four
-  figures `make quality-baseline` read lower within their run-to-run
-  noise, `avail`, `save`, `session` and the UI's `durability.ts`, kept
-  at their committed values; none other worse). For the
-  owner's end review. Now in: v0.5.2 wave 8 gate,
-  [quality](../docs/quality.md).
-- **D625 (2026-12-17): G6: cuts 4–6 are built in v0.5.2.** The owner's
-  ruling after wave 8's report: go on to chunks 21–27 in this release;
-  the release gate follows wave 11. Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v30, G6, the release gate.
-- **D626 (2026-12-17): the architect's wave 8 findings are fixed in this
-  release.** The owner's ruling on F1 ("fix it"): chunk 28, in wave 9,
-  splits a restore's phase, leg and way state off `restoreState` (24
-  fields, its exception line said "removed by cut 3" with no chunk to
-  do it). F2, `Front` at 40 methods, goes in the same chunk (same package;
-  one seam type, as 20a's); F3, `"unlock_actions"` declared three times,
-  in chunk 25, which already changes `sim/effects.go`. Chunk 23 changes
-  the site's calls in 28's files, so it follows 28 in the wave. Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v30, chunks 23, 25, 28.
-- **D627 (2026-12-21): wave 9's preflight corrections.** Chunk 23 waits
-  for 21 as well as 28 (21 changes `segments.go` and `boxes.go`, where 23
-  changes the site's calls); the three chunks take the preflight's atoms;
-  chunk 21's open-ended file list is replaced by the files the code names,
-  its coordinator methods' homes chosen in the owner's stead (the flow's
-  layout to a new `flow_layout.go`, the availability to `effects.go`,
-  `consistency` to `decode.go`). Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v31, chunks 21, 23, 28.
-- **D628 (2026-12-21): the market's types may call each other (the
-  architect's ruling, mid-wave 9).** Structural, the architect's call,
-  no owner gate: inside the market a type reads and commands its siblings
-  through concrete pointers handed at build, changing another's state
-  only through that type's methods; `segments` at the bottom, holding no
-  market pointer; a pair that would point at each other goes through the
-  front. For chunk 22: `market` exports the added-account callback's type,
-  keyed by the segment's ID, so `sim` reads no market internals. Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v32, chunks 21, 22.
-- **D629 (2026-12-21): the front's exported fields go in 22b (the
-  architect's mid-wave check on chunk 21).** Structural, no owner gate
-  (D622 already settles a front-only API): the 161 coordinator uses of
-  the market front's five exported fields become front commands (the
-  tick's order, the save parts) and one-line reads in `market_reads.go`,
-  the fields unexported, no inner pointers (D613). Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v33, chunk 22.
-- **D630 (2026-12-21): the site's reads reach read-only callers through
-  one value view per inner type (the architect's wave 9 gate, F1).**
-  Structural, no owner gate: `site.View` handed out inner-type pointers
-  against D612 and D613, so its nine accessors went (cbc30143); outside
-  callers use about 45 reads, too many to forward on `View` (40 methods),
-  so chunk 26 extends `View` with one read-only value view per inner
-  type, no pointer in any result. Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v34, chunk 26.
-- **D631 (2026-12-21): the site's inner types are its API (the
-  architect's wave 9 gate).** Structural, no owner gate: 182 calls
-  outside `site` reach an inner type through `hardware.X()`, every write
-  through the owning type's method, all pointing down; a front-only API
-  as the market's (D629) would put about 95 pass-throughs on `Hardware`,
-  which D612 refused. Callers name the type that owns the state; writes
-  only through its methods. Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v34, chunks 26, 27.
-- **D632 (2026-12-21): `Parts` stays at 40 methods (the architect's wave
-  9 gate).** Structural, no owner gate: a new read on the parts goes on
-  `Inventory` (stateless), never on `Parts`; anything else is an
-  exception the owner grants (G8). Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v34, chunks 24–27.
-- **D633 (2026-12-21): wave 10's preflight corrections.** Chunk 22 takes
-  `specification_package_dependencies` with a Revision (`market`'s
-  imports outside `sim`, `rng` among them); chunk 24 takes
-  `module_internal_packages` (Revision: `monitoring` joins the list) and
-  its capture; chunk 25 takes the `Game`/`EffectGame` atoms (no
-  Revision) and states that exporting `scenario`'s unexported
-  `effectUnlockActions` and removing durability's copy are its work.
-  Now in: [build plan](versions/v0.5.2/build-plan.md) v35, chunks 22,
-  24, 25.
-- **D634 (2026-12-21): `monitoring.Source` names no model or subsystem
-  type; adapters in `sim` (decided in the owner's stead).** Keeps
-  `specification_package_dependencies` true unchanged ("monitoring
-  imports only the leaves") and `monitoring` free of model packages, as
-  design §2 has it; `Source` names `monitoring`'s own types, Go's and
-  `money`/`registry`/`scenario`'s. The exact signature is the chunk
-  owner's, recorded at the capture. Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v35, chunk 24, deltas.
-- **D636 (2026-12-21): the market's reads go through one value view per
-  inner type (the architect's check of 22a's seam, R1).** Structural,
-  the architect's call, no owner gate; amends D629's "one front method"
-  per read: every read on the front would make it about 75 methods. The
-  front keeps the commands, the tick order, build, events and one
-  save-parts entry; `Accounts()` and its siblings return read-only
-  values hiding the pointer; chunk 26's `market.View` forwards them, as
-  D630 for `site`. Now in: [build plan](versions/v0.5.2/build-plan.md)
-  v36, chunks 22, 26, 29.
-- **D637 (2026-12-21): 22b reshapes the market's API in `sim`; the move
-  is chunk 29 (decided in the owner's stead).** The architect's changes
-  for 22b (seam out of the front through `SeamOf`, named Force writes,
-  no inner pointer by any route, exported kinds, front at most 40) on
-  top of the 161 uses of D629 and the move would pass one session; the
-  move, nearly mechanical once the API is front-only, is the inserted
-  chunk 29, the third part of chunk 22, in wave 10 before 24 and 25.
-  Now in: [build plan](versions/v0.5.2/build-plan.md) v36, chunks 22,
-  24, 25, 29, gates, waves.
-- **D638 (2026-12-21): the market's views change no state and leak no
-  pointer by any route; one route to each read (the architect's wave 10
-  gate, F1–F3, F5).** Structural, the architect's call, no owner gate;
-  applied as chunk 26's changes, no fix chunk: `SettleAnniversary` a
-  front command, `HasGroups` and a groups value, `Step(i)` for `Path`,
-  the five getters on `market.View`, the ownership test following calls.
-  Now in: [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
-- **D639 (2026-12-21): `Game.Offers()` stays a coordinator read (F4;
-  decided in the owner's stead).** It joins the market's offer info with
-  the effects registry's texts, which the market doesn't own. Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
-- **D640 (2026-12-21): chunk 26 narrows the direction table (F7;
-  decided in the owner's stead).** `sim/market` loses `sim/boxes`,
-  `sim/boxlife`, `sim/disks`, `sim/site`; `sim/monitoring` loses
-  `detmath`, `registry`, `notice`: none imported, and an unused
-  allowance would let the market reach `site` unreviewed. Code, so a
-  chunk's, not the sync's. The three `intText` copies are a one-line
-  `strconv` call, not a rule: no chunk. Now in:
-  [build plan](versions/v0.5.2/build-plan.md) v37, chunk 26.
-- **D641 (2026-12-21): chunk 27's schedule is the market's `EventBook`
-  by pointer and owns the duration draw (F6; decided in the owner's
-  stead).** The build-time copy of the events' slice header holds only
-  while no event is added after build; the draw is a decision, not an
-  adapter's. Now in: [build plan](versions/v0.5.2/build-plan.md) v37,
-  chunk 27.
 - **D642 (2026-12-21): wave 11's preflight corrections.** Chunk 26 lists
   the five getters' callers, `Game`'s read files, the exceptions list and
   the owners table, names its view files (none in `traffic` or
@@ -2717,3 +2329,17 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   ([atom](../docs/rule_preconditions_depend_on_visible_state.atom.md)).
   Now in: [sites and hardware](sites-and-hardware.md) §5 and the actions,
   [repair hardware](../ui_ux/flows/repair-hardware/handoff.md).
+- **D657 (2026-12-22): v0.5.2 is released on a short review in place of
+  the full release gate (the owner: "ok have a short review then, if
+  pass, tag this version").** The review of a60a58a5..`main` passed. Read
+  as waiving the gate's items not run: M1's idle-host re-measure
+  (first-server +7.9 % at wave 12's gate, whose merge the owner
+  approved), M4, `make whole-game`, `make image-check`, G9 line by line
+  (`sim.Game` stays under its lease, D650). Now in: the
+  [build plan](versions/v0.5.2/build-plan.md#release-gate) v45;
+  [release notes](versions/v0.5.2/release-notes.md).
+- **D658 (2026-12-22): v0.5.2's closed record is archived** in
+  [archive/v0.5.2/](archive/v0.5.2/README.md): D577–D610, D619–D641,
+  O89, O92, O93. D611–D618 and D642 onwards stay live: some hold calls
+  no recorded review covers. v0.5.1's record waits for its own archive.
+  Spec-writer's.

@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "restore-partial",
     "sha256": "d656383a7b17c33fb36426e7338f3e5ca59eed899915408c671245b3f1f1cd4d",

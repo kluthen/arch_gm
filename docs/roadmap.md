@@ -47,7 +47,7 @@ where they first fit, as material for that version's events.
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
 | v0.5 | Data durability: more boxes, then backups and restore | That one box at the entry is a single point of failure and a box down fails only the journeys through it; that replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.5.1 | **Code quality:** a refactor, no new behaviour | (Same game; the engine and the UI reorganised so the next versions cost less) |
-| v0.5.2 | **The engine reorganized:** the engine decoupled, no new behaviour (not specified yet) | (Same game; the engine's parts separated so the next versions cost less) |
+| v0.5.2 | **The engine reorganized:** the engine decoupled, no new behaviour (released 2026-12-22) | (Same game; the engine's parts separated so the next versions cost less) |
 | v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
 | v0.6.1 | **The tick cost** | (Same game, cheaper per tick) |
 | v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
@@ -402,8 +402,9 @@ comes next, before v0.6. Durability's ports designed and durability
 extracted from the game (its cycle with the site hardware and
 continuous shipping among it, spec D572); the flow plan extracted with
 its slots (the flow's seams v0.5.1 left unbuilt, spec D576); the rest
-of the game object's coupling. No new behaviour. Not specified yet:
-its scope comes from its own design and spec session.
+of the game object's coupling. No new behaviour but bug fixes.
+Released 2026-12-22 (spec D657):
+[release notes](../specs/versions/v0.5.2/release-notes.md).
 
 
 ### v0.6: observability and alerting

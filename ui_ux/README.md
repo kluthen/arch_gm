@@ -5,6 +5,7 @@
 > - *New:* v0.5's second part, durability, at the root ([The Root](#the-root): v0.5's durability at the root)
 > - *New:* v0.5 frozen in [versions/v0.5/](versions/v0.5/README.md), its specimens with it (the introduction; [The Root](#the-root): v0.5's specimens)
 > - *Changed:* the root's version (the introduction); finding v0.5's changes ([The Root](#the-root): Through v0.4; Finding v0.5's changes)
+> - *New:* v0.5.2's two corrections at the root, with no frozen copy of their own (the introduction; [The Root](#the-root): Finding v0.5.2's changes)
 > - *Removed:* v0.4's marks at the root, kept in [versions/v0.4/](versions/v0.4/README.md)
 
 The interface design for arch_gm's browser UI, which v0.2 adds to the
@@ -54,6 +55,15 @@ The owner's end review of the calls made in the owner's stead is still
 to come; a change it asks for becomes a correction. The root keeps
 v0.5's marks until design work on the next version starts.
 
+**[v0.5.2 new]** v0.5.2, the engine reorganized
+([release notes](../specs/versions/v0.5.2/release-notes.md)), is
+released. It had no design round: two handoffs changed, to say that a
+disk failure can halt a rebuild. It has no folder in `versions/`: its
+design is [versions/v0.5/](versions/v0.5/README.md) with those two
+corrections, which the root holds and marks, and the release tag
+`v0.5.2` keeps. `versions/v0.5/` keeps the earlier words, which are what
+v0.5 shipped.
+
 ## The Root
 
 What the root holds, and how its changes are found.
@@ -68,6 +78,12 @@ What the root holds, and how its changes are found.
   (`grep -rn "v0.5 new\|v0.5 changed" ui_ux`); a document new in v0.5
   says so under its title. The token source marks its v0.5 blocks in
   comments.
+- **[v0.5.2 new]** **Finding v0.5.2's changes.** The two changed
+  handoffs, [flows/repair-hardware](flows/repair-hardware/handoff.md)
+  and [screens/game](screens/game/handoff.md), carry a "Changes since
+  v0.5" block, and their changed items `[v0.5.2 new]` or
+  `[v0.5.2 changed]`
+  (`grep -rn "v0.5.2 new\|v0.5.2 changed" ui_ux`).
 - **v0.3's specimens.** v0.3's new components are drawn, in every
   state, in [specimens/](specimens/index.html), as v0.2's were before
   its build. They are review material, not design source, and stay at
