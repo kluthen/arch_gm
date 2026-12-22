@@ -61,7 +61,9 @@ const goldenCadence = time.Hour
 // its end, and must end as the full replay does (resume). A case written by
 // hand is also rebuilt from its sources, and must give the same save. With
 // -update-golden it rewrites the files instead: a case with sources rebuilt
-// from them, a recorded case re-recorded.
+// from them, a recorded case re-recorded. The cases run in parallel: they
+// share the registries alone, read only once registered, and each reads and
+// writes its own folder.
 // @test-link [[specification_golden_layout]]
 func TestGolden(t *testing.T) {
 	set := registry.NewSet()
@@ -85,6 +87,7 @@ func TestGolden(t *testing.T) {
 	}
 	for _, dir := range slices.Sorted(maps.Keys(cases)) {
 		t.Run(filepath.Base(dir), func(t *testing.T) {
+			t.Parallel()
 			if *updateGolden {
 				rewrite(t, set, dir)
 				return

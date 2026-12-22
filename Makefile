@@ -61,8 +61,9 @@ build: web
 build-go: check-env-go
 	$(GO_BUILD)
 
-# The Go tests run without the webui tag (MS §11.3). internal/save takes over
-# 11 minutes under the race detector, past go test's 10-minute default.
+# The Go tests run without the webui tag (MS §11.3). internal/save's golden
+# cases take some 13 minutes of one core under the race detector: they run in
+# parallel, and the timeout leaves room for a slow or busy runner.
 test: test-go test-web
 
 test-go: check-env-go
