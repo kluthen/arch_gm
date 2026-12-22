@@ -267,18 +267,18 @@ flowchart TD
   ([screens/game](../../screens/game/handoff.md#formats), Formats:
   Wait). The array's chip reads "○ REBUILDING" when the state is known,
   "? NOT KNOWN" otherwise.
-- **Runs to its end.** A rebuild cannot be stopped; it counts as in
-  progress until its scheduled end, whatever happens to the array.
+- **Runs to its end.** A rebuild cannot be stopped, and counts as in
+  progress until its scheduled end unless a disk failure loses its
+  array, which halts it at once.
 - **Finished.** The `rebuild_finished` notice (`○ INFO`); the array
   reads "● OK" on the re-read.
-- **Failed.** The `rebuild_failed` notice (`◆ CRITICAL`), worded by
+- **Failed.** The `rebuild_failed` notice (`◆ CRITICAL`) is worded by
   its `cause`: `unreadable_sector` (a disk could not read a sector
   back) or `member_failed` (another disk of the array failed during the
   rebuild) ([screens/game](../../screens/game/handoff.md#notice-wording),
-  Notice Wording: rebuild_failed). The array reads "◆ LOST" and the box
-  is down. Where the site is attended or sensed, the loss may show as
-  "◆ LOST" before the rebuild's scheduled end; the rebuild's line then
-  goes. The notice comes when the server sends it.
+  Notice Wording: rebuild_failed), sent at the failure for
+  `member_failed` and at the scheduled end for `unreadable_sector`; the
+  array reads "◆ LOST", the box is down and the rebuild's line goes.
 - **Lost array.** The player swaps every failed member (each through
   Swapping), then presses "Rebuild array" again, which starts the
   reinstall: the box's `action` `reinstall`, "Reinstalling · ends

@@ -31,6 +31,6 @@ What the player can know of the hardware is one projection of the state, compute
 internal/sim/site/known.go: the projection, its comparison, KnownSite, ShownAction, HardwareRev and the per-box no-data flag; internal/sim/observables.go: Value, OmniscientValue and the hardware observables; internal/sim/site/rebuild.go: the player's-boot flag in a site box's work row; internal/sim/tick.go: the comparison after the flow phase; internal/sim/site/known.go and front.go: hardware_rev in the section; internal/session/observe.go: Session.HardwareRev and the views' readings; internal/stream/frames.go and messages.go: the frame's hardware_rev.
 
 ## EXPECTATION
-- A failure on an unattended, unsensed site moves nothing the projection holds and leaves hardware_rev still.
+- A failure on an unattended, unsensed site leaves hardware_rev still, unless it halts the player's rebuild: the box's shown action then ends and hardware_rev moves.
 - With the sensor and the site reachable, the same failure moves it by one.
 - A game restored from its encoding gives the same hardware_rev at every later tick as the game played on.
