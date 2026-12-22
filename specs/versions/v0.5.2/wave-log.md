@@ -3414,6 +3414,16 @@ or a new kind of charge (`ledger`, `books`); no check reports a
 package missing from `owners.txt`; four scenario/validate/view types
 at their ceilings. Left: README's open issues lack ISS-013/014 and
 `issues/README.md` lists ISS-006/008/009 open though closed;
-`docs/quality.md` omits the view rule; `specs/README.md`'s phase and
-status lines; stale file names in `subsystems.go`, `state.go` comments.
-The owner also asked for a methodology audit of v0.5.2 (a reviewer).
+`docs/quality.md` omits the view rule; stale file names in
+`subsystems.go`, `state.go` comments.
+- **D648** (spec-writer, cd93c417): `growth.md` signed off stable
+  (195cbfee marked it). `specs/README.md` and the versions' READMEs
+  brought to the record (v0.5.1 all six waves merged and pushed; v0.5
+  pushed). For the owner: v0.5.1's release gate has no record of being
+  run or waived; O87 (v0.5.1's halving of `Game`'s excess) still open,
+  closable on v0.5.2's 485 → 58.
+- **Methodology review** (reviewer, at the owner's request):
+  [methodology-review.md](methodology-review.md). Fit: good at
+  protecting behaviour, weak at projecting the end state. Eight of its
+  nine recommendations are the dev team's shared method, not this
+  repository.
