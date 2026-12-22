@@ -106,6 +106,8 @@ func gameType(t *testing.T, fset *token.FileSet, files []*ast.File) *types.Named
 	return p.Scope().Lookup("Game").Type().(*types.Named)
 }
 
+// @test-link [[specification_sim_package_views]]
+// @test-link [[specification_sim_join_reads]]
 func TestTheViewsPromoteEachNameOnce(t *testing.T) {
 	fset := token.NewFileSet()
 	names, err := filepath.Glob("*.go")
@@ -190,6 +192,9 @@ func viewRead(m reflect.Value) (out string) {
 
 // The views and the joins are bound once, at build: a game just restored reads
 // its own state, the one saved.
+//
+// @test-link [[specification_sim_package_views]]
+// @test-link [[specification_sim_join_reads]]
 func TestTheViewsOfARestoredGameReadItsState(t *testing.T) {
 	games := map[string]*Game{"durability": durGame(t), "hardware": newHardwareGame(t, Options{})}
 	step(t, games["hardware"], 3600)

@@ -23,10 +23,10 @@ Durability's policies, copies, estimates, transfers, media and shipping each car
 - A transfer's end or failure is returned by transfers as an outcome, not acted on by it. The durability front (Front.Move and the phase's handing on) hands the outcome on to policies, copies or media, in the order the code has today, so transfers calls none of them and the call cycle among copies, media, policies, restores and transfers is cut.
 - A transfer's reads of its source's rate and way are read-only asks transfers makes of the source, through an interface transfers declares (transferAsks), answered by the front.
 - The saved state's checks of a transfer's source run where the decoder holds both records, not inside transfers.
-- The nine exported reads (run reports, policies, policy action and backup checks, copies, estimate, runs, disks, window) are methods of the durability view, and stay on the game as one-line delegations in the coordinator's durability_reads.go.
+- The nine exported reads (run reports, policies, policy action and backup checks, copies, estimate, runs, disks, window) are methods of the durability view, which the game embeds among the packages' views; the game declares no delegation to them.
 
 ## TECHNICAL INTERFACE
-internal/sim/durability: policies.go, copies.go, estimate.go, transfers.go, transfer_trees.go, transfer_codec.go, couriers.go, continuous.go (shipping), media.go, holders.go; front.go and coordinator.go (the front handing outcomes on); durability_view.go (the reads); parts.go (the saved transfer's source checks); internal/sim durability_reads.go (the game's one-line reads).
+internal/sim/durability: policies.go, copies.go, estimate.go, transfers.go, transfer_trees.go, transfer_codec.go, couriers.go, continuous.go (shipping), media.go, holders.go; front.go and coordinator.go (the front handing outcomes on); durability_view.go (the reads); parts.go (the saved transfer's source checks); internal/sim views.go (the view embedded).
 
 ## EXPECTATION
 - No method of the six types names the game, and no field of theirs holds it.

@@ -26,7 +26,7 @@ The scenario layer of availability becomes game state that only grows, read by t
 - A scenario without an unlock effect has no such section; its availability is the file's, as before.
 
 ## TECHNICAL INTERFACE
-internal/sim/offers.go: the game's availability, buildAvailability, Game.AvailableActions() and Game.AvailableSizes(box); internal/sim/effects.go: UnlockActions, UnlockSizes and the availability section; internal/sim/encode.go: the section's registration; internal/avail/avail.go: List reads it.
+internal/sim/availability.go: the availability, a coordinator type of its own with its build, unlocks (unlockActions, unlockSizes), section encoder and decoder, and availabilityReads, whose AvailableActions() and AvailableSizes(box) return copies and are reached on the game; internal/sim/ports.go: the effects' adapter calling the unlocks; internal/sim/conditions.go: the availability section and its presence; internal/sim/encode.go: the section's registration; internal/avail/avail.go: List reads it.
 
 ## EXPECTATION
 - After an accepted offer unlocks a size, resize to it appears in the listing at the next tick the game is at; before, it did not.

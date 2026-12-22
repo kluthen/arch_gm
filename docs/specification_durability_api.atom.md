@@ -26,7 +26,7 @@ Durability is a package of its own, so the engine's coordinator reaches it only 
 - The game holds durability in one field, front, holding nothing of durability's beside it; the disks' and boxlife's fields sit with it in one embedded struct of the game.
 
 ## TECHNICAL INTERFACE
-internal/sim/durability (front.go, coordinator.go, durability_view.go, parts.go, presence.go, the seams *_seam.go and the types' files); internal/sim durability.go, durability_aliases.go, durability_reads.go, subsystems.go, state.go, encode.go, decode.go; internal/deps_test.go.
+internal/sim/durability (front.go, coordinator.go, durability_view.go, parts.go, presence.go, the seams *_seam.go and the types' files); internal/sim durability.go, durability_aliases.go, views.go, subsystems.go, state.go, encode.go, decode.go; internal/deps_test.go.
 
 ## EXPECTATION
 - sim names of durability only the game's field, the front's calls, the save parts and the one-line reads.
