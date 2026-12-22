@@ -3472,3 +3472,24 @@ M1 stays the acceptance item. Plan v44 (1316ec7e). κ = 1 (bench).
 - **The owner's sequence to the close:** wave 12, then a reviewer over
   every change since wave 11's merge, then the release gate, the
   archive, the cleanup, the tag and the push.
+
+### Chunk 31 merged (6041d5fd, merge 9d9cd283)
+
+Builder; Done when met: `dueAnnouncements` reads only the kept and
+later-added events (`TestDueAnnouncementsReadsOnlyTheAnnouncedAhead`,
+a counting `EventBook`, red before); the indexes derived at hand-over,
+never encoded; `finish` returns at once without a running push (its
+place unchanged); a push added after build still announced; no golden,
+report, save byte or order test moved; 0 allocs/op. Probe
+(`BenchmarkTickLayers` queue, first-server, three interleaved rounds):
+base 53.7, indexes alone 49.4, `finish` alone 51.4, both **47.0**
+(−13 %). `archgm bench` first-server: M0 352.2, base 394.6, chunk
+**359.3** (−8.9 % vs base, +2.0 % vs M0 in the same rounds; loads
+1.05–1.93; a fourth round at load 2.7 left out). Risk: the kept list
+assumes an event's announce and conditionality fixed after hand-over
+and events only appended (true today). The queue layer is still ~4 ns
+over M0; the checks layer ~34 vs 25 (chunk 32). `main` merged in after
+(the ownership coverage check, the issues).
+
+Figures: 1 agents, 32 tool calls, 1.8M tokens in / 20k out, max
+context 96k, $0.59 at API prices.

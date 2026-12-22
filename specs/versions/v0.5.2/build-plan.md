@@ -2650,7 +2650,8 @@ Architecture doc: §3, §7
 
 ### Chunk 31 — The queue layer: the pushes' quiet tick
 
-Status: ready
+Status: merged (w12, 9d9cd283)
+Record: 6041d5fd; queue layer 53.7 → 47.0 ns/tick, first-server 394.6 → 359.3 (M0 352.2 in the same rounds; loads 1.05–1.93). Base built from 952d9a1d (same hot code as 278a0cd2).
 Wave: 12
 Owner: builder
 Depends on: chunk 30
