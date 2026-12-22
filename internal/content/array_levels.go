@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[specification_hardware_kind_registries]]
-// @spec-link [[rule_array_levels_and_states]]
-// @spec-link [[module_content]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // arrayLevel is an array level (MS v0.4 §6.3, §8.3): the number of disks it
@@ -17,6 +13,7 @@ type arrayLevel struct {
 
 func (l arrayLevel) Disks() registry.Count { return l.disks }
 
+// @spec-link [[rule_array_levels_and_states]]
 func (l arrayLevel) Tolerates(disks int) int {
 	if l.mirror {
 		return disks - 1
@@ -37,6 +34,9 @@ func (l arrayLevel) Reads(disks int) int {
 }
 
 // arrayLevelEntries are v0.4's array levels, in the order of MS v0.4 §8.3.
+// @spec-link [[specification_hardware_kind_registries]]
+// @spec-link [[rule_array_levels_and_states]]
+// @spec-link [[module_content]]
 func arrayLevelEntries() []registry.Entry[registry.ArrayLevel] {
 	const values = "None: it takes no parameter; the array lists its disks."
 	entry := func(name string, level arrayLevel, summary, teaches, whenToUse, sees string) registry.Entry[registry.ArrayLevel] {

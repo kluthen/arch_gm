@@ -1,11 +1,5 @@
 package content
 
-// @spec-link [[rule_objective_customer_count]]
-// @spec-link [[rule_guidance_customer_count_is_a_floor]]
-// @spec-link [[rule_objective_customer_count_per_segment]]
-// @spec-link [[rule_objective_on_or_during]]
-// @spec-link [[api_registry_entry_interfaces]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -16,15 +10,22 @@ import (
 type customerCount struct{}
 
 // Modes: on and during, on the end by default.
+// @spec-link [[rule_objective_customer_count]]
+// @spec-link [[rule_objective_on_or_during]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (customerCount) Modes() registry.ObjectiveModes {
 	return registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}
 }
 
 // CashFloor: customer_count is not judged on cash.
+// @spec-link [[api_registry_entry_interfaces]]
 func (customerCount) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
 
 // Holds: at least at_least customers, in its segment when it names one,
 // else in every segment.
+// @spec-link [[rule_objective_customer_count]]
+// @spec-link [[rule_objective_customer_count_per_segment]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (customerCount) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	n := in.Customers
 	if id, ok := p["segment"]; ok {
@@ -34,6 +35,7 @@ func (customerCount) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	return n >= value(p, "at_least", registry.Integer).Int
 }
 
+// @spec-link [[rule_guidance_customer_count_is_a_floor]]
 func customerCountEntry() registry.Entry[registry.Objective] {
 	return registry.Entry[registry.Objective]{
 		Name: "customer_count",

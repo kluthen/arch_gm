@@ -1,13 +1,6 @@
 package market
 
-// @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_offer_state]]
-// @spec-link [[specification_offer_answer_actions]]
 // @spec-link [[specification_availability_state]]
-// @spec-link [[specification_accept_run_entry_point]]
-// @spec-link [[req_offers]]
-// @spec-link [[rule_offer_accept_decline_lapse]]
-// @spec-link [[rule_offer_answer_actions]]
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[specification_segment_activation]]
 
@@ -78,6 +71,7 @@ type offer struct {
 // not state. It reads the segments, to name the segment an effect's id
 // stands for, through a pointer handed once; the effects themselves run in
 // the coordinator, which answers an offer.
+// @spec-link [[specification_sim_market_front]]
 type offers struct {
 	list   []offer
 	opened bool
@@ -92,6 +86,7 @@ type offers struct {
 }
 
 // Open hands the offers their ports (the events excepted, built later).
+// @spec-link [[specification_sim_market_front]]
 func (of *offers) open(sc *scenario.Scenario, set *registry.Set, c clock, out *noticeOutbox, segs *segments) {
 	of.sc, of.set, of.clock, of.out, of.segs = sc, set, c, out, segs
 }
@@ -161,6 +156,8 @@ func (of *offers) infos() []OfferInfo {
 // receive opens the offer of event i, or of its background occurrence n
 // counted from 0, at tick tick, with offer_received: its index, and
 // whether the game accepts it at once (an accept run).
+// @spec-link [[specification_offer_state]]
+// @spec-link [[specification_accept_run_entry_point]]
 func (of *offers) receive(i int, n, tick int64) (int, bool) {
 	ev := of.events.Event(i)
 	o := offer{event: i, opened: tick, answered: -1, rank: -1}
@@ -181,6 +178,8 @@ func (of *offers) receive(i int, n, tick int64) (int, bool) {
 // answer answers open offer k at tick tick: accepted, it takes the next
 // acceptance rank, and answer reports it, its effects to apply; declined,
 // it closes with offer_declined.
+// @spec-link [[specification_offer_state]]
+// @spec-link [[rule_offer_accept_decline_lapse]]
 func (of *offers) answer(k int, accept bool, tick int64) bool {
 	o := &of.list[k]
 	if o.status != OfferOpen {
@@ -200,6 +199,7 @@ func (of *offers) answer(k int, accept bool, tick int64) bool {
 
 // accepted gives accepted offer k's offer_accepted at tick tick, once its
 // effects have applied.
+// @spec-link [[rule_offer_accept_decline_lapse]]
 func (of *offers) accepted(k int, tick int64) {
 	o := &of.list[k]
 	id, t := of.offerID(o), of.terms(o).Title
@@ -232,6 +232,7 @@ func (of *offers) byRank() []int {
 // lapse runs at the end of tick t's queue phase, after its player actions:
 // every offer still open whose deadline is t lapses, with offer_lapsed, in
 // opening order.
+// @spec-link [[rule_offer_accept_decline_lapse]]
 func (of *offers) lapse(t int64) {
 	for k := range of.list {
 		o := &of.list[k]
@@ -246,6 +247,8 @@ func (of *offers) lapse(t int64) {
 }
 
 // openIndex is the index of the open offer of that id, or false.
+// @spec-link [[specification_offer_answer_actions]]
+// @spec-link [[rule_offer_answer_actions]]
 func (of *offers) openIndex(id string) (int, bool) {
 	for k := range of.list {
 		if o := &of.list[k]; o.status == OfferOpen && of.offerID(o) == id {

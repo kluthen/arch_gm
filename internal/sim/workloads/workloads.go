@@ -7,12 +7,8 @@ package workloads
 // customer journey, its classes sharing the boxes' queues, and the events
 // a third party sends that are rejected and lost.
 //
-// @spec-link [[specification_sim_workloads_api]]
-// @spec-link [[rule_workloads_beyond_customers]]
 // @spec-link [[rule_workload_drivers]]
-// @spec-link [[rule_third_party_events_lost_when_rejected]]
 // @spec-link [[rule_call_tree_start_points]]
-// @spec-link [[specification_sim_class_index]]
 
 import (
 	"fmt"
@@ -58,6 +54,7 @@ type ThirdParty struct {
 // Segments is what the workload drivers read of the game's segments, by the
 // segment's index in the scenario: a segment not active reads 0. Defined
 // here, its consumer; the coordinator implements it.
+// @spec-link [[specification_sim_workloads_api]]
 type Segments interface {
 	Activity(i int) float64
 	ActiveCustomers(i int) float64
@@ -173,6 +170,8 @@ func readPath(steps []registry.JourneyStep, boxIndex func(id string) (int, bool)
 
 // AddTrees describes each workload's tree in group g of tr, in file order:
 // an internal workload's first step makes no call.
+// @spec-link [[rule_workloads_beyond_customers]]
+// @spec-link [[specification_sim_class_index]]
 func (w *Workloads) AddTrees(tr *traffic.Traffic, g traffic.Group) {
 	for i := range w.ws {
 		wl := &w.ws[i]
@@ -206,6 +205,7 @@ func (w *Workloads) EachCaller(add func(box, from int)) {
 
 // Arrivals gives each workload its arrivals of the tick starting at now,
 // asked of tr, from its driver, once the segments' activities are read.
+// @spec-link [[specification_sim_workloads_api]]
 func (w *Workloads) Arrivals(now time.Time, tr *traffic.Traffic, segs Segments) {
 	if len(w.ws) == 0 {
 		return
@@ -222,6 +222,7 @@ func (w *Workloads) Arrivals(now time.Time, tr *traffic.Traffic, segs Segments) 
 // sums from tr's results: each workload's arrivals and its successful
 // arrivals, the admitted share end to end; each third party's events not
 // admitted, λ_1 · (1 − p_admit), over its workloads in file order.
+// @spec-link [[rule_third_party_events_lost_when_rejected]]
 func (w *Workloads) AddMinute(t int64, tr *traffic.Traffic) error {
 	for i := range w.ws {
 		wl := &w.ws[i]
@@ -264,6 +265,7 @@ func (w *Workload) Rate() float64 { return w.lastArr / calendar.SecondsPerMinute
 
 // Success is the last minute's successful share of its arrivals; false
 // without traffic enough in it (no data).
+// @spec-link [[rule_workloads_beyond_customers]]
 func (w *Workload) Success() (float64, bool) {
 	if w.lastArr < customers.MinTraffic {
 		return 0, false
@@ -272,4 +274,5 @@ func (w *Workload) Success() (float64, bool) {
 }
 
 // Last is the last minute's events lost.
+// @spec-link [[rule_third_party_events_lost_when_rejected]]
 func (p *ThirdParty) Last() float64 { return p.last }

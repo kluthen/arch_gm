@@ -17,19 +17,9 @@
 // install with the entry's models and doers, and each part row's entries,
 // a swap with its models and doers. The fixtures fail any test whose page
 // reports a Content-Security-Policy violation.
-// @test-link [[rule_ui_offers_exactly_the_listing]]
 // @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_rebuild_array_action]]
-// @test-link [[rule_swap_part_action]]
-// @test-link [[rule_install_part_action]]
-// @test-link [[rule_go_on_site_action]]
-// @test-link [[rule_order_part_action]]
 // @test-link [[rule_open_ticket_action]]
-// @test-link [[rule_site_box_never_resized]]
 // @test-link [[rule_unavailable_actions_absent]]
-// @test-link [[rule_ui_holds_no_rule]]
-// @test-link [[rule_restore_button]]
-// @test-link [[rule_backup_button]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -135,6 +125,8 @@ async function offeredKinds(page: Page): Promise<string[]> {
 }
 
 /** Each box's offer equals the listing's, read again until both agree. */
+// @test-link [[rule_ui_offers_exactly_the_listing]]
+// @test-link [[rule_ui_holds_no_rule]]
 async function expectParity(page: Page, game: string): Promise<void> {
   for (const box of BOXES) {
     await select(page, box.label);
@@ -164,6 +156,9 @@ async function formOffer(page: Page, row: string): Promise<{ models: string[]; b
 }
 
 /** The selected site box's Hardware part offers exactly the listing's hardware entries. */
+// @test-link [[rule_rebuild_array_action]]
+// @test-link [[rule_swap_part_action]]
+// @test-link [[rule_install_part_action]]
 async function expectHardwareParity(page: Page, game: string, box: string): Promise<void> {
   const hardware = page.locator('[data-box-tab="details"] [data-part="hardware"]');
   const l = await listing(page, game);
@@ -223,6 +218,9 @@ async function siteParts(page: Page, game: string): Promise<Map<string, string[]
  * exactly the listing's entries on it and on its parts; the kinds and
  * doers it has checked are returned.
  */
+// @test-link [[rule_install_part_action]]
+// @test-link [[rule_go_on_site_action]]
+// @test-link [[rule_order_part_action]]
 async function expectSiteParity(
   page: Page,
   game: string,
@@ -331,6 +329,7 @@ test.describe("parity with the actions listing", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_site_box_never_resized]]
   test("on a site box's hardware: the repairs and their doers", async ({ page }) => {
     const game = await start(page, "ui-rebuild");
     await expectParity(page, game);
@@ -378,6 +377,8 @@ test.describe("parity with the actions listing", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_restore_button]]
+  // @test-link [[rule_backup_button]]
   test("on the backups part: the restore button and each policy's back up now", async ({
     page,
   }) => {

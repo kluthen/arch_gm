@@ -13,17 +13,7 @@
 // scroller is drawn in a compact box form (chosen by the fit until the
 // player chooses) and scrolled and dragged, never zoomed. Everything it
 // shows is the player view's: a box's state is never shown.
-// @spec-link [[ui_game_screen_regions]]
-// @spec-link [[rule_map_laid_out_from_architecture]]
-// @spec-link [[rule_dots_decorative_until_monitored]]
-// @spec-link [[specification_ui_map_layout_inputs]]
 // @spec-link [[rule_map_nodes_and_lines]]
-// @spec-link [[rule_no_data_never_looks_like_zero]]
-// @spec-link [[rule_gauge_shows_last_and_band]]
-// @spec-link [[rule_ui_reads_player_view_only]]
-// @spec-link [[req_ui_performance_targets]]
-// @spec-link [[req_ui_sites_and_hardware]]
-// @spec-link [[rule_player_location]]
 import {
   computed,
   nextTick,
@@ -192,12 +182,14 @@ const geo = computed(() => tokens.value.geometry);
 
 // --- Layout -------------------------------------------------------------------
 
+// @spec-link [[rule_ui_reads_player_view_only]]
 const state = computed(() => model.state);
 const restoreRoom = computed(() => state.value?.durability != null);
 const boxes = computed(() => state.value?.boxes ?? []);
 const segments = computed(() => state.value?.segments ?? []);
 /** The player view's sites: none in a game without sites, whose map is v0.3's. */
 const sites = computed(() => sitesOf(state.value));
+// @spec-link [[rule_player_location]]
 const player = computed(() => playerLocation(state.value));
 
 /** The box form drawn: the player's choice, else the one the fit chose. */
@@ -240,6 +232,8 @@ const heights = computed(() => heightsOf(drawn.value));
 // In a game with sites, which site each box is on joins it: the frames
 // change only with the architecture and the sites. The lanes' routes give
 // the calls' direction (a route step's `from` to its box).
+// @spec-link [[rule_map_laid_out_from_architecture]]
+// @spec-link [[specification_ui_map_layout_inputs]]
 const architecture = computed(() => ({
   segments: segments.value.map((s) => ({ id: s.id })),
   thirds: thirdPartiesOf(state.value).map((t) => ({ id: t.id })),
@@ -432,6 +426,7 @@ function reveal(node: string | null): void {
 /** Each observable's reading as its gauge holds it (screens/game, Gauge Values: Held value). */
 const held = ref<Record<string, GaugeReading>>({});
 
+// @spec-link [[rule_gauge_shows_last_and_band]]
 function hold(frame: FrameMessage | null): void {
   const next = { ...held.value };
   let changed = false;
@@ -460,6 +455,7 @@ function hold(frame: FrameMessage | null): void {
 watch(() => model.frame, hold);
 watch(boxes, () => hold(model.frame), { immediate: true });
 
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const readings = computed(() => {
   const out: Record<string, Record<string, GaugeReading | null>> = {};
   for (const box of boxes.value) {
@@ -742,6 +738,7 @@ const visible = ref(document.visibilityState !== "hidden");
 const onVisibility = () => (visible.value = document.visibilityState !== "hidden");
 
 /** The dots move only while the game runs, the tab is visible, motion is allowed and the player lets them. */
+// @spec-link [[rule_dots_decorative_until_monitored]]
 const moving = computed(
   () => model.status === "running" && visible.value && !reduced.value && choice.value,
 );
@@ -752,6 +749,7 @@ const phase = ref(0);
 let frameId: number | null = null;
 let startedAt = 0;
 let before = 0;
+// @spec-link [[rule_dots_decorative_until_monitored]]
 function step(now: number): void {
   phase.value = dotPhase(before + (now - startedAt), tokens.value.tempo, tokens.value.dotGap);
   frameId = requestAnimationFrame(step);
@@ -832,6 +830,7 @@ onBeforeUnmount(() => {
 });
 </script>
 
+<!-- @spec-link [[ui_game_screen_regions]] -->
 <template>
   <section
     ref="section"

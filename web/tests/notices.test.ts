@@ -6,11 +6,7 @@
 // in their contract segment's accounts, a lost one included. v0.4's
 // hardware kinds (rule_hardware_notice_kinds) on ui-hardware's names: parts
 // as their row names them, each row's link, and "support tickets".
-// @test-link [[rule_alerts_and_notices_never_look_alike]]
 // @test-link [[rule_ui_reads_player_view_only]]
-// @test-link [[specification_ui_notice_wording]]
-// @test-link [[rule_notice_kinds]]
-// @test-link [[rule_hardware_notice_kinds]]
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -131,6 +127,7 @@ describe("the golden streams' notices", () => {
     }
   });
 
+  // @test-link [[rule_notice_kinds]]
   it("cover the v0.1, v0.3, v0.4 and v0.5 kinds the replays emit", () => {
     expect(new Set(goldenNotices.map((n) => n.kind))).toEqual(
       new Set([
@@ -379,6 +376,7 @@ describe("each v0.3 kind", () => {
     ],
   ];
 
+  // @test-link [[specification_ui_notice_wording]]
   it.each(cases)("%s: %j", (kind, fields, severity, expected) => {
     const n = notice(kind, fields);
     const w = noticeWords(n, ctx);
@@ -389,6 +387,7 @@ describe("each v0.3 kind", () => {
     expect(severityChip(severity).text).toContain(severity.toUpperCase());
   });
 
+  // @test-link [[rule_notice_kinds]]
   it("covers every v0.3 kind of rule_notice_kinds, each in the wording table", () => {
     const v03 = [
       "offer_received",
@@ -482,6 +481,7 @@ describe("each v0.4 hardware kind", () => {
     ...fields,
   });
 
+  // @test-link [[rule_hardware_notice_kinds]]
   it("covers the 13 kinds of rule_hardware_notice_kinds, each in the wording table", () => {
     const kinds = [
       "arrived_on_site",
@@ -616,6 +616,7 @@ describe("each v0.4 hardware kind", () => {
     });
   });
 
+  // @test-link [[rule_hardware_notice_kinds]]
   it("rebuild_failed: the array lost, then each cause; any other cause adds nothing", () => {
     const lost = "Rebuild of App server's array failed: the array is lost.";
     expect(hw("rebuild_failed", { box: "app", cause: "unreadable_sector" })).toMatchObject({
@@ -861,6 +862,7 @@ describe("the server's text", () => {
 });
 
 describe("severityChip", () => {
+  // @test-link [[rule_alerts_and_notices_never_look_alike]]
   it("is an outline chip with its glyph and word, never the alert's tag", () => {
     expect(severityChip("info")).toEqual({ className: "chip chip-info", text: "○ INFO" });
     expect(severityChip("warning")).toEqual({ className: "chip chip-warn", text: "△ WARNING" });

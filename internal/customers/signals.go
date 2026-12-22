@@ -1,12 +1,6 @@
 package customers
 
-// @spec-link [[specification_signal_delay_lines]]
-// @spec-link [[req_signals_without_monitoring]]
 // @spec-link [[rule_signal_delays_fixed]]
-// @spec-link [[rule_support_tickets_notice]]
-// @spec-link [[rule_social_spike]]
-// @spec-link [[rule_refund_requests]]
-// @spec-link [[module_customer_segment]]
 
 import (
 	"math"
@@ -79,6 +73,7 @@ type RefundRequest struct {
 // its length; each signal's accumulator; the tickets that arrived in each
 // of the last 60 minutes; the support_tickets notice's state; and the
 // refund requests' accumulator and those waiting. All of it is state.
+// @spec-link [[module_customer_segment]]
 type Signals struct {
 	p SignalsParams
 
@@ -120,6 +115,7 @@ type Arrivals struct {
 // earlier, then takes in that slot the amount due one delay later. What
 // arrives goes through the signal's accumulator; its whole part arrives,
 // the tickets kept in the minute's slot of the tickets window.
+// @spec-link [[specification_signal_delay_lines]]
 func (s *Signals) Minute(m int64, n, f, b float64) Arrivals {
 	tk := &s.Tickets[m%int64(len(s.Tickets))]
 	s.TicketAcc += *tk
@@ -158,6 +154,8 @@ func (s *Signals) TicketsLastHour() int64 {
 // keep arriving. A notice gives the tickets since the previous one and the
 // minute counting began, the one after the previous notice (0, the start,
 // for the first).
+// @spec-link [[specification_signal_delay_lines]]
+// @spec-link [[rule_support_tickets_notice]]
 func (s *Signals) TicketsNotice(m, tickets int64) (count, since int64, ok bool) {
 	if tickets <= 0 {
 		return 0, 0, false
@@ -176,6 +174,7 @@ func (s *Signals) TicketsNotice(m, tickets int64) (count, since int64, ok bool) 
 // RequestRefunds takes the customers lost unhappy in a minute: refund_share
 // of them, through the refund accumulator, ask for a refund due at the
 // tick due.
+// @spec-link [[rule_refund_requests]]
 func (s *Signals) RequestRefunds(unhappy, due int64) {
 	if unhappy <= 0 || s.p.RefundShare == 0 {
 		return
@@ -188,6 +187,7 @@ func (s *Signals) RequestRefunds(unhappy, due int64) {
 
 // DueRefunds takes the refund requests due at or before tick, and returns
 // how many there are.
+// @spec-link [[rule_refund_requests]]
 func (s *Signals) DueRefunds(tick int64) int64 {
 	var n int64
 	k := 0
@@ -237,6 +237,7 @@ func (s *Signals) Valid() bool {
 // Social is the company's mentions (MS v0.3 §7.5): those that arrived in
 // each of the last 60 minutes, every delayed_signals segment's added in,
 // and the tick of the last social spike, −1 for none. State.
+// @spec-link [[module_customer_segment]]
 type Social struct {
 	Window    [signalWindowMinutes]int64
 	LastSpike int64
@@ -273,6 +274,8 @@ func (c *Social) Last15(m int64) int64 {
 // make a social spike at tick: at least 3, and at least three times the
 // company's baseline for 15 minutes, the last spike at least 6 hours old.
 // A spike is remembered at its tick.
+// @spec-link [[specification_signal_delay_lines]]
+// @spec-link [[rule_social_spike]]
 func (c *Social) Spike(tick, m int64, baseline15 float64) (mentions int64, ok bool) {
 	if c.LastSpike >= 0 && tick-c.LastSpike < spikeGapSeconds {
 		return 0, false

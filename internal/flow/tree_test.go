@@ -44,7 +44,6 @@ func runTree(t *testing.T, in *Input) []Output {
 }
 
 // @test-link [[specification_flow_call_tree]]
-// @test-link [[req_flow_model]]
 // @test-link [[rule_request_holds_upstream_box]]
 func TestTreeArrivalsAndHold(t *testing.T) {
 	in := treeInput()

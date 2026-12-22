@@ -7,13 +7,6 @@
 // concurrently with lookups.
 package registry
 
-// @spec-link [[module_registry]]
-// @spec-link [[rule_registry_entry_contract]]
-// @spec-link [[rule_unknown_rejected_with_known_list]]
-// @spec-link [[rule_incompatible_change_means_new_entry]]
-// @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[specification_hardware_kind_registries]]
-
 import (
 	"errors"
 	"fmt"
@@ -27,6 +20,7 @@ import (
 // reused with another meaning (an incompatible change is a new entry beside
 // the old one), its parameter specification, its implementation, and its
 // documentation.
+// @spec-link [[rule_registry_entry_contract]]
 type Entry[T any] struct {
 	Name   string
 	Params Spec // NoParams for an entry without parameters; nil is missing
@@ -68,6 +62,7 @@ func (w Words) missing() []error {
 }
 
 // Registry is a typed list of entries, looked up by name.
+// @spec-link [[module_registry]]
 type Registry[T any] struct {
 	what    string // what an entry is, in an error: "event kind"
 	entries map[string]Entry[T]
@@ -86,6 +81,7 @@ var entryNameSyntax = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // Register adds an entry. A malformed name, or one already registered, is
 // refused: a name is never reused.
+// @spec-link [[rule_incompatible_change_means_new_entry]]
 func (r *Registry[T]) Register(e Entry[T]) error {
 	if !entryNameSyntax.MatchString(e.Name) {
 		return fmt.Errorf("%s %q: the name is not snake_case", r.what, e.Name)
@@ -100,6 +96,7 @@ func (r *Registry[T]) Register(e Entry[T]) error {
 
 // Lookup returns the entry of that name, or an UnknownError listing every
 // name the registry knows.
+// @spec-link [[rule_unknown_rejected_with_known_list]]
 func (r *Registry[T]) Lookup(name string) (Entry[T], error) {
 	e, ok := r.entries[name]
 	if !ok {
@@ -139,6 +136,7 @@ type UnknownError struct {
 	Known []string // what this engine knows, in order
 }
 
+// @spec-link [[rule_unknown_rejected_with_known_list]]
 func (e *UnknownError) Error() string {
 	known := "none"
 	if len(e.Known) > 0 {
@@ -200,6 +198,7 @@ func (r TraitRule) paramSpec(model string, spec Spec) Spec {
 // Set is the engine's sixteen registries (MS §10.5; the offer effects, MS
 // v0.3 §8.1; the part kinds, array levels, site kinds and supplier kinds,
 // MS v0.4 §6.1, §8.1, §8.3, §12.2; the workload drivers, MS v0.5 §10).
+// @spec-link [[specification_hardware_kind_registries]]
 type Set struct {
 	Components       *Registry[Component]
 	SegmentKinds     *Registry[SegmentKind]
@@ -220,6 +219,7 @@ type Set struct {
 }
 
 // NewSet makes the sixteen registries, empty.
+// @spec-link [[specification_hardware_kind_registries]]
 func NewSet() *Set {
 	return &Set{
 		Components:       New[Component]("component"),
@@ -245,6 +245,7 @@ func NewSet() *Set {
 // its parameter specification carrying the kind's own defaults, refusing a
 // kind, a trait or a model the kind does not accept with the list of what it
 // does.
+// @spec-link [[rule_segment_traits_are_models]]
 func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 	k, err := s.SegmentKinds.Lookup(kind)
 	if err != nil {
@@ -276,6 +277,7 @@ func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 // every documentation field written, an action's words too; and each segment kind's trait rules
 // against the trait models, each of which implements its trait's interface.
 // Any test can run it; it returns every problem.
+// @spec-link [[module_registry]]
 func (s *Set) CheckComplete() error {
 	var errs []error
 	errs = append(errs, checkEntries(s.Components)...)
@@ -328,6 +330,7 @@ func (s *Set) checkObjectiveModes() []error {
 	return errs
 }
 
+// @spec-link [[rule_registry_entry_contract]]
 func checkEntries[T any](r *Registry[T]) []error {
 	var errs []error
 	for _, e := range r.Entries() {
@@ -348,6 +351,7 @@ func checkEntries[T any](r *Registry[T]) []error {
 	return errs
 }
 
+// @spec-link [[rule_segment_traits_are_models]]
 func (s *Set) checkTraits() []error {
 	var errs []error
 	for _, m := range s.TraitModels.Entries() {

@@ -1,8 +1,5 @@
 package scenario
 
-// @spec-link [[rule_scenario_schema_generated]]
-// @spec-link [[req_headless_tools]]
-
 import (
 	"bytes"
 	"encoding/json"
@@ -19,6 +16,7 @@ import (
 // properties in canonical order: what archgm schema scenario prints and
 // schema/scenario-v1.schema.json holds. Kinds and models are admitted only
 // as the registries hold them.
+// @spec-link [[rule_scenario_schema_generated]]
 func Schema(reg *registry.Set) ([]byte, error) {
 	g := &schemaGen{reg: reg}
 	var b bytes.Buffer
@@ -214,6 +212,7 @@ func withParams[T any](r *registry.Registry[T], o *jsonschema.Obj) *jsonschema.O
 	return o
 }
 
+// @spec-link [[rule_scenario_schema_generated]]
 func (g *schemaGen) scenario() *jsonschema.Obj {
 	versions := make([]any, len(Versions))
 	for i, v := range Versions {

@@ -62,7 +62,6 @@ func amount(t testing.TB, text string) money.Amount {
 //
 // @test-link [[rule_scenario_hardware_models]]
 // @test-link [[specification_scenario_hardware_resolution]]
-// @test-link [[req_sites]]
 // @test-link [[rule_boxes_on_sites]]
 func TestHardwareMinimalLoads(t *testing.T) {
 	reg := standIns(t)
@@ -144,7 +143,6 @@ func TestModelsWithoutCatalogue(t *testing.T) {
 // A shared site's landlord is filled in by default, and may be given; a
 // landlord on a site whose network is its own is refused.
 //
-// @test-link [[req_sites]]
 // @test-link [[rule_shared_premises_network_is_the_landlords]]
 func TestLandlord(t *testing.T) {
 	reg := standIns(t)
@@ -168,7 +166,6 @@ func TestLandlord(t *testing.T) {
 // spares of a model, business hours not in HH:MM, three power supplies.
 //
 // @test-link [[rule_boxes_on_sites]]
-// @test-link [[req_sites]]
 // @test-link [[rule_scenario_size_limits]]
 func TestHardwareShape(t *testing.T) {
 	reg := standIns(t)
@@ -195,7 +192,6 @@ func TestHardwareShape(t *testing.T) {
 // not a hardware sensor (unknown, or host_metrics_basic) and a repeat,
 // each with one finding.
 //
-// @test-link [[req_sites]]
 // @test-link [[rule_hardware_health_sensor]]
 func TestSiteSensors(t *testing.T) {
 	reg := standIns(t)
@@ -222,8 +218,6 @@ func TestSiteSensors(t *testing.T) {
 }
 
 // Business hours given are read; from after to is refused.
-//
-// @test-link [[req_sites]]
 func TestBusinessHours(t *testing.T) {
 	reg := standIns(t)
 	cat := testCatalogue(t, reg)

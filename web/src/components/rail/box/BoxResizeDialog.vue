@@ -3,9 +3,7 @@
 // price before anything is sent. It is rendered at the end of the Box tab,
 // not in the Actions part, so it stays open while the listing reloads or
 // fails. A resize is sent only from here.
-// @spec-link [[rule_resize_price_shown_first]]
 // @spec-link [[rule_resize_offer_shows_disk_usage]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import ResizeDialog from "../../ResizeDialog.vue";
 import { useBoxContext } from "./context";
 
@@ -26,6 +24,8 @@ const {
 } = useBoxContext();
 </script>
 
+<!-- @spec-link [[rule_resize_price_shown_first]] -->
+<!-- @spec-link [[rule_ui_holds_no_rule]] -->
 <template>
   <ResizeDialog
     v-if="dialogOpen && controls && resize && chosenSize && boxPrice !== null && box"

@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[rule_contract_invoicing]]
-// @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // modelContractInvoice is the contract kind's billing model; equal to
@@ -17,11 +13,14 @@ const modelContractInvoice = "contract_invoice"
 // simulation issues and the ledger books.
 type contractInvoice struct{}
 
+// @spec-link [[rule_segment_traits_are_models]]
 func (contractInvoice) Trait() string { return registry.TraitBilling }
 
 // Billing marks the model as a billing model.
 func (contractInvoice) Billing() {}
 
+// @spec-link [[rule_contract_invoicing]]
+// @spec-link [[module_content]]
 func contractInvoiceEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name:   modelContractInvoice,

@@ -1,11 +1,7 @@
-// @spec-link [[specification_sim_losses]]
-
 package content
 
 // The tier objectives (MS v0.5 §18): rpo_met and rto_met.
 //
-// @spec-link [[rule_service_tiers_and_objectives]]
-// @spec-link [[api_registry_entry_interfaces]]
 
 import (
 	"time"
@@ -24,16 +20,21 @@ type tierObjective struct {
 }
 
 // Modes: the whole game, fixed.
+// @spec-link [[api_registry_entry_interfaces]]
 func (tierObjective) Modes() registry.ObjectiveModes {
 	return registry.ObjectiveModes{Default: registry.ModeWholeGame}
 }
 
 // CashFloor: a tier objective is not judged on cash.
+// @spec-link [[api_registry_entry_interfaces]]
 func (tierObjective) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
 
 // Holds: no data it judges, the one it names or every one with the target,
 // has a settled loss that failed it, nor, at the game's end, a loss still
 // unsettled.
+// @spec-link [[specification_sim_losses]]
+// @spec-link [[rule_service_tiers_and_objectives]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (o tierObjective) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	id, one := p[paramData]
 	for _, d := range in.Data {
@@ -52,6 +53,7 @@ func tierParams() registry.Spec {
 		Doc: "The data, by its id, whose losses are judged. Every data with a target of this kind by default."}}
 }
 
+// @spec-link [[rule_service_tiers_and_objectives]]
 func rpoMetEntry() registry.Entry[registry.Objective] {
 	return registry.Entry[registry.Objective]{
 		Name:   "rpo_met",
@@ -72,6 +74,7 @@ func rpoMetEntry() registry.Entry[registry.Objective] {
 	}
 }
 
+// @spec-link [[rule_service_tiers_and_objectives]]
 func rtoMetEntry() registry.Entry[registry.Objective] {
 	return registry.Entry[registry.Objective]{
 		Name:   "rto_met",

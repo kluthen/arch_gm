@@ -1,4 +1,3 @@
-// @spec-link [[specification_sim_flow_marks]]
 package traffic
 
 import (
@@ -33,6 +32,7 @@ func (t *Traffic) MarkFrom(s *site.Hardware, l *boxlife.Boxlife) {
 
 // SetLost is durability telling the share of box b's data that is lost; the
 // next run marks again when it moved.
+// @spec-link [[specification_sim_flow_marks]]
 func (t *Traffic) SetLost(b int, share float64) {
 	if t.marks.lost[b] != share {
 		t.marks.lost[b], t.marks.stale = share, true
@@ -43,6 +43,7 @@ func (t *Traffic) SetLost(b int, share float64) {
 // lost share moved, or the site's or the boxes' life's revision moved
 // since the last marking: a call unreached when its box is restoring or
 // its caller cannot reach it, a class's lost share its box's.
+// @spec-link [[specification_sim_flow_marks]]
 func (t *Traffic) mark() {
 	m := &t.marks
 	var siteRev, lifeRev uint64

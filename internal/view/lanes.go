@@ -5,11 +5,6 @@ package view
 // route, and no number; the omniscient stream adds, per call, the calls
 // offered and admitted each minute, a display feed and not an observable.
 //
-// @spec-link [[specification_v05_view_documents]]
-// @spec-link [[specification_omniscient_lanes_block]]
-// @spec-link [[rule_lanes_exist_without_monitoring]]
-// @spec-link [[rule_dots_decorative_until_monitored]]
-// @spec-link [[rule_workloads_beyond_customers]]
 
 import (
 	"fmt"
@@ -29,6 +24,8 @@ const (
 // Lane is one traffic source's traffic along its call tree, as the player
 // sees it without monitoring: its source, its name and its route, and no
 // number. A segment has a lane per journey; a workload, its own.
+// @spec-link [[rule_lanes_exist_without_monitoring]]
+// @spec-link [[rule_dots_decorative_until_monitored]]
 type Lane struct {
 	Source LaneSource `json:"source"`
 	// Journey is a segment's journey's id, left out for a segment's
@@ -92,6 +89,8 @@ type LaneCall struct {
 // lanes are the lanes view v shows of game g, played from scenario sc:
 // each segment's journeys in scenario then file order (the player view
 // leaves out a segment not active), then the workloads in file order.
+// @spec-link [[specification_v05_view_documents]]
+// @spec-link [[rule_lanes_exist_without_monitoring]]
 func lanes(g *sim.Game, sc *scenario.Scenario, v View) []Lane {
 	var out []Lane
 	segments := g.Segments()
@@ -114,6 +113,7 @@ func lanes(g *sim.Game, sc *scenario.Scenario, v View) []Lane {
 // workloadSource is workload w's lane source, and the node its first call
 // comes from: its third party, or for internal traffic the workload
 // itself and none.
+// @spec-link [[rule_workloads_beyond_customers]]
 func workloadSource(sc *scenario.Scenario, w scenario.Workload) (LaneSource, string) {
 	for _, tp := range sc.Architecture.ThirdParties {
 		if tp.ID == w.Source {
@@ -137,6 +137,7 @@ func route(steps []registry.JourneyStep, from string) []RouteCall {
 }
 
 // thirdParties are the scenario's third parties, in file order.
+// @spec-link [[specification_v05_view_documents]]
 func thirdParties(sc *scenario.Scenario) []ThirdParty {
 	var out []ThirdParty
 	for _, tp := range sc.Architecture.ThirdParties {
@@ -150,6 +151,7 @@ func thirdParties(sc *scenario.Scenario) []ThirdParty {
 // call trees, in sim.Game.CallCount's order (every segment's journeys, a
 // segment not active included, then the workloads). Nil for a scenario
 // without more boxes, whose stream carries no lanes block.
+// @spec-link [[specification_omniscient_lanes_block]]
 func LaneCalls(g *sim.Game, sc *scenario.Scenario) []LaneCall {
 	if !moreBoxes(g, sc) {
 		return nil
@@ -183,6 +185,7 @@ func appendCalls(out []LaneCall, kind, source, journey string, r []RouteCall) []
 // write (a step named, calling from an earlier step than the one before
 // it, or with a cost beyond CPU). A map using none keeps its stream as it
 // was.
+// @spec-link [[specification_omniscient_lanes_block]]
 func moreBoxes(g *sim.Game, sc *scenario.Scenario) bool {
 	a := sc.Architecture
 	if len(a.ThirdParties) > 0 || len(a.Workloads) > 0 || sc.Requires() {
@@ -210,6 +213,7 @@ func moreBoxes(g *sim.Game, sc *scenario.Scenario) bool {
 //
 // @spec-link [[rule_disk_gauge_host_metric]]
 // @spec-link [[rule_data_named_apart_from_box]]
+// @spec-link [[specification_v05_view_documents]]
 func diskOf(box *Box, g *sim.Game, i int, data *scenario.Data, read func(int) sim.Value) {
 	if k, ok := g.Lookup(box.ID + "." + sim.DiskMetric); ok {
 		box.Metrics[sim.DiskMetric] = nil

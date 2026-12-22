@@ -1,8 +1,5 @@
 package cli
 
-// @spec-link [[module_registry]]
-// @spec-link [[module_content]]
-
 import (
 	"fmt"
 
@@ -13,6 +10,8 @@ import (
 // registries returns the binary's registry set: v0.1's entries, which every
 // command reads scenarios against and generates the schema from. A refused
 // registration is a bug.
+// @spec-link [[module_registry]]
+// @spec-link [[module_content]]
 func registries() *registry.Set {
 	s := registry.NewSet()
 	if err := content.Register(s); err != nil {

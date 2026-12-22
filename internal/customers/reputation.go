@@ -1,8 +1,5 @@
 package customers
 
-// @spec-link [[rule_reputation]]
-// @spec-link [[module_customer_segment]]
-
 import (
 	"math"
 	"time"
@@ -46,6 +43,7 @@ type Reputation struct {
 }
 
 // NewReputation starts the reputation at its initial value.
+// @spec-link [[module_customer_segment]]
 func NewReputation(p ReputationParams) *Reputation {
 	return &Reputation{
 		Level: p.Initial,
@@ -56,12 +54,14 @@ func NewReputation(p ReputationParams) *Reputation {
 
 // Minute recovers one calendar minute towards the initial value. At its
 // initial value the reputation stays exactly there.
+// @spec-link [[rule_reputation]]
 func (r *Reputation) Minute() {
 	r.Level = r.p.Initial - (r.p.Initial-r.Level)*r.keep
 }
 
 // Spike takes a social spike's damage off the reputation, floored at 0: the
 // hook the signals stage calls.
+// @spec-link [[rule_reputation]]
 func (r *Reputation) Spike() {
 	r.Level = max(0, r.Level-r.p.SpikeDamage)
 }

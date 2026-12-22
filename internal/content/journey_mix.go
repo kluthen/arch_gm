@@ -1,11 +1,7 @@
 package content
 
-// @spec-link [[rule_journey_mix_model]]
 // @spec-link [[rule_segment_feels_weighted_journeys]]
-// @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
 // @spec-link [[rule_journey_requires_another]]
-// @spec-link [[specification_scenario_journey_requires]]
 
 import (
 	"slices"
@@ -30,10 +26,12 @@ const (
 // id, a label, a weight and the journey it requires, if any.
 type journeyMix struct{}
 
+// @spec-link [[rule_segment_traits_are_models]]
 func (journeyMix) Trait() string { return registry.TraitJourney }
 
 // Journeys reads the journeys, in file order, each one's requires resolved
 // to the index of the journey it names.
+// @spec-link [[specification_scenario_journey_requires]]
 func (journeyMix) Journeys(p registry.Block) []registry.Journey {
 	var out []registry.Journey
 	blocks := value(p, paramJourneys, registry.List).Blocks
@@ -52,6 +50,9 @@ func (journeyMix) Journeys(p registry.Block) []registry.Journey {
 	return out
 }
 
+// @spec-link [[rule_journey_mix_model]]
+// @spec-link [[module_content]]
+// @spec-link [[specification_scenario_journey_requires]]
 func journeyMixEntry() registry.Entry[registry.TraitModel] {
 	fields := append(registry.Spec{
 		{Name: paramJourneyID, Type: registry.Identifier, Required: true,

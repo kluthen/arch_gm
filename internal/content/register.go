@@ -5,14 +5,13 @@
 // interfaces and never imports this package.
 package content
 
-// @spec-link [[module_content]]
-// @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_registry_entry_contract]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // Register registers every entry into s, an empty set, and returns the
 // first registration refused.
+// @spec-link [[module_content]]
 func Register(s *registry.Set) error {
 	return firstError(
 		registerAll(s.Components, server(), database(), objectStorageEntry()),

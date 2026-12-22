@@ -1,8 +1,6 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -16,10 +14,12 @@ type weeklyTable struct{}
 func (weeklyTable) Trait() string { return registry.TraitActivity }
 
 // Activity builds the model from its two tables.
+// @spec-link [[module_content]]
 func (weeklyTable) Activity(p registry.Block) customers.Activity {
 	return customers.NewWeeklyTable(hours(p, "weekdays"), hours(p, "weekend"))
 }
 
+// @spec-link [[module_content]]
 func weeklyTableEntry() registry.Entry[registry.TraitModel] {
 	share := func() *registry.Param { return &registry.Param{Type: registry.Decimal, Min: "0", Max: "1"} }
 	return registry.Entry[registry.TraitModel]{

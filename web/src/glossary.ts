@@ -2,23 +2,25 @@
 // UI marks or shows on a control, with its definition from the lexicon.
 // The term tip, the hidden definitions and the drawer all read it; no
 // screen writes a definition of its own.
-// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 import { ref } from "vue";
 import entries from "./glossary.json";
 
 export interface GlossaryEntry {
   /** The lexicon term, as the lexicon test matches it. */
+  // @spec-link [[rule_on_screen_definitions_from_lexicon]]
   readonly key: string;
   /** How the tip and the drawer write it. */
   readonly term: string;
   /** Other words the UI shows for it, for the drawer's filter. */
   readonly forms: readonly string[];
   /** Plain words, from the lexicon's meaning. */
+  // @spec-link [[rule_on_screen_definitions_from_lexicon]]
   readonly definition: string;
   /** Whether the lexicon marks it a term of this game, not of the trade. */
   readonly game: boolean;
 }
 
+// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 export const glossary: readonly GlossaryEntry[] = entries;
 
 const byKey = new Map(glossary.map((entry) => [entry.key, entry]));

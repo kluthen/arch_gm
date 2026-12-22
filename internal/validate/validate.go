@@ -5,14 +5,10 @@
 // registry, sim, money and version, never session or anything above it.
 package validate
 
-// @spec-link [[module_validate]]
-// @spec-link [[req_validator]]
 // @spec-link [[rule_felt_or_unnoticed_by_ablation]]
 // @spec-link [[rule_event_declares_felt_or_unnoticed]]
 // @spec-link [[rule_validator_accept_run]]
-// @spec-link [[rule_validator_runs_in_parallel]]
 // @spec-link [[specification_accept_run_entry_point]]
-// @spec-link [[rule_validator_runs_with_hardware]]
 // @spec-link [[specification_run_without_drawn_failures]]
 
 import (
@@ -181,6 +177,7 @@ func File(set *registry.Set, cat *hardware.Catalogue, path string) (*Outcome, er
 
 // Scenario runs stages 4 to 7 on a scenario the loader accepted against
 // set. An error is a scenario the engine cannot describe, which is a bug.
+// @spec-link [[module_validate]]
 func Scenario(set *registry.Set, s *scenario.Scenario) (*Outcome, error) {
 	hash, err := scenario.Hash(set, s)
 	if err != nil {
@@ -243,6 +240,7 @@ var sequential = false
 // parallel runs jobs, each on its own goroutine, at most GOMAXPROCS at a
 // time, and returns when all have finished. Runs share nothing, so each
 // result is the same as run alone (rule_validator_runs_in_parallel).
+// @spec-link [[rule_validator_runs_in_parallel]]
 func parallel(jobs []func()) {
 	if sequential {
 		for _, j := range jobs {
@@ -264,6 +262,8 @@ func parallel(jobs []func()) {
 	wg.Wait()
 }
 
+// @spec-link [[module_validate]]
+// @spec-link [[rule_validator_runs_with_hardware]]
 func (v *validator) stages() {
 	o := v.o
 	if f := v.conditions(); f != nil {

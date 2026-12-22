@@ -2,10 +2,7 @@
 // The Box tab's gauges (screens/box-details): the box's cpu, mem and disk
 // readings with their ranges and the alert state of the rules on them, from
 // the server's frame, or the state's value before any frame.
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_disk_gauge_host_metric]]
 // @spec-link [[rule_object_storage_kind]]
-// @spec-link [[rule_no_data_never_looks_like_zero]]
 // @spec-link [[specification_ui_v04_screen_slots]]
 import { computed } from "vue";
 import { percentRange } from "../../../format";
@@ -28,6 +25,7 @@ const METRIC_WORDS: Readonly<Record<Metric, string>> = {
 };
 
 /** The metric's reading: the last frame's, or the state's value before any frame. */
+// @spec-link [[rule_ui_holds_no_rule]]
 function reading(metric: Metric): GaugeReading | null {
   const x = box.value;
   if (x === null) return null;
@@ -37,6 +35,8 @@ function reading(metric: Metric): GaugeReading | null {
   return { last, min: null, max: null, samples: 1, nodata_minutes: last === null ? 1 : 0 };
 }
 
+// @spec-link [[rule_disk_gauge_host_metric]]
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 function rangeLine(r: GaugeReading | null, capacityGb?: number): string | null {
   let line: string;
   if (r === null || r.last === null) line = b.rangeNoData;

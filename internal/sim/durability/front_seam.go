@@ -6,15 +6,16 @@ package durability
 // (spec D611): each is a plain write that only test files call, held by
 // TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_durability_api]]
-// @spec-link [[specification_sim_durability_seam]]
 
 // Seam is the front's test seam: the accessors and forces the tests call,
 // on a type of their own so that the front's method count holds. It holds
 // the front and nothing else.
+// @spec-link [[specification_sim_durability_seam]]
 type Seam struct{ f *Front }
 
 // Seam is the front's test seam.
+// @spec-link [[specification_durability_api]]
+// @spec-link [[specification_sim_durability_seam]]
 func (f *Front) Seam() Seam { return Seam{f} }
 
 // Policies are the policies.

@@ -1,4 +1,3 @@
-// @spec-link [[specification_sim_traffic_api]]
 package traffic
 
 import "github.com/kluthen/arch_gm/internal/flow"
@@ -14,6 +13,7 @@ type BackEdge struct {
 }
 
 // Input is the flow's input of the last layout and run. Read only.
+// @spec-link [[specification_sim_traffic_api]]
 func (t *Traffic) Input() *flow.Input { return &t.in }
 
 // Order is the boxes' order the flow indexes them in, callers before
@@ -21,6 +21,7 @@ func (t *Traffic) Input() *flow.Input { return &t.in }
 func (t *Traffic) Order() []int { return t.order }
 
 // BackEdges are the input's back-edge classes, in the input's order.
+// @spec-link [[specification_sim_traffic_api]]
 func (t *Traffic) BackEdges() []BackEdge {
 	out := make([]BackEdge, len(t.backs))
 	for i, b := range t.backs {

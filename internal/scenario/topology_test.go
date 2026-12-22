@@ -41,7 +41,6 @@ func editSix(t testing.TB, pairs ...string) []byte {
 // drivers and a step called by one that is not the step before it. One
 // server and one database still load.
 //
-// @test-link [[req_more_boxes]]
 // @test-link [[rule_supported_topology]]
 // @test-link [[rule_topology_several_segments]]
 // @test-link [[rule_map_nodes_and_lines]]

@@ -8,16 +8,6 @@ package durability
 // restore's classes. What can be restored and why not, and the planning of
 // a restore's time and way, are the restore choices' (restore_choices.go).
 //
-// @spec-link [[specification_sim_restore]]
-// @spec-link [[specification_sim_restore_description]]
-// @spec-link [[rule_restore_button]]
-// @spec-link [[rule_restore_modes]]
-// @spec-link [[rule_restore_phases_and_time]]
-// @spec-link [[rule_restore_outcomes]]
-// @spec-link [[rule_restore_test]]
-// @spec-link [[rule_restoring_box_state]]
-// @spec-link [[rule_unusable_copy_fails_restore_at_end]]
-// @spec-link [[rule_backup_notices]]
 
 import (
 	"fmt"
@@ -128,6 +118,7 @@ type RestoreOutcome struct {
 // and booting after its recovery; the losses a restore covers, uncovers and
 // settles, and a broken backup revealed, each handed the restore's
 // description (lossCover), never its record.
+// @spec-link [[specification_sim_restore_description]]
 type restoreAsks interface {
 	hasImage(i int) bool
 	downForRecovery(i int) bool
@@ -212,6 +203,7 @@ func (rs *restores) imageAt(i int) bool {
 
 // restoringAt tells whether the restore into box i puts it restoring: a full
 // or a point-in-time restore, not a test; false with none.
+// @spec-link [[rule_restore_modes]]
 func (rs *restores) restoringAt(i int) bool {
 	k := rs.at(i)
 	return k >= 0 && (*rs.list)[k].restoring()
@@ -294,6 +286,7 @@ func (rs *restores) transferAt(i int) int {
 
 // expectedEnd is the tick restore r ends at, planned from its description
 // and what its current phase's transfer still moves.
+// @spec-link [[specification_sim_restore_description]]
 func (rs *restores) expectedEnd(r *restoreState) int64 {
 	p := r.describe()
 	if x := rs.transferAt(r.box); x >= 0 {
@@ -321,6 +314,7 @@ func (rs *restores) check(i int, p registry.Block) *registry.Refusal {
 // start starts the restore the checked parameters name, applied in the
 // queue phase: what changed since it was accepted fails the action, the
 // copy gone as copy_gone.
+// @spec-link [[rule_restore_button]]
 func (rs *restores) start(kind string, i int, p registry.Block) {
 	req, refuse := rs.choices.read(i, p)
 	var r restoreState
@@ -359,6 +353,8 @@ func (rs *restores) start(kind string, i int, p registry.Block) {
 // plan makes the record of the restore of the request on box i, started at
 // tick t, from what the restore choices find and size, or their refusal; busy tells that a restore, a test or a reinstall runs on the box
 // it restores into.
+// @spec-link [[specification_sim_restore]]
+// @spec-link [[rule_restore_modes]]
 func (rs *restores) plan(i int, req restoreReq, t int64, busy bool) (restoreState, *registry.Refusal) {
 	c := (*rs.copies)[req.Copy]
 	set := (*rs.policies)[rs.policies.index(c.Policy())].Set()
@@ -405,6 +401,7 @@ func (rs *restores) plan(i int, req restoreReq, t int64, busy bool) (restoreStat
 
 // begin starts restore r: the box restoring, unless a partial restore or a
 // test, and said so.
+// @spec-link [[rule_restoring_box_state]]
 func (rs *restores) begin(r restoreState) {
 	k, _ := slices.BinarySearchFunc(*rs.list, r.box, func(o restoreState, box int) int { return o.box - box })
 	*rs.list = slices.Insert(*rs.list, k, r)
@@ -437,6 +434,7 @@ func (rs *restores) begin(r restoreState) {
 // the fetch of a carried disk or the copy; the fetch when the disk is back;
 // a copy, a log or a replay moved whole into the next phase, the last one
 // ending the restore.
+// @spec-link [[specification_sim_restore]]
 func (rs *restores) phase(t int64) {
 	for k := 0; k < len(*rs.list); {
 		r := &(*rs.list)[k]
@@ -489,6 +487,7 @@ func (rs *restores) fetching(r *restoreState, t int64) {
 // nextPhase moves restore r on from a finished phase: a point in time's log
 // after the copy, its replay after the log, a phase with nothing to move
 // skipped, and the end after the last.
+// @spec-link [[rule_restore_phases_and_time]]
 func (rs *restores) nextPhase(r *restoreState, t int64) {
 	for {
 		p := r.stage.next()
@@ -579,6 +578,9 @@ func (rs *restores) read(x *transfer) (pathStep, bool) {
 // finish ends the restore into box i at t: its outcome made and said, the
 // box serving again, the data of a full or point-in-time restore the
 // copy's, a test's copy proved or failed.
+// @spec-link [[specification_sim_restore]]
+// @spec-link [[rule_restore_outcomes]]
+// @spec-link [[rule_unusable_copy_fails_restore_at_end]]
 func (rs *restores) finish(i int, t int64) {
 	k := rs.at(i)
 	r := (*rs.list)[k]
@@ -624,6 +626,7 @@ func (rs *restores) protects(id string) string {
 
 // settleCopy marks the copy restore r read proved by a test, or failed by
 // a test or a restore that found it unusable.
+// @spec-link [[rule_restore_test]]
 func (rs *restores) settleCopy(r restoreState) {
 	if c := slices.IndexFunc(*rs.copies, func(c copyState) bool {
 		return c.Policy() == r.policy && c.Target() == r.from && c.Point() == r.point
@@ -639,6 +642,7 @@ func (rs *restores) settleCopy(r restoreState) {
 
 // note says how restore r ended at t: a test's finish, a copy found
 // unusable, or a restore that ended well.
+// @spec-link [[rule_backup_notices]]
 func (rs *restores) note(r restoreState, o restoreOutcome, t int64) {
 	box, what := rs.fleet.ID(r.box), rs.what(&r)
 	secs := t - r.started
@@ -749,6 +753,7 @@ func (rs *restores) finishImage(r restoreState, t int64) {
 // tests starts, at t, the restore test each policy with test_every is due
 // for: of its latest copy, into its test box, a copy it cannot take
 // skipped.
+// @spec-link [[rule_restore_test]]
 func (rs *restores) tests(t int64) {
 	for k := range *rs.policies {
 		p := &(*rs.policies)[k]

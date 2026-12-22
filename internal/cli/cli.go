@@ -4,8 +4,6 @@
 // table (commands.go).
 package cli
 
-// @spec-link [[module_cli_commands]]
-
 import (
 	"flag"
 	"fmt"
@@ -14,6 +12,7 @@ import (
 )
 
 // Exit statuses.
+// @spec-link [[module_cli_commands]]
 const (
 	exitOK       = 0 // success
 	exitRejected = 1 // rejected or invalid
@@ -51,6 +50,7 @@ func (c command) fullName() string {
 
 // Run runs the command named by args (the arguments after the program
 // name) and returns the process's exit status.
+// @spec-link [[module_cli_commands]]
 func Run(args []string, stdout, stderr io.Writer) int {
 	e := &env{stdout: stdout, stderr: stderr, commands: commands}
 	if len(args) == 0 {

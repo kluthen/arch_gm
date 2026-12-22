@@ -5,7 +5,6 @@
 // wraps and closes on Escape, blur or the pointer leaving; one tip at a
 // time, shared with the term tips. The description itself is the
 // control's accessible description, by the id the slot receives.
-// @spec-link [[rule_ui_accessibility]]
 import { onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import { shownTip } from "../glossary";
 import { tokenPx } from "../tokens";
@@ -28,6 +27,7 @@ const props = withDefaults(
 
 defineSlots<{ default(props: { describedBy: string }): unknown }>();
 
+// @spec-link [[rule_ui_accessibility]]
 const id = useId();
 const me = Symbol("control tip");
 const shown = ref(false);
@@ -46,6 +46,7 @@ function close(): void {
   if (shownTip.value === me) shownTip.value = null;
 }
 
+// @spec-link [[rule_ui_accessibility]]
 function onKey(event: KeyboardEvent): void {
   if (event.key === "Escape" && shown.value) {
     close();

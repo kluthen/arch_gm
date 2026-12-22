@@ -1,8 +1,5 @@
 package content
 
-// @spec-link [[rule_traits_renewal_and_signals]]
-// @spec-link [[module_content]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // modelNoSignals is the signals model that raises none, self_serve's
@@ -13,11 +10,14 @@ const modelNoSignals = "none"
 // ticket and no mention.
 type noSignals struct{}
 
+// @spec-link [[rule_traits_renewal_and_signals]]
 func (noSignals) Trait() string { return registry.TraitSignals }
 
 // Signals marks the model as a signals model.
 func (noSignals) Signals() {}
 
+// @spec-link [[rule_traits_renewal_and_signals]]
+// @spec-link [[module_content]]
 func noSignalsEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name:   modelNoSignals,

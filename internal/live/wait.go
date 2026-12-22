@@ -1,10 +1,5 @@
 package live
 
-// @spec-link [[req_blocking_wait]]
-// @spec-link [[module_live_driver]]
-// @spec-link [[rule_offer_wakes_the_wait]]
-// @spec-link [[specification_offer_speed_wait_and_strides]]
-// @spec-link [[rule_wait_returns_on_arrival]]
 // @spec-link [[specification_player_location_state]]
 
 import (
@@ -72,6 +67,7 @@ type waiter struct {
 // returned or, before any, the tick of the last join. A ctx done before
 // the wait returns ends the call with ctx's error; the game answers it all
 // the same.
+// @spec-link [[module_live_driver]]
 func (g *Game) Wait(ctx context.Context, timeout time.Duration, since *int64) (WaitResult, error) {
 	if timeout == 0 {
 		timeout = DefaultWaitTimeout
@@ -116,6 +112,9 @@ func (g *Game) Wait(ctx context.Context, timeout time.Duration, since *int64) (W
 }
 
 // waitReason is why w returns now, or empty.
+// @spec-link [[rule_offer_wakes_the_wait]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
+// @spec-link [[rule_wait_returns_on_arrival]]
 func (g *Game) waitReason(w *waiter, now time.Time) string {
 	if g.alerted(w.since) {
 		return WaitAlert
@@ -153,6 +152,7 @@ func (g *Game) alerted(since int64) bool {
 }
 
 // answerWaiters answers every wait that returns now.
+// @spec-link [[module_live_driver]]
 func (g *Game) answerWaiters(now time.Time) {
 	if len(g.waiters) == 0 {
 		return

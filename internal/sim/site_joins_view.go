@@ -13,13 +13,13 @@ import (
 // A hardware action applied by its doer, and what the doer costs.
 //
 // @spec-link [[specification_sim_site_api]]
-// @spec-link [[module_simulation]]
 
 // applyHardwareAction applies a hardware action accepted for this tick.
 // One needing hands goes by its doer: the player on the target's site, the
 // remote hands or the contractor apply it at once, the last two booking
 // their cost; the player from afar joins the trip under way there, or
 // starts one, and it applies on arrival.
+// @spec-link [[module_simulation]]
 func (g *Game) applyHardwareAction(kind string, h registry.HardwareAction, tk registry.TargetKind, target int, p registry.Block) {
 	by, needsHands := g.handsBy(h, p)
 	if !needsHands {

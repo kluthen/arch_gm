@@ -5,7 +5,6 @@
 // as it is (the lengths are presentation, not a figure: nothing is added
 // up), the selected box's segment in the select colour. Hidden from
 // assistive technology: the share's words beside it say the same.
-// @spec-link [[rule_ui_holds_no_rule]]
 defineOptions({ name: "ShareBar" });
 
 defineProps<{
@@ -14,6 +13,7 @@ defineProps<{
 }>();
 
 // A negative amount is no length: its segment takes no room.
+// @spec-link [[rule_ui_holds_no_rule]]
 const grow = (amount: string) => ({ flexGrow: amount.startsWith("-") ? "0" : amount });
 </script>
 

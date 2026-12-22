@@ -1,8 +1,5 @@
 package session
 
-// @spec-link [[specification_snapshot_validity]]
-// @spec-link [[rule_snapshot_is_a_load_cache]]
-// @spec-link [[req_save_and_replay]]
 // @spec-link [[specification_state_optional_sections]]
 
 import (
@@ -33,6 +30,7 @@ const sessionVersion = 1
 // (sim.Game.EncodeOutputs) and the session's own part (the notices
 // journal, the alert log and the minute histories), each an int64 byte
 // length then its bytes. Writing it beside the save is the caller's.
+// @spec-link [[specification_snapshot_validity]]
 func (s *Session) Snapshot() (*save.Snapshot, error) {
 	t := s.g.Tick()
 	if len(s.checkpoints) == 0 || s.checkpoints[len(s.checkpoints)-1].Tick != t {
@@ -70,6 +68,8 @@ func stampedBefore(actions []save.Action, t int64) []save.Action {
 // fromSnapshot is the session snap restores for doc, before the rest of
 // doc is replayed; nil when snap is not valid for doc and this engine
 // (specification_snapshot_validity): then it is ignored, never an error.
+// @spec-link [[specification_snapshot_validity]]
+// @spec-link [[rule_snapshot_is_a_load_cache]]
 func fromSnapshot(set *registry.Set, doc *save.Document, snap *save.Snapshot) *Session {
 	if snap.Engine != version.EngineVersion || doc.Engine != version.EngineVersion ||
 		snap.Scenario != doc.Scenario.SHA256 || doc.Check() != nil {

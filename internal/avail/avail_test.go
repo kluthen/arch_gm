@@ -342,7 +342,6 @@ func TestHardwareListing(t *testing.T) {
 //
 // @test-link [[api_hardware_listing_options]]
 // @test-link [[rule_open_ticket_action]]
-// @test-link [[req_supplier_interface]]
 func TestOpenTicketListing(t *testing.T) {
 	g, sc, set := hardwareGame(t)
 	const fridayFive = 4*86400 + 16*3600

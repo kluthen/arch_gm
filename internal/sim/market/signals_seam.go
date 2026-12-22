@@ -5,11 +5,11 @@ package market
 // tests read them, as copies, and the states they set by hand. The Force
 // methods are plain writes that only test files call.
 //
-// @spec-link [[specification_sim_market_api]]
 
 import "github.com/kluthen/arch_gm/internal/customers"
 
 // Line is segment k's delay line as a copy, false for a segment without one.
+// @spec-link [[specification_sim_market_api]]
 func (sg *signals) Line(k int) (customers.Signals, bool) {
 	if sg.lines[k] == nil {
 		return customers.Signals{}, false
@@ -18,6 +18,7 @@ func (sg *signals) Line(k int) (customers.Signals, bool) {
 }
 
 // setTicketAcc sets segment k's ticket accumulator.
+// @spec-link [[specification_sim_market_api]]
 func (sg *signals) setTicketAcc(k int, acc float64) { sg.lines[k].TicketAcc = acc }
 
 // HasMentions reports whether the company has mentions.
@@ -30,6 +31,7 @@ func (sg *signals) MentionsLastHour() int64 { return sg.social.LastHour() }
 func (sg *signals) MentionsWindow(i int) int64 { return sg.social.Window[i] }
 
 // addMentions counts mentions that arrived at minute m.
+// @spec-link [[specification_sim_market_api]]
 func (sg *signals) addMentions(m, mentions int64) { sg.social.Add(m, mentions) }
 
 // MentionsSpike asks the mentions for a spike at tick over the baseline.

@@ -6,11 +6,6 @@ package durability
 // planning of a restore's time and way, from a description of the restore
 // (restorePlan), never its running record.
 //
-// @spec-link [[specification_sim_restore_description]]
-// @spec-link [[rule_restore_button]]
-// @spec-link [[rule_restore_modes]]
-// @spec-link [[rule_restore_phases_and_time]]
-// @spec-link [[rule_restore_test]]
 
 import (
 	"fmt"
@@ -99,6 +94,7 @@ func (cs *restoreChoices) toldLoss(k int, since int64) (at int64, share float64,
 
 // read reads and checks a restore's parameters on box i: invalid_params on
 // the parameter that fails (MS v0.5 §21.3).
+// @spec-link [[rule_restore_modes]]
 func (cs *restoreChoices) read(i int, p registry.Block) (restoreReq, *registry.Refusal) {
 	req := restoreReq{Into: -1, Continuous: -1}
 	ref, image, refuse := readWhat(p[registry.RestoreWhat].Text)
@@ -175,6 +171,7 @@ func (cs *restoreChoices) readImage(i int, ref string, p registry.Block) (restor
 
 // readInto reads a test's box: another box of the kind of box i, never
 // beside a partial restore.
+// @spec-link [[rule_restore_test]]
 func (cs *restoreChoices) readInto(i int, req *restoreReq, into string) *registry.Refusal {
 	if into == "" {
 		return nil
@@ -299,6 +296,7 @@ func (cs *restoreChoices) logKBBetween(s *shipState, from, to int64) float64 {
 // restore_running (busy: a restore, a test or a reinstall runs on the box
 // it restores into) and hardware_work on the target, no_room on the target
 // of a restore or params.into of a test.
+// @spec-link [[rule_restore_button]]
 func (cs *restoreChoices) refusal(i int, req restoreReq, gb float64, busy bool) *registry.Refusal {
 	dest := req.dest(i)
 	id := cs.fleet.ID(dest)
@@ -355,6 +353,7 @@ func (cs *restoreChoices) copyDisk(c copyState) int {
 // for none), whether its copy was proved and is a dump's, its mode, the
 // copy's and the log's targets and GB; and, for its current phase, the GB
 // its transfer still moves (moving false while it has none).
+// @spec-link [[specification_sim_restore_description]]
 type restorePlan struct {
 	Box     int
 	Phase   restorePhase
@@ -388,6 +387,8 @@ func (p restorePlan) slowdown() float64 {
 // is −1, not known, when a phase still to run has no rate.
 //
 // @spec-link [[specification_restore_expected_end]]
+// @spec-link [[specification_sim_restore_description]]
+// @spec-link [[rule_restore_phases_and_time]]
 func (cs *restoreChoices) expectedEnd(p restorePlan) int64 {
 	tick := *cs.tick
 	end := max(tick, p.End)
@@ -434,6 +435,7 @@ func (cs *restoreChoices) expectedEnd(p restorePlan) int64 {
 // `from` into box dest, before the slowdown and the line's sharing: the
 // lowest of the target's read rate (a removable disk's own), the box's disk
 // and the line, a dump's at most 15 GB/h.
+// @spec-link [[rule_restore_phases_and_time]]
 func (cs *restoreChoices) nominalMBs(p restorePlan, from string, dest int) float64 {
 	src := cs.estimates.targetBox(from)
 	rate := cs.estimates.writeMBs(from, src)

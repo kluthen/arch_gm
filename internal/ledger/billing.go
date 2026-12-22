@@ -1,16 +1,6 @@
 package ledger
 
-// @spec-link [[module_ledger]]
-// @spec-link [[rule_billing_on_the_first]]
-// @spec-link [[rule_hosting_prorated_to_the_second]]
-// @spec-link [[rule_customers_pay_in_advance]]
-// @spec-link [[rule_unbilled_hosting_reported]]
-// @spec-link [[rule_daily_batch]]
-// @spec-link [[rule_payroll_last_working_day]]
-// @spec-link [[rule_cash_checks_on_any_day]]
-// @spec-link [[specification_daily_batch_queue_entry]]
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
-// @spec-link [[rule_site_box_not_billed_hosting]]
 
 import (
 	"fmt"
@@ -55,6 +45,7 @@ func (l *Ledger) NextBilling(after int64) int64 {
 
 // monthSeconds is the length, in seconds, of the calendar month holding
 // tick t's instant.
+// @spec-link [[rule_hosting_prorated_to_the_second]]
 func (l *Ledger) monthSeconds(t int64) int64 {
 	y, m, _ := l.instant(t).Date()
 	first := time.Date(y, m, 1, 0, 0, 0, 0, time.UTC)
@@ -64,6 +55,7 @@ func (l *Ledger) monthSeconds(t int64) int64 {
 // hosting is box's charge for the meters so far, over a month of
 // monthSeconds: per size used, its price times the seconds used divided by
 // the month's seconds, each share rounded down to the micro-unit, summed.
+// @spec-link [[rule_hosting_prorated_to_the_second]]
 func (l *Ledger) hosting(box int, monthSeconds int64) money.Amount {
 	var sum money.Amount
 	for _, u := range l.meters.boxes[box].sizes {
@@ -80,6 +72,8 @@ func (l *Ledger) hosting(box int, monthSeconds int64) money.Amount {
 // UTC: the next tick the simulation queues a daily batch at. NextDay(0) is
 // the game's first batch, the first 00:00 UTC strictly after the start, so
 // a game starting at 00:00 has none at tick 0.
+// @spec-link [[rule_daily_batch]]
+// @spec-link [[specification_daily_batch_queue_entry]]
 func (l *Ledger) NextDay(after int64) int64 {
 	y, m, d := l.instant(after).Date()
 	return time.Date(y, m, d+1, 0, 0, 0, 0, time.UTC).Unix() - l.start
@@ -88,6 +82,7 @@ func (l *Ledger) NextDay(after int64) int64 {
 // LastWorkingDay reports whether tick's instant falls on its month's last
 // working day: its last Monday to Friday, on the UTC calendar, with no
 // public holidays.
+// @spec-link [[rule_payroll_last_working_day]]
 func (l *Ledger) LastWorkingDay(tick int64) bool {
 	at := l.instant(tick)
 	y, m, d := at.Date()
@@ -108,6 +103,7 @@ func (l *Ledger) LastWorkingDay(tick int64) bool {
 // then restart for the new month. It returns the batch's entries and the
 // checks' failures, in order; none means the balance passed. It panics on
 // a tick that does not start a month after the start.
+// @spec-link [[module_ledger]]
 func (l *Ledger) Bill(tick int64, segments []SegmentBill, expenses []ExpenseLine, fees []ServiceFee, storage ...StorageBill) ([]Entry, []Failure) {
 	from := l.journal.Len()
 	l.billFirst(tick, segments, expenses, fees, storage)
@@ -155,6 +151,10 @@ type AnniversaryBill struct {
 // nothing leaves the balance as the last checks saw it. It returns the
 // batch's entries and the checks' failures, in order. It panics on a tick
 // that is not 00:00 UTC after the start, or that is not a 1st with First.
+// @spec-link [[module_ledger]]
+// @spec-link [[rule_customers_pay_in_advance]]
+// @spec-link [[rule_daily_batch]]
+// @spec-link [[specification_daily_batch_queue_entry]]
 func (l *Ledger) Batch(tick int64, b Batch) ([]Entry, []Failure) {
 	at := l.instant(tick)
 	if tick <= 0 || at.Hour() != 0 || at.Minute() != 0 || at.Second() != 0 {
@@ -182,12 +182,17 @@ func (l *Ledger) Batch(tick int64, b Batch) ([]Entry, []Failure) {
 
 // Book books one entry outside a batch (a refund, an offer's payment) at
 // tick, then runs the cash checks at once on the resulting balance.
+// @spec-link [[module_ledger]]
+// @spec-link [[rule_cash_checks_on_any_day]]
 func (l *Ledger) Book(tick int64, kind EntryKind, subject, description string, amount money.Amount) (Entry, []Failure) {
 	e := l.journal.Append(tick, kind, subject, description, amount)
 	return e, CheckCash(l.journal.Balance(), l.overdraft, l.objectives)
 }
 
 // billFirst books the month's billing of Bill, without its cash checks.
+// @spec-link [[rule_billing_on_the_first]]
+// @spec-link [[rule_customers_pay_in_advance]]
+// @spec-link [[rule_site_box_not_billed_hosting]]
 func (l *Ledger) billFirst(tick int64, segments []SegmentBill, expenses []ExpenseLine, fees []ServiceFee, storage []StorageBill) {
 	at := l.instant(tick)
 	if tick <= 0 || at.Day() != 1 || at.Hour() != 0 || at.Minute() != 0 || at.Second() != 0 {
@@ -257,6 +262,7 @@ func hostingDescription(sizes []SizeSeconds, monthSeconds int64) string {
 // over the current month's length, for a game at tick at (ticks 0 … at−1
 // processed): the meters hold the month of tick at−1. It is never booked;
 // at the end of the game it is the result's unbilled.
+// @spec-link [[rule_unbilled_hosting_reported]]
 func (l *Ledger) Unbilled(at int64) money.Amount {
 	if at <= 0 {
 		return 0

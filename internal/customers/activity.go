@@ -1,6 +1,5 @@
 package customers
 
-// @spec-link [[module_customer_segment]]
 // @spec-link [[rule_segment_traits_are_models]]
 // @spec-link [[rule_real_utc_calendar]]
 
@@ -8,6 +7,7 @@ import "time"
 
 // Activity is the activity trait: the share of a segment's customers using
 // the service at a local time, in [0, 1].
+// @spec-link [[module_customer_segment]]
 type Activity interface {
 	Level(local time.Time) float64
 }
@@ -30,6 +30,7 @@ func NewWeeklyTable(weekdays, weekend [24]float64) *WeeklyTable {
 
 // Level reads the table at local, a time already shifted to the segment's
 // UTC offset (its location is ignored).
+// @spec-link [[module_customer_segment]]
 func (w *WeeklyTable) Level(local time.Time) float64 {
 	switch local.Weekday() {
 	case time.Saturday, time.Sunday:

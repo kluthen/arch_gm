@@ -7,9 +7,6 @@ package sim
 // receiver returns before it takes the next fact, and has the site replan
 // once.
 //
-// @spec-link [[specification_sim_site_facts]]
-// @spec-link [[specification_sim_fact_routing]]
-// @spec-link [[specification_sim_fact_hand_on]]
 // @spec-link [[specification_sim_site_api]]
 
 import (
@@ -39,6 +36,7 @@ type route struct {
 }
 
 // routes is the coordinator's fixed table, by fact kind.
+// @spec-link [[specification_sim_fact_routing]]
 var routes = [site.FactKinds]route{
 	site.FactBoxChanged: {toBoxlife, func(g *Game, f site.Fact) settled {
 		return g.boxlife.Settle(f.At, f.Unpowered, f.Swap, g.tick)
@@ -59,12 +57,14 @@ type returnRoute struct {
 }
 
 // returns is the table of what boxlife returns, by its result.
+// @spec-link [[specification_sim_fact_routing]]
 var returns = [settledKinds]returnRoute{
 	settledRestoringChanged: {toDurability, func(g *Game, at int) { g.front.SettleRecovery(at) }},
 	settledSwapBooted:       {toSite, func(g *Game, at int) { g.hardware.Work().MarkPlayerBoot(at) }},
 }
 
 // routeFact is the fact's row of the table: chosen by the fact alone.
+// @spec-link [[specification_sim_fact_routing]]
 func routeFact(f site.Fact) route {
 	if f.Kind == site.FactNone || f.Kind >= site.FactKinds {
 		panic(fmt.Sprintf("sim: no route for a fact of kind %d", f.Kind))
@@ -133,6 +133,8 @@ var entryOfInstant = [...]entryKind{
 // records when the player arrives (location.go's Player.apply): the nested
 // call hands on and forgets facts from its own n on, none of them this
 // loop's still to come.
+// @spec-link [[specification_sim_site_facts]]
+// @spec-link [[specification_sim_fact_hand_on]]
 func (g *Game) afterSite(n int) {
 	from := n
 	for ; n < len(g.hardware.Facts()); n++ {

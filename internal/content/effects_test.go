@@ -84,7 +84,6 @@ func TestAddObjectiveVerb(t *testing.T) {
 // the acceptance (MS v0.3 §11.1 item 3).
 //
 // @test-link [[specification_offer_effects_registry]]
-// @test-link [[req_offers]]
 func TestAddObjectiveText(t *testing.T) {
 	id := func(s string) registry.Value { return registry.Value{Type: registry.Identifier, Text: s} }
 	integer := func(n int64) registry.Value { return registry.Value{Type: registry.Integer, Int: n} }
@@ -222,7 +221,6 @@ func (g *fakeEffectGame) UnlockModels(models []string) { g.unlocked = append(g.u
 // game, in order; its sentence names them by their labels.
 //
 // @test-link [[rule_unlock_models_offer_effect]]
-// @test-link [[req_offer_effects]]
 // @test-link [[specification_offer_effects_registry]]
 func TestUnlockModels(t *testing.T) {
 	e, err := set(t).Effects.Lookup("unlock_models")

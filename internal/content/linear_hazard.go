@@ -1,8 +1,6 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -20,6 +18,7 @@ func (linearHazard) Churn(p registry.Block) customers.Churn {
 	return customers.NewLinearHazard(linearHazardParams(p))
 }
 
+// @spec-link [[module_content]]
 func linearHazardParams(p registry.Block) customers.LinearHazardParams {
 	return customers.LinearHazardParams{
 		Threshold:                value(p, "threshold", registry.Decimal).Decimal,
@@ -28,6 +27,7 @@ func linearHazardParams(p registry.Block) customers.LinearHazardParams {
 	}
 }
 
+// @spec-link [[module_content]]
 func linearHazardEntry() registry.Entry[registry.TraitModel] {
 	d := customers.DefaultLinearHazardParams()
 	return registry.Entry[registry.TraitModel]{

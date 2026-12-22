@@ -1,4 +1,3 @@
-// @test-link [[specification_sim_market_api]]
 package sim
 
 import (
@@ -173,6 +172,7 @@ func (g *Game) forceSpares(k, m int, n int64) { g.forces().Orders.ForceSpares(k,
 //
 // @test-link [[specification_sim_boxes_state_route]]
 // @test-link [[specification_sim_durability_seam]]
+// @test-link [[specification_sim_market_api]]
 func TestNoGameCodeCallsAForce(t *testing.T) {
 	root := filepath.Join("..", "..")
 	fset := token.NewFileSet()

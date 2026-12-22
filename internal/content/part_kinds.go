@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[specification_hardware_kind_registries]]
-// @spec-link [[req_hardware_catalogue]]
-// @spec-link [[module_content]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // partKind is a part kind (MS v0.4 §7.3, §8.1): where its parts are
@@ -14,8 +10,11 @@ type partKind struct {
 	terms     registry.PartTerms
 }
 
+// @spec-link [[specification_hardware_kind_registries]]
 func (k partKind) Installed() registry.Installation { return k.installed }
-func (k partKind) Terms() registry.PartTerms        { return k.terms }
+
+// @spec-link [[specification_hardware_kind_registries]]
+func (k partKind) Terms() registry.PartTerms { return k.terms }
 
 // maxRemovableDisks is the most removable disks one box holds: a rotation
 // of daily, weekly and monthly disks.
@@ -46,6 +45,8 @@ func supplierClock(name, doc string) registry.Param {
 //
 // @spec-link [[specification_part_kind_removable_disk]]
 // @spec-link [[specification_part_kind_enclosure]]
+// @spec-link [[specification_hardware_kind_registries]]
+// @spec-link [[module_content]]
 func partKindEntries() []registry.Entry[registry.PartKind] {
 	part := registry.PartTerms{LeadTime: true, Life: true, Curve: registry.CurveAFR}
 	// bought: a price at order and a lead time, no life and no curve.

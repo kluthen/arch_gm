@@ -1,12 +1,5 @@
 package content
 
-// @spec-link [[req_offer_effects]]
-// @spec-link [[rule_offer_added_objective_words]]
-// @spec-link [[specification_offer_effects_registry]]
-// @spec-link [[rule_availability_widened_by_offers]]
-// @spec-link [[rule_objectives_added_by_offers]]
-// @spec-link [[rule_unlock_models_offer_effect]]
-
 import (
 	"fmt"
 	"strings"
@@ -102,6 +95,7 @@ func (addAccountEffect) Text(p registry.Block, names registry.Names) string {
 		a.TermMonths, a.Invoicing, a.PaymentTermsDays)
 }
 
+// @spec-link [[rule_objectives_added_by_offers]]
 func (addObjectiveEffect) Apply(g registry.EffectGame, p registry.Block) {
 	g.AddObjective(*value(p, paramObjective, registry.ObjectiveDef).Objective)
 }
@@ -110,12 +104,14 @@ func (addObjectiveEffect) Apply(g registry.EffectGame, p registry.Block) {
 // §11.1 item 3): "A new objective: " then the kind's phrase, segments and
 // accounts by their labels, amounts as the notices write them, then when
 // it is judged, an offset from the acceptance in words.
+// @spec-link [[rule_offer_added_objective_words]]
 func (addObjectiveEffect) Text(p registry.Block, names registry.Names) string {
 	o := value(p, paramObjective, registry.ObjectiveDef).Objective
 	return "A new objective: " + objectiveWords(o.Kind, o.Params, names) + "."
 }
 
 // objectiveWords is an added objective's phrase and its instant or period.
+// @spec-link [[rule_offer_added_objective_words]]
 func objectiveWords(kind string, params registry.Block, names registry.Names) string {
 	in := ""
 	if s, ok := params[paramSegmentID]; ok {
@@ -266,6 +262,7 @@ func texts(p registry.Block, name string) []string {
 	return out
 }
 
+// @spec-link [[rule_availability_widened_by_offers]]
 func (unlockActionsEffect) Apply(g registry.EffectGame, p registry.Block) {
 	g.UnlockActions(texts(p, paramActions))
 }
@@ -274,6 +271,7 @@ func (unlockActionsEffect) Text(p registry.Block, _ registry.Names) string {
 	return fmt.Sprintf("Makes %s available.", strings.Join(texts(p, paramActions), ", "))
 }
 
+// @spec-link [[rule_availability_widened_by_offers]]
 func (unlockSizesEffect) Apply(g registry.EffectGame, p registry.Block) {
 	g.UnlockSizes(value(p, paramBox, registry.Identifier).Text, texts(p, paramSizes))
 }
@@ -283,6 +281,7 @@ func (unlockSizesEffect) Text(p registry.Block, names registry.Names) string {
 		strings.Join(texts(p, paramSizes), ", "))
 }
 
+// @spec-link [[rule_unlock_models_offer_effect]]
 func (unlockModelsEffect) Apply(g registry.EffectGame, p registry.Block) {
 	g.UnlockModels(texts(p, paramModels))
 }
@@ -315,6 +314,7 @@ func (s startPushEffect) Apply(g registry.EffectGame, p registry.Block) {
 
 // Push reads the push the effect starts: its segment, its parameters and
 // its delay from the acceptance.
+// @spec-link [[specification_offer_effects_registry]]
 func (startPushEffect) Push(p registry.Block) (string, registry.Push, time.Duration) {
 	return value(p, paramSegmentID, registry.Identifier).Text, startPushPush(p), value(p, paramDelay, registry.Duration).Duration
 }
@@ -348,6 +348,7 @@ func segmentParam(doc string) registry.Param {
 
 // effectEntries are the offer effects, in the order MS v0.3 §8.1 lists them,
 // v0.4's unlock_models after unlock_sizes (MS v0.4 §11).
+// @spec-link [[specification_offer_effects_registry]]
 func effectEntries() []registry.Entry[registry.Effect] {
 	return []registry.Entry[registry.Effect]{
 		{

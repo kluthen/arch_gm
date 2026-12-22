@@ -5,10 +5,10 @@ package durability
 // their fields. The forces are a test seam (spec D611): each is a plain write
 // that only test files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_durability_api]]
 
 // TransferRec is a transfer as its records keep it; its phase, its failure
 // and what it carries travel with it unread, Shipping tells its phase.
+// @spec-link [[specification_durability_api]]
 type TransferRec struct {
 	Seq                    int64
 	Policy                 string
@@ -39,6 +39,7 @@ func (r TransferRec) state() transfer {
 
 // FlowRec is a transfer's flow as the book keeps it: its two trees and the
 // rate it asked this tick, in MB/s.
+// @spec-link [[specification_durability_api]]
 type FlowRec struct {
 	Src, Dst handle
 	Asked    float64
@@ -110,4 +111,5 @@ func (ts TransferSeam) ForceEgressPair(movingGB, doneGB, usedGB float64) {
 
 // TransferSeam is the transfers' read and force methods, on a type of their
 // own so that the transfers' method count holds.
+// @spec-link [[specification_durability_api]]
 type TransferSeam struct{ *transfers }

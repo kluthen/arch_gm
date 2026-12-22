@@ -1,9 +1,5 @@
 package httpapi
 
-// @spec-link [[api_http_server]]
-// @spec-link [[rule_request_inputs_bounded]]
-// @spec-link [[rule_api_errors_have_stable_codes]]
-
 import (
 	"bytes"
 	"encoding/json"
@@ -26,6 +22,7 @@ const (
 )
 
 // bodyCap is the cap of a request's body on route.
+// @spec-link [[rule_request_inputs_bounded]]
 func bodyCap(route string, author bool) int64 {
 	if route == routeCreate && author {
 		return AuthorBodyCap
@@ -37,6 +34,8 @@ func bodyCap(route string, author bool) int64 {
 // the document are refused invalid_request, an unknown field named in the
 // refusal's path; a body over its cap is the reader's
 // *http.MaxBytesError, refused too_large.
+// @spec-link [[rule_request_inputs_bounded]]
+// @spec-link [[rule_api_errors_have_stable_codes]]
 func decodeBody(r *http.Request, v any) error {
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -60,6 +59,7 @@ func decodeBody(r *http.Request, v any) error {
 // unknownField is the field a decoding error refuses as unknown, empty
 // for any other error: encoding/json names it in its message, its only
 // report of it.
+// @spec-link [[rule_api_errors_have_stable_codes]]
 func unknownField(err error) string {
 	name, unknown := strings.CutPrefix(err.Error(), `json: unknown field "`)
 	if !unknown {
@@ -128,6 +128,8 @@ func queryInstant(r *http.Request, name string, def time.Time) (time.Time, error
 // deadline, or with a zero deadline for as long as it runs. A long
 // response must lift its read deadline too, or the server would cancel
 // its request's context once the read timeout passes.
+// @spec-link [[api_http_server]]
+// @spec-link [[rule_request_inputs_bounded]]
 func extendDeadlines(w http.ResponseWriter, deadline time.Time) error {
 	rc := http.NewResponseController(w)
 	if err := rc.SetWriteDeadline(deadline); err != nil {

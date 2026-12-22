@@ -1,6 +1,5 @@
 package httpapi
 
-// @test-link [[api_http_server]]
 // @test-link [[rule_server_reloads_unfinished_games]]
 
 import (
@@ -26,6 +25,7 @@ func (panicObserver) Done() bool                           { return false }
 // A game that panics answers internal_error to every request, the one that
 // was running included, leaves the listing, goes on being deletable, and
 // leaves the other game and the server running (ISS-009).
+// @test-link [[api_http_server]]
 func TestFailedGameAnswersInternalError(t *testing.T) {
 	h := newHarness(t, Config{}, nil)
 	bad, good := h.create(), h.create()
@@ -60,6 +60,7 @@ func TestFailedGameAnswersInternalError(t *testing.T) {
 
 // A handler that panics answers internal_error, and the server serves the
 // next request.
+// @test-link [[api_http_server]]
 func TestHandlerPanicAnswersInternalError(t *testing.T) {
 	h := newHarness(t, Config{}, func(s *Server) {
 		mux := http.NewServeMux()

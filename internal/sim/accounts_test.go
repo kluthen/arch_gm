@@ -123,7 +123,6 @@ func loadContract(t testing.TB, s contractSpec) (*scenario.Scenario, *Game) {
 // their yearly values over 12, rounded down; its users make its traffic;
 // it has no churn and no acquisition, and pays nothing on the 1st.
 //
-// @test-link [[req_contract_segments]]
 // @test-link [[specification_contract_account_state]]
 func TestContractSegmentFigures(t *testing.T) {
 	s := contractDefaults()

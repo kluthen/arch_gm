@@ -1,13 +1,12 @@
 package cli
 
-// @spec-link [[module_cli_commands]]
-// @spec-link [[specification_command_classes]]
-
 // commands is the command table, the one list of archgm's commands: the
 // player commands under game, the author commands under author, the
 // headless tools at the top level. A command is one file in this package
 // and one line here, which declares its class: what it may do under
 // player-only mode is read from that class alone.
+// @spec-link [[module_cli_commands]]
+// @spec-link [[specification_command_classes]]
 var commands = []command{
 	versionCommand.as(classVersion),
 	schemaCommand.as(classHeadless),

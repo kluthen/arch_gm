@@ -214,7 +214,6 @@ func fewDaysSession(t *testing.T, edits ...string) *session.Session {
 // running 1, 2, 3.
 //
 // @test-link [[rule_journals_resume_exactly]]
-// @test-link [[req_http_api]]
 // @test-link [[api_http_server]]
 func TestJournalsResumeExactly(t *testing.T) {
 	// Over the 1st of a month, so that the ledger books its billing.

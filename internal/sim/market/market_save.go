@@ -7,7 +7,6 @@ package market
 // the market's parts of the gates and back_edges sections (the running pushes'
 // count, the blocked requests) are here too.
 //
-// @spec-link [[specification_sim_market_api]]
 // @spec-link [[specification_sim_market_front]]
 
 import (
@@ -16,9 +15,11 @@ import (
 )
 
 // SaveParts is the market's save parts, a value hiding the front's pointer.
+// @spec-link [[specification_sim_market_api]]
 type SaveParts struct{ m *Market }
 
 // Save is the market's save parts.
+// @spec-link [[specification_sim_market_api]]
 func (m *Market) Save() SaveParts { return SaveParts{m} }
 
 // EncodeSegments writes the segments' state, DecodeSegments reads it.

@@ -5,17 +5,9 @@ package sim
 // never made per tick, each sorted by its callers. What a package's view
 // answers stays there.
 //
-// @spec-link [[specification_sim_join_reads]]
 // @spec-link [[specification_sim_package_views]]
 // @spec-link [[specification_sim_site_api]]
-// @spec-link [[rule_cash_timing_in_view]]
-// @spec-link [[specification_contract_invoices_state]]
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
-// @spec-link [[specification_omniscient_lanes_block]]
-// @spec-link [[specification_v05_view_documents]]
-// @spec-link [[specification_alert_conditions]]
-// @spec-link [[rule_alert_condition_forms]]
-// @spec-link [[specification_offer_effects_registry]]
 // @spec-link [[module_simulation]]
 
 import (
@@ -43,6 +35,7 @@ import (
 // and hands none out (the view rule, owners.txt). Its pointers reach into the
 // game's subsystems and own fields, never the game itself; the views are in
 // named fields, their names not promoted.
+// @spec-link [[specification_sim_join_reads]]
 type playerReads struct {
 	sc       *scenario.Scenario
 	set      *registry.Set
@@ -112,6 +105,8 @@ func (v playerReads) hasCashEffect(k int) bool {
 // known), the recurring expenses and payroll, the service fees of the
 // lines in use and the support contracts, and the next 1st's hosting (an
 // estimate).
+// @spec-link [[rule_cash_timing_in_view]]
+// @spec-link [[specification_contract_invoices_state]]
 func (v playerReads) Upcoming() []ledger.Upcoming {
 	c := ledger.Coming{At: *v.tick, DayCash: v.books.DayCash(), Expenses: v.books.Expenses(), Payroll: v.books.Payroll(), Fees: comingFees(v.sc, v.hardware, true)}
 	for _, b := range v.sc.Architecture.Boxes {
@@ -174,6 +169,7 @@ func (v playerReads) Segments() []SegmentStatus {
 // CallCount is the number of calls the scenario's call trees make, one per
 // step of each tree in scenario.CallTrees' order: each segment's journeys,
 // in scenario then file order, then the workloads in file order.
+// @spec-link [[specification_omniscient_lanes_block]]
 func (v playerReads) CallCount() int {
 	n := 0
 	segs := v.market.Segments()
@@ -193,6 +189,7 @@ func (v playerReads) CallCount() int {
 // admitted by each call's box to offered and admitted, both CallCount
 // long, in CallCount's order. A running push's copy of a journey adds to
 // its journey's calls; a segment not active adds nothing.
+// @spec-link [[specification_omniscient_lanes_block]]
 func (v playerReads) AddCallRates(offered, admitted []float64) {
 	add := func(at int, h handle) {
 		o := v.traffic.Result(h)
@@ -239,6 +236,7 @@ func (v playerReads) AddCallRates(offered, admitted []float64) {
 // size's price per GB-month, rounded down to the micro-unit as the bill
 // is. False for any other box, and while no day of the month has been
 // counted yet.
+// @spec-link [[specification_v05_view_documents]]
 func (v playerReads) StorageSoFar(i int) (money.Amount, bool) {
 	if gbDays, ok := v.disk.GBDaysOf(i); ok {
 		now := v.clock.Instant(*v.tick).UTC()
@@ -430,6 +428,8 @@ func (v playerReads) OmniscientValue(i int) Value { return v.monitoring.Value(i,
 // CheckConditionIn(text, false). The session's check of alert_set and the
 // alert engine both call it, so a condition accepted at submission always
 // applies and an alert rule never watches an omniscient-only observable.
+// @spec-link [[specification_alert_conditions]]
+// @spec-link [[rule_alert_condition_forms]]
 func (v playerReads) CheckCondition(text string) (Condition, error) {
 	return v.monitoring.CheckCondition(text, false)
 }
@@ -440,6 +440,7 @@ func (v playerReads) CheckCondition(text string) (Condition, error) {
 // =nodata, on an observable that can lack data (invalid_condition). The
 // player scope (omniscient false) holds the game's player observables,
 // the player view's; the omniscient scope holds every observable.
+// @spec-link [[specification_alert_conditions]]
 func (v playerReads) CheckConditionIn(text string, omniscient bool) (Condition, error) {
 	return v.monitoring.CheckCondition(text, omniscient)
 }
@@ -457,6 +458,7 @@ type EffectInfo struct {
 }
 
 // effectInfos are offer k's effects in words.
+// @spec-link [[specification_offer_effects_registry]]
 func (v playerReads) effectInfos(k int) []EffectInfo {
 	var out []EffectInfo
 	for _, ev := range v.market.Offers().Terms(k).Effects {

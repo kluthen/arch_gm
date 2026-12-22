@@ -1,8 +1,5 @@
 package stream
 
-// @spec-link [[specification_state_stream]]
-// @spec-link [[req_state_stream]]
-
 import (
 	"bytes"
 	"encoding/json"
@@ -12,6 +9,7 @@ import (
 
 // Marshal is message m's JSON, the same in every encoding: its fields in
 // the type's order, HTML escaping off, no final newline.
+// @spec-link [[specification_state_stream]]
 func Marshal(m Message) ([]byte, error) {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
@@ -23,6 +21,7 @@ func Marshal(m Message) ([]byte, error) {
 }
 
 // WriteNDJSON writes message m as one NDJSON line: its JSON and a newline.
+// @spec-link [[specification_state_stream]]
 func WriteNDJSON(w io.Writer, m Message) error {
 	data, err := Marshal(m)
 	if err != nil {
@@ -35,6 +34,7 @@ func WriteNDJSON(w io.Writer, m Message) error {
 // WriteSSE writes message m as one server-sent event: its type as the
 // event's name, its seq as the event's id, its JSON, the same as
 // Marshal's, as the data, then the blank line that ends the event.
+// @spec-link [[specification_state_stream]]
 func WriteSSE(w io.Writer, m Message) error {
 	data, err := Marshal(m)
 	if err != nil {

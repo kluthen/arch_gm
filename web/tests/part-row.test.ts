@@ -8,14 +8,6 @@
 // self, remote hands and contractor, the colo's self and contractor), its
 // summary, one send on confirm, a refusal in words never resent, the
 // listing's re-read, and a line's subscription.
-// @test-link [[specification_ui_v04_screen_slots]]
-// @test-link [[rule_part_shows_its_model_facts]]
-// @test-link [[rule_pending_swap_shown]]
-// @test-link [[rule_who_acts_on_a_repair]]
-// @test-link [[rule_hardware_status_known_only_where_someone_looks]]
-// @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_ui_offers_exactly_the_listing]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, nextTick, ref, type PropType } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -272,6 +264,7 @@ describe("a part's words", () => {
     expect(partName({ kind: "fan", id: "f1" })).toBe("f1");
   });
 
+  // @test-link [[rule_part_shows_its_model_facts]]
   it("writes a model's figures by kind from its facts", () => {
     expect(modelFigures(part(s, "d1"), "USD")).toBe("4,000 GB · HDD");
     expect(modelFigures(part(s, "ups1"), "USD")).toBe("50 min runtime");
@@ -281,6 +274,7 @@ describe("a part's words", () => {
     expect(modelFigures(part(s, "sw1"), "USD")).toBeNull();
   });
 
+  // @test-link [[rule_hardware_status_known_only_where_someone_looks]]
   it("never words a null status as working", () => {
     expect(statusChip("working")).toEqual({ cls: "chip-ok", text: "● WORKING" });
     expect(statusChip("failed")).toEqual({ cls: "chip-crit", text: "◆ FAILED" });
@@ -358,6 +352,7 @@ describe("a part's words", () => {
 });
 
 describe("the part row", () => {
+  // @test-link [[rule_part_shows_its_model_facts]]
   it("shows a part's name, model, figures and status", () => {
     serve();
     const s = hardwareState();
@@ -371,6 +366,7 @@ describe("the part row", () => {
     expect(row.find("[data-part='landlords']").exists()).toBe(false);
   });
 
+  // @test-link [[rule_hardware_status_known_only_where_someone_looks]]
   it("shows a part nobody looks at as not known, never working", () => {
     serve();
     const s = hardwareState();
@@ -430,6 +426,7 @@ describe("the part row", () => {
     expect(row.get("[data-part='more-toggle']").attributes("aria-expanded")).toBe("false");
   });
 
+  // @test-link [[rule_pending_swap_shown]]
   it("shows the open repair ticket's and the pending swap's waits", () => {
     serve();
     const s = hardwareState();
@@ -459,6 +456,7 @@ describe("the part row", () => {
     );
   });
 
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
   it("offers exactly the listing's actions, and none while watching", () => {
     serve();
     const s = hardwareState();
@@ -477,6 +475,7 @@ describe("the part row", () => {
     expect(watching.find("[data-part='actions']").exists()).toBe(false);
   });
 
+  // @test-link [[specification_ui_v04_screen_slots]]
   it("asks the screen for the Suppliers drawer at a new repair ticket, sending nothing", async () => {
     const posted = serve();
     const s = hardwareState();
@@ -535,6 +534,8 @@ describe("the repair form", () => {
       checked: (o.get("input").element as HTMLInputElement).checked,
     }));
 
+  // @test-link [[specification_ui_v04_screen_slots]]
+  // @test-link [[rule_who_acts_on_a_repair]]
   it("offers the office's three doers in the listing's order, the default first and checked", async () => {
     const { row } = await openSwap([swapD1]);
     expect(row.get(".repair-form h4").text()).toBe("Swap Disk d1");
@@ -615,6 +616,7 @@ describe("the repair form", () => {
     expect(posted).toEqual([]);
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("shows a refusal in words under the confirm, never resending", async () => {
     const posted = serve(() =>
       json({ error: { code: "action_unavailable", message: "not now" } }, 409),

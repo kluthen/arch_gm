@@ -54,7 +54,6 @@ const offerTick = 3600
 // offer_accepted. Another, unanswered, lapses at its deadline with
 // offer_lapsed (warning); a third, answered at its deadline tick, counts.
 //
-// @test-link [[req_offers]]
 // @test-link [[rule_offer_accept_decline_lapse]]
 // @test-link [[rule_offer_drops_speed_to_x1]]
 // @test-link [[specification_offer_state]]
@@ -144,7 +143,6 @@ func TestOfferStopSubsumedByAlert(t *testing.T) {
 // Occurrence n of a background opportunity opens the offer <id>:<n>.
 //
 // @test-link [[specification_offer_state]]
-// @test-link [[req_offers]]
 func TestBackgroundOfferIDs(t *testing.T) {
 	g := newGame(t, offerSpec("  - {id: leads, kind: opportunity, timing: {background: {mean_interval: \"5d\"}}, "+
 		"params: {category: tech, title: \"A tool\", offer: \"Cheaper.\", answer_within: \"1h\", effects: [{kind: unlock_actions, actions: [resize]}]}, expect: offered}\n"), Options{})

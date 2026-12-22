@@ -4,9 +4,6 @@
 // from its minimum to its maximum, "⊘ no data" on a hatched track for no
 // data, never 0%. It changes at once, with no tween (motion.md, Never
 // Animated).
-// @spec-link [[rule_no_data_never_looks_like_zero]]
-// @spec-link [[rule_gauge_shows_last_and_band]]
-// @spec-link [[rule_ui_accessibility]]
 import { fill, messages } from "../messages";
 import { percent, percentRange } from "../format";
 
@@ -70,6 +67,7 @@ const props = defineProps<{
 
 const clamp = (v: number) => Math.min(100, Math.max(0, v));
 
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const noData = computed(() => props.reading === null || props.reading.last === null);
 
 // Held value: a frame with no new sample (samples 0) repeats the latest
@@ -95,20 +93,24 @@ const glyph = computed(() => {
   return props.alert === "firing" ? messages.data.alertFiring : messages.data.alertAcknowledged;
 });
 
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const value = computed(() => {
   const last = props.reading?.last ?? null;
   if (last === null) return messages.data.noData;
   return glyph.value === "" ? percent(last) : `${glyph.value} ${percent(last)}`;
 });
 
+// @spec-link [[rule_gauge_shows_last_and_band]]
 const fillStyle = computed(() => ({ width: `${clamp(props.reading?.last ?? 0)}%` }));
 
+// @spec-link [[rule_gauge_shows_last_and_band]]
 const whiskerStyle = computed(() => {
   const min = clamp(props.reading?.min ?? 0);
   const max = clamp(props.reading?.max ?? min);
   return { left: `${min}%`, width: `${Math.max(0, max - min)}%` };
 });
 
+// @spec-link [[rule_ui_accessibility]]
 const name = computed(() =>
   gaugeSentence(props.label, props.reading, { gap: gap.value, stale: props.stale === true }),
 );

@@ -1,10 +1,10 @@
 package monitoring
 
-// @spec-link [[specification_sim_package_views]]
 // @spec-link [[specification_sim_monitoring_source]]
 
 // View is the monitoring's read-only view: it holds no state and changes
 // none.
+// @spec-link [[specification_sim_package_views]]
 type View struct{ m *Monitoring }
 
 // ViewOf gives the monitoring's view.

@@ -1,6 +1,5 @@
 // The UI's one helper each: seconds into days, hours and minutes, a box by
 // its id and its label, a site's label, the "acknowledged" test.
-// @test-link [[rule_ui_holds_no_rule]]
 import { describe, expect, it } from "vitest";
 import { isAcknowledged, isUnacknowledged } from "../src/acknowledge";
 import { boxLabel, boxOf } from "../src/boxes";
@@ -42,6 +41,7 @@ describe("boxOf and boxLabel", () => {
     expect(boxLabel(grown, "b")).toBe("B");
   });
 
+  // @test-link [[rule_ui_holds_no_rule]]
   it("sees a new list of the same length, as the store replaces the whole state on each read", () => {
     const before = { boxes: [{ id: "a", label: "A" }] };
     expect(boxLabel(before, "a")).toBe("A");

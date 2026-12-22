@@ -144,7 +144,6 @@ func TestUpcomingServiceFees(t *testing.T) {
 // cost as a negative amount, and runs the cash checks at once.
 //
 // @test-link [[rule_hardware_ledger_entry_kinds]]
-// @test-link [[req_economy]]
 func TestHardwareBookings(t *testing.T) {
 	l := New(Config{Start: at(t, "2027-03-01T00:00:00Z"), StartingCash: units(1000), Overdraft: units(100)})
 	type booked struct {

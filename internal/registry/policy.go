@@ -1,13 +1,5 @@
 package registry
 
-// @spec-link [[specification_scenario_policies]]
-// @spec-link [[rule_backup_policy]]
-// @spec-link [[rule_policy_kinds]]
-// @spec-link [[rule_policy_targets]]
-// @spec-link [[rule_retention_and_lock]]
-// @spec-link [[rule_backup_throttle]]
-// @spec-link [[rule_dump_or_image_method]]
-
 import (
 	"strconv"
 	"strings"
@@ -19,45 +11,54 @@ import (
 // The fields of a backup policy (MS v0.5 §13): one format for the
 // scenario's policies, set_policy's parameters and the estimate request.
 const (
-	PolicyID          = "id"
-	PolicyWhat        = "what"
-	PolicyKind        = "kind"
-	PolicyFullEvery   = "full_every"
-	PolicyMethod      = "method"
-	PolicyEvery       = "every"
-	PolicyAt          = "at"
-	PolicyWhere       = "where"
-	PolicyRetention   = "retention"
-	PolicyObjectLock  = "object_lock"
-	PolicyThrottle    = "throttle_mb_s"
-	PolicyTestEvery   = "test_every"
-	PolicyTestInto    = "test_into"
-	PolicyCarryTo     = "carry_to"
-	PolicyCopies      = "copies"
-	PolicyCopyAt      = "at"
-	PolicyCopyTarget  = "target"
-	PolicyCopyGB      = "gb"
-	MaxPolicies       = 16 // the policy cap (MS v0.5 §14.1)
+	PolicyID        = "id"
+	PolicyWhat      = "what"
+	PolicyKind      = "kind"
+	PolicyFullEvery = "full_every"
+	// @spec-link [[rule_dump_or_image_method]]
+	PolicyMethod = "method"
+	PolicyEvery  = "every"
+	PolicyAt     = "at"
+	PolicyWhere  = "where"
+	// @spec-link [[rule_retention_and_lock]]
+	PolicyRetention = "retention"
+	// @spec-link [[rule_retention_and_lock]]
+	PolicyObjectLock = "object_lock"
+	// @spec-link [[rule_backup_throttle]]
+	PolicyThrottle   = "throttle_mb_s"
+	PolicyTestEvery  = "test_every"
+	PolicyTestInto   = "test_into"
+	PolicyCarryTo    = "carry_to"
+	PolicyCopies     = "copies"
+	PolicyCopyAt     = "at"
+	PolicyCopyTarget = "target"
+	PolicyCopyGB     = "gb"
+	// @spec-link [[rule_backup_policy]]
+	MaxPolicies = 16 // the policy cap (MS v0.5 §14.1)
+	// @spec-link [[rule_policy_targets]]
 	MaxPolicyTargets  = 3
 	MaxStartingCopies = 400 // a policy's copies in the starting state
 )
 
 // The policy kinds and methods.
+// @spec-link [[rule_policy_kinds]]
 const (
 	PolicyFull        = "full"
 	PolicyIncremental = "incremental"
 	PolicyContinuous  = "continuous"
 	MethodImage       = "image"
-	MethodDump        = "dump"
+	// @spec-link [[rule_dump_or_image_method]]
+	MethodDump = "dump"
 )
 
 // The prefixes of what a policy protects, and of a removable target: a
 // data (data.<id>), a box's image (image.<box>), the copies another policy
 // made (copies.<policy>), a site box's removable disks (removable.<box>).
 const (
-	WhatData       = "data."
-	WhatImage      = "image."
-	WhatCopies     = "copies."
+	WhatData   = "data."
+	WhatImage  = "image."
+	WhatCopies = "copies."
+	// @spec-link [[rule_policy_targets]]
 	WhereRemovable = "removable."
 )
 
@@ -73,6 +74,7 @@ const ReinstallTime = "reinstall_time"
 // order: what, kind and method, the schedule, the targets, retention and
 // lock, throttle, testing and carrying. method and at are left out of the
 // canonical form at their default; every other optional setting has none.
+// @spec-link [[specification_scenario_policies]]
 func PolicyFields() Spec {
 	durationDays := func(name, min, max, doc string, presets ...string) Param {
 		return Param{Name: name, Type: Duration, Unit: "s", Min: min, Max: max, Presets: presets, Doc: doc}
@@ -105,6 +107,7 @@ func PolicyFields() Spec {
 
 // PolicyItemFields are a policy as the scenario's policies list writes
 // it: its id, its settings and the copies it has in the starting state.
+// @spec-link [[specification_scenario_policies]]
 func PolicyItemFields() Spec {
 	out := Spec{{Name: PolicyID, Type: Identifier, Required: true, Doc: "The policy's id: its name."}}
 	out = append(out, PolicyFields()...)

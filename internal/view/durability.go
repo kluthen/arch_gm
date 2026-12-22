@@ -4,11 +4,6 @@ package view
 // the player may know of the backups, each field built from the game's
 // reads and the scenario alone, and what the omniscient view adds.
 //
-// @spec-link [[specification_v05_durability_view]]
-// @spec-link [[rule_backup_reports_granted]]
-// @spec-link [[rule_estimate_reveals_nothing_hidden]]
-// @spec-link [[rule_policy_estimate]]
-// @spec-link [[rule_restore_outcomes]]
 
 import (
 	"fmt"
@@ -270,6 +265,7 @@ type LineShare struct {
 }
 
 // durability is game g's durability part, nil without the section.
+// @spec-link [[specification_v05_durability_view]]
 func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 	if !g.HasDurability() {
 		return nil
@@ -342,6 +338,7 @@ func policyOf(g *sim.Game, sc *scenario.Scenario, p sim.PolicyInfo, runs []sim.R
 }
 
 // restoreOutcomes are the outcomes as the document lists them.
+// @spec-link [[rule_restore_outcomes]]
 func restoreOutcomes(in []sim.RestoreOutcome, sc *scenario.Scenario) []RestoreOutcome {
 	out := make([]RestoreOutcome, 0, len(in))
 	for _, o := range in {
@@ -352,6 +349,7 @@ func restoreOutcomes(in []sim.RestoreOutcome, sc *scenario.Scenario) []RestoreOu
 }
 
 // testState is a copy's test outcome as the player knows it.
+// @spec-link [[rule_backup_reports_granted]]
 func testState(proved, failed bool) string {
 	switch {
 	case proved:
@@ -382,9 +380,12 @@ func settings(s registry.PolicySettings) PolicySettings {
 
 // EstimateOf is the estimate document of an estimate request: the estimate
 // of an unsaved policy, labelled a projection.
+// @spec-link [[rule_estimate_reveals_nothing_hidden]]
 func EstimateOf(e sim.Estimate) Estimate { return estimate(e) }
 
 // estimate is a policy's estimate as the document writes it.
+// @spec-link [[rule_estimate_reveals_nothing_hidden]]
+// @spec-link [[rule_policy_estimate]]
 func estimate(e sim.Estimate) Estimate {
 	out := Estimate{Projection: e.Projection, RunGB: e.RunGB, SourceMBs: e.SourceMBs, AskedMBs: e.AskedMBs,
 		DiskSeconds: seconds(e.DiskSeconds), RestoreSeconds: seconds(e.RestoreSeconds), WorstRPOSeconds: e.WorstRPOSeconds,
@@ -434,6 +435,7 @@ func targetsOf(d *scenario.Data) *Targets {
 
 // omniscientDurability is what the omniscient view adds of the backups, nil
 // without the durability section.
+// @spec-link [[specification_v05_durability_view]]
 func omniscientDurability(g *sim.Game, sc *scenario.Scenario) *OmniscientDurability {
 	if !g.HasDurability() {
 		return nil

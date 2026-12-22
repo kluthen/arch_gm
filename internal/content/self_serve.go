@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
-// @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -15,6 +11,7 @@ type selfServe struct{}
 // Traits: activity and journey named by the scenario; the others default to
 // v0.1's models, and signals to none. No renewal: a self_serve customer
 // leaves through churn.
+// @spec-link [[rule_segment_traits_are_models]]
 func (selfServe) Traits() []registry.TraitRule {
 	return []registry.TraitRule{
 		{Trait: registry.TraitActivity, Required: true, Models: []string{customers.ModelWeeklyTable}},
@@ -36,6 +33,7 @@ func (selfServe) Segment(p registry.Block) registry.SegmentSpec {
 	}
 }
 
+// @spec-link [[module_content]]
 func selfServeEntry() registry.Entry[registry.SegmentKind] {
 	return registry.Entry[registry.SegmentKind]{
 		Name: customers.KindSelfServe,

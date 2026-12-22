@@ -1,14 +1,5 @@
 package httpapi
 
-// @spec-link [[api_http_server]]
-// @spec-link [[req_http_api]]
-// @spec-link [[rule_scenarios_by_id_only]]
-// @spec-link [[rule_saves_author_only]]
-// @spec-link [[rule_playtest_mode_server]]
-// @spec-link [[rule_run_until_bound]]
-// @spec-link [[req_blocking_wait]]
-// @spec-link [[specification_join_lease]]
-
 import (
 	"bytes"
 	"encoding/json"
@@ -30,6 +21,7 @@ import (
 type handler func(w http.ResponseWriter, r *http.Request) error
 
 // routes is the API's routes.
+// @spec-link [[api_http_server]]
 func (s *Server) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	for pattern, h := range map[string]handler{ // registering each: the order is irrelevant
@@ -97,6 +89,8 @@ type createBody struct {
 	Save             json.RawMessage `json:"save"`
 }
 
+// @spec-link [[rule_saves_author_only]]
+// @spec-link [[rule_playtest_mode_server]]
 func (s *Server) create(w http.ResponseWriter, r *http.Request) error {
 	var b createBody
 	if err := decodeBody(r, &b); err != nil {
@@ -145,6 +139,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) error {
 // createGame creates the game body names. A scenario is named by its id
 // only, resolved under the scenarios root: no file a client names is
 // opened.
+// @spec-link [[rule_scenarios_by_id_only]]
 func (s *Server) createGame(b createBody) (*live.Game, error) {
 	d := s.cfg.Driver
 	switch {
@@ -257,6 +252,7 @@ type joinBody struct {
 	Lease json.RawMessage `json:"lease"`
 }
 
+// @spec-link [[specification_join_lease]]
 func (s *Server) join(w http.ResponseWriter, r *http.Request) error {
 	leased := false
 	if r.ContentLength != 0 {
@@ -305,6 +301,7 @@ type speedBody struct {
 	Until *string         `json:"until"`
 }
 
+// @spec-link [[rule_run_until_bound]]
 func (s *Server) speed(w http.ResponseWriter, r *http.Request) error {
 	var b speedBody
 	if err := decodeBody(r, &b); err != nil {

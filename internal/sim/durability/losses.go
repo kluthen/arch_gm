@@ -1,8 +1,3 @@
-// @spec-link [[rule_lost_array_loses_declared_data]]
-// @spec-link [[rule_zero_loss_changes_nothing]]
-// @spec-link [[rule_loss_shock_on_customers]]
-// @spec-link [[rule_loss_settles_once]]
-
 package durability
 
 // The data-loss events and their records (MS v0.5 §17, §18, §19): a loss is
@@ -19,12 +14,6 @@ package durability
 // the front's shocks, which the customers read.
 //
 // @spec-link [[specification_sim_losses]]
-// @spec-link [[rule_data_deleted_event]]
-// @spec-link [[rule_broken_backup]]
-// @spec-link [[rule_slow_corruption]]
-// @spec-link [[rule_lost_data_leaves_box_serving]]
-// @spec-link [[rule_service_tiers_and_objectives]]
-// @spec-link [[rule_events_during_a_restore]]
 
 import (
 	"fmt"
@@ -204,6 +193,7 @@ func (ls *losses) revealedBroken(what string) bool {
 
 // revealBroken reveals the active broken backups on the target a test or a
 // restore met an unusable copy of.
+// @spec-link [[rule_broken_backup]]
 func (ls *losses) revealBroken(what string) {
 	for i := range *ls.broken {
 		if b := &(*ls.broken)[i]; b.target == what && b.state == brokenActive {
@@ -214,6 +204,7 @@ func (ls *losses) revealBroken(what string) {
 
 // endBroken ends the revealed broken backups on the target a policy was
 // re-saved on.
+// @spec-link [[rule_broken_backup]]
 func (ls *losses) endBroken(what string) {
 	for i := range *ls.broken {
 		if b := &(*ls.broken)[i]; b.target == what && b.state == brokenRevealed {
@@ -286,6 +277,7 @@ func (ls *losses) anyLost() bool {
 // calls that fail there read it (MS v0.5 §19). It follows every change of
 // the data's losses: a loss started, one dropped for the cap, the losses a
 // restore gave back, and a save's.
+// @spec-link [[rule_lost_data_leaves_box_serving]]
 func (ls *losses) tellLost(k int) {
 	ls.traffic.SetLost(ls.disk.DataBox(k), ls.lostShare(k))
 }
@@ -293,6 +285,8 @@ func (ls *losses) tellLost(k int) {
 // lose records a loss of the share of data k at the tick being processed:
 // said when noticed, the box left serving, its calls failing that share
 // until a restore.
+// @spec-link [[rule_data_deleted_event]]
+// @spec-link [[rule_slow_corruption]]
 func (ls *losses) lose(k int, share float64, noticed bool, cause string) {
 	d := &(*ls.loss)[k]
 	if len(d.losses) >= maxLosses {
@@ -327,6 +321,7 @@ func (ls *losses) breakBackup(event int) bool {
 // settleDue settles at t, without a restore, the losses whose deadline has
 // come (MS v0.5 §19): a loss a restore in progress covers waits for its end,
 // and one whose restore failed settles at the first tick after.
+// @spec-link [[rule_loss_settles_once]]
 func (ls *losses) settleDue(t int64) {
 	if !ls.anyLost() {
 		return
@@ -366,6 +361,7 @@ func (ls *losses) clearShocks() { *ls.shocks = (*ls.shocks)[:0] }
 // shocksFor are the shocks of the minute's settled losses that a segment
 // feels, in loss order: those of data at a box one of its journeys calls
 // (calls, MS v0.5 §19).
+// @spec-link [[rule_loss_shock_on_customers]]
 func (ls *losses) shocksFor(calls func(box int) bool) []float64 {
 	var out []float64
 	for _, sh := range *ls.shocks {
@@ -378,6 +374,7 @@ func (ls *losses) shocksFor(calls func(box int) bool) []float64 {
 
 // arrayLost loses the data of site box i, whose array was just lost (MS
 // v0.5 §17: a lost array loses the data on it where data is declared).
+// @spec-link [[rule_lost_array_loses_declared_data]]
 func (ls *losses) arrayLost(i int) {
 	if k := ls.disk.DataOn(i); k >= 0 {
 		ls.lose(k, 1, true, site.CauseArrayLost)
@@ -387,6 +384,7 @@ func (ls *losses) arrayLost(i int) {
 // cover marks the losses restore c covers (MS v0.5 §19): those of its data
 // since its copy's point, or for a partial restore the told ones. A test and
 // an image restore cover none.
+// @spec-link [[rule_slow_corruption]]
 func (ls *losses) cover(c lossCover) {
 	if c.None {
 		return
@@ -399,6 +397,7 @@ func (ls *losses) cover(c lossCover) {
 
 // uncover marks no loss of restore c's data covered: the restore ended
 // without giving the data back.
+// @spec-link [[rule_events_during_a_restore]]
 func (ls *losses) uncover(c lossCover) {
 	if c.None {
 		return
@@ -415,6 +414,8 @@ func (ls *losses) uncover(c lossCover) {
 // b = min(1, achieved RPO hours / 24 x share), the share 1 for a full and a
 // point-in-time restore, the shares of the losses it settles, capped at 1,
 // for a partial one.
+// @spec-link [[rule_loss_shock_on_customers]]
+// @spec-link [[rule_loss_settles_once]]
 func (ls *losses) coverLosses(c lossCover, rpo, rto int64) {
 	if c.None {
 		return
@@ -452,6 +453,7 @@ func (ls *losses) coverLosses(c lossCover, rpo, rto int64) {
 // loss settled without a restore has b its share; it judges the loss by the
 // data's tier (MS v0.5 §18) and keeps b as the shock for the customers' next
 // minute. It returns b.
+// @spec-link [[rule_loss_shock_on_customers]]
 func (ls *losses) settle(k int, l *lossState, restored bool, rpo, rto int64) float64 {
 	b := l.share
 	if restored {
@@ -466,6 +468,7 @@ func (ls *losses) settle(k int, l *lossState, restored bool, rpo, rto int64) flo
 
 // recordSettled writes loss l's settling record, with b, and judges it by
 // the data's tier; b is 0 for an achieved RPO of 0.
+// @spec-link [[rule_zero_loss_changes_nothing]]
 func (ls *losses) recordSettled(k int, l *lossState, restored bool, rpo, rto int64, b float64) {
 	l.settled, l.restored, l.rpo, l.rto = true, restored, rpo, rto
 	l.b = b
@@ -478,6 +481,7 @@ func (ls *losses) recordSettled(k int, l *lossState, restored bool, rpo, rto int
 // judge judges a loss settled of data k by its tier: rpo_met fails when
 // the achieved RPO exceeds the target, rto_met when the achieved RTO does,
 // both when no restore settled it.
+// @spec-link [[rule_service_tiers_and_objectives]]
 func (ls *losses) judge(k int, restored bool, rpo, rto int64) {
 	d := &(*ls.loss)[k]
 	t := ls.targets(k)
@@ -495,6 +499,7 @@ func (ls *losses) targets(k int) scenario.Targets {
 }
 
 // objectiveData are the data's figures the tier objectives are judged on.
+// @spec-link [[rule_service_tiers_and_objectives]]
 func (ls *losses) objectiveData() []registry.ObjectiveData {
 	if ls.disk.DataCount() == 0 {
 		return nil
@@ -534,6 +539,7 @@ func (ls *losses) targetBackup(target string) (int, bool) {
 }
 
 // targetData resolves a data_deleted target, data.<id>.
+// @spec-link [[rule_data_deleted_event]]
 func (ls *losses) targetData(target string) (int, bool) {
 	id, ok := strings.CutPrefix(target, registry.WhatData)
 	if !ok {

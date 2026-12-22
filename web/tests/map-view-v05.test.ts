@@ -3,9 +3,6 @@
 // third party a node of the first column, no button; its lines described;
 // the box form the player chooses, with no line tag in the compact form;
 // and the key's "↺ calls back" only on a map with a call back.
-// @test-link [[rule_map_laid_out_from_architecture]]
-// @test-link [[rule_map_nodes_and_lines]]
-// @test-link [[specification_ui_map_layout_inputs]]
 import { mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -90,6 +87,8 @@ afterEach(() => {
 });
 
 describe("the map for more boxes", () => {
+  // @test-link [[rule_map_laid_out_from_architecture]]
+  // @test-link [[rule_map_nodes_and_lines]]
   it("draws a third party as a first-column node, not a button, and describes its line", () => {
     const w = mountMap();
     const third = w.findAll("g.map-third-party-node");
@@ -117,6 +116,9 @@ describe("the map for more boxes", () => {
     w.unmount();
   });
 
+  // @test-link [[rule_map_laid_out_from_architecture]]
+  // @test-link [[rule_map_nodes_and_lines]]
+  // @test-link [[specification_ui_map_layout_inputs]]
   it("says 'calls back' in the key only on a map with a call back, and draws it as an arc", () => {
     expect(mountMap().find(".map-key").text()).not.toContain("calls back");
     const loop = mountMap({

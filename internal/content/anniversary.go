@@ -1,8 +1,6 @@
 package content
 
-// @spec-link [[rule_anniversary_billing]]
 // @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/money"
@@ -32,6 +30,7 @@ func (anniversary) Billing() {}
 // Anniversary gives the plan: with a month, the monthly price; with a
 // year, annual_price (12 × the monthly price when absent), its MRR the
 // year's price / 12 rounded down to the micro-unit.
+// @spec-link [[rule_anniversary_billing]]
 func (anniversary) Anniversary(p registry.Block, pricePerMonth money.Amount) registry.AnniversaryPlan {
 	if value(p, "period", registry.Enum).Text != periodYear {
 		return registry.AnniversaryPlan{Price: pricePerMonth, MonthlyValue: pricePerMonth}
@@ -43,6 +42,8 @@ func (anniversary) Anniversary(p registry.Block, pricePerMonth money.Amount) reg
 	return registry.AnniversaryPlan{Yearly: true, Price: price, MonthlyValue: price / 12}
 }
 
+// @spec-link [[rule_anniversary_billing]]
+// @spec-link [[module_content]]
 func anniversaryEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name: modelAnniversary,

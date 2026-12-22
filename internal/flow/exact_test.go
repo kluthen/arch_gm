@@ -76,7 +76,6 @@ func oneBox(t *testing.T, vcpus int, d, lambda float64) BoxOutput {
 	return out.Boxes[0]
 }
 
-// @test-link [[req_flow_model]]
 // @test-link [[api_flow_step]]
 func TestMM1ResponseExact(t *testing.T) {
 	for _, d := range []float64{0.005, 0.25} {
@@ -94,7 +93,6 @@ func TestMM1ResponseExact(t *testing.T) {
 	}
 }
 
-// @test-link [[req_flow_model]]
 // @test-link [[api_flow_step]]
 func TestErlangCWaitExact(t *testing.T) {
 	for _, d := range []float64{0.005, 0.25} {
@@ -168,8 +166,6 @@ func TestIOQueueMM1Exact(t *testing.T) {
 
 // The research's rounded table of R/S for M/M/1, as a sanity check only
 // (MS §17.1): the exact values above are the test.
-//
-// @test-link [[req_flow_model]]
 func TestMM1RoundedTable(t *testing.T) {
 	const d = 0.01
 	for _, c := range []struct{ rho, rs float64 }{
@@ -184,8 +180,6 @@ func TestMM1RoundedTable(t *testing.T) {
 
 // Pooling: at the same utilisation, more vCPUs give a lower response time
 // relative to the service time (MS §7.2, "what the equations teach").
-//
-// @test-link [[req_flow_model]]
 func TestPoolingFlattensTheKnee(t *testing.T) {
 	const d = 0.01
 	for _, rho := range []float64{0.5, 0.8, 0.9, 0.95} {

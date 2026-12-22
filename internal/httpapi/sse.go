@@ -1,11 +1,5 @@
 package httpapi
 
-// @spec-link [[api_http_server]]
-// @spec-link [[req_state_stream]]
-// @spec-link [[rule_stream_cadence]]
-// @spec-link [[rule_slow_subscriber_dropped]]
-// @spec-link [[specification_join_lease]]
-
 import (
 	"net/http"
 	"time"
@@ -15,9 +9,11 @@ import (
 
 // SubscriberBuffer is the messages a stream's subscriber may have waiting
 // before it is dropped as too slow.
+// @spec-link [[rule_slow_subscriber_dropped]]
 const SubscriberBuffer = 1 << 14
 
 // MaxCadence bounds a stream's game-time cadence: a day.
+// @spec-link [[rule_stream_cadence]]
 const MaxCadence = 24 * time.Hour
 
 // stream answers GET stream: the game's state stream as server-sent
@@ -30,6 +26,9 @@ const MaxCadence = 24 * time.Hour
 // deadlines for as long as its subscriber reads; it ends when the client
 // goes, the subscriber falls behind, the game ends, is deleted, or the
 // server shuts down.
+// @spec-link [[api_http_server]]
+// @spec-link [[rule_stream_cadence]]
+// @spec-link [[specification_join_lease]]
 func (s *Server) stream(w http.ResponseWriter, r *http.Request) error {
 	v, err := queryView(r)
 	if err != nil {

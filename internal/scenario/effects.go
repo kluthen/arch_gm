@@ -1,11 +1,4 @@
-// @spec-link [[specification_sim_registry_ports]]
 package scenario
-
-// @spec-link [[req_offer_effects]]
-// @spec-link [[specification_offer_effects_registry]]
-// @spec-link [[specification_segment_activation]]
-// @spec-link [[rule_objectives_added_by_offers]]
-// @spec-link [[rule_unlock_models_offer_effect]]
 
 import (
 	"fmt"
@@ -27,6 +20,7 @@ const (
 
 // EffectUnlockActions is the effect kind unlock_actions, declared here
 // once: the simulation and durability name this constant.
+// @spec-link [[specification_sim_registry_ports]]
 const EffectUnlockActions = "unlock_actions"
 
 // The effect kinds and fields stage 3 relates to the scenario.
@@ -86,6 +80,7 @@ func (s *Scenario) OfferSizes() []string {
 
 // AddedObjectives is how many objectives the scenario's offers may add, a
 // background offer's once per occurrence it may draw at most.
+// @spec-link [[rule_objectives_added_by_offers]]
 func (c *semantics) addedObjectives() int {
 	n := 0
 	for i, e := range c.s.Events {
@@ -127,6 +122,9 @@ func (c *semantics) occurrences(i int) int {
 // hardware block; an objective checked
 // as a scenario objective, its absolute instants inside the game, an
 // account it names in the file or added by an earlier effect of its offer.
+// @spec-link [[specification_offer_effects_registry]]
+// @spec-link [[specification_segment_activation]]
+// @spec-link [[rule_unlock_models_offer_effect]]
 func (c *semantics) effects() {
 	segs := map[string]Segment{}
 	for _, g := range c.s.Customers.Segments {
@@ -269,6 +267,7 @@ func (c *semantics) minApdex(path string, g Segment, minApdex registry.Value) {
 // absoluteInstants refuses an added objective's instant, written as an
 // instant rather than an offset, outside the game; a period written so
 // must not be reversed.
+// @spec-link [[rule_objectives_added_by_offers]]
 func (c *semantics) absoluteInstants(base string, params registry.Block) {
 	s := c.s
 	check := func(path string, t time.Time, endIncluded bool) {
@@ -317,6 +316,7 @@ func (c *semantics) accountExists(path, segment, account string) {
 // start: required on an account of a segment active at the start, refused
 // on one of a segment declared active: false, whose terms start when it is
 // activated.
+// @spec-link [[specification_segment_activation]]
 func (c *semantics) accountStarted(base string, g Segment) {
 	for k, a := range g.Params[paramAccounts].Blocks {
 		_, has := a[paramStarted]

@@ -1,11 +1,5 @@
 package content
 
-// @spec-link [[module_content]]
-// @spec-link [[req_simplest_catalogue]]
-// @spec-link [[api_registry_entry_interfaces]]
-// @spec-link [[specification_component_resource_profile]]
-// @spec-link [[rule_kind_gives_resources_step_gives_costs]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // The component parameters (MS §11.1). The scenario loader keys its stage 3
@@ -26,12 +20,16 @@ const (
 
 // component is a box kind with a processor: server and database differ by
 // their defaults and their profile.
+// @spec-link [[module_content]]
 type component struct{ profile registry.Profile }
 
 // Profile is the kind's resource profile.
+// @spec-link [[specification_component_resource_profile]]
+// @spec-link [[rule_kind_gives_resources_step_gives_costs]]
 func (c component) Profile() registry.Profile { return c.profile }
 
 // Box reads the box's parameters.
+// @spec-link [[api_registry_entry_interfaces]]
 func (component) Box(p registry.Block) registry.BoxSpec {
 	return registry.BoxSpec{
 		BootTime:         value(p, paramBootTime, registry.Duration).Duration,
@@ -49,6 +47,7 @@ type componentDefaults struct {
 // componentParams is a component's parameter specification with its
 // defaults. base_mem_mb's maximum here is the largest RAM a size may have;
 // the box's own sizes bound it at stage 3.
+// @spec-link [[module_content]]
 func componentParams(d componentDefaults, inflight string) registry.Spec {
 	return registry.Spec{
 		{Name: paramBootTime, Type: registry.Duration, Unit: "s", Min: "5s", Max: "30m", Default: d.bootTime,

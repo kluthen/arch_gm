@@ -5,10 +5,6 @@
 // offer may be answered: an answer the listing omits has no button, one
 // it lists has one; the offer's text, requirements and effects are the
 // server's words, shown as given.
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
-// @spec-link [[rule_offer_answer_actions]]
-// @spec-link [[rule_offer_accept_decline_lapse]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import type { Actions, State } from "./api/types.gen";
 import { gameInstant, minuteInstant, timeLeft } from "./format";
 import { fill, messages } from "./messages";
@@ -25,6 +21,9 @@ export interface Answers {
 }
 
 /** An offer's answers from the listing's offer entries; both null before the listing is read. */
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
+// @spec-link [[rule_offer_answer_actions]]
+// @spec-link [[rule_ui_holds_no_rule]]
 export function answersFor(listing: Actions | null, offer: string): Answers {
   const entries = listingEntries(listing, "offer").filter((a) => a.target === offer);
   return {
@@ -70,6 +69,7 @@ export function categoryWords(category: string): string {
 }
 
 /** An answered offer's chip: its words and class; null for an open one. */
+// @spec-link [[rule_offer_accept_decline_lapse]]
 export function statusChip(status: Offer["status"]): { text: string; className: string } | null {
   switch (status) {
     case "accepted":
@@ -84,6 +84,7 @@ export function statusChip(status: Offer["status"]): { text: string; className: 
 }
 
 /** An answered offer's status line: "Accepted Tue 2027-02-02 · 10:14:05 UTC". */
+// @spec-link [[rule_offer_accept_decline_lapse]]
 export function statusLine(offer: Offer): string {
   const template = o.statusLine[offer.status];
   if (template === undefined || offer.answered === undefined) return "";
@@ -96,6 +97,7 @@ export function answerBy(offer: Offer): string {
 }
 
 /** The deadline's second line, from the clock the screen shows: "2 d 23 h 14 min left". */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function offerTimeLeft(offer: Offer, clock: string): string {
   return timeLeft(offer.deadline, clock);
 }

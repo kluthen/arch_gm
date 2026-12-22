@@ -9,13 +9,8 @@
 // ui_common.css) and is announced once; a row learned from a read is
 // steady and silent. The strip is absent while it has no row. No sound,
 // no desktop notification.
-// @spec-link [[rule_firing_alert_reaches_player_at_once]]
 // @spec-link [[rule_no_sound_no_desktop_notification]]
-// @spec-link [[rule_alerts_and_notices_never_look_alike]]
 // @spec-link [[rule_firing_alert_drops_speed_to_x1]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[ui_game_screen_regions]]
-// @spec-link [[specification_whole_game_ui_step]]
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from "vue";
 import { useAcknowledge, isUnacknowledged } from "../acknowledge";
 import { gameNames, observedWords, ruleWords } from "../condition";
@@ -90,6 +85,7 @@ onBeforeUnmount(unlisten);
 
 // --- Rows ------------------------------------------------------------------------------
 
+// @spec-link [[rule_firing_alert_reaches_player_at_once]]
 const rows = computed(() => {
   const clock = model.state?.time ?? null;
   return shown.value.map((r, i) => ({
@@ -111,6 +107,7 @@ function setAck(rule: string, el: unknown): void {
 }
 /** The rule whose Acknowledge was pressed: when its row leaves, focus moves on. */
 let acknowledged: string | null = null;
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const { acking, ackError, acknowledge } = useAcknowledge(
   { model, store },
   () => reconnecting.value,
@@ -150,6 +147,11 @@ watch(
 );
 </script>
 
+<!-- @spec-link [[rule_firing_alert_reaches_player_at_once]] -->
+<!-- @spec-link [[rule_alerts_and_notices_never_look_alike]] -->
+<!-- @spec-link [[rule_ui_shows_refusals_in_words]] -->
+<!-- @spec-link [[ui_game_screen_regions]] -->
+<!-- @spec-link [[specification_whole_game_ui_step]] -->
 <template>
   <section
     v-if="rows.length > 0"

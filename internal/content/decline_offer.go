@@ -1,11 +1,10 @@
 package content
 
+import "github.com/kluthen/arch_gm/internal/registry"
+
 // @spec-link [[rule_offer_answer_actions]]
 // @spec-link [[rule_offer_accept_decline_lapse]]
 // @spec-link [[specification_offer_answer_actions]]
-
-import "github.com/kluthen/arch_gm/internal/registry"
-
 func declineOfferEntry() registry.Entry[registry.Action] {
 	return registry.Entry[registry.Action]{
 		Name:   "decline_offer",

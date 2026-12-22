@@ -5,7 +5,6 @@ package sim
 // tests name: its types as aliases, its constants declared again from the
 // package's.
 //
-// @spec-link [[specification_sim_market_api]]
 // @spec-link [[module_simulation]]
 
 import "github.com/kluthen/arch_gm/internal/sim/market"
@@ -20,6 +19,7 @@ type (
 	// OfferStatus is an offer's status.
 	OfferStatus = market.OfferStatus
 	// RenewalDraw is a contract account's renewal as it was decided.
+	// @spec-link [[specification_sim_market_api]]
 	RenewalDraw = market.RenewalDraw
 	// PushOrigin is what started a push.
 	PushOrigin = market.PushOrigin

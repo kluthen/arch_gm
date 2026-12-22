@@ -1,6 +1,5 @@
 package content
 
-// @spec-link [[rule_resize_action]]
 // @spec-link [[api_registry_entry_interfaces]]
 // @spec-link [[api_entry_state_access]]
 
@@ -24,6 +23,7 @@ var _ registry.RecoveryExcluded = resize{}
 // restoring (MS v0.5 §15.5).
 //
 // @spec-link [[rule_encrypted_box_cannot_run]]
+// @spec-link [[rule_resize_action]]
 func (resize) NotOnRecovery() {}
 
 // Refuse refuses a size whose disk cannot hold the box's data and the
@@ -31,6 +31,7 @@ func (resize) NotOnRecovery() {}
 // backstop to the offer's marks.
 //
 // @spec-link [[rule_disk_full_rejects_writes]]
+// @spec-link [[rule_resize_action]]
 func (resize) Refuse(v registry.StateView, box int, p registry.Block) *registry.Refusal {
 	size := value(p, "size", registry.Identifier).Text
 	used, disk := v.DataGB(box), v.SizeDiskGB(size)
@@ -54,6 +55,7 @@ func (resize) Available(ownActionInProgress bool) bool { return !ownActionInProg
 // Apply puts the box resizing to p.size for its boot time, billed at the
 // new size from now. Whether p.size is allowed for the box, and differs
 // from its current size, was checked when the action was submitted.
+// @spec-link [[rule_resize_action]]
 func (resize) Apply(g registry.Game, box int, p registry.Block) {
 	g.Change(box, registry.BoxChange{
 		To:   registry.BoxResizing,

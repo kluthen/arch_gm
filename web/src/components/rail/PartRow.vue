@@ -9,14 +9,6 @@
 // the row's last part. The panel holds which form is open (one at a time):
 // the row asks for it with update:form. Open repair ticket asks the screen
 // for the Suppliers drawer at a new repair ticket and sends nothing.
-// @spec-link [[specification_ui_v04_screen_slots]]
-// @spec-link [[rule_part_shows_its_model_facts]]
-// @spec-link [[rule_pending_swap_shown]]
-// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
-// @spec-link [[req_ui_sites_and_hardware]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
-// @spec-link [[rule_unavailable_actions_absent]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import type { ActionEntry } from "../../actions";
 import { distance, gameDate, wait } from "../../format";
@@ -80,6 +72,7 @@ const ids = {
 const state = computed(() => model.state);
 const clock = computed(() => state.value?.time ?? "");
 const currency = computed(() => state.value?.scenario.currency ?? "USD");
+// @spec-link [[rule_unavailable_actions_absent]]
 const controls = computed(() => controlsPresent(props.mode));
 const reconnecting = computed(() => props.mode === "reconnecting");
 
@@ -98,12 +91,15 @@ const nameWords = computed(() =>
 const term = computed(() =>
   props.part === undefined || !props.markKind ? undefined : kindTerm(props.part.kind),
 );
+// @spec-link [[rule_part_shows_its_model_facts]]
 const landlords = computed(
   () => props.part !== undefined && isLandlords(state.value, props.part.id),
 );
+// @spec-link [[rule_part_shows_its_model_facts]]
 const figures = computed(() =>
   props.part === undefined ? null : modelFigures(props.part, currency.value, landlords.value),
 );
+// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 const chip = computed(() => (props.part === undefined ? null : statusChip(props.part.status)));
 
 /** The part's open repair ticket's wait: "expected by … · … left". */
@@ -117,6 +113,7 @@ const ticketLine = computed(() => {
 });
 
 /** A swap waiting for the player's arrival: "Swap on arrival · arrives … · … left". */
+// @spec-link [[rule_pending_swap_shown]]
 const pendingLine = computed(() => {
   const pending = props.part?.pending ?? null;
   if (pending === null || clock.value === "") return null;
@@ -149,6 +146,7 @@ const curve = computed(() =>
 
 // --- Actions ---------------------------------------------------------------------------
 
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const KNOWN = new Set(["swap_part", "install_part", "open_ticket"]);
 const FORMS = new Set(["swap_part", "install_part"]);
 
@@ -168,12 +166,14 @@ const headWords = useTemplateRef<HTMLElement>("headWords");
 /** A refused swap or install's words, kept by the row. */
 const refusal = ref<{ kind: string; words: FieldWords } | null>(null);
 /** Shown under the actions, the refused button's description, while its form is closed. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const refusalUnderActions = computed(() => {
   const x = refusal.value;
   if (x === null || props.form === x.kind) return null;
   return props.entries.some((e) => e.kind === x.kind) ? x : null;
 });
 /** Shown under the row's head once the listing no longer offers the refused action. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const refusalUnderHead = computed(() => {
   const x = refusal.value;
   if (x === null) return null;
@@ -231,6 +231,7 @@ function ticketHint(entry: ActionEntry): { text: string; left: string | null } {
   return { text: reconnecting.value ? `${messages.reconnecting} ${text}` : text, left };
 }
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 function openTicket(entry: ActionEntry): void {
   if (reconnecting.value || props.part === undefined) return;
   const supplier = ticketSupplier(state.value, entry);

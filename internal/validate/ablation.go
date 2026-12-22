@@ -1,11 +1,5 @@
 package validate
 
-// @spec-link [[module_validate]]
-// @spec-link [[rule_felt_or_unnoticed_by_ablation]]
-// @spec-link [[rule_felt_on_whole_customer_state]]
-// @spec-link [[api_game_reads]]
-// @spec-link [[specification_accept_run_entry_point]]
-
 import (
 	"crypto/sha256"
 	"fmt"
@@ -184,6 +178,7 @@ type reads struct {
 	apdex, arrivals, resp   int
 }
 
+// @spec-link [[api_game_reads]]
 func (v *validator) resolve(g game) (reads, error) {
 	var r reads
 	var missing []string
@@ -264,6 +259,7 @@ func play(g game, h hooks) error {
 
 // accountsSignature writes every contract account's outcome, which differs
 // between two runs when an account does.
+// @spec-link [[rule_felt_on_whole_customer_state]]
 func accountsSignature(g game) string {
 	var b strings.Builder
 	for _, a := range g.AccountOutcomes() {
@@ -281,6 +277,7 @@ type sample struct {
 	accounts string
 }
 
+// @spec-link [[rule_felt_on_whole_customer_state]]
 func (v *validator) sample(g game) sample {
 	var s sample
 	s.state = g.CustomerStateHash()
@@ -293,6 +290,7 @@ func (v *validator) sample(g game) sample {
 // record runs the scenario as opt builds it to its end, and records the
 // run's series and what w asks for. A run that cannot be built, or whose
 // Step fails, or that panics, is the finding engine_error at stage.
+// @spec-link [[module_validate]]
 func (v *validator) record(stage int, name string, opt sim.Options, w watchKind) (run *Run, found *scenario.Finding) {
 	fail := func(err error) (*Run, *scenario.Finding) {
 		f := engineError(stage, name, err)
@@ -499,6 +497,8 @@ type EventResult struct {
 // ablations is stage 6: per event, the idle run without it, compared with
 // the idle run against the event's expect, and per offer that opened its
 // accept run; the runs in parallel.
+// @spec-link [[module_validate]]
+// @spec-link [[specification_accept_run_entry_point]]
 func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 	n := len(v.s.Events)
 	out := make([]EventResult, n)
@@ -575,6 +575,7 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 // (rule_felt_on_whole_customer_state), then compares both runs' customers
 // at the earlier end, at that same tick: an account lost at a renewal moves
 // the customers off a minute's end.
+// @spec-link [[rule_felt_or_unnoticed_by_ablation]]
 func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 	g, err := newGame(v.s, v.set, sim.Options{Without: []int{i}})
 	if err != nil {

@@ -1,18 +1,5 @@
 package site
 
-// @spec-link [[specification_sim_site_front]]
-// @spec-link [[specification_sim_site_facts]]
-// @spec-link [[rule_rebuild_array_action]]
-// @spec-link [[specification_known_hardware_projection]]
-// @spec-link [[rule_rebuild_window]]
-// @spec-link [[rule_lost_array_is_an_outage_only]]
-// @spec-link [[rule_restart_on_a_site_box]]
-// @spec-link [[rule_hardware_notice_kinds]]
-// @spec-link [[rule_array_levels_and_states]]
-// @spec-link [[rule_seeded_random_streams]]
-// @spec-link [[specification_hardware_state_section]]
-// @spec-link [[specification_v04_view_documents]]
-
 import (
 	"fmt"
 	"math"
@@ -30,6 +17,7 @@ import (
 
 // The notice kinds of the player's rebuilds and of an action that failed
 // (MS v0.4 §12), each equal to its registry entry's name.
+// @spec-link [[rule_hardware_notice_kinds]]
 const (
 	NoticeRebuildStarted    notice.Kind = "rebuild_started"
 	NoticeRebuildFinished   notice.Kind = "rebuild_finished"
@@ -41,6 +29,7 @@ const (
 )
 
 // The causes of a rebuild_failed.
+// @spec-link [[rule_hardware_notice_kinds]]
 const (
 	CauseUnreadableSector = "unreadable_sector"
 	CauseMemberFailed     = "member_failed"
@@ -51,6 +40,7 @@ const (
 
 // ArrayRebuilding is the state of an array the player's rebuild runs on,
 // until its scheduled end, or its halt by a disk's failure.
+// @spec-link [[rule_array_levels_and_states]]
 const ArrayRebuilding ArrayState = "rebuilding"
 
 // The box action kinds of the player's work on a site box's array, beside
@@ -91,12 +81,14 @@ type hwWork struct {
 // UREProbability is the chance that an unrecoverable read error hits a
 // rebuild reading gb gigabytes, k the lowest URE class among the disks
 // read: 1 − exp(−bits · 10^−k), with 8 × 10⁹ bits per GB.
+// @spec-link [[rule_rebuild_window]]
 func UREProbability(gb, k int64) float64 {
 	return -math.Expm1(-float64(gb) * 8e9 * math.Pow(10, -float64(k)))
 }
 
 // RebuildSeconds is how long a rebuild onto a disk of the capacity takes
 // at the rate, rounded up to the second.
+// @spec-link [[rule_rebuild_window]]
 func RebuildSeconds(capacityGB, rateMBs int64) int64 {
 	return (capacityGB*1000 + rateMBs - 1) / rateMBs
 }
@@ -104,6 +96,7 @@ func RebuildSeconds(capacityGB, rateMBs int64) int64 {
 // Work is the player's work on the site boxes' arrays: each box's rebuild
 // count, the rebuild or reinstall in progress and whether the box's boot is
 // the player's (specification_hardware_state_section). It reads the parts.
+// @spec-link [[specification_sim_site_front]]
 type Work struct {
 	parts  *Parts
 	arrays *Arrays
@@ -126,6 +119,7 @@ func newWork(parts *Parts, arrays *Arrays, log *factLog) *Work {
 }
 
 // hand takes what the work reads of the scenario, the clock and the boxes.
+// @spec-link [[specification_sim_site_front]]
 func (w *Work) hand(sc *scenario.Scenario, c clock.Clock, bx *boxes.Fleet) {
 	w.boxSpecs, w.clock, w.boxes, w.seed = sc.Architecture.Boxes, c, bx, uint64(sc.Seed)
 }
@@ -158,6 +152,7 @@ func (w *Work) State(i int) WorkState {
 // RebuildHit tells, for site box i with a rebuild in progress, whether the
 // unrecoverable-read-error draw made at its start hit; false, false when no
 // rebuild is in progress.
+// @spec-link [[specification_v04_view_documents]]
 func (w *Work) RebuildHit(i int) (hit, rebuilding bool) {
 	if !w.parts.SiteBox(i) || w.rec(i).kind != WorkRebuild {
 		return false, false
@@ -167,6 +162,7 @@ func (w *Work) RebuildHit(i int) (hit, rebuilding bool) {
 
 // ArrayState is box i's array state, empty for a box with no site:
 // rebuilding while the player's rebuild runs on an array not lost.
+// @spec-link [[rule_array_levels_and_states]]
 func (w *Work) ArrayState(i int) ArrayState {
 	st := w.arrays.state(i)
 	if st != "" && st != ArrayLost && w.rec(i).kind == WorkRebuild {
@@ -261,6 +257,8 @@ type OwnAction struct {
 // OwnAction is the player's own restart or resize in progress on box i,
 // else their work on it as a box action: a rebuild or a reinstall to its
 // scheduled end, then the reinstall's boot to the box's return.
+// @spec-link [[specification_known_hardware_projection]]
+// @spec-link [[specification_v04_view_documents]]
 func (w *Work) OwnAction(i int) (OwnAction, bool) {
 	if w.boxes.Own(i) {
 		switch w.boxes.State(i) {
@@ -295,6 +293,7 @@ const (
 // that kind on a box labelled label, with the reason: it names the action and
 // the reason in words ("could not reach" is for unreachable alone, MS v0.5
 // §21.4).
+// @spec-link [[rule_restart_on_a_site_box]]
 func ActionFailedText(kind, label, reason string) string {
 	switch {
 	case reason == registry.ReasonUnreachable:
@@ -345,6 +344,7 @@ func reasonWords(reason string) string {
 // whose work is not in progress (the listing's precondition): from afar it
 // needs the console; a lost array with no failed member is reinstalled; a
 // replaced member out of sync is rebuilt; otherwise it fails with why.
+// @spec-link [[rule_rebuild_array_action]]
 func (w *Work) RebuildArray(i int, t int64) (reason string) {
 	if w.OwnWorkInProgress(i) {
 		panic(fmt.Sprintf("sim: rebuild_array on box %s with its work in progress", w.boxes.ID(i)))
@@ -368,6 +368,7 @@ func (w *Work) RebuildArray(i int, t int64) (reason string) {
 // box down for its reinstall_time, then booting. Its start is announced as
 // the work's, a reinstall, not the action rebuild_array, with the instant
 // the box is due up, named by its label as the other hardware notices.
+// @spec-link [[rule_lost_array_is_an_outage_only]]
 func (w *Work) startReinstall(i int, t int64) {
 	r := w.rec(i)
 	r.kind, r.end, r.hit = WorkReinstall, t+clock.Seconds(w.boxSpecs[i].Hardware.ReinstallTime), false
@@ -380,6 +381,7 @@ func (w *Work) startReinstall(i int, t int64) {
 // members out of sync: as long as the slowest of them takes, its rebuild
 // count one more, and one draw on rebuild:<box>:<n> over the disks the
 // level reads, the first in sync in array order.
+// @spec-link [[rule_seeded_random_streams]]
 func (w *Work) startRebuild(i int, t int64) {
 	dur, gb, k := w.arrays.rebuildPlan(i)
 	r := w.rec(i)
@@ -461,6 +463,7 @@ func (w *Work) haltRebuild(i int, cause string) {
 
 // failRebuild ends box i's rebuild and says so with why: its array lost, or
 // still degraded when the disk copied onto failed.
+// @spec-link [[rule_hardware_notice_kinds]]
 func (w *Work) failRebuild(i int, cause string) {
 	w.clearRebuild(i)
 	what := "the array is lost"
@@ -481,6 +484,8 @@ func (w *Work) clearRebuild(i int) {
 // and in sync, unless a member failed meanwhile beyond its tolerance. Its
 // facts: the notice, then the reinstall ended (boxlife boots the box when it
 // can run, its boot the work's last step).
+// @spec-link [[specification_sim_site_facts]]
+// @spec-link [[rule_lost_array_is_an_outage_only]]
 func (w *Work) endReinstall(i int) {
 	r := w.rec(i)
 	r.kind, r.end = WorkNone, 0
@@ -494,6 +499,7 @@ func (w *Work) endReinstall(i int) {
 // its work in progress: none, rebuild or reinstall; when one is, its end
 // and, for a rebuild, its draw; then whether its boot in progress is the
 // player's.
+// @spec-link [[specification_hardware_state_section]]
 func (w *Work) encode(e *codec.Encoder) {
 	for i, r := range w.recs {
 		if !w.parts.SiteBox(i) {
@@ -515,6 +521,7 @@ func (w *Work) encode(e *codec.Encoder) {
 // an end out of range, a reinstall on an array not lost unless booting, a
 // rebuild on one lost or with no disk to copy onto, and the player's boot on a
 // box not booting.
+// @spec-link [[specification_hardware_state_section]]
 func (w *Work) decode(d *codec.Decoder, now int64) {
 	for i := range w.boxes.Count() {
 		if !w.parts.SiteBox(i) {

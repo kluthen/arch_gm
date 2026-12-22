@@ -2,8 +2,6 @@
 // The objectives (screens/game, Rail: Objectives), always on screen: each
 // in the briefing's words, numbered as on the briefing, with its status
 // as the frames give it, in a chip with its glyph and word.
-// @spec-link [[req_ui_game_screen]]
-// @spec-link [[rule_ui_reads_player_view_only]]
 import { computed } from "vue";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
@@ -23,6 +21,7 @@ const CHIP = {
   unresolved: "chip-neutral",
 } as const;
 
+// @spec-link [[rule_ui_reads_player_view_only]]
 const rows = computed(() => {
   const state = model.state;
   if (state === null) return null;

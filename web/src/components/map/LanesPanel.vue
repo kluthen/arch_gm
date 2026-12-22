@@ -10,9 +10,7 @@
 // It shows no number: a lane has none in the player's view. Showing a
 // route, switching the colours or narrowing the list changes nothing in
 // the game, so every control is there in every mode.
-// @spec-link [[rule_lanes_exist_without_monitoring]]
 // @spec-link [[rule_dots_decorative_until_monitored]]
-// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[rule_watching_is_read_only]]
 import { computed, useId } from "vue";
 
@@ -98,6 +96,7 @@ function nameOf(row: Row): string {
 }
 
 /** A shown row's route in words: one line per call, its depth the call's (screens/lanes, Route in words). */
+// @spec-link [[rule_lanes_exist_without_monitoring]]
 function words(row: Row): { text: string; depth: number; kind: "source" | "journey" | "call" }[] {
   const out: { text: string; depth: number; kind: "source" | "journey" | "call" }[] = [];
   const first = props.lanes[row.lanes[0] as number] as Lane;
@@ -149,6 +148,8 @@ function onKey(event: KeyboardEvent): void {
 }
 </script>
 
+<!-- @spec-link [[rule_lanes_exist_without_monitoring]] -->
+<!-- @spec-link [[rule_on_screen_definitions_from_lexicon]] -->
 <template>
   <div
     class="lanes-panel"

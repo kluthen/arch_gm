@@ -5,8 +5,6 @@ package durability
 // in the visiting order, and taken out when the transfer ends; the lines a
 // transfer crosses and their rates.
 //
-// @spec-link [[specification_sim_traffic_transfers]]
-// @spec-link [[specification_sim_transfers]]
 
 import (
 	"slices"
@@ -31,6 +29,7 @@ type transferBook struct {
 }
 
 // number gives transfer x the next sequence number.
+// @spec-link [[specification_sim_transfers]]
 func (b *transferBook) number(x *transfer) {
 	x.seq = b.next
 	b.next++
@@ -88,6 +87,7 @@ func (f transferFlow) trees() int {
 }
 
 // remove takes f's trees out of the plan tr, each once.
+// @spec-link [[specification_sim_traffic_transfers]]
 func (f transferFlow) remove(tr *traffic.Traffic) {
 	for _, h := range [...]handle{f.src, f.dst} {
 		if h >= 0 {
@@ -107,6 +107,7 @@ func transferTree(st pathStep) callTree {
 // insert puts transfer x in the visiting order and describes its classes to
 // the flow's plan at the same place (trees); the flow is laid out again at
 // the run phase's layout step.
+// @spec-link [[specification_sim_transfers]]
 func (ts *transfers) insert(x transfer) {
 	n, _ := slices.BinarySearchFunc(*ts.list, x, visitOrder)
 	*ts.list = slices.Insert(*ts.list, n, x)
@@ -153,6 +154,7 @@ func (ts *transfers) describe() {
 // transfers' group after the trees of the transfers before it in the
 // visiting order (spec D606): its read class at the source, then its write
 // class at the target, as readStep and writeStep give them.
+// @spec-link [[specification_sim_traffic_transfers]]
 func (ts *transfers) trees(n int) transferFlow {
 	at := 0
 	for _, f := range ts.book.flows[:n] {
@@ -187,6 +189,7 @@ const (
 // lines are the lines between boxes a and b (MS v0.5 §14.1): none on one
 // box; within a site, its switch; between two cloud boxes, their cloud
 // line; otherwise each end's site's internet line.
+// @spec-link [[specification_sim_transfers]]
 func (ts *transfers) lines(a, b int) []lineKey {
 	pa, pb := ts.hardware.Power().Place(a), ts.hardware.Power().Place(b)
 	switch {

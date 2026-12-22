@@ -1,7 +1,5 @@
 package sim
 
-// @spec-link [[specification_availability_state]]
-// @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[specification_offer_effects_registry]]
 
 import (
@@ -65,6 +63,7 @@ func (v availabilityReads) AvailableActions() []string { return slices.Clone(v.a
 func (v availabilityReads) AvailableSizes(i int) []string { return slices.Clone(v.a.sizes[i]) }
 
 // unlockActions adds each action kind not already listed.
+// @spec-link [[rule_availability_widened_by_offers]]
 func (a *availability) unlockActions(kinds []string) {
 	for _, k := range kinds {
 		if !slices.Contains(a.actions, k) {
@@ -76,6 +75,8 @@ func (a *availability) unlockActions(kinds []string) {
 // unlockSizes adds to box boxID's resize list each size not already listed,
 // but never one marked more; decoding rebuilds the same lists, which the
 // availability section is checked against.
+// @spec-link [[specification_availability_state]]
+// @spec-link [[rule_availability_widened_by_offers]]
 func (a *availability) unlockSizes(boxID string, sizes []string) {
 	i := slices.Index(a.fleet.IDs(), boxID)
 	if i < 0 {
@@ -126,6 +127,7 @@ func (a *availability) encode(e *encoder) {
 
 // decode reads what encode writes, checking it against what the accepted
 // offers rebuilt.
+// @spec-link [[specification_availability_state]]
 func (a *availability) decode(d *decoder) {
 	n := d.Count(0)
 	var actions []string

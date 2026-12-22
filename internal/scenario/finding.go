@@ -1,8 +1,5 @@
 package scenario
 
-// @spec-link [[entity_scenario_finding]]
-// @spec-link [[req_validator]]
-
 import (
 	"cmp"
 	"fmt"
@@ -44,6 +41,7 @@ const (
 )
 
 // Finding is one reason a scenario file is refused before any run.
+// @spec-link [[entity_scenario_finding]]
 type Finding struct {
 	Stage int
 	Code  string
@@ -91,6 +89,7 @@ func (fs Findings) Stage() int {
 // sortFindings puts a stage's findings in document order: by line, then
 // column, a finding without a line first; findings at one place keep the
 // order they were made in.
+// @spec-link [[entity_scenario_finding]]
 func sortFindings(fs Findings) {
 	slices.SortStableFunc(fs, func(a, b Finding) int {
 		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Column, b.Column))
@@ -98,6 +97,7 @@ func sortFindings(fs Findings) {
 }
 
 // fromRefusals makes the reader's refusals stage 1 findings, codes unchanged.
+// @spec-link [[entity_scenario_finding]]
 func fromRefusals(rs Refusals) Findings {
 	fs := make(Findings, len(rs))
 	for i, r := range rs {

@@ -79,7 +79,6 @@ func TestNoOptionalSectionByDefault(t *testing.T) {
 
 // @test-link [[specification_state_optional_sections]]
 // @test-link [[rule_state_encoded_only_when_present]]
-// @test-link [[req_deterministic_simulation]]
 func TestAbsentSectionsEncodeAsBefore(t *testing.T) {
 	before := restoreFixture(t)
 	ts := tallies{}

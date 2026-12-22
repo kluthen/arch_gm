@@ -6,11 +6,6 @@
 // It is a presentation package: it never imports sim and reads no clock.
 package stream
 
-// @spec-link [[specification_state_stream]]
-// @spec-link [[req_state_stream]]
-// @spec-link [[rule_frames_carry_span_aggregates]]
-// @spec-link [[specification_v03_stream_additions]]
-// @spec-link [[specification_v04_view_documents]]
 // @spec-link [[rule_hardware_rev_moves_on_known_change]]
 
 import (
@@ -38,12 +33,14 @@ const (
 
 // Message is one message of a stream: *Hello, *Frame, *Notice, *Action,
 // *Alert, *Ledger, *Speed or *End.
+// @spec-link [[specification_state_stream]]
 type Message interface {
 	header() *Header
 }
 
 // Header is what every message carries first: its type, its sequence
 // number in its stream, from 1, and the tick it is about.
+// @spec-link [[specification_state_stream]]
 type Header struct {
 	Type string `json:"type"`
 	Seq  int64  `json:"seq"`
@@ -82,6 +79,7 @@ type ObservableEntry struct {
 
 // Frame is one span of game time, the ticks from_tick … to_tick−1 that ran
 // in it; its time is to_tick's instant, where the span ends.
+// @spec-link [[specification_v04_view_documents]]
 type Frame struct {
 	Header
 	FromTick int64  `json:"from_tick"`
@@ -124,6 +122,7 @@ type Frame struct {
 
 // Figure is a business observable's value at a frame's end: money as a
 // decimal string, a count as an integer.
+// @spec-link [[specification_v03_stream_additions]]
 type Figure struct {
 	Name  string
 	Value any
@@ -131,6 +130,7 @@ type Figure struct {
 
 // MarshalJSON writes the frame's members in order, then each business
 // figure under its name.
+// @spec-link [[specification_v03_stream_additions]]
 func (f Frame) MarshalJSON() ([]byte, error) {
 	type plain Frame // the frame's members, without this method
 	b, err := encode(plain(f))
@@ -171,6 +171,7 @@ func encode(v any) ([]byte, error) {
 // of the samples with data, the last sample, each null for no data, and
 // the samples taken. A span that took no sample repeats the latest one,
 // with samples 0.
+// @spec-link [[rule_frames_carry_span_aggregates]]
 type Aggregate struct {
 	Min     *float64 `json:"min"`
 	Max     *float64 `json:"max"`
@@ -182,6 +183,7 @@ type Aggregate struct {
 // Reading is a box's reading over a span: its aggregate, and the minutes
 // of the span whose sample was no data, so a short gap inside a valued
 // span shows at any cadence. A span that took no sample has 0.
+// @spec-link [[rule_frames_carry_span_aggregates]]
 type Reading struct {
 	Aggregate
 	NodataMinutes int64 `json:"nodata_minutes"`
@@ -274,6 +276,7 @@ type NoticeField struct {
 // has it (view.BoxAction): the new size for a resize, the instant the box
 // is due up, the ticks it started and completes at; a rebuild_array, the
 // rebuild or the reinstall it started.
+// @spec-link [[specification_v04_view_documents]]
 type Action struct {
 	Header
 	Kind        string                     `json:"kind"`
@@ -330,6 +333,7 @@ type End struct {
 }
 
 // typeOf is message m's type.
+// @spec-link [[specification_state_stream]]
 func typeOf(m Message) string {
 	switch m.(type) {
 	case *Hello:

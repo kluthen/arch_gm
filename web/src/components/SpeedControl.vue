@@ -7,11 +7,7 @@
 // in words in place of the reason line and is never resent. The control
 // is in the DOM only while this tab plays the game (disabled while
 // reconnecting); the readout and the reason stay while watching.
-// @spec-link [[rule_speed_ladder]]
-// @spec-link [[rule_held_speeds_shown_held]]
 // @spec-link [[rule_leave_is_the_only_stop]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[specification_game_screen_modes]]
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
 import { ApiError, requestError } from "../api/client";
@@ -44,10 +40,13 @@ const tracked = speed.state;
 type Option = LadderTarget | "max";
 const OPTIONS: readonly Option[] = [...LADDER, "max"];
 
+// @spec-link [[specification_game_screen_modes]]
 const present = computed(() => controlsPresent(mode.value));
+// @spec-link [[specification_game_screen_modes]]
 const reconnecting = computed(() => mode.value === "reconnecting");
 const stopped = computed(() => model.status === "stopped");
 const held = computed(() => tracked.held);
+// @spec-link [[rule_held_speeds_shown_held]]
 const isHeld = (option: Option) => option !== "1" && held.value.length > 0;
 const pressed = computed<Option | null>(() => {
   const t = tracked.target;
@@ -120,6 +119,7 @@ function setOptionRef(option: Option, el: unknown): void {
 }
 
 /** What a refusal shows: words, the held explanation, or the whole app's Wrong address. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 function refused(err: unknown, onWords: (w: FieldWords) => void, opener: Option): void {
   const error = requestError(err);
   lastRefusalPath.value = error instanceof ApiError ? error.path : undefined;
@@ -144,6 +144,7 @@ function refused(err: unknown, onWords: (w: FieldWords) => void, opener: Option)
   onWords(words);
 }
 
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function send(option: Option, body: SpeedRequest): Promise<boolean> {
   sending.value = option;
   refusal.value = null;
@@ -159,6 +160,7 @@ async function send(option: Option, body: SpeedRequest): Promise<boolean> {
   }
 }
 
+// @spec-link [[rule_speed_ladder]]
 function activate(option: Option): void {
   if (reconnecting.value || sending.value !== null) return;
   if (isHeld(option)) {
@@ -174,6 +176,7 @@ function activate(option: Option): void {
   void send(option, { speed: LADDER_BODY[option] });
 }
 
+// @spec-link [[rule_speed_ladder]]
 const LADDER_BODY: Readonly<Record<LadderTarget, SpeedRequest["speed"]>> = {
   "1": 1,
   "10": 10,
@@ -343,6 +346,7 @@ function closeHeld(refocus = true): void {
   if (refocus && opener !== null) focusOption(opener);
 }
 
+// @spec-link [[rule_held_speeds_shown_held]]
 const heldRows = computed(() =>
   held.value.map((rule) => {
     const known = model.alerts?.alerts.find((r) => r.rule === rule);

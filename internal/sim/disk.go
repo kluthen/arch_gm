@@ -5,8 +5,6 @@ package sim
 // and the names sim keeps for them.
 //
 // @spec-link [[specification_sim_disks]]
-// @spec-link [[specification_state_io_backlog_section]]
-// @spec-link [[specification_state_data_section]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -20,6 +18,7 @@ const kbPerGB = disks.KBPerGB
 // (specification_state_io_backlog_section): each I/O box's backlog, in
 // the boxes' order, present when a step of the scenario has io_ops or a
 // backup can run.
+// @spec-link [[specification_state_io_backlog_section]]
 var ioBacklogSection = &optionalSection{
 	name:      "io_backlog",
 	presentIn: func(g *Game) bool { return g.disk.BackupsCanRun() },
@@ -41,6 +40,7 @@ var ioBacklogSection = &optionalSection{
 // (specification_state_data_section): each data's size and its writes of
 // the minute under way, then each cloud object storage box's GB-days of
 // the month, present when a box declares data or object storage exists.
+// @spec-link [[specification_state_data_section]]
 var dataSection = &optionalSection{
 	name:      "data",
 	present:   func(*scenario.Scenario) bool { return false },

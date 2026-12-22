@@ -52,7 +52,6 @@ func field(n Notice, name string) string {
 // the first support_tickets notice comes in the 11:30 minute with the
 // tickets counted since the start.
 //
-// @test-link [[req_signals_without_monitoring]]
 // @test-link [[rule_signal_delays_fixed]]
 // @test-link [[rule_support_tickets_notice]]
 // @test-link [[specification_signal_delay_lines]]
@@ -196,7 +195,6 @@ func TestTwoMentionsNeverSpike(t *testing.T) {
 // A scenario whose segments all have signals none raises nothing: no
 // signal notice, its tickets and social at 0, no signals state encoded.
 //
-// @test-link [[req_signals_without_monitoring]]
 // @test-link [[rule_state_encoded_only_when_present]]
 func TestNoSignalsRaisesNothing(t *testing.T) {
 	s := signalsSpec()

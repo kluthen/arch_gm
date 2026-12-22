@@ -1,10 +1,6 @@
 package content
 
-// @spec-link [[rule_order_part_action]]
 // @spec-link [[specification_spares_and_orders_state]]
-// @spec-link [[api_hardware_action_entries]]
-// @spec-link [[api_hardware_listing_options]]
-// @spec-link [[rule_listing_target_kind]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -30,6 +26,8 @@ func (orderPart) Apply(registry.Game, int, registry.Block) {
 }
 
 // Targets is a site.
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[rule_listing_target_kind]]
 func (orderPart) Targets() []registry.TargetKind { return []registry.TargetKind{registry.TargetSite} }
 
 // AvailableOn a site with a model it may order.
@@ -43,6 +41,8 @@ func (a orderPart) AvailableOn(v registry.HardwareView, kind registry.TargetKind
 // most 10, or what is left under 20.
 //
 // @spec-link [[specification_part_kind_enclosure]]
+// @spec-link [[rule_order_part_action]]
+// @spec-link [[api_hardware_listing_options]]
 func (orderPart) ModelChoices(v registry.HardwareView, _ registry.TargetKind, site int) []registry.ModelChoice {
 	var out []registry.ModelChoice
 	for _, m := range v.Models() {
@@ -57,10 +57,13 @@ func (orderPart) ModelChoices(v registry.HardwareView, _ registry.TargetKind, si
 }
 
 // HandsFree: an order needs no hands, and takes no by.
+// @spec-link [[api_hardware_listing_options]]
 func (orderPart) HandsFree(registry.HardwareView, registry.Block) bool { return true }
 
 // ApplyOn places the order: price × count booked now, the parts on the
 // shelf after the lead time.
+// @spec-link [[rule_order_part_action]]
+// @spec-link [[api_hardware_action_entries]]
 func (orderPart) ApplyOn(g registry.Game, _ registry.TargetKind, site int, p registry.Block) {
 	g.OrderPart(site, p[registry.ParamModel].Text, p[registry.ParamCount].Int)
 }

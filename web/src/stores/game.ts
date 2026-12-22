@@ -2,17 +2,8 @@
 // connection (flows/connection, Connecting), so that it ends as if the
 // stream had never been cut. It holds only what the server sent: it
 // computes no game figure, availability or condition.
-// @spec-link [[entity_ui_game_store]]
-// @spec-link [[specification_ui_connection_reads]]
-// @spec-link [[rule_ui_rereads_journals_on_connect]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_shows_connection_loss]]
-// @spec-link [[specification_ui_v03_store_slices]]
-// @spec-link [[specification_ui_v04_store_slices]]
 // @spec-link [[rule_hardware_rev_moves_on_known_change]]
-// @spec-link [[req_player_view]]
 // @spec-link [[specification_ui_v05_store_slices]]
-// @spec-link [[specification_ui_v05_durability_slices]]
 import { reactive } from "vue";
 import { boxOf } from "../boxes";
 import { applyDurability, courierArrived } from "../durability";
@@ -84,6 +75,7 @@ export type AlertLogRow = Row<api.AlertLogEntry>;
 /** The game's status: the server's, from frames, speed messages and reads. */
 export type GameStatus = FrameMessage["status"];
 
+// @spec-link [[entity_ui_game_store]]
 export interface GameModel {
   id: string;
   connection: ConnectionStatus;
@@ -192,6 +184,7 @@ const STATE_REREADS: ReadonlySet<string> = new Set([
  * listing are read again, with what the listing offers. A restore's pause
  * and resumption are not here: the frames carry them.
  */
+// @spec-link [[specification_ui_v05_durability_slices]]
 export const DURABILITY_REREADS: ReadonlySet<string> = new Set([
   "backup_failed",
   "test_finished",
@@ -262,6 +255,7 @@ function instantOf(start: string, tick: number): string {
  * every accepted connection re-reads the state, the alert rules, the
  * actions listing and the journals, and stop closes it.
  */
+// @spec-link [[entity_ui_game_store]]
 export class GameStore {
   readonly model: GameModel;
   private readonly reads: GameReads;
@@ -477,6 +471,7 @@ export class GameStore {
     });
   }
 
+  // @spec-link [[rule_ui_shows_connection_loss]]
   private dropped(): void {
     this.connection = 0;
     this.model.connection = "reconnecting";
@@ -511,6 +506,7 @@ export class GameStore {
    * now plays it, the game is watched (flows/leave-and-watch, Opening a
    * Game: With a lease).
    */
+  // @spec-link [[rule_ui_shows_connection_loss]]
   private async left(): Promise<void> {
     try {
       const [state, status] = await Promise.all([
@@ -559,6 +555,7 @@ export class GameStore {
   // --- Reads ------------------------------------------------------------
 
   /** since is the tick a journal is read from, or undefined for all of it. */
+  // @spec-link [[rule_ui_rereads_journals_on_connect]]
   private since(journal: Journal): number | undefined {
     const on = this.readOn[journal];
     if (on === undefined) return undefined;
@@ -566,6 +563,7 @@ export class GameStore {
     return tick > 0 ? tick : undefined;
   }
 
+  // @spec-link [[specification_ui_connection_reads]]
   private async read(part: Part, connection: number): Promise<void> {
     const run = this.runs[part];
     const seq = ++this.readSeq;
@@ -652,6 +650,7 @@ export class GameStore {
   }
 
   /** replaceJournal makes a journal's read the truth for every tick it covers. */
+  // @spec-link [[rule_ui_rereads_journals_on_connect]]
   private replaceJournal(
     journal: Journal,
     since: number | undefined,
@@ -707,6 +706,7 @@ export class GameStore {
   }
 
   /** applyTo applies a message to one part when its cut-off lets it. */
+  // @spec-link [[specification_ui_connection_reads]]
   private applyTo(part: Part, m: StreamMessage): void {
     const cutoff = this.runs[part].cutoff;
     switch (cutoff.kind) {
@@ -767,6 +767,7 @@ export class GameStore {
   }
 
   /** A frame's figures laid over the state the store holds, and the reads a durability change calls for. */
+  // @spec-link [[specification_ui_v05_durability_slices]]
   private overlayFrame(state: State, m: FrameMessage, before: string | null): void {
     state.tick = m.tick;
     state.time = m.time;
@@ -801,6 +802,7 @@ export class GameStore {
    * change between that read and the frame is never missed), then on each
    * frame whose hardware_rev differs from the one received before it.
    */
+  // @spec-link [[specification_ui_v04_store_slices]]
   private hardwareRev(m: FrameMessage): void {
     if (m.hardware_rev === undefined) return;
     const first = !this.revApplied;
@@ -945,12 +947,14 @@ export function frameFigure(
  * A signal's latest value (`<segment>.tickets`, `social`) from the latest
  * frame; null until a frame has carried it: not yet known, never 0.
  */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function signalValue(model: Pick<GameModel, "frame">, observable: string): number | null {
   const value = frameFigure(model.frame, observable);
   return typeof value === "number" ? value : null;
 }
 
 /** A segment's MRR: the frames' `<segment>.mrr` once one carries it, the state's before. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function segmentMrr(
   model: Pick<GameModel, "frame" | "state">,
   segment: string,
@@ -968,6 +972,7 @@ export type Account = NonNullable<Segment["accounts"]>[number];
  * segment's and its own id, from its contract segment's accounts: a lost
  * one included; undefined when the state does not hold it.
  */
+// @spec-link [[specification_ui_v03_store_slices]]
 export function accountOf(
   state: Pick<State, "segments"> | null,
   segment: string,

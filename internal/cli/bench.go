@@ -1,10 +1,5 @@
 package cli
 
-// @spec-link [[module_cli_commands]]
-// @spec-link [[req_headless_tools]]
-// @spec-link [[req_performance_budget]]
-// @spec-link [[specification_hardware_directory]]
-
 import (
 	"bufio"
 	"errors"
@@ -22,6 +17,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/sim"
 )
 
+// @spec-link [[module_cli_commands]]
 var benchCommand = command{
 	name:    "bench",
 	usage:   "<scenario.yaml> [--days <n>] [--hardware <dir>]",
@@ -34,6 +30,8 @@ var benchCommand = command{
 // second, and once timed through the layer hook, for the cost of each
 // layer. The hook reads the clock twice per layer, so the bare run alone
 // gives the overall figure.
+// @spec-link [[module_cli_commands]]
+// @spec-link [[specification_hardware_directory]]
 func runBench(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	days := fs.Int("days", 0, "run only the first `n` days, at least 1 (default: the whole scenario)")

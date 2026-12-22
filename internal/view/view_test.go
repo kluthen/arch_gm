@@ -154,7 +154,6 @@ func TestParse(t *testing.T) {
 }
 
 // @test-link [[entity_state_document]]
-// @test-link [[req_player_view]]
 // @test-link [[module_view]]
 // @test-link [[rule_segment_utc_offset_visible]]
 func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
@@ -331,7 +330,6 @@ func TestParamsAsCanonicalJSON(t *testing.T) {
 	}
 }
 
-// @test-link [[req_player_view]]
 // @test-link [[rule_observables_granted_by_sensors]]
 // @test-link [[rule_alert_condition_forms]]
 // @test-link [[module_view]]
@@ -453,8 +451,6 @@ func hiddenPairs(t *testing.T, set *registry.Set) []hiddenPair {
 	return pairs
 }
 
-// @test-link [[req_visibility_and_availability]]
-// @test-link [[req_player_view]]
 // @test-link [[module_view]]
 // @test-link [[rule_absent_data_is_data]]
 func TestHiddenFieldsGiveTheSamePlayerView(t *testing.T) {
@@ -465,7 +461,6 @@ func TestHiddenFieldsGiveTheSamePlayerView(t *testing.T) {
 	}
 }
 
-// @test-link [[req_player_view]]
 // @test-link [[module_view]]
 // @test-link [[entity_state_document]]
 func TestOwnActionShown(t *testing.T) {

@@ -343,7 +343,6 @@ func TestEndLineClosesTheLastSpan(t *testing.T) {
 //
 // @test-link [[entity_playtest_summary]]
 // @test-link [[rule_playtest_records_its_cost]]
-// @test-link [[req_playtest]]
 func TestSummaryDocument(t *testing.T) {
 	sum := summarize(t, SummaryInput{GamesAllowed: 3, Games: []GameFiles{game(1, neverJoined(t), nil)}})
 	data, err := json.Marshal(sum)

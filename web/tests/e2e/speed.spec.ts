@@ -6,12 +6,6 @@
 // standard (1440×900) and wide (1920×1080) in both display modes. Each
 // screen is scanned with axe; the fixtures fail any test whose page
 // reports a Content-Security-Policy violation.
-// @test-link [[req_ui_game_screen]]
-// @test-link [[rule_speed_ladder]]
-// @test-link [[rule_held_speeds_shown_held]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[rule_ui_legible_when_projected]]
-// @test-link [[rule_on_screen_definitions_from_lexicon]]
 import type { Page, Request } from "@playwright/test";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
 
@@ -52,6 +46,7 @@ function countSpeedRequests(page: Page): () => number {
 }
 
 test.describe("the speed", () => {
+  // @test-link [[rule_speed_ladder]]
   test("is chosen on the ladder, read as target and achieved", async ({ page }) => {
     await start(page, "ui-quiet");
     await expect(option(page, "x1")).toHaveAttribute("aria-pressed", "true");
@@ -136,6 +131,7 @@ test.describe("the speed", () => {
     expect(sent()).toBe(0);
   });
 
+  // @test-link [[rule_held_speeds_shown_held]]
   test("is held while an alert fires, naming it, and sends nothing", async ({ page, cli }) => {
     await start(page, "ui-alert");
     const sent = countSpeedRequests(page);
@@ -177,6 +173,7 @@ test.describe("the speed", () => {
     expect(sent()).toBe(1);
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   test("shows a refused speed in words and never resends it", async ({ page }) => {
     await start(page, "ui-quiet");
     const sent = countSpeedRequests(page);
@@ -204,6 +201,8 @@ test.describe("the speed", () => {
 });
 
 test.describe("the top bar", () => {
+  // @test-link [[req_ui_game_screen]]
+  // @test-link [[rule_on_screen_definitions_from_lexicon]]
   test("opens the glossary from Terms and the briefing from the title", async ({ page }) => {
     await start(page, "ui-quiet");
     const terms = page.getByRole("button", { name: "Terms", exact: true });
@@ -269,6 +268,8 @@ test.describe("the top bar", () => {
  * --topbar-title-min, and the clock's lines and progress line stay inside
  * the bar's height, --topbar-h.
  */
+// @test-link [[req_ui_game_screen]]
+// @test-link [[rule_ui_legible_when_projected]]
 async function expectFits(page: Page): Promise<void> {
   await expect(page.locator(".clock-main")).toBeVisible();
   const fit = await page.locator(".topbar").evaluate((bar) => {

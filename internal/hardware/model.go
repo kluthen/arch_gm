@@ -5,11 +5,6 @@
 // model's own fields, units and ranges are taken.
 package hardware
 
-// @spec-link [[module_hardware_catalogue]]
-// @spec-link [[req_hardware_catalogue]]
-// @spec-link [[rule_failure_rate_presets]]
-// @spec-link [[specification_hardware_rate_fields]]
-
 import (
 	"time"
 
@@ -19,6 +14,7 @@ import (
 
 // The failure presets (MS v0.4 §7.5): which curve of every model a game
 // draws from.
+// @spec-link [[rule_failure_rate_presets]]
 const (
 	PresetModern = "modern"
 	PresetHarsh  = "harsh"
@@ -26,6 +22,7 @@ const (
 
 // Model is one part model (MS v0.4 §7.3): the fields every model has, its
 // kind's own fields, and its failure curves.
+// @spec-link [[module_hardware_catalogue]]
 type Model struct {
 	ID    string
 	Kind  string // an entry of the part kinds registry
@@ -70,6 +67,7 @@ type Failure struct {
 }
 
 // Curve returns the curve of a preset, nil when the model does not cover it.
+// @spec-link [[rule_failure_rate_presets]]
 func (f Failure) Curve(preset string) Curve {
 	switch preset {
 	case PresetModern:
@@ -92,6 +90,7 @@ type Band struct {
 }
 
 // Disk is a disk model's own fields.
+// @spec-link [[specification_hardware_rate_fields]]
 type Disk struct {
 	CapacityGB int64
 	Medium     string // hdd or ssd
@@ -111,6 +110,7 @@ type Clock struct {
 }
 
 // Line is an internet line model's own fields.
+// @spec-link [[specification_hardware_rate_fields]]
 type Line struct {
 	Class  string // consumer, pro or enterprise
 	Repair Clock
@@ -119,6 +119,7 @@ type Line struct {
 
 // Switch is a switch model's own fields: the rate of a line between two
 // boxes of its site, Mbit/s, for bulk transfers (MS v0.5 §11.3).
+// @spec-link [[specification_hardware_rate_fields]]
 type Switch struct {
 	Mbps int64
 }

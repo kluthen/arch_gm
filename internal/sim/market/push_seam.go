@@ -5,7 +5,6 @@ package market
 // hand, never the fields. The Force methods are plain writes that only test
 // files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_sim_market_api]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -28,6 +27,7 @@ func (ps *pushes) ObjectivePushes() []registry.ObjectivePush { return ps.objecti
 type PushSeam struct{ p *push }
 
 // Seam is push k's handle.
+// @spec-link [[specification_sim_market_api]]
 func (ps *pushes) Seam(k int) PushSeam { return PushSeam{&ps.list[k]} }
 
 // OriginKind is what started the push.
@@ -52,4 +52,5 @@ func (v PushSeam) Tree(k int) handle { return v.p.trees[k] }
 func (v PushSeam) Beta(k int) float64 { return v.p.beta[k] }
 
 // ForceOriginIndex sets the index of the push's origin.
+// @spec-link [[specification_sim_market_api]]
 func (v PushSeam) ForceOriginIndex(i int64) { v.p.origin.index = i }

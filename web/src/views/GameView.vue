@@ -4,12 +4,7 @@
 // each, owns which rail tab is shown and which drawer is open, and gives
 // every component the game's store and the one mode they all read
 // (specification_game_screen_modes).
-// @spec-link [[req_ui_game_screen]]
-// @spec-link [[ui_game_screen_regions]]
-// @spec-link [[specification_game_screen_modes]]
 // @spec-link [[rule_ui_reads_player_view_only]]
-// @spec-link [[rule_ui_shows_result_at_end]]
-// @spec-link [[specification_ui_v04_screen_slots]]
 import { isUnacknowledged } from "../acknowledge";
 import {
   computed,
@@ -59,7 +54,9 @@ const store = new GameStore(props.game);
 const speed = new SpeedTracker(store);
 if (takeJoined(props.game)) speed.joined();
 const model = store.model;
+// @spec-link [[specification_game_screen_modes]]
 const mode = computed(() => gameMode(model));
+// @spec-link [[specification_game_screen_modes]]
 const wait = computed(() => tryAgainWait(model));
 
 // --- Drawers -------------------------------------------------------------------
@@ -70,6 +67,7 @@ let opener: HTMLElement | null = null;
 // The Suppliers drawer's target: the button opens it at its top.
 const suppliers = ref<SuppliersRequest>({ at: "top" });
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 function toggleDrawer(which: Drawer, from: HTMLElement | null): void {
   if (drawer.value === which) {
     closeDrawer();
@@ -80,6 +78,7 @@ function toggleDrawer(which: Drawer, from: HTMLElement | null): void {
   opener = from;
 }
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 function openSuppliers(request: SuppliersRequest, from: HTMLElement | null): void {
   suppliers.value = request;
   if (drawer.value === "suppliers") return;
@@ -87,6 +86,7 @@ function openSuppliers(request: SuppliersRequest, from: HTMLElement | null): voi
   opener = from;
 }
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 function closeDrawer(): void {
   const was = drawer.value;
   drawer.value = null;
@@ -195,7 +195,9 @@ async function leave(): Promise<void> {
 // no lease, by a link or the result's button, stays here in its Ended
 // state. The move waits for the store to end the connection (which
 // forgets the lease): a frame can say ended before the end message comes.
+// @spec-link [[rule_ui_shows_result_at_end]]
 let heldLease = model.lease !== null;
+// @spec-link [[rule_ui_shows_result_at_end]]
 let wasConnected = false;
 watch(
   () => model.lease,
@@ -271,6 +273,7 @@ const running = computed(() => (model.status === null ? null : model.status === 
 // top bar closes its View menu, and the term tips close with the parts
 // they belong to. Focus moves to the h1, except after the Loading of a
 // full page load.
+// @spec-link [[ui_game_screen_regions]]
 const bare = computed(() => notFound.value || loadFailed.value);
 const bareHeading = useTemplateRef<HTMLHeadingElement>("bareHeading");
 let focusBare = shell.moved;
@@ -332,6 +335,7 @@ onUnmounted(() => {
 });
 </script>
 
+<!-- @spec-link [[ui_game_screen_regions]] -->
 <template>
   <div class="layout-game">
     <TopBar :bare="bare" />

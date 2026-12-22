@@ -57,7 +57,6 @@ func lostToService(t *testing.T, sat Satisfaction, churn Churn, o outage) int64 
 // with v0.1's models, and repeated short incidents cost customers once
 // they pass the segment's patience. Each count within one customer.
 //
-// @test-link [[req_full_customer_model]]
 // @test-link [[rule_remembered_hazard_churn]]
 // @test-link [[rule_grievance_per_incident]]
 // @test-link [[rule_worst_episode_remembered]]

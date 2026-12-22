@@ -5,12 +5,6 @@
 // reviewed from the games list. Each screen is scanned with axe; the
 // fixtures fail any test whose page reports a Content-Security-Policy
 // violation.
-// @test-link [[rule_ui_shows_result_at_end]]
-// @test-link [[rule_end_of_game_result]]
-// @test-link [[rule_customers_not_won_tracked]]
-// @test-link [[user_story_learner_resumes_a_game]]
-// @test-link [[specification_game_screen_modes]]
-// @test-link [[ui_app_routes]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
 
@@ -82,6 +76,12 @@ async function shown(page: Page) {
   };
 }
 
+// @test-link [[rule_ui_shows_result_at_end]]
+// @test-link [[rule_end_of_game_result]]
+// @test-link [[rule_customers_not_won_tracked]]
+// @test-link [[user_story_learner_resumes_a_game]]
+// @test-link [[specification_game_screen_modes]]
+// @test-link [[ui_app_routes]]
 test("the short scenario's end gives way to its result, then reviews the same", async ({
   page,
   cli,
@@ -193,6 +193,7 @@ test("the short scenario's end gives way to its result, then reviews the same", 
   expect(await shown(page)).toEqual(live);
 });
 
+// @test-link [[rule_ui_shows_result_at_end]]
 test("a renewal's result: each segment's column, its accounts, the period's objective", async ({
   page,
   cli,
@@ -251,6 +252,7 @@ test("a renewal's result: each segment's column, its accounts, the period's obje
   await expectAccessible(page);
 });
 
+// @test-link [[rule_end_of_game_result]]
 test("a game not ended has no result yet", async ({ page }) => {
   await page.goto("/scenarios/ui-quiet");
   await page.getByRole("button", { name: "Start the game" }).click();

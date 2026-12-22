@@ -1,9 +1,6 @@
 // The UI's stream reader: a game's player stream read through fetch (so a
 // refused stream's error document can be read), its drop detection, the
 // reconnection schedule, and this tab's lease.
-// @spec-link [[module_ui_stream_reader]]
-// @spec-link [[rule_ui_shows_connection_loss]]
-// @spec-link [[rule_tab_holds_its_game_by_lease]]
 // @spec-link [[rule_closing_the_browser_leaves_the_game]]
 import { ApiError, apiError } from "./client";
 import type { StreamMessage } from "./types.gen";
@@ -13,11 +10,13 @@ import type { StreamMessage } from "./types.gen";
 const leaseKey = (gameId: string) => `archgm.lease.${gameId}`;
 
 /** readLease is this tab's lease for the game, if it holds one. */
+// @spec-link [[rule_tab_holds_its_game_by_lease]]
 export function readLease(gameId: string): string | null {
   return sessionStorage.getItem(leaseKey(gameId));
 }
 
 /** keepLease stores the lease a join with a lease answered. */
+// @spec-link [[rule_tab_holds_its_game_by_lease]]
 export function keepLease(gameId: string, lease: string): void {
   sessionStorage.setItem(leaseKey(gameId), lease);
 }
@@ -82,6 +81,7 @@ export type StreamAttempt =
  * openStream opens the game's player stream, holding this tab's lease
  * when it has one.
  */
+// @spec-link [[module_ui_stream_reader]]
 export async function openStream(
   gameId: string,
   lease: string | null,
@@ -117,6 +117,7 @@ export const RECONNECT_CEILING_MS = 10_000;
 export const STALL_MS = 5_000;
 
 /** reconnectDelay is the wait before the attempt after `failures` failed ones. */
+// @spec-link [[rule_ui_shows_connection_loss]]
 export function reconnectDelay(failures: number): number {
   return RECONNECT_DELAYS_MS[failures] ?? RECONNECT_CEILING_MS;
 }
@@ -260,6 +261,7 @@ export class StreamFollower {
     this.events.failed(kind, this.now() + delay, error);
   }
 
+  // @spec-link [[rule_ui_shows_connection_loss]]
   private drop(generation: number): void {
     if (generation !== this.generation || this.stopped) return;
     const connection = this.connection;

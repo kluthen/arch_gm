@@ -5,13 +5,12 @@
 // never a button. No data is "⊘ no data", never a zero; while the data is
 // not current the label gains " · last known". It reads in order as its
 // label, value and sub-line: "Cash $800.00 overdraft $0.00".
-// @spec-link [[rule_no_data_never_looks_like_zero]]
-// @spec-link [[rule_ui_accessibility]]
 import { computed, useId } from "vue";
 import { messages } from "../messages";
 
 defineOptions({ name: "DataStat" });
 
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const props = defineProps<{
   /** The label's words; the label slot replaces them (a term). */
   label?: string;
@@ -29,11 +28,14 @@ const slots = defineSlots<{ label?(): unknown; sub?(): unknown }>();
 
 const id = useId();
 const hasSub = computed(() => props.sub !== undefined || slots.sub !== undefined);
+// @spec-link [[rule_ui_accessibility]]
 const labelledBy = computed(() =>
   [`${id}-label`, `${id}-value`, ...(hasSub.value ? [`${id}-sub`] : [])].join(" "),
 );
 </script>
 
+<!-- @spec-link [[rule_no_data_never_looks_like_zero]] -->
+<!-- @spec-link [[rule_ui_accessibility]] -->
 <template>
   <div
     class="stat"

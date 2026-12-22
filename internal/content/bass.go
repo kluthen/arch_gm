@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[req_full_customer_model]]
-// @spec-link [[rule_bass_acquisition]]
-// @spec-link [[module_content]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -21,6 +17,7 @@ func (bass) Acquisition(p registry.Block) customers.Acquisition {
 	return customers.NewBass(bassParams(p))
 }
 
+// @spec-link [[module_content]]
 func bassParams(p registry.Block) customers.BassParams {
 	return customers.BassParams{
 		MarketSize: value(p, "market_size", registry.Integer).Int,
@@ -29,6 +26,8 @@ func bassParams(p registry.Block) customers.BassParams {
 	}
 }
 
+// @spec-link [[rule_bass_acquisition]]
+// @spec-link [[module_content]]
 func bassEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name: customers.ModelBass,

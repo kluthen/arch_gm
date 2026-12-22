@@ -1,12 +1,5 @@
 package sim
 
-// @spec-link [[module_simulation]]
-// @spec-link [[rule_tick_processing_order]]
-// @spec-link [[specification_daily_batch_queue_entry]]
-// @spec-link [[specification_background_occurrences]]
-// @spec-link [[specification_contract_renewal_step]]
-// @spec-link [[specification_hardware_instants_queue]]
-
 import (
 	"cmp"
 	"slices"
@@ -30,19 +23,22 @@ type entryKind uint8
 
 // The entry kinds, by class, then by rank within the class.
 const (
-	entryContract     entryKind = iota + 1 // billing: the contract step
-	entryBilling                           // billing: the month's billing, or the daily batch
-	entryCompletion                        // completion: a box's own, a restart or resize finished, an auto-recovery, an OOM restart finished
-	entryPower                             // hardware: power returning, a battery running out, outages ending
-	entryTicket                            // hardware: ticket resolutions
-	entryDelivery                          // hardware: deliveries
-	entryArrival                           // hardware: arrivals, a repair applied on arrival
-	entryRebuild                           // hardware: rebuild and reinstall ends
-	entryFailure                           // hardware: failures
-	entryAnnouncement                      // event: a marketing push's announcement ahead
-	entryEvent                             // event: a scenario event's firing, or an occurrence's
-	entryOfferPush                         // event: a push an accepted offer starts after its delay
-	entryAction                            // action: a player's action or alert action
+	// @spec-link [[specification_contract_renewal_step]]
+	entryContract entryKind = iota + 1 // billing: the contract step
+	// @spec-link [[specification_daily_batch_queue_entry]]
+	entryBilling      // billing: the month's billing, or the daily batch
+	entryCompletion   // completion: a box's own, a restart or resize finished, an auto-recovery, an OOM restart finished
+	entryPower        // hardware: power returning, a battery running out, outages ending
+	entryTicket       // hardware: ticket resolutions
+	entryDelivery     // hardware: deliveries
+	entryArrival      // hardware: arrivals, a repair applied on arrival
+	entryRebuild      // hardware: rebuild and reinstall ends
+	entryFailure      // hardware: failures
+	entryAnnouncement // event: a marketing push's announcement ahead
+	// @spec-link [[specification_background_occurrences]]
+	entryEvent     // event: a scenario event's firing, or an occurrence's
+	entryOfferPush // event: a push an accepted offer starts after its delay
+	entryAction    // action: a player's action or alert action
 )
 
 // entryKinds gives each kind its class and its rank within the class. An
@@ -51,6 +47,7 @@ const (
 // comes before entryEvent, the last key of compareEntries). The hardware
 // instants rank after the boxes' own completions, in the order of
 // specification_hardware_instants_queue.
+// @spec-link [[specification_hardware_instants_queue]]
 var entryKinds = [...]struct {
 	class class
 	rank  uint8
@@ -92,12 +89,15 @@ type entry struct {
 
 func (e entry) class() class { return e.kind.class() }
 
+// @spec-link [[module_simulation]]
+// @spec-link [[rule_tick_processing_order]]
 func compareEntries(a, b entry) int {
 	return cmp.Or(cmp.Compare(a.class(), b.class()), cmp.Compare(a.kind.rank(), b.kind.rank()),
 		cmp.Compare(a.seq, b.seq), cmp.Compare(a.gen, b.gen), cmp.Compare(a.kind, b.kind))
 }
 
 // dueHardware appends the hardware instants due at t, in the site's order.
+// @spec-link [[specification_hardware_instants_queue]]
 func dueHardware(g *Game, t int64, q []entry) []entry {
 	if g.hardware.Next() != t {
 		return q
@@ -111,6 +111,9 @@ func dueHardware(g *Game, t int64, q []entry) []entry {
 // due rebuilds the entries due at tick t from the state: the queue is
 // derived, never stored, so its order depends only on the state and never
 // on when an entry was inserted.
+// @spec-link [[module_simulation]]
+// @spec-link [[specification_daily_batch_queue_entry]]
+// @spec-link [[specification_contract_renewal_step]]
 func (g *Game) due(t int64) []entry {
 	q := g.queue[:0]
 	billing := g.books.NextBilling()

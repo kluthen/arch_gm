@@ -4,9 +4,6 @@
 // types. It holds no game state and imports nothing of the engine.
 package codec
 
-// @spec-link [[specification_sim_codec]]
-// @spec-link [[specification_state_encoding]]
-
 import (
 	"encoding/binary"
 	"errors"
@@ -27,9 +24,11 @@ type Encoder struct {
 }
 
 // Int appends an integer, a count or a length.
+// @spec-link [[specification_state_encoding]]
 func (e *Encoder) Int(v int64) { e.buf = binary.LittleEndian.AppendUint64(e.buf, uint64(v)) }
 
 // Float appends a float64 as its IEEE 754 bits.
+// @spec-link [[specification_state_encoding]]
 func (e *Encoder) Float(v float64) {
 	e.buf = binary.LittleEndian.AppendUint64(e.buf, math.Float64bits(v))
 }
@@ -47,6 +46,7 @@ func (e *Encoder) Bool(v bool) {
 }
 
 // String appends a string's byte length, then its bytes.
+// @spec-link [[specification_state_encoding]]
 func (e *Encoder) String(s string) {
 	e.Int(int64(len(s)))
 	e.buf = append(e.buf, s...)
@@ -75,6 +75,7 @@ func NewDecoder(buf []byte) *Decoder { return &Decoder{buf: buf} }
 
 // Fail records the first failure, wrapping ErrDecode with the byte it was
 // at; a later one is ignored.
+// @spec-link [[specification_sim_codec]]
 func (d *Decoder) Fail(format string, args ...any) {
 	if d.err == nil {
 		d.err = fmt.Errorf("%w: at byte %d: %s", ErrDecode, d.off, fmt.Sprintf(format, args...))

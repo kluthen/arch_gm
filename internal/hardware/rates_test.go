@@ -81,7 +81,6 @@ func TestRemovableDiskAndEnclosureRefusals(t *testing.T) {
 // @test-link [[specification_hardware_rate_fields]]
 // @test-link [[rule_disk_io_is_a_queue]]
 // @test-link [[rule_line_rate_for_bulk_transfers]]
-// @test-link [[req_starting_hardware_catalogue]]
 func TestStartingCatalogueRates(t *testing.T) {
 	c, err := hardware.Load("../../hardware", partKinds(t), scenario.ReadRaw)
 	if err != nil {
@@ -111,7 +110,6 @@ func TestStartingCatalogueRates(t *testing.T) {
 // message; a switch without a rate reads as 1,000 Mbit/s.
 //
 // @test-link [[specification_hardware_rate_fields]]
-// @test-link [[req_hardware_catalogue]]
 func TestRateFieldsChecked(t *testing.T) {
 	disk := "id: d\nkind: disk\nlabel: Disk\nprice: \"100.00\"\nlead_time: 3d\nlife: 1825d\ncapacity_gb: 4000\nmedium: hdd\n" +
 		"ure_class: 14\nrebuild_mb_s: 150\nfailure: {modern: [{from: 0d, afr: 1}]}\nassumption: a test model\n"

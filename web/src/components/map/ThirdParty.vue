@@ -4,7 +4,6 @@
 // with a dotted outline, its words "THIRD PARTY", its label and "Inbound
 // events". It is not a button and takes no focus: the player has nothing
 // to do with it; its name is in the map's description and the lanes panel.
-// @spec-link [[rule_map_nodes_and_lines]]
 // @spec-link [[specification_ui_map_layout_inputs]]
 import { messages } from "../../messages";
 
@@ -30,6 +29,7 @@ const m = messages.map;
 const baseline = (top: number, size: number) => top + size * 0.85;
 </script>
 
+<!-- @spec-link [[rule_map_nodes_and_lines]] -->
 <template>
   <g class="map-third-party-node" aria-hidden="true" :transform="`translate(${x} ${y})`">
     <rect class="map-third-party" :width="w" :height="h" :rx="radius" />

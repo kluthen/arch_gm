@@ -332,7 +332,6 @@ func TestSpanLimit(t *testing.T) {
 	}
 }
 
-// @test-link [[req_deterministic_simulation]]
 // @test-link [[specification_state_encoding]]
 func TestSameRunSameHash(t *testing.T) {
 	run := func() (string, []Checkpoint) {
@@ -406,7 +405,6 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 	}
 }
 
-// @test-link [[req_deterministic_simulation]]
 func TestNonFiniteAborts(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
 	step(t, g, 30)
@@ -598,7 +596,6 @@ func crashGame(t *testing.T, recoverAfter string) *Game {
 	return newGame(t, s, Options{})
 }
 
-// @test-link [[req_box_states]]
 // @test-link [[rule_box_changes_unannounced]]
 func TestCrashAndAutoRecovery(t *testing.T) {
 	g := crashGame(t, "25m")
@@ -618,7 +615,6 @@ func TestCrashAndAutoRecovery(t *testing.T) {
 	}
 }
 
-// @test-link [[req_box_states]]
 // @test-link [[rule_player_action_replaces_pending_recovery]]
 // @test-link [[api_entry_state_access]]
 func TestRestartDuringAutoRecoveryWait(t *testing.T) {
@@ -651,7 +647,6 @@ func TestRestartDuringAutoRecoveryWait(t *testing.T) {
 	}
 }
 
-// @test-link [[req_box_states]]
 func TestManualCrashThenResize(t *testing.T) {
 	g := crashGame(t, "")
 	stepTo(t, g, crashTick+3600)
@@ -676,7 +671,6 @@ func TestManualCrashThenResize(t *testing.T) {
 	}
 }
 
-// @test-link [[req_box_states]]
 // @test-link [[rule_action_stamped_with_current_tick]]
 // @test-link [[rule_tick_processing_order]]
 func TestActionAppliesInItsTicksQueuePhase(t *testing.T) {
@@ -752,7 +746,6 @@ func oomGame(t *testing.T) (*Game, int64) {
 }
 
 // @test-link [[rule_out_of_memory_kill]]
-// @test-link [[req_box_states]]
 // @test-link [[rule_box_changes_unannounced]]
 func TestOutOfMemoryRestart(t *testing.T) {
 	g, k := oomGame(t)
@@ -778,7 +771,6 @@ func TestOutOfMemoryRestart(t *testing.T) {
 }
 
 // @test-link [[rule_player_action_replaces_pending_recovery]]
-// @test-link [[req_box_states]]
 func TestPlayerActionDuringOutOfMemoryRestart(t *testing.T) {
 	for _, a := range []Action{restart("app"), resize("app", "vm-2")} {
 		t.Run(a.Kind, func(t *testing.T) {
@@ -807,7 +799,6 @@ func TestPlayerActionDuringOutOfMemoryRestart(t *testing.T) {
 	}
 }
 
-// @test-link [[req_box_states]]
 // @test-link [[module_simulation]]
 func TestCrashOnABoxNotUpHasNoEffect(t *testing.T) {
 	s := defaults()
@@ -922,7 +913,6 @@ func TestBilledWhileDownAndWhileResizing(t *testing.T) {
 	}
 }
 
-// @test-link [[req_deterministic_simulation]]
 // @test-link [[module_simulation]]
 func TestSeededRunsAreRepeatableAndConserve(t *testing.T) {
 	s := defaults()
@@ -1031,7 +1021,6 @@ func TestSeveralFailuresOnOneTick(t *testing.T) {
 	}
 }
 
-// @test-link [[req_winning_and_losing]]
 // @test-link [[rule_objective_status]]
 func TestWonAtTheEnd(t *testing.T) {
 	s := defaults()

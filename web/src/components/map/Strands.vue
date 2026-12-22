@@ -11,8 +11,6 @@
 // filters the lanes, the strands of groups with no lane through it are
 // dimmed. Not interactive: the panel and the map's description say what
 // it shows.
-// @spec-link [[rule_dots_decorative_until_monitored]]
-// @spec-link [[rule_lanes_exist_without_monitoring]]
 import { computed } from "vue";
 import type { Lane } from "../../lanes";
 import {
@@ -77,6 +75,7 @@ function dimmed(group: GroupId, lanes: readonly number[]): boolean {
   return false;
 }
 
+// @spec-link [[rule_lanes_exist_without_monitoring]]
 const drawn = computed(() =>
   props.lines.map((line) => {
     const shape = lineShape(line.points, props.arrow, line.both === true);
@@ -99,6 +98,7 @@ const drawn = computed(() =>
 );
 
 /** A strand's dots: its lanes' own direction, a second train when it is used both ways. */
+// @spec-link [[rule_dots_decorative_until_monitored]]
 function dotsOf(
   points: readonly Point[],
   fan: boolean,
@@ -145,6 +145,7 @@ const stubs = computed(() => {
 const calls = computed(() => callsOf(props.lanes, props.shown));
 
 /** One path per call of the shown route: its line's points, or the box's stub. */
+// @spec-link [[rule_lanes_exist_without_monitoring]]
 const route = computed(() =>
   calls.value.flatMap((c, i) => {
     const step = c.step;

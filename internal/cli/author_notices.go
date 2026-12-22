@@ -1,9 +1,8 @@
 package cli
 
-// @spec-link [[api_author_commands]]
-
 import "github.com/kluthen/arch_gm/internal/httpapi"
 
+// @spec-link [[api_author_commands]]
 var authorNoticesCommand = command{
 	group:   "author",
 	name:    "notices",
@@ -12,6 +11,7 @@ var authorNoticesCommand = command{
 	run:     runAuthorNotices,
 }
 
+// @spec-link [[api_author_commands]]
 func runAuthorNotices(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	since := fs.Int64("since", 0, "the first tick")

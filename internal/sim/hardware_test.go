@@ -187,7 +187,6 @@ func TestReplaceLeavesEveryOtherDrawUnchanged(t *testing.T) {
 // either.
 //
 // @test-link [[rule_array_levels_and_states]]
-// @test-link [[req_parts_and_failures]]
 // @test-link [[rule_box_changes_unannounced]]
 // @test-link [[specification_box_cause]]
 func TestRAID1DegradesThenIsLost(t *testing.T) {
@@ -234,7 +233,6 @@ func TestSingleDiskFailureLosesTheArray(t *testing.T) {
 // back down, unannounced; a replaced power supply boots it, and it comes
 // up.
 //
-// @test-link [[req_parts_and_failures]]
 // @test-link [[rule_site_box_states]]
 // @test-link [[specification_box_cause]]
 // @test-link [[api_hardware_game_surface]]

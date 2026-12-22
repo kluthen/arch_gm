@@ -286,7 +286,6 @@ func signalsSet(t *testing.T, defaults []ParamDefault) *Set {
 // one, one out of range, and one for a list.
 //
 // @test-link [[rule_segment_traits_are_models]]
-// @test-link [[req_signals_without_monitoring]]
 func TestKindParamDefaultsOverrideTheModels(t *testing.T) {
 	s := signalsSet(t, []ParamDefault{
 		{Model: "delayed_signals", Param: "ticket_delay", Default: "10m"},

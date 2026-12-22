@@ -208,7 +208,6 @@ func settled(t *testing.T, g *live.Game, cond func(live.Info) bool) {
 // against the stream's schema.
 //
 // @test-link [[rule_stream_cadence]]
-// @test-link [[req_state_stream]]
 // @test-link [[specification_state_stream]]
 func TestLiveStreamMatchesHeadless(t *testing.T) {
 	for _, v := range []view.View{view.Player, view.Omniscient} {
@@ -309,7 +308,6 @@ func TestLiveStreamMatchesHeadless(t *testing.T) {
 // span run before a leave.
 //
 // @test-link [[rule_stream_cadence]]
-// @test-link [[req_state_stream]]
 func TestLiveStreamFramesByRealTime(t *testing.T) {
 	clk := &fakeClock{now: time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)}
 	d := liveDriver(t, clk, "2027-01-05T00:00:00Z")

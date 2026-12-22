@@ -2,8 +2,6 @@
 // The Box tab's progress lines (screens/box-details): the player's action in
 // progress on the box, and the restores writing into it. Every figure is the
 // server's; a rebuild's bar is the Hardware part's.
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_hardware_work_shown_on_box]]
 // @spec-link [[specification_ui_v04_screen_slots]]
 import { computed } from "vue";
 import { actionWord, progressWords } from "../../../actions";
@@ -15,6 +13,8 @@ import { elRef, useBoxContext } from "./context";
 const b = messages.box;
 const { state, box, action, restoreLines, progressText: progressTextRef } = useBoxContext();
 
+// @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[rule_hardware_work_shown_on_box]]
 const progress = computed(() => {
   const a = action.value;
   const s = state.value;

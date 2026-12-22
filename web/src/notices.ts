@@ -8,13 +8,11 @@
 // worded the same way: accounts by their labels in their contract
 // segment's accounts (lost ones included), offers by the notice's title.
 // @spec-link [[rule_alerts_and_notices_never_look_alike]]
-// @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[module_ui_words]]
 // v0.4's hardware notices name sites and boxes by their labels, a part as
 // its row names it (its label in the inventory, else the notice's
 // part_label), a model and a supplier by the notice's own labels, and carry
 // the link their row adds: Open site, Open box or Open in Suppliers.
-// @spec-link [[specification_ui_notice_wording]]
 // @spec-link [[rule_notice_kinds]]
 // @spec-link [[rule_hardware_notice_kinds]]
 import {
@@ -81,6 +79,7 @@ interface NoticeDurability {
  * segments with a contract segment's accounts, offers), currency, clock
  * and objectives.
  */
+// @spec-link [[rule_ui_reads_player_view_only]]
 export interface NoticeContext {
   readonly boxes: readonly NamedBox[];
   /** The state's durability block, in a game with one. */
@@ -146,6 +145,7 @@ const TICKET = [
 ] as const;
 
 /** Each kind's fields, by their API names: the required ones, then the optional ones. */
+// @spec-link [[specification_ui_notice_wording]]
 const KINDS: Readonly<Record<string, { fields: readonly string[]; optional?: readonly string[] }>> =
   {
     game_started: { fields: ["briefing"] },
@@ -612,6 +612,7 @@ function rebuildFailed(fields: Map<string, string>, ctx: NoticeContext): string 
   return fill(n.rebuildFailed, { box }) + (n.rebuildFailedCauses[cause] ?? "");
 }
 
+// @spec-link [[specification_ui_notice_wording]]
 function word(notice: NoticeLike, ctx: NoticeContext): string {
   const fields = fieldsOf(notice);
   if (DURABILITY_KINDS.has(notice.kind)) return durabilityWord(notice, ctx, fields);
@@ -913,6 +914,7 @@ function leadTerm(notice: NoticeLike): NoticeWords["term"] {
 }
 
 /** A notice in words: the UI's own wording, or the server's text for what it does not know. */
+// @spec-link [[specification_ui_notice_wording]]
 export function noticeWords(notice: NoticeLike, ctx: NoticeContext): NoticeWords {
   try {
     const text = word(notice, ctx);

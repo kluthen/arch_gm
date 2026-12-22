@@ -10,9 +10,6 @@
 // Claude-Code-specific code, and is not linked into archgm.
 package main
 
-// @spec-link [[req_playtest_launcher]]
-// @spec-link [[specification_playtest_launch]]
-
 import (
 	"context"
 	"flag"
@@ -54,6 +51,7 @@ func main() {
 // run is the command: its arguments read and checked, then the launch from
 // the working directory, the repository root, with the archgm beside this
 // program.
+// @spec-link [[specification_playtest_launch]]
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	o, ok := parseArgs(args, stderr)
 	if !ok {
@@ -86,6 +84,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 }
 
 // parseArgs reads the scenario id and the flags, in any order.
+// @spec-link [[specification_playtest_launch]]
 func parseArgs(args []string, stderr io.Writer) (launchOptions, bool) {
 	fs := flag.NewFlagSet("playtest", flag.ContinueOnError)
 	fs.SetOutput(stderr)

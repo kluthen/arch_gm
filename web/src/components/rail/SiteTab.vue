@@ -10,14 +10,7 @@
 // state or power is "not known", never working. The actions are exactly
 // the listing's for this site and its parts; at most one repair or order
 // form is open in the panel.
-// @spec-link [[specification_ui_v04_screen_slots]]
-// @spec-link [[req_ui_sites_and_hardware]]
-// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
-// @spec-link [[rule_battery_ends_shown]]
-// @spec-link [[rule_go_on_site_action]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { boxInstallEntry, sendAction, siteEntry, type ActionEntry } from "../../actions";
 import { amount, count, localTime, span, utcOffset, wait as waitWords } from "../../format";
@@ -47,6 +40,7 @@ import TermTip from "../TermTip.vue";
 import PartRow from "./PartRow.vue";
 import ShopSection from "./ShopSection.vue";
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 const props = defineProps<{
   /** The selected site's id. */
   site: string;
@@ -156,6 +150,7 @@ const listingLoading = computed(() => !listingFailed.value && listing.value === 
 const lateListing = useLateLoading(listingLoading);
 
 /** The entries targeting a part, in the listing's order; none before the listing is read. */
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const entriesOf = (part: string): ActionEntry[] =>
   listing.value === null ? [] : partEntries(listing.value, part);
 
@@ -180,6 +175,7 @@ const whereLine = computed(() => {
   return { text: t.whereElsewhere, left: null };
 });
 
+// @spec-link [[rule_go_on_site_action]]
 const goEntry = computed(() => siteEntry(listing.value, props.site, "go_on_site"));
 const travelHint = computed(() => {
   const s = shown.value;
@@ -187,6 +183,7 @@ const travelHint = computed(() => {
   return fill(t.travel, { time: span(s.travel.time), cost: money(s.travel.cost) });
 });
 const going = ref(false);
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const whereRefusal = ref<FieldWords | null>(null);
 const whereEl = useTemplateRef<HTMLElement>("whereEl");
 const goDescribedBy = computed(() =>
@@ -195,6 +192,8 @@ const goDescribedBy = computed(() =>
     .join(" "),
 );
 
+// @spec-link [[rule_go_on_site_action]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function goOnSite(): Promise<void> {
   const entry = goEntry.value;
   const s = shown.value;
@@ -236,12 +235,14 @@ const help = computed(() => {
 // --- Power and network -------------------------------------------------------------
 
 const power = computed(() => inventory.value?.power ?? null);
+// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 const powerChip = computed(() => {
   const p = power.value;
   if (p === "on") return null;
   if (p === null) return { cls: "chip-unknown", text: t.powerUnknown };
   return t.powerChips[p] ?? { cls: "chip-unknown", text: p.replaceAll("_", " ").toUpperCase() };
 });
+// @spec-link [[rule_battery_ends_shown]]
 const batteryLine = computed(() => {
   const ends = inventory.value?.battery_ends ?? null;
   if (power.value !== "battery" || ends === null) return null;
@@ -292,6 +293,7 @@ interface ArrayWork {
   at: number;
 }
 
+// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 const arrays = computed(() =>
   boxes.value.map((b) => {
     const a = arrayOf(state.value, b.id);
@@ -441,13 +443,16 @@ const suppliersListed = computed(() => hasSuppliers(state.value));
 /** The drawer an opener controls is on the page only while open. */
 const suppliersOpen = computed(() => screen.drawer.value === "suppliers");
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 function openTicket(ticket: string, event: MouseEvent): void {
   screen.openSuppliers({ at: "ticket", ticket }, event.currentTarget as HTMLElement);
 }
+// @spec-link [[specification_ui_v04_screen_slots]]
 function openAll(event: MouseEvent): void {
   screen.openSuppliers({ at: "top" }, event.currentTarget as HTMLElement);
 }
 
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const moreLocked = computed(() => listing.value?.more_locked === true);
 const orderEntry = computed(() => siteEntry(listing.value, props.site, "order_part"));
 </script>

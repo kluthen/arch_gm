@@ -5,9 +5,6 @@
 // sent. Its backdrop covers the alert strip, so it carries the firing,
 // unacknowledged alerts itself, each with its Acknowledge. The Box tab
 // sends the resize; Cancel and Escape close it and send nothing.
-// @spec-link [[rule_resize_price_shown_first]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, onMounted, useId, useTemplateRef, watch } from "vue";
 import type { Size } from "../actions";
 import { amount, memory, percent, shortTime, wholeNumber } from "../format";
@@ -57,6 +54,8 @@ const inUseOf = (diskGb: number): string =>
         disk: fill(b.gigabytes, { n: diskGb }),
       });
 
+// @spec-link [[rule_resize_price_shown_first]]
+// @spec-link [[rule_ui_holds_no_rule]]
 const rows = computed(() => [
   { key: "size", label: b.specSize, now: props.current.size.id, next: props.chosen.id },
   {
@@ -121,6 +120,7 @@ const moreFiring = computed(() => Math.max(0, firing.value.length - shownAlerts.
 // motion; the rows already firing when it opened are steady.
 const steady = new Set<string>();
 
+// @spec-link [[rule_ui_holds_no_rule]]
 function observedWords(rule: Rule): string {
   const v = rule.observed;
   if (v === null) return messages.data.noData;
@@ -132,6 +132,7 @@ const firedWords = (rule: Rule) =>
   model.state === null ? null : shortTime(rule.since, model.state.time);
 const holds = (rule: Rule) => model.state?.held_by.includes(rule.rule) ?? false;
 
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const { acking, ackError, acknowledge } = useAcknowledge(
   { model, store },
   () => props.reconnecting,
@@ -185,6 +186,8 @@ function confirm(): void {
 }
 </script>
 
+<!-- @spec-link [[rule_resize_price_shown_first]] -->
+<!-- @spec-link [[rule_ui_shows_refusals_in_words]] -->
 <template>
   <dialog
     ref="dialog"

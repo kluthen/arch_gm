@@ -4,13 +4,6 @@
 // v0.4's slots: the Suppliers button and View menu item, the rail's first
 // tab as Box or Site, and the hardware notices' links.
 // @test-link [[specification_game_screen_modes]]
-// @test-link [[specification_ui_v04_screen_slots]]
-// @test-link [[rule_watching_is_read_only]]
-// @test-link [[rule_held_speeds_shown_held]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[rule_leave_is_the_only_stop]]
-// @test-link [[ui_game_screen_regions]]
-// @test-link [[specification_ui_notice_wording]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -168,6 +161,7 @@ afterEach(() => {
 });
 
 describe("the speed control", () => {
+  // @test-link [[rule_watching_is_read_only]]
   it("is absent while watching, its readout and reason staying", () => {
     const { screen, speed } = screenFor({ lease: null });
     speed.joined();
@@ -177,6 +171,7 @@ describe("the speed control", () => {
     expect(w.find(".speed-reason").text()).toBe("Game resumed at x1.");
   });
 
+  // @test-link [[rule_held_speeds_shown_held]]
   it("holds the faster speeds, opening the explanation instead of sending", async () => {
     const fetch = vi.fn(async () => json({}));
     vi.stubGlobal("fetch", fetch);
@@ -217,6 +212,7 @@ describe("the speed control", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("sends a speed once, ignores a second activation meanwhile, and never resends a refusal", async () => {
     let answer: (r: Response) => void = () => {};
     const fetch = vi.fn(
@@ -262,6 +258,7 @@ describe("the speed control", () => {
 });
 
 describe("the top bar", () => {
+  // @test-link [[rule_leave_is_the_only_stop]]
   it("offers Leave game only while this tab plays, disabled while reconnecting", async () => {
     for (const [over, leave] of [
       [{ lease: "L" }, "enabled"],
@@ -313,6 +310,7 @@ describe("the top bar", () => {
 describe("v0.4's slots", () => {
   const hardwareState = { ...state, ...uiHardware, boxes: uiHardwareBoxes } as unknown as State;
 
+  // @test-link [[specification_ui_v04_screen_slots]]
   it("has no Suppliers button nor View menu item in a game whose view gives no supplier", async () => {
     for (const s of [state, { ...hardwareState, suppliers: [] } as State]) {
       const w = mountIn(TopBar, screenFor({ lease: "L", state: s }).screen);
@@ -330,6 +328,7 @@ describe("v0.4's slots", () => {
     }
   });
 
+  // @test-link [[specification_ui_v04_screen_slots]]
   it("shows Suppliers in every mode while the view gives a supplier, toggling its drawer", async () => {
     for (const over of [
       { lease: "L" },
@@ -358,6 +357,8 @@ describe("v0.4's slots", () => {
     }
   });
 
+  // @test-link [[specification_ui_v04_screen_slots]]
+  // @test-link [[ui_game_screen_regions]]
   it("labels the first tab Site and shows the Site tab while a site is selected, Box otherwise", async () => {
     // The rail's figures read the state's business block.
     const railState = {
@@ -385,6 +386,7 @@ describe("v0.4's slots", () => {
     expect(model.selectedSite).toBeNull();
   });
 
+  // @test-link [[specification_ui_notice_wording]]
   it("links a hardware notice to its site, its box or its repair ticket", async () => {
     const row = (kind: string, fields: Record<string, string>, tick: number) =>
       ({

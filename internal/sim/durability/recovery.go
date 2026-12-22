@@ -8,12 +8,7 @@ package durability
 // that the record names; a reinstall is only the record, its end a tick.
 // Either puts the box restoring, judged by its power only.
 //
-// @spec-link [[specification_sim_recovery_record]]
-// @spec-link [[rule_bringing_a_box_back]]
-// @spec-link [[rule_encrypted_box_cannot_run]]
-// @spec-link [[rule_events_during_a_restore]]
 // @spec-link [[rule_restore_and_rebuild_exclusive]]
-// @spec-link [[rule_restoring_box_state]]
 
 import (
 	"fmt"
@@ -55,12 +50,14 @@ func (rc *recovery) bind(lo Lower, rs *restores) {
 
 // recovering tells whether box i is encrypted or restoring: restart and
 // resize are not offered on it.
+// @spec-link [[rule_encrypted_box_cannot_run]]
 func (rc *recovery) recovering(i int) bool {
 	return rc.boxlife.Encrypted(i) || rc.fleet.State(i) == registry.BoxRestoring
 }
 
 // reason is why a restart or a resize on box i fails, empty when it
 // does not: restoring, else encrypted.
+// @spec-link [[rule_encrypted_box_cannot_run]]
 func (rc *recovery) reason(i int) string {
 	switch {
 	case rc.fleet.State(i) == registry.BoxRestoring:
@@ -91,10 +88,12 @@ func (rc *recovery) arrayLost(i int) bool {
 // recoverable tells whether the restore button offers box i an image
 // restore or a reinstall: a server or a database down for a lost array or
 // encryption.
+// @spec-link [[rule_bringing_a_box_back]]
 func (rc *recovery) recoverable(i int) bool { return rc.hasImage(i) && rc.downForRecovery(i) }
 
 // needsSwap tells whether site box i, its array lost, still has a failed
 // member: the box's restore needs none left, as v0.4's reinstall does.
+// @spec-link [[rule_bringing_a_box_back]]
 func (rc *recovery) needsSwap(i int) bool {
 	if !rc.arrayLost(i) {
 		return false
@@ -151,6 +150,8 @@ func (rc *recovery) phase(t int64) {
 // v0.4's reinstall effects, and if a member failed beyond its tolerance
 // meanwhile it is lost again and the reinstall fails; otherwise the
 // encryption is cleared and the box boots when it can run.
+// @spec-link [[specification_sim_recovery_record]]
+// @spec-link [[rule_bringing_a_box_back]]
 func (rc *recovery) finishReinstall(i int) {
 	box := rc.fleet.ID(i)
 	if rc.hardware.Parts().SiteBox(i) {
@@ -188,6 +189,7 @@ func (rc *recovery) endFailed(i int, reason string) {
 // array_lost, region_outage): the restore's transfer gone and its copy
 // untouched, or the reinstall stopped, the box back in the state it had
 // before, which is up for a data restore.
+// @spec-link [[rule_events_during_a_restore]]
 func (rc *recovery) fail(i int, reason string) {
 	if rc.fleet.State(i) != registry.BoxRestoring {
 		return
@@ -220,6 +222,8 @@ func (rc *recovery) failInto(i int, reason string) {
 // stays as it is unless it loses power, or, for a data restore, its array
 // is lost; a disk failing without losing the array, or the array lost during
 // an image restore or a reinstall, lets it carry on.
+// @spec-link [[rule_events_during_a_restore]]
+// @spec-link [[rule_restoring_box_state]]
 func (rc *recovery) settle(i int) {
 	switch r := rc.restores.at(i); {
 	case !rc.boxlife.HasPower(i):
@@ -264,6 +268,7 @@ func (rc *recovery) check(d *decoder) {
 
 // fault is what is wrong with box i's state against its restore and
 // its recovery record, empty for none.
+// @spec-link [[specification_sim_recovery_record]]
 func (rc *recovery) fault(i int) string {
 	state := rc.fleet.State(i)
 	k := rc.restores.at(i)

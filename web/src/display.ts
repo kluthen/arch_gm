@@ -3,7 +3,6 @@
 // it is on, remembered per browser in localStorage under archgm.display.
 // main.ts applies the stored value before the app mounts; the toggle on
 // the game screen's top bar sets it.
-// @spec-link [[rule_ui_legible_when_projected]]
 import { readonly, ref } from "vue";
 
 export type Display = "projection" | "default";
@@ -28,6 +27,7 @@ const current = ref<Display>("default");
 export const display = readonly(current);
 
 /** Puts a display in force on the page, without storing it. */
+// @spec-link [[rule_ui_legible_when_projected]]
 export function applyDisplay(mode: Display): void {
   current.value = mode;
   if (mode === "projection") {

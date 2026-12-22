@@ -5,12 +5,7 @@
 // brought, handed by the game screen, with no read; otherwise it reads the
 // game's state, then, for an ended game, its result. Every figure is the
 // result's: the page writes them, never computes one.
-// @spec-link [[rule_ui_shows_result_at_end]]
-// @spec-link [[rule_end_of_game_result]]
-// @spec-link [[rule_customers_not_won_tracked]]
-// @spec-link [[user_story_learner_resumes_a_game]]
 // @spec-link [[rule_ui_reads_player_view_only]]
-// @spec-link [[rule_hardware_ledger_entry_kinds]]
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError } from "../api/client";
@@ -67,6 +62,8 @@ function failed(err: unknown): void {
 }
 
 /** Reads the game's state, then, for an ended game, its result. */
+// @spec-link [[rule_ui_shows_result_at_end]]
+// @spec-link [[rule_end_of_game_result]]
 async function load(): Promise<void> {
   phase.value = "loading";
   let read: State;
@@ -114,6 +111,8 @@ const server = new ServerWatch(
 
 // The owned hardware's four totals, as the result gives them, in a game
 // whose state lists a site; none otherwise.
+// @spec-link [[rule_end_of_game_result]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 const hardwareCosts = computed(() =>
   (state.value?.sites?.length ?? 0) > 0 ? (result.value?.hardware_costs ?? null) : null,
 );
@@ -201,6 +200,7 @@ type LabelPart = { readonly text: string; readonly term?: string };
 
 type ResultSegment = NonNullable<ShownResult>["segments"][number];
 
+// @spec-link [[rule_customers_not_won_tracked]]
 const rows = computed(() => {
   if (scenario.value === null) return [];
   const { currency } = scenario.value;

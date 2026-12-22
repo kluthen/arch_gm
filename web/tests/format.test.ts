@@ -1,6 +1,4 @@
 // The Formats (screens/game, Formats).
-// @test-link [[entity_ui_game_store]]
-// @test-link [[specification_ui_v03_formats]]
 import { describe, expect, it } from "vitest";
 import {
   achievedSpeed,
@@ -66,6 +64,7 @@ describe("the formats", () => {
     expect(achievedSpeed(41200)).toBe("x41,200");
   });
 
+  // @test-link [[entity_ui_game_store]]
   it("write amounts from the server's string, without arithmetic", () => {
     expect(amount("1234.50", "USD")).toBe("$1,234.50");
     expect(amount("-12.00", "USD")).toBe("−$12.00");
@@ -88,6 +87,7 @@ describe("the formats", () => {
     expect(wholeNumber(-12)).toBe("−12");
   });
 
+  // @test-link [[specification_ui_v03_formats]]
   it("write v0.3's signed amounts and estimate mark from the server's string", () => {
     expect(signedAmount("490.00", "USD")).toBe("+$490.00");
     expect(signedAmount("-600.00", "USD")).toBe("−$600.00");
@@ -100,6 +100,7 @@ describe("the formats", () => {
     expect(estimateMark(false)).toBeNull();
   });
 
+  // @test-link [[specification_ui_v03_formats]]
   it("write an upcoming row's date as its UTC date, in every zone", () => {
     // The 00:00 UTC instant's own date, never the browser zone's day before.
     expect(gameDate("2027-01-29T00:00:00Z")).toBe("Fri 2027-01-29");
@@ -115,6 +116,7 @@ describe("the formats", () => {
     }
   });
 
+  // @test-link [[specification_ui_v03_formats]]
   it("write v0.3's counts and an account's invoicing", () => {
     expect(countOf(1, "account")).toBe("1 account");
     expect(countOf(3, "account")).toBe("3 accounts");
@@ -149,6 +151,7 @@ describe("the formats", () => {
     });
   });
 
+  // @test-link [[specification_ui_v03_formats]]
   it("write the time left before a deadline, following the clock, rounded down", () => {
     const deadline = "2027-02-04T09:00:00Z";
     expect(timeLeft(deadline, "2027-02-01T09:45:30Z")).toBe("2 d 23 h 14 min left");

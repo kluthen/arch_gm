@@ -1,8 +1,5 @@
 package stream
 
-// @spec-link [[specification_state_stream]]
-// @spec-link [[req_http_api]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/session"
@@ -13,6 +10,7 @@ import (
 // author commands give their content with each entry's tick and time.
 
 // LedgerMessages are the cash entries booked at or after tick since.
+// @spec-link [[specification_state_stream]]
 func LedgerMessages(s *session.Session, since int64) []*Ledger {
 	out := []*Ledger{}
 	for _, e := range s.Ledger(since) {
@@ -25,6 +23,7 @@ func LedgerMessages(s *session.Session, since int64) []*Ledger {
 }
 
 // NoticeMessages are the notices emitted at or after tick since.
+// @spec-link [[specification_state_stream]]
 func NoticeMessages(s *session.Session, since int64) []*Notice {
 	out := []*Notice{}
 	for _, n := range s.Notices(since) {
@@ -38,6 +37,7 @@ func NoticeMessages(s *session.Session, since int64) []*Notice {
 }
 
 // AlertMessages are the alert changes at or after tick since.
+// @spec-link [[specification_state_stream]]
 func AlertMessages(s *session.Session, since int64) []*Alert {
 	out := []*Alert{}
 	for _, ch := range s.AlertLog(since) {

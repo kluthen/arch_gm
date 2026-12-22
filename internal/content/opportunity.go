@@ -1,11 +1,5 @@
 package content
 
-// @spec-link [[req_offers]]
-// @spec-link [[rule_guidance_offers_say_who_brings_them]]
-// @spec-link [[rule_offer_requirements_are_words]]
-// @spec-link [[specification_offer_state]]
-// @spec-link [[rule_event_target_and_expect_by_kind]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // The offer's parameters (MS v0.3 §8.1).
@@ -27,18 +21,22 @@ const expectOffered = "offered"
 type opportunity struct{}
 
 // Target is none: an offer is made to the business.
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (opportunity) Target() registry.TargetKind { return registry.TargetNone }
 
 // Expects is offered.
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (opportunity) Expects() []string { return []string{expectOffered} }
 
 // Fire opens the offer at the event's tick.
+// @spec-link [[specification_offer_state]]
 func (opportunity) Fire(g registry.Game, _ int, _ registry.Block) bool {
 	g.OpenOffer()
 	return true
 }
 
 // Offer reads the offer's terms; requirements is empty when absent.
+// @spec-link [[rule_offer_requirements_are_words]]
 func (opportunity) Offer(p registry.Block) registry.Offer {
 	out := registry.Offer{
 		Category:     value(p, paramCategory, registry.Enum).Text,
@@ -53,6 +51,7 @@ func (opportunity) Offer(p registry.Block) registry.Offer {
 	return out
 }
 
+// @spec-link [[rule_guidance_offers_say_who_brings_them]]
 func opportunityEntry() registry.Entry[registry.EventKind] {
 	return registry.Entry[registry.EventKind]{
 		Name: "opportunity",

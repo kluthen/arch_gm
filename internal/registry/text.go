@@ -1,7 +1,5 @@
 package registry
 
-// @spec-link [[entity_scenario]]
-
 import (
 	"fmt"
 	"strconv"
@@ -19,6 +17,7 @@ import (
 const instantLayout = "2006-01-02T15:04:05Z"
 
 // InstantText writes an instant in RFC 3339, UTC, whole seconds.
+// @spec-link [[entity_scenario]]
 func InstantText(t time.Time) string { return t.UTC().Format(instantLayout) }
 
 // ParseInstant reads an instant in InstantText's layout; a text that
@@ -28,10 +27,12 @@ func ParseInstant(text string) (time.Time, error) { return time.Parse(instantLay
 
 // DecimalText writes a decimal as the shortest text without exponent that
 // reads back to the same float64.
+// @spec-link [[entity_scenario]]
 func DecimalText(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 
 // MoneyText writes an amount exactly, with at least two decimals and no
 // trailing zero beyond them: 49.00, 0.0125, -3.50.
+// @spec-link [[entity_scenario]]
 func MoneyText(a money.Amount) string {
 	m := uint64(a)
 	sign := ""
@@ -48,6 +49,7 @@ func MoneyText(a money.Amount) string {
 
 // DurationText writes a duration as its d, h, m, s and ms parts, largest
 // first, zero parts left out: 1m30s, 1d2h, 250ms; 0s for zero.
+// @spec-link [[entity_scenario]]
 func DurationText(d time.Duration) string {
 	if d == 0 {
 		return "0s"

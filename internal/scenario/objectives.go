@@ -1,10 +1,7 @@
 package scenario
 
-// @spec-link [[specification_objective_mode]]
-// @spec-link [[rule_objective_on_or_during]]
 // @spec-link [[rule_objective_customer_count_per_segment]]
 // @spec-link [[rule_objective_push_prospects_lost_at_most]]
-// @spec-link [[rule_customer_count_objective_is_a_floor]]
 
 import (
 	"fmt"
@@ -42,6 +39,8 @@ func (c *semantics) objectives() {
 // for a renewal objective its account: in the file, one of its segment's
 // renewing in the game; added by an offer, one of its segment's in the
 // file or added by an offer.
+// @spec-link [[specification_objective_mode]]
+// @spec-link [[rule_objective_on_or_during]]
 func (c *semantics) objective(base string, e registry.Entry[registry.Objective], params registry.Block, added bool) {
 	o := struct {
 		Kind   string
@@ -103,6 +102,7 @@ func (c *semantics) pushTiming(path, id string) {
 // segment's together for an empty id: a self-serve segment's
 // initial_customers, a contract segment's accounts, none for a segment
 // declared inactive.
+// @spec-link [[rule_customer_count_objective_is_a_floor]]
 func (s *Scenario) StartingCustomers(segment string) int64 {
 	var n int64
 	for _, g := range s.Customers.Segments {
@@ -121,6 +121,8 @@ func (s *Scenario) StartingCustomers(segment string) int64 {
 // ResolveMode is an objective's mode from its on or during, whose offsets
 // are already resolved, and its kind's default, in a game spanning [start,
 // end) (specification_objective_mode).
+// @spec-link [[specification_objective_mode]]
+// @spec-link [[rule_objective_on_or_during]]
 func ResolveMode(modes registry.ObjectiveModes, params registry.Block, start, end time.Time) ObjectiveMode {
 	on, hasOn := params[registry.ParamOn]
 	during, hasDuring := params[registry.ParamDuring]

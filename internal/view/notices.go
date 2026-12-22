@@ -5,12 +5,10 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
-// @spec-link [[entity_notice]]
-// @spec-link [[rule_notice_kinds]]
-
 // NoticeKind is a notice kind and the names of its fields, in their
 // order: Fields always come first, then any of Optional, in its order; or,
 // when Variant is set, exactly Variant. The schema builder states it.
+// @spec-link [[rule_notice_kinds]]
 type NoticeKind struct {
 	Kind     string
 	Fields   []string
@@ -22,6 +20,8 @@ type NoticeKind struct {
 // registry's catalogue, each with its field names (entity_notice): the
 // closed list the API and stream schemas state, which grows only by
 // addition. The fields are declared on the registry's entries.
+// @spec-link [[entity_notice]]
+// @spec-link [[rule_notice_kinds]]
 func NoticeKindsOf(set *registry.Set) []NoticeKind {
 	entries := set.NoticeKinds.Registered()
 	out := make([]NoticeKind, 0, len(entries))

@@ -1,8 +1,5 @@
 // Home's games list (screens/home, Games): each game offers what the rules
 // allow, and Delete never appears on a game being played.
-// @test-link [[user_story_learner_resumes_a_game]]
-// @test-link [[rule_watching_is_read_only]]
-// @test-link [[rule_tab_holds_its_game_by_lease]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameSummary } from "../src/api/client";
@@ -83,6 +80,8 @@ function row(wrapper: Awaited<ReturnType<typeof home>>, id: string) {
 }
 
 describe("home's games", () => {
+  // @test-link [[rule_watching_is_read_only]]
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   it("offers each game's actions, and Delete only on a game nobody plays", async () => {
     keepLease("first-server-4", "00ff");
     const wrapper = await home([
@@ -125,6 +124,7 @@ describe("home's games", () => {
     wrapper.unmount();
   });
 
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   it("words each status, the lease and the outcome", async () => {
     keepLease("first-server-4", "00ff");
     const wrapper = await home([

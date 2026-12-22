@@ -4,14 +4,6 @@
 // refused field marking itself), the tier verdicts compared from the
 // server's two durations, Save and Delete sent once with the settings
 // present, and a refusal worded under the field its path names.
-// @test-link [[rule_backup_policy]]
-// @test-link [[rule_set_policy_action]]
-// @test-link [[rule_policy_estimate]]
-// @test-link [[rule_estimate_reveals_nothing_hidden]]
-// @test-link [[rule_unavailable_actions_absent]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[rule_ui_holds_no_rule]]
-// @test-link [[specification_ui_v05_durability_slices]]
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -226,6 +218,7 @@ describe("the editor's settings", () => {
     ]);
   });
 
+  // @test-link [[rule_unavailable_actions_absent]]
   it("leaves out a setting that cannot apply, never disabling it", async () => {
     serve();
     const { w } = await openNew();
@@ -321,6 +314,7 @@ describe("the editor's settings", () => {
 });
 
 describe("the live estimate", () => {
+  // @test-link [[rule_policy_estimate]]
   it("asks at once for the draft as preset, create included, nothing saved", async () => {
     // Fake timers: the 600 ms rest never elapses on a loaded machine, so any
     // second call would be a real second ask, not the debounce firing late.
@@ -345,6 +339,8 @@ describe("the live estimate", () => {
     expect(actions).toEqual([]);
   });
 
+  // @test-link [[rule_policy_estimate]]
+  // @test-link [[rule_estimate_reveals_nothing_hidden]]
   it("shows the lines, each labelled an estimate, with the tier verdicts from the two server durations", async () => {
     serve();
     const { w } = await openNew();
@@ -399,6 +395,7 @@ describe("the live estimate", () => {
     expect(w.find(".tier-verdict").exists()).toBe(false);
   });
 
+  // @test-link [[specification_ui_v05_durability_slices]]
   it("waits for the settings to rest, and shows only the latest draft's answer", async () => {
     vi.useFakeTimers();
     const answers: ((r: Response) => void)[] = [];
@@ -500,6 +497,7 @@ describe("the live estimate", () => {
 });
 
 describe("Save and Delete", () => {
+  // @test-link [[rule_set_policy_action]]
   it("saves a new policy once, with create, then closes, re-reads and says so", async () => {
     const { actions } = serve();
     const { w, rereads } = await openNew();
@@ -543,6 +541,7 @@ describe("Save and Delete", () => {
     expect(name()).toBe("mine");
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("words policy_exists under the name and keeps the dialog open, once sent", async () => {
     const { actions } = serve(undefined, () =>
       json({ api: 1, code: "policy_exists", message: "exists", path: "target" }, 409),
@@ -574,6 +573,7 @@ describe("Save and Delete", () => {
     );
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("words a refusal naming a destination under the destinations, and one with no field above the foot", async () => {
     serve(undefined, () =>
       json({ api: 1, code: "invalid_params", message: "no such box", path: "where.1" }, 400),
@@ -609,6 +609,7 @@ describe("Save and Delete", () => {
     expect(w.find("dialog").exists()).toBe(true);
   });
 
+  // @test-link [[rule_backup_policy]]
   it("edits a policy: its name fixed, no create, a save with nothing changed allowed", async () => {
     const { actions } = serve();
     const { w } = await openEdit("ledger-incr");
@@ -636,6 +637,7 @@ describe("Save and Delete", () => {
     });
   });
 
+  // @test-link [[rule_set_policy_action]]
   it("deletes through an inline confirm that opens on Keep it, once", async () => {
     const { actions } = serve();
     const { w, rereads } = await openEdit("ledger-full");
@@ -723,6 +725,7 @@ describe("the editor reads the offer", () => {
     return { w, screen };
   }
 
+  // @test-link [[specification_ui_v05_durability_slices]]
   it("offers the listing's whats, kinds, destinations, test boxes and sites, in its states", async () => {
     // State one: the game holds one policy's worth of offer.
     const one = await openWith((e) => {
@@ -762,6 +765,7 @@ describe("the editor reads the offer", () => {
     expect(optionValues(w, '[data-field="what"]')).toHaveLength(8);
   });
 
+  // @test-link [[rule_ui_holds_no_rule]]
   it("reads the throttle's placeholder, the bounds and the presets from the listing", async () => {
     const { w } = await openWith((e) => {
       e.policy!.whats[0]!.source_mb_s = 80;
@@ -819,6 +823,7 @@ describe("the editor reads the offer", () => {
     expect((field(w, "every").find("select").element as HTMLSelectElement).value).toBe("5h");
   });
 
+  // @test-link [[specification_ui_v05_durability_slices]]
   it("shows the broken note on edit while the policy is marked, and describes Save by it", async () => {
     serve();
     const { screen } = screenFor();

@@ -1,12 +1,5 @@
 package market
 
-// @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_sim_market_api]]
-// @spec-link [[specification_marketing_push_state]]
-// @spec-link [[req_marketing_pushes]]
-// @spec-link [[rule_push_announcement]]
-// @spec-link [[rule_push_conversion_by_service_quality]]
-// @spec-link [[rule_push_visitors_are_not_customers]]
 // @spec-link [[specification_push_prospects_lost_count]]
 
 import (
@@ -44,6 +37,7 @@ const (
 const eventMarketingPush = "marketing_push"
 
 // PushOriginKind is the kind of a push's origin.
+// @spec-link [[specification_sim_market_api]]
 type PushOriginKind uint8
 
 // The kinds of a push's origin, numbered as the encoding writes them.
@@ -125,6 +119,7 @@ func overlap(lo, hi, a, b int64) int64 { return max(0, min(hi, b)-max(lo, a)) }
 // length of (t − visit length, t] within [start, start + duration). They
 // ramp up over the first visit length and down after the last arrival
 // (delegated: the spec is silent on the edges).
+// @spec-link [[specification_marketing_push_state]]
 func (p *push) visitors(t int64) float64 {
 	return p.rate() * float64(overlap(t-clk.Seconds(p.p.VisitLength), t, p.start, p.arrivalEnd()))
 }
@@ -144,6 +139,7 @@ func (p *push) minuteArrivals(t int64) float64 {
 // one, so customers_won gives its source. It reads the segments, and the
 // offers that started some, through pointers handed once; the coordinator
 // lays the pushes' trees out and is never reached from here.
+// @spec-link [[specification_sim_market_front]]
 type pushes struct {
 	list    []push
 	notices bool
@@ -168,6 +164,7 @@ type pushes struct {
 }
 
 // Open hands the pushes their ports (the events excepted, built later).
+// @spec-link [[specification_sim_market_front]]
 func (ps *pushes) open(segs *segments, offers *offers, sc *scenario.Scenario, c clock, out *noticeOutbox, reads Reads) {
 	ps.segs, ps.offers, ps.sc, ps.clock, ps.out, ps.reads = segs, offers, sc, c, out, reads
 	ps.notices = HasPushes(sc)
@@ -175,6 +172,7 @@ func (ps *pushes) open(segs *segments, offers *offers, sc *scenario.Scenario, c 
 
 // HandEvents hands the pushes the scenario's events, once built, and keeps
 // which of them are announced ahead.
+// @spec-link [[specification_sim_market_api]]
 func (ps *pushes) handEvents(events EventBook) {
 	ps.events, ps.ahead, ps.covered = events, nil, events.Len()
 	for i := range ps.covered {
@@ -260,6 +258,7 @@ func (ps *pushes) finish(t int64, tr *traffic.Traffic) {
 // arrivals asks traffic for each running push's journeys' arrivals at
 // tick t: the visitors times the journey's requests per customer per
 // second, gated by the push's own copies, the blocked part kept in beta.
+// @spec-link [[rule_push_visitors_are_not_customers]]
 func (ps *pushes) arrivals(t int64, tr *traffic.Traffic) {
 	for i := range ps.list {
 		p := &ps.list[i]
@@ -274,6 +273,7 @@ func (ps *pushes) arrivals(t int64, tr *traffic.Traffic) {
 // journeys' weighted arrivals, XE_p the same times each journey's Apdex,
 // over the ticks they had exposure, read from each copy's result in tr.
 // They count in no segment's.
+// @spec-link [[rule_push_visitors_are_not_customers]]
 func (ps *pushes) addMinute(t int64, tr *traffic.Traffic) error {
 	for i := range ps.list {
 		p := &ps.list[i]
@@ -316,6 +316,7 @@ func (ps *pushes) resetMinute() {
 // with customers_won from the push; arrivals × conversion × (1 − q) add to
 // the segment's customers not won, and to the push's own count when an
 // objective names it. A minute without arrivals converts nothing.
+// @spec-link [[rule_push_conversion_by_service_quality]]
 func (ps *pushes) convert(seg int, t int64, _ customers.MinuteInputs) {
 	s := ps.segs.seg(seg)
 	for i := range ps.list {
@@ -425,6 +426,7 @@ func (ps *pushes) announce(i, n int, t int64) {
 
 // pushAnnounced emits marketing_push_announced at tick t: the segment and
 // the start.
+// @spec-link [[rule_push_announcement]]
 func (ps *pushes) pushAnnounced(t int64, segment string, starts time.Time) {
 	ps.out.Notify(t, NoticeMarketingPushAnnounced, notice.Info,
 		fmt.Sprintf("A marketing push to %s starts at %s.", segment, registry.InstantText(starts)),
@@ -433,6 +435,7 @@ func (ps *pushes) pushAnnounced(t int64, segment string, starts time.Time) {
 
 // pushStarted emits marketing_push_started: the segment and the instant
 // its last prospects arrive, at tick t.
+// @spec-link [[rule_push_announcement]]
 func (ps *pushes) pushStarted(t int64, segment string, ends time.Time) {
 	ps.out.Notify(t, NoticeMarketingPushStarted, notice.Info,
 		fmt.Sprintf("A marketing push to %s has started; prospects arrive until %s.", segment, registry.InstantText(ends)),

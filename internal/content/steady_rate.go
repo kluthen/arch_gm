@@ -1,8 +1,6 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -22,6 +20,7 @@ func (steadyRate) Acquisition(p registry.Block) customers.Acquisition {
 
 // steadyRateParams reads the parameters, an absent market_size as
 // customers.NoMarketSize.
+// @spec-link [[module_content]]
 func steadyRateParams(p registry.Block) customers.SteadyRateParams {
 	market := customers.NoMarketSize
 	if _, ok := p["market_size"]; ok {
@@ -35,6 +34,7 @@ func steadyRateParams(p registry.Block) customers.SteadyRateParams {
 	}
 }
 
+// @spec-link [[module_content]]
 func steadyRateEntry() registry.Entry[registry.TraitModel] {
 	d := customers.DefaultSteadyRateParams()
 	return registry.Entry[registry.TraitModel]{

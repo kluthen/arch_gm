@@ -1,12 +1,9 @@
 package monitoring
 
-// @spec-link [[specification_observable_names]]
-// @spec-link [[rule_observables_granted_by_sensors]]
-// @spec-link [[rule_absent_data_is_data]]
-
 import "fmt"
 
 // Unit is an observable's unit.
+// @spec-link [[specification_observable_names]]
 type Unit uint8
 
 // The units.
@@ -29,6 +26,7 @@ func (u Unit) String() string {
 // GrantGame is the grant of a business observable: the game itself grants
 // it. A technical observable's grant is its sensor's registry name; an
 // omniscient-only observable has none.
+// @spec-link [[rule_observables_granted_by_sensors]]
 const GrantGame = "game"
 
 // DiskMetric is the disk gauge's short name among a box's metrics, after the
@@ -37,6 +35,7 @@ const DiskMetric = "disk"
 
 // ObservableInfo is one observable: its stable name, its unit and what
 // grants it to the player view, empty for an omniscient-only observable.
+// @spec-link [[specification_observable_names]]
 type ObservableInfo struct {
 	Name  string
 	Unit  Unit
@@ -46,6 +45,7 @@ type ObservableInfo struct {
 // Value is an observable's value: a reading in its unit, or no data (Data
 // false). A percent, a count and money (in micro-units) are in Int, a
 // number in Float.
+// @spec-link [[rule_absent_data_is_data]]
 type Value struct {
 	Data  bool
 	Int   int64
@@ -54,6 +54,8 @@ type Value struct {
 
 // InPlayerView reports whether observable i is in the player view now: it
 // has a grant, and is not a business observable of a segment not active.
+// @spec-link [[specification_observable_names]]
+// @spec-link [[rule_observables_granted_by_sensors]]
 func (m *Monitoring) InPlayerView(i int) bool {
 	o := &m.observables[i]
 	return o.info.Grant != "" && (o.seg < 0 || m.active(o.seg))

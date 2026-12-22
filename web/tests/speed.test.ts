@@ -2,8 +2,6 @@
 // alerts from the server's lists, dropped at once when an alert message
 // ends a hold, and the reason line from the speed and alert messages, in
 // whichever order they come.
-// @test-link [[rule_held_speeds_shown_held]]
-// @test-link [[rule_speed_ladder]]
 import { reactive } from "vue";
 import { describe, expect, it } from "vitest";
 import type { AlertMessage, SpeedMessage, State } from "../src/api/types.gen";
@@ -85,6 +83,7 @@ const NOW = "2027-01-04T03:30:00Z";
 const words = (t: SpeedTracker) => (t.state.line === null ? null : reasonWords(t.state.line, NOW));
 
 describe("the speed tracker", () => {
+  // @test-link [[rule_speed_ladder]]
   it("follows the target the server reports, from speed messages and frames", () => {
     const store = fakeStore();
     const t = new SpeedTracker(store);
@@ -100,6 +99,7 @@ describe("the speed tracker", () => {
     expect(words(t)).toBeNull();
   });
 
+  // @test-link [[rule_held_speeds_shown_held]]
   it("drops to x1 naming the alert, keeps the drop line while held, words its acknowledgement", () => {
     const store = fakeStore();
     const t = new SpeedTracker(store);
@@ -144,6 +144,7 @@ describe("the speed tracker", () => {
     );
   });
 
+  // @test-link [[rule_held_speeds_shown_held]]
   it("names several holding alerts, three or more with a count", () => {
     const store = fakeStore();
     const t = new SpeedTracker(store);

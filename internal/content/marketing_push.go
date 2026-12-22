@@ -1,12 +1,7 @@
 package content
 
-// @spec-link [[req_marketing_pushes]]
-// @spec-link [[rule_guidance_pushes_are_marketings]]
-// @spec-link [[rule_push_announcement]]
 // @spec-link [[rule_push_conversion_by_service_quality]]
 // @spec-link [[rule_push_visitors_are_not_customers]]
-// @spec-link [[specification_marketing_push_state]]
-// @spec-link [[rule_event_target_and_expect_by_kind]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -28,18 +23,22 @@ const (
 type marketingPush struct{}
 
 // Target is a segment: who the prospects would become.
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (marketingPush) Target() registry.TargetKind { return registry.TargetSegment }
 
 // Expects is felt: a push is meant to be met, through load and sign-ups.
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (marketingPush) Expects() []string { return []string{expectFelt} }
 
 // Fire starts the push on its segment from the event's tick.
+// @spec-link [[specification_marketing_push_state]]
 func (m marketingPush) Fire(g registry.Game, segment int, p registry.Block) bool {
 	g.StartPush(segment, m.Push(p))
 	return true
 }
 
 // Push reads the push's parameters; ahead is zero unless announce is ahead.
+// @spec-link [[rule_push_announcement]]
 func (marketingPush) Push(p registry.Block) registry.Push {
 	out := registry.Push{
 		Prospects:   value(p, paramProspects, registry.Integer).Int,
@@ -55,6 +54,7 @@ func (marketingPush) Push(p registry.Block) registry.Push {
 	return out
 }
 
+// @spec-link [[rule_guidance_pushes_are_marketings]]
 func marketingPushEntry() registry.Entry[registry.EventKind] {
 	return registry.Entry[registry.EventKind]{
 		Name: "marketing_push",

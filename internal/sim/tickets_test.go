@@ -115,7 +115,6 @@ func TestSuppliersDerived(t *testing.T) {
 // @test-link [[rule_repair_clocks]]
 // @test-link [[rule_repair_ticket_statuses]]
 // @test-link [[rule_hardware_notice_kinds]]
-// @test-link [[req_supplier_interface]]
 // @test-link [[specification_suppliers_and_tickets_state]]
 func TestTicketResolvedOnItsClock(t *testing.T) {
 	for _, about := range []string{"", "slow"} {

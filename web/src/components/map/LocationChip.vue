@@ -4,8 +4,6 @@
 // the map region's top left. On a site or travelling to one it is a button
 // opening that site; elsewhere, only before the first trip, a plain span.
 // A trip shows its arrival as the map writes a wait, the server's instant.
-// @spec-link [[rule_player_location]]
-// @spec-link [[req_ui_sites_and_hardware]]
 import { clockTime } from "../../format";
 import type { PlayerLocation, Site } from "../../hardware";
 import { fill, messages } from "../../messages";
@@ -14,6 +12,7 @@ const c = messages.map.chip;
 
 /** Where the chip says the player is: its data-where, its words, its name and the site it opens. */
 export interface ChipWords {
+  // @spec-link [[rule_player_location]]
   readonly where: "elsewhere" | "site" | "travelling";
   readonly text: string;
   readonly name: string;
@@ -25,6 +24,7 @@ export interface ChipWords {
  * id). A button's name starts with its visible words; ", last known"
  * follows them while the data is not current. The span has no name.
  */
+// @spec-link [[rule_player_location]]
 export function chipWords(
   player: PlayerLocation,
   sites: readonly Site[],

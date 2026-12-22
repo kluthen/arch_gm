@@ -3,13 +3,8 @@ package sim
 // The result's and the validator's joins (spec D644): the end-of-game result
 // and what the validator reads of a run; never made per tick.
 //
-// @spec-link [[specification_sim_join_reads]]
 // @spec-link [[specification_sim_package_views]]
-// @spec-link [[rule_end_of_game_result]]
-// @spec-link [[rule_felt_on_whole_customer_state]]
-// @spec-link [[rule_validator_report_per_segment]]
 // @spec-link [[rule_validator_customer_warnings]]
-// @spec-link [[rule_hardware_ledger_entry_kinds]]
 // @spec-link [[module_simulation]]
 
 import (
@@ -34,6 +29,7 @@ import (
 // resultReads are the joins of validate and of the end's result. It writes no
 // state and hands none out (the view rule, owners.txt). Its pointers reach
 // into the game's subsystems and own fields, never the game itself.
+// @spec-link [[specification_sim_join_reads]]
 type resultReads struct {
 	sc       *scenario.Scenario
 	clock    *clock
@@ -70,6 +66,7 @@ func newResultReads(sc *scenario.Scenario, c *clock, tick *int64, st *status, fa
 
 // Result gives the end-of-game result once the game has ended; ok is false
 // while it runs.
+// @spec-link [[rule_end_of_game_result]]
 func (v resultReads) Result() (r Result, ok bool) {
 	if *v.status != ended {
 		return Result{}, false
@@ -126,6 +123,7 @@ func (v resultReads) Result() (r Result, ok bool) {
 // ServiceFees are the service fees the company pays now, in booking
 // order: each line in use but those on shared sites, then each support
 // contract. Nil without hardware.
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 func (v resultReads) ServiceFees() []ledger.ServiceFee {
 	var fees []ledger.ServiceFee
 	for _, f := range comingFees(v.sc, v.hardware, false) {
@@ -140,6 +138,7 @@ func (v resultReads) ServiceFees() []ledger.ServiceFee {
 // encoding writes them (rule_felt_on_whole_customer_state). Two runs of a
 // scenario whose customers' states are bit for bit the same have the same
 // hash.
+// @spec-link [[rule_felt_on_whole_customer_state]]
 func (v resultReads) CustomerStateHash() [sha256.Size]byte {
 	var e encoder // the call's own: the hash is read between steps
 	v.save.Save().EncodeSegments(&e)
@@ -154,6 +153,7 @@ func (v resultReads) CustomerStateHash() [sha256.Size]byte {
 // SegmentMinuteApdex is segment i's last minute's Apdex as it felt it,
 // XE_s / E_s (MS v0.3 §6.4); false before a minute has ended, for a minute
 // without traffic and for a segment not active.
+// @spec-link [[rule_validator_report_per_segment]]
 func (v resultReads) SegmentMinuteApdex(i int) (float64, bool) {
 	if !v.monitoring.MinuteRan() {
 		return 0, false
@@ -164,6 +164,7 @@ func (v resultReads) SegmentMinuteApdex(i int) (float64, bool) {
 // SegmentTickResponse is segment i's last tick's requests and their
 // response time summed over its journeys, each weighted by its arrivals:
 // Σ arrivals · response time and Σ arrivals; zeros before a tick has run.
+// @spec-link [[rule_validator_report_per_segment]]
 func (v resultReads) SegmentTickResponse(i int) (weighted, arrivals float64) {
 	if !v.monitoring.FlowRan() {
 		return 0, 0

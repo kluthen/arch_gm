@@ -1,11 +1,7 @@
 package sim
 
-// @spec-link [[module_alert_engine]]
 // @spec-link [[entity_alert_change]]
-// @spec-link [[req_alert_rules]]
 // @spec-link [[rule_alert_lifecycle]]
-// @spec-link [[rule_alert_evaluation_points]]
-// @spec-link [[rule_alert_actions_are_player_actions]]
 // @spec-link [[rule_notices_are_not_alerts]]
 // @spec-link [[rule_absent_data_is_data]]
 // @spec-link [[rule_hardware_health_sensor]]
@@ -17,6 +13,8 @@ import "fmt"
 // of player actions, applied in the order they were queued whatever their
 // kind. An action of an unknown kind, or setting a condition CheckCondition
 // refuses, was not checked: a bug that panics.
+// @spec-link [[module_alert_engine]]
+// @spec-link [[rule_alert_actions_are_player_actions]]
 func (g *Game) QueueAlert(a AlertAction) {
 	q := queuedAction{route: routeAlert, alertAction: a}
 	switch a.Kind {
@@ -42,6 +40,8 @@ func (g *Game) QueueAlert(a AlertAction) {
 // unchanged. A =nodata condition is false until the game's first minute
 // has ended (MS §14.3). It reports whether an alert fired. The layer hook
 // sees LayerAlerts only when a rule is evaluated.
+// @spec-link [[module_alert_engine]]
+// @spec-link [[rule_alert_evaluation_points]]
 func (g *Game) alertStep(t int64, cash bool) (fired bool) {
 	all, evaluates := g.monitoring.Due(t, cash)
 	if !evaluates {

@@ -1,8 +1,4 @@
 // The API client and the stream reader (chunk 6a).
-// @test-link [[module_ui_api_client]]
-// @test-link [[module_ui_stream_reader]]
-// @test-link [[rule_ui_shows_connection_loss]]
-// @test-link [[rule_tab_holds_its_game_by_lease]]
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, Unreachable, getGame, getNotices, joinGame } from "../src/api/client";
 import {
@@ -55,6 +51,7 @@ afterEach(() => {
 });
 
 describe("the client", () => {
+  // @test-link [[module_ui_api_client]]
   it("reads a refusal's error document into an ApiError", async () => {
     const fetch = vi.fn(async () => refusal(400, "invalid_params", "scenario"));
     vi.stubGlobal("fetch", fetch);
@@ -72,6 +69,7 @@ describe("the client", () => {
     expect(err).toMatchObject({ status: 502, code: undefined, path: undefined });
   });
 
+  // @test-link [[module_ui_api_client]]
   it("gives Unreachable when no answer comes", async () => {
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("network error");
@@ -79,6 +77,7 @@ describe("the client", () => {
     await expect(getGame("g1")).rejects.toBeInstanceOf(Unreachable);
   });
 
+  // @test-link [[module_ui_api_client]]
   it("joins with a lease and reads the player view only", async () => {
     const fetch = vi.fn(async (...args: [string, RequestInit?]) => {
       void args;
@@ -120,6 +119,7 @@ describe("parseEvents", () => {
 });
 
 describe("openStream", () => {
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   it("opens the stream with this tab's lease and reads its messages", async () => {
     const fetch = vi.fn(async (...args: [string, RequestInit?]) => {
       void args;
@@ -148,6 +148,7 @@ describe("openStream", () => {
 });
 
 describe("this tab's lease", () => {
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   it("is kept in session storage by game id, and forgotten", () => {
     expect(readLease("g1")).toBeNull();
     keepLease("g1", "00ff");
@@ -239,6 +240,7 @@ describe("the reconnection schedule", () => {
     ]);
   });
 
+  // @test-link [[rule_ui_shows_connection_loss]]
   it("retries an unreachable server on the schedule, without end", async () => {
     const { f, opened, log } = follower([]);
     f.start();
@@ -314,6 +316,7 @@ describe("the reconnection schedule", () => {
     expect(opened).toHaveLength(3);
   });
 
+  // @test-link [[module_ui_stream_reader]]
   it("drops a running game's stream silent for 5 seconds", async () => {
     const s = new FedStream();
     const { f, log } = follower([accepted(s), accepted(new FedStream())]);
@@ -346,6 +349,7 @@ describe("the reconnection schedule", () => {
     f.stop();
   });
 
+  // @test-link [[rule_ui_shows_connection_loss]]
   it("drops a stream that errors", async () => {
     const s = new FedStream();
     const { f, log } = follower([accepted(s)]);

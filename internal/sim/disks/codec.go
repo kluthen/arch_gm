@@ -3,8 +3,6 @@ package disks
 // The disks' saved parts (MS v0.5.2 §11.2), free functions of the package:
 // the type keeps its methods to its commands and reads.
 //
-// @spec-link [[specification_state_io_backlog_section]]
-// @spec-link [[specification_state_data_section]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/detmath"
@@ -13,10 +11,12 @@ import (
 
 // AnyData tells whether the data section is present: a box declares data or
 // object storage exists.
+// @spec-link [[specification_state_data_section]]
 func AnyData(d *Disks) bool { return len(d.data) > 0 || len(d.clouds) > 0 || d.boxes.AnyStores() }
 
 // EncodeIO writes each I/O box's backlog, in the boxes' order
 // (specification_state_io_backlog_section).
+// @spec-link [[specification_state_io_backlog_section]]
 func EncodeIO(d *Disks, e *codec.Encoder) {
 	for i, io := range d.ioBox {
 		if io {
@@ -27,6 +27,7 @@ func EncodeIO(d *Disks, e *codec.Encoder) {
 
 // DecodeIO reads what EncodeIO writes, refusing a backlog outside its
 // queue.
+// @spec-link [[specification_state_io_backlog_section]]
 func DecodeIO(d *Disks, dec *codec.Decoder) {
 	for i, io := range d.ioBox {
 		if !io {
@@ -43,6 +44,7 @@ func DecodeIO(d *Disks, dec *codec.Decoder) {
 // EncodeData writes each data's size and its writes of the minute under way,
 // then each cloud object storage box's GB-days of the month
 // (specification_state_data_section).
+// @spec-link [[specification_state_data_section]]
 func EncodeData(d *Disks, e *codec.Encoder) {
 	for _, x := range d.data {
 		e.Float(x.gb)
@@ -55,6 +57,7 @@ func EncodeData(d *Disks, e *codec.Encoder) {
 
 // DecodeData reads what EncodeData writes, refusing a negative or not
 // finite figure.
+// @spec-link [[specification_state_data_section]]
 func DecodeData(d *Disks, dec *codec.Decoder) {
 	check := func(what string, v float64) float64 {
 		if dec.Err() == nil && (!detmath.IsFinite(v) || v < 0) {

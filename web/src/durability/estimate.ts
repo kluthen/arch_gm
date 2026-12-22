@@ -1,7 +1,5 @@
 // The estimate (screens/box-details, Backups; screens/backup-policy), split from the
 // durability slice. Every figure is the server's; nothing here computes one.
-// @spec-link [[specification_ui_v05_durability_slices]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError } from "../api/client";
@@ -45,6 +43,7 @@ export interface Request {
  * `hold` is true (reconnecting) nothing is sent, the lines kept, and the
  * request goes when it clears.
  */
+// @spec-link [[specification_ui_v05_durability_slices]]
 export function useEstimate(game: string, request: Ref<Request | null>, hold: Ref<boolean>) {
   const state = ref<EstimateState>({ kind: "loading", lines: null });
   const last = ref<Estimate | null>(null);
@@ -131,6 +130,7 @@ export interface EstimateLine {
 }
 
 /** An estimate's lines, in the editor's order, each the server's figure in words. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function estimateLines(
   view: View,
   estimate: Estimate,

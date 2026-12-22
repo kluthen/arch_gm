@@ -1,11 +1,5 @@
 package content
 
-// @spec-link [[rule_event_timing_fixed_or_windowed]]
-// @spec-link [[rule_seeded_random_streams]]
-// @spec-link [[api_registry_entry_interfaces]]
-// @spec-link [[rule_background_timing]]
-// @spec-link [[specification_background_occurrences]]
-// @spec-link [[rule_conditional_timing]]
 // @spec-link [[specification_conditional_event_state]]
 
 import (
@@ -24,6 +18,8 @@ func seconds(start, t time.Time) int64 {
 type atTiming struct{}
 
 // Ticks is the instant's tick; it never draws.
+// @spec-link [[rule_event_timing_fixed_or_windowed]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (atTiming) Ticks(in registry.TimingInput) []int64 { return []int64{seconds(in.Start, in.At)} }
 
 // windowTiming is the event timing `window` (MS §11.4): a tick drawn once,
@@ -32,6 +28,9 @@ func (atTiming) Ticks(in registry.TimingInput) []int64 { return []int64{seconds(
 type windowTiming struct{}
 
 // Ticks draws the event's tick in [from, to] from its stream event:<id>.
+// @spec-link [[rule_event_timing_fixed_or_windowed]]
+// @spec-link [[rule_seeded_random_streams]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (windowTiming) Ticks(in registry.TimingInput) []int64 {
 	s := in.NewStream("event:" + in.ID)
 	return []int64{s.Between(seconds(in.Start, in.From), seconds(in.Start, in.To))}
@@ -55,6 +54,10 @@ type backgroundTiming struct{}
 // uniform in [0, 1); drawing stops at the first instant at or after to (the
 // game's end by default), which is not an occurrence, or at max
 // occurrences.
+// @spec-link [[rule_seeded_random_streams]]
+// @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[rule_background_timing]]
+// @spec-link [[specification_background_occurrences]]
 func (backgroundTiming) Ticks(in registry.TimingInput) []int64 {
 	mean := float64(value(in.Params, paramMeanInterval, registry.Duration).Duration / time.Second)
 	limit := value(in.Params, paramMax, registry.Integer).Int
@@ -85,6 +88,8 @@ func (backgroundTiming) Ticks(in registry.TimingInput) []int64 {
 type whenTiming struct{}
 
 // Ticks is empty: a conditional event's tick is set during the game.
+// @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[rule_conditional_timing]]
 func (whenTiming) Ticks(registry.TimingInput) []int64 { return nil }
 
 // The conditional timing's parameters (MS v0.3 §8.3).

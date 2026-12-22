@@ -1,14 +1,5 @@
 package sim
 
-// @spec-link [[module_simulation]]
-// @spec-link [[specification_sim_market_api]]
-// @spec-link [[specification_sim_registry_ports]]
-// @spec-link [[specification_event_target_kind]]
-// @spec-link [[specification_background_occurrences]]
-// @spec-link [[specification_conditional_event_state]]
-// @spec-link [[rule_conditional_timing]]
-// @spec-link [[rule_power_cut_event]]
-
 import (
 	"errors"
 	"fmt"
@@ -109,6 +100,7 @@ func (s *schedule) build(without, accept []int) error {
 
 // newEvent is a scenario event as the schedule holds it: its target
 // resolved and its ticks set through its timing.
+// @spec-link [[specification_background_occurrences]]
 func (s *schedule) newEvent(ev scenario.Event) (event, error) {
 	kind, err := s.set.EventKinds.Lookup(ev.Kind)
 	if err != nil {
@@ -180,6 +172,7 @@ func (s *schedule) acceptOffersOf(accept []int) error {
 // eventTarget is the index of an event's target within its kind's list: a
 // box's among the boxes, a segment's among the segments, a part's in the
 // part list, a site's among the sites, -1 for a kind acting on nothing.
+// @spec-link [[specification_event_target_kind]]
 func (s *schedule) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error) {
 	switch k {
 	case registry.TargetBox:
@@ -216,6 +209,7 @@ func (s *schedule) eventTarget(k registry.TargetKind, ev scenario.Event) (int, e
 // omniscient scope, as an alert condition is: the observable's name, and
 // the value in its unit (money exactly, a count or a percent a whole
 // number, a number as its float64).
+// @spec-link [[specification_conditional_event_state]]
 func (s *schedule) buildConditionals() error {
 	for i := range s.events {
 		w := s.events[i].when
@@ -242,6 +236,8 @@ func (s *schedule) buildConditionals() error {
 // the minute leaves it: held, its count grows, else restarts from 0; once
 // the count reaches for, the event is due at t + 1 + delay and never judged
 // again. It draws nothing and announces nothing.
+// @spec-link [[specification_conditional_event_state]]
+// @spec-link [[rule_conditional_timing]]
 func (s *schedule) evaluate(t int64) {
 	for i := range s.events {
 		e := &s.events[i]
@@ -336,6 +332,7 @@ func (s *schedule) targetID(e *event) string {
 
 // due appends the events, and background occurrences, due at t and not yet
 // fired, in file order.
+// @spec-link [[module_simulation]]
 func (s *schedule) due(t int64, q []entry) []entry {
 	for i := range s.events {
 		e := &s.events[i]
@@ -404,6 +401,7 @@ func (s *schedule) pushAnnounced(i int, now int64) bool {
 // addedAccount is the account the add_account effect idx of event ev adds
 // to the segment with the id, or false when that effect is none: a peek
 // reads the effect's account and acts on no game.
+// @spec-link [[specification_sim_market_api]]
 func (s *schedule) addedAccount(id string, ev, idx int64) (registry.Account, bool) {
 	if ev < 0 || ev >= int64(len(s.events)) || s.events[ev].offer == nil {
 		return registry.Account{}, false
@@ -486,6 +484,7 @@ func (s *schedule) encodeConditionals(e *encoder) {
 }
 
 // decodeConditionals reads what encodeConditionals writes.
+// @spec-link [[specification_conditional_event_state]]
 func (s *schedule) decodeConditionals(d *decoder) {
 	for i := range s.events {
 		ev := &s.events[i]
@@ -503,6 +502,8 @@ func (s *schedule) decodeConditionals(d *decoder) {
 // drawDuration is a power cut's duration in seconds: a fixed one as it is;
 // a drawn one uniform in whole seconds over [from, to], both ends included,
 // on power:<event id>:<n>, n the firing's occurrence counted from 1.
+// @spec-link [[specification_sim_registry_ports]]
+// @spec-link [[rule_power_cut_event]]
 func (s *schedule) drawDuration(o eventOrigin, d registry.DurationRange) int64 {
 	if !d.Drawn() {
 		return clk.Seconds(d.From)

@@ -68,7 +68,6 @@ func TestLogisticRenewal(t *testing.T) {
 // yearly values' sum, rounded down.
 //
 // @test-link [[specification_contract_account_state]]
-// @test-link [[req_contract_segments]]
 func TestTermAndMRR(t *testing.T) {
 	var term Term
 	term.Add(MinuteInputs{E: 0}, 0.9)

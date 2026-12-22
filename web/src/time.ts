@@ -1,7 +1,6 @@
 // Seconds of game time split for display: the one place days, hours and
 // minutes are cut from a count of seconds. Display of a server duration; it
 // decides nothing (rule_ui_holds_no_rule).
-// @spec-link [[rule_ui_holds_no_rule]]
 
 /** Seconds in a day, an hour and a minute. */
 export const DAY_SECONDS = 86_400;
@@ -17,6 +16,7 @@ export interface DayParts {
 }
 
 /** The days, hours, minutes and seconds of a count of seconds, rounded down. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function dayParts(seconds: number): DayParts {
   const total = Math.floor(seconds);
   return {

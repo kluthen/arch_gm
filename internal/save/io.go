@@ -1,8 +1,5 @@
 package save
 
-// @spec-link [[module_save]]
-// @spec-link [[rule_save_input_bounded]]
-
 import (
 	"bytes"
 	"encoding/json"
@@ -46,6 +43,7 @@ func invalid(path, format string, args ...any) error {
 }
 
 // ReadFile reads the save at path: its size is checked before it is read.
+// @spec-link [[module_save]]
 func ReadFile(path string) (*Document, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -69,6 +67,8 @@ func ReadFile(path string) (*Document, error) {
 // required field missing or null, a value of the wrong type, and anything
 // after the document other than white space; then it checks the
 // document's shape (Document.Check).
+// @spec-link [[module_save]]
+// @spec-link [[rule_save_input_bounded]]
 func Read(r io.Reader) (*Document, error) {
 	data, err := io.ReadAll(io.LimitReader(r, MaxSize+1))
 	if err != nil {
@@ -309,6 +309,7 @@ var writeTemp = func(f *os.File, data []byte) error {
 // written to a new temporary file in path's directory, synced, closed and
 // renamed over path. On any failure the temporary file is removed and the
 // previous save at path is left as it was.
+// @spec-link [[module_save]]
 func WriteFile(path string, d *Document) error {
 	data, err := Encode(d)
 	if err != nil {

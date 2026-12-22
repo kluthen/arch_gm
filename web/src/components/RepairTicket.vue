@@ -4,9 +4,6 @@
 // while open, and its thread of dated events. Every instant and the status
 // are the server's; the time left is display only, from the clock. The
 // title is the target of the openers that point at the repair ticket.
-// @spec-link [[req_supplier_interface]]
-// @spec-link [[rule_repair_ticket_statuses]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import { computed } from "vue";
 import { wait } from "../format";
 import { useGameScreen } from "../gameScreen";
@@ -30,7 +27,9 @@ const clock = computed(() => state.value?.time ?? "");
 
 const name = computed(() => partWords(state.value, props.ticket.part));
 const where = computed(() => partWhere(state.value, props.ticket.part));
+// @spec-link [[rule_repair_ticket_statuses]]
 const chip = computed(() => ticketChip(props.ticket));
+// @spec-link [[rule_ui_holds_no_rule]]
 const due = computed(() => {
   if (props.ticket.closed !== null) return null;
   const w =

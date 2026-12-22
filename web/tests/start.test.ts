@@ -1,8 +1,6 @@
 // Starting a game from its briefing (screens/briefing, Starting a Game):
 // create, then join with a lease; a refused join deletes the new game,
 // except on already_joined; resuming a waiting game from home.
-// @test-link [[rule_game_created_only_on_start]]
-// @test-link [[rule_tab_holds_its_game_by_lease]]
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, Unreachable } from "../src/api/client";
 import type { GameRef, GameStatus } from "../src/api/types.gen";
@@ -36,6 +34,7 @@ function requests(overrides: Partial<StartRequests> = {}) {
 }
 
 describe("starting a game", () => {
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   it("creates, joins with a lease, and keeps the lease for the tab", async () => {
     const { r, kept } = requests();
     expect(await startGame("first-server", r)).toEqual({ kind: "started", game: "first-server-3" });
@@ -59,6 +58,7 @@ describe("starting a game", () => {
     expect(r.joinGame).not.toHaveBeenCalled();
   });
 
+  // @test-link [[rule_game_created_only_on_start]]
   it("deletes the new game when the join is refused, then gives the refusal", async () => {
     const error = refused("shutting_down");
     const { r, kept } = requests({ joinGame: vi.fn(async () => Promise.reject(error)) });
@@ -72,6 +72,7 @@ describe("starting a game", () => {
     expect(kept).toEqual({});
   });
 
+  // @test-link [[rule_game_created_only_on_start]]
   it("deletes nothing when another client joined the new game first", async () => {
     const { r } = requests({
       joinGame: vi.fn(async () => Promise.reject(refused("already_joined"))),
@@ -131,6 +132,7 @@ describe("starting a game", () => {
 });
 
 describe("resuming a game", () => {
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   it("joins with a lease and keeps it", async () => {
     const { r, kept } = requests();
     expect(await resumeGame("first-server-2", r)).toEqual({

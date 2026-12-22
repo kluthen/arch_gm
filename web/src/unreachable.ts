@@ -4,7 +4,6 @@
 // the connection flow's schedule, counting down to the next one, until the
 // server answers again; Retry now runs one at once. The page decides what
 // an attempt reads and what it reads again once the server is back.
-// @spec-link [[rule_ui_shows_connection_loss]]
 import { reactive, readonly } from "vue";
 import { reconnectDelay } from "./api/stream";
 
@@ -35,6 +34,7 @@ export class ServerWatch {
   ) {}
 
   /** A request got no answer: the banner shows and the schedule starts. */
+  // @spec-link [[rule_ui_shows_connection_loss]]
   lost(): void {
     if (this.model.down) return;
     this.model.down = true;
@@ -63,6 +63,7 @@ export class ServerWatch {
     this.ticker = undefined;
   }
 
+  // @spec-link [[rule_ui_shows_connection_loss]]
   private schedule(): void {
     this.clear();
     const wait = reconnectDelay(this.failures);
@@ -76,6 +77,7 @@ export class ServerWatch {
     this.model.secondsLeft = Math.max(0, Math.ceil((this.due - Date.now()) / 1000));
   }
 
+  // @spec-link [[rule_ui_shows_connection_loss]]
   private async run(scheduled: boolean): Promise<void> {
     this.clear();
     this.model.trying = true;

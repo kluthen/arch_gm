@@ -1,11 +1,7 @@
 package validate
 
-// @spec-link [[rule_validator_report_contents]]
-// @spec-link [[rule_validator_warnings]]
 // @spec-link [[module_validate]]
-// @spec-link [[rule_validator_customer_warnings]]
 // @spec-link [[rule_validator_events_fire_by_timing]]
-// @spec-link [[rule_validator_warns_customer_count_above_start]]
 // @spec-link [[rule_objective_push_prospects_lost_at_most]]
 // @spec-link [[rule_validator_hardware_warnings]]
 // @spec-link [[rule_validator_more_boxes_warnings]]
@@ -93,6 +89,7 @@ type Warning struct {
 // (each cloud box's hosting at its starting size, the recurring expenses
 // and the service fees; a site box's size price is never charged), in
 // months; false when that is not above zero.
+// @spec-link [[rule_validator_report_contents]]
 func (o *Outcome) RunwayMonths() (float64, bool) {
 	s := o.Scenario
 	var costs money.Amount
@@ -121,6 +118,7 @@ func (o *Outcome) RunwayMonths() (float64, bool) {
 
 // Warnings are a valid outcome's warnings, in the order of MS §12.3; none
 // for an invalid one.
+// @spec-link [[rule_validator_warnings]]
 func (o *Outcome) Warnings() []Warning {
 	ws := []Warning{}
 	if !o.Valid() {
@@ -254,6 +252,7 @@ func (o *Outcome) Warnings() []Warning {
 // start (every segment's, without a segment) when no offer in the scenario
 // can add customers to that segment: f gets where the objective is, its
 // at_least and the start.
+// @spec-link [[rule_validator_warns_customer_count_above_start]]
 func countAboveStart(s *scenario.Scenario, f func(where string, n, start int64)) {
 	check := func(where string, params registry.Block) {
 		seg := params[paramSegment].Text
@@ -280,6 +279,7 @@ func countAboveStart(s *scenario.Scenario, f func(where string, n, start int64))
 // offerAddsCustomers reports whether an offer in the scenario can add
 // customers to the segment (to any segment, for an empty id): it activates
 // it, adds an account to it or starts a push on it.
+// @spec-link [[rule_validator_warns_customer_count_above_start]]
 func offerAddsCustomers(s *scenario.Scenario, segment string) bool {
 	adds := false
 	s.OfferEffects(func(_, _ int, ev registry.EffectValue) {
@@ -294,6 +294,7 @@ func offerAddsCustomers(s *scenario.Scenario, segment string) bool {
 }
 
 // hasDelayedSignals reports whether some segment raises delayed signals.
+// @spec-link [[rule_validator_customer_warnings]]
 func hasDelayedSignals(s *scenario.Scenario) bool {
 	for _, g := range s.Customers.Segments {
 		for _, t := range g.Traits {
@@ -308,6 +309,7 @@ func hasDelayedSignals(s *scenario.Scenario) bool {
 // peakEndWithSimplest reports whether a segment's satisfaction model is
 // peak_end and its churn and acquisition models are only v0.1's, which read
 // the stock S, not the remembered satisfaction R (MS v0.3 §7.1).
+// @spec-link [[rule_validator_customer_warnings]]
 func peakEndWithSimplest(g scenario.Segment) bool {
 	peakEnd, simplest := false, true
 	for _, t := range g.Traits {

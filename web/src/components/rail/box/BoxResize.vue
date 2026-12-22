@@ -4,10 +4,6 @@
 // confirmation (BoxResizeDialog, rendered at the end of the Box tab) that
 // shows both sizes and the price before anything is sent. A resize is sent
 // only from the confirmation.
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_resize_price_shown_first]]
-// @spec-link [[rule_resize_offer_shows_disk_usage]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[specification_ui_v04_screen_slots]]
 import { computed } from "vue";
 import { sizeWords, type ActionControl, type SizeOption } from "../../../actions";
@@ -38,6 +34,8 @@ const noSizeHolds = computed(() => {
   const sizes = resize.value?.sizes ?? [];
   return sizes.length > 0 && sizes.every((s) => s.too_small === true);
 });
+// @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[rule_resize_offer_shows_disk_usage]]
 const diskInUseWords = computed(() => {
   const d = diskInUse.value;
   if (d === null) return null;
@@ -48,6 +46,7 @@ const diskInUseWords = computed(() => {
     percent: percent(d.percent),
   });
 });
+// @spec-link [[rule_resize_offer_shows_disk_usage]]
 const sizeOptionWords = (size: SizeOption) =>
   sizeWords(
     size,
@@ -64,12 +63,14 @@ const selectDescribedBy = computed(() => {
   return parts.length === 0 ? undefined : parts.join(" ");
 });
 
+// @spec-link [[rule_resize_price_shown_first]]
 function review(): void {
   if (reconnecting.value || busy.value !== null || chosenSize.value === null) return;
   dialogOpen.value = true;
 }
 </script>
 
+<!-- @spec-link [[rule_ui_shows_refusals_in_words]] -->
 <template>
   <div class="stack field" data-action :data-kind="control.entry.kind">
     <span class="field-label">{{ control.entry.label }}</span>

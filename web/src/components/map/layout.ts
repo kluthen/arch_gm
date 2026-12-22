@@ -22,12 +22,10 @@
 // and a site with no box is a head-only frame stacked under the last band
 // row. A frame head is a node of its frame's first column, above its boxes;
 // the cloud frame is none.
-// @spec-link [[rule_map_laid_out_from_architecture]]
-// @spec-link [[specification_ui_map_layout_inputs]]
 // @spec-link [[rule_inactive_segment]]
-// @spec-link [[rule_dots_decorative_until_monitored]]
 
 /** The architecture the map draws: what the player view gives of it. */
+// @spec-link [[specification_ui_map_layout_inputs]]
 export interface Architecture {
   readonly segments: readonly { readonly id: string }[];
   /** The third parties, in the view's order: nodes of the first column, under the segments. */
@@ -1065,6 +1063,8 @@ function placeLines(g: Ground): PlacedLine[] {
 // --- The layout ---------------------------------------------------------------
 
 /** layOut places the architecture's nodes, lines and, in a game with sites, frames on the drawing. */
+// @spec-link [[rule_map_laid_out_from_architecture]]
+// @spec-link [[specification_ui_map_layout_inputs]]
 export function layOut(arch: Architecture, heights: NodeHeights, m: MapMetrics): MapLayout {
   const calls = callsOf(arch);
   const pairs = pairsOf(calls);
@@ -1257,6 +1257,7 @@ export function nextNode(layout: MapLayout, from: string, key: string): string |
  * (--flow-dot-gap). It takes no game speed: at x10,000 the dots move as
  * at x1.
  */
+// @spec-link [[rule_dots_decorative_until_monitored]]
 export function dotPhase(realMs: number, tempo: number, gap: number): number {
   if (gap <= 0) return 0;
   const travelled = (realMs / 1000) * tempo;

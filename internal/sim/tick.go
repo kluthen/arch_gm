@@ -1,20 +1,6 @@
 package sim
 
-// @spec-link [[module_simulation]]
-// @spec-link [[rule_tick_processing_order]]
-// @spec-link [[rule_slow_layers_read_minute_integrals]]
-// @spec-link [[rule_box_billed_in_every_state]]
-// @spec-link [[rule_billing_on_the_first]]
-// @spec-link [[rule_step_is_the_only_way_time_moves]]
-// @spec-link [[rule_stepping_runs_past_alerts]]
-// @spec-link [[rule_daily_state_checkpoints]]
-// @spec-link [[specification_flow_call_single_class]]
-// @spec-link [[specification_daily_batch_queue_entry]]
-// @spec-link [[rule_daily_batch]]
 // @spec-link [[rule_payroll_last_working_day]]
-// @spec-link [[rule_cash_checks_on_any_day]]
-// @spec-link [[rule_anniversary_billing]]
-// @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import (
 	"fmt"
@@ -72,6 +58,7 @@ type StopOn struct {
 
 // Step runs up to n ticks as StepOn does, stopping on alerts with
 // stopOnAlert and never on offers.
+// @spec-link [[rule_step_is_the_only_way_time_moves]]
 func (g *Game) Step(n int64, stopOnAlert bool) (Stop, error) {
 	return g.StepOn(n, StopOn{Alert: stopOnAlert})
 }
@@ -90,6 +77,8 @@ func (g *Game) Step(n int64, stopOnAlert bool) (Stop, error) {
 //
 // @spec-link [[specification_offer_speed_wait_and_strides]]
 // @spec-link [[rule_offer_drops_speed_to_x1]]
+// @spec-link [[module_simulation]]
+// @spec-link [[rule_stepping_runs_past_alerts]]
 func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 	if g.err != nil {
 		return Stop{}, g.err
@@ -124,6 +113,9 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 // projection (FollowKnown).
 // Tick 0's queue entries but the player's actions ran at the game's
 // creation (opening), and what they left for the tick's checks is kept.
+// @spec-link [[module_simulation]]
+// @spec-link [[rule_tick_processing_order]]
+// @spec-link [[rule_daily_state_checkpoints]]
 func (g *Game) step() (fired bool, err error) {
 	t := g.tick
 
@@ -223,6 +215,7 @@ func (g *Game) queuePhase(t int64) {
 
 // applyDue applies the entries due at t, in the queue's order:
 // with actionsOnly, only the player's actions; otherwise every entry.
+// @spec-link [[rule_tick_processing_order]]
 func (g *Game) applyDue(t int64, actionsOnly bool) {
 	for _, e := range g.due(t) {
 		if actionsOnly && e.class() != classAction {
@@ -261,6 +254,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 
 // bill books the month's batch, then runs its cash checks once, and queues
 // the next month's: a scenario without day-level cash.
+// @spec-link [[rule_billing_on_the_first]]
 func (g *Game) bill(t int64) {
 	r := g.books.Bill(t, g.month())
 	g.outbox.billed(g.tick, r.Revenue, nil, r.Charges, r.Expenses, r.Balance)
@@ -279,6 +273,9 @@ func (g *Game) month() books.Month {
 // customers due that day and its sign-ups, then the open invoices due at or
 // before it, in the open list's order, then the last_working_day lines on
 // their day. A batch that booked anything gives one billing notice.
+// @spec-link [[specification_daily_batch_queue_entry]]
+// @spec-link [[rule_daily_batch]]
+// @spec-link [[rule_anniversary_billing]]
 func (g *Game) batch(t int64) {
 	var m *books.Month
 	if g.books.BillingDue(t) {
@@ -305,6 +302,7 @@ func (g *Game) batch(t int64) {
 // line or a contract there at the start, the shop's on its day for a line
 // subscribed in play. A line's fee is labelled with its model's label and
 // its site's, a contract's with its model's and its box's.
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 func comingFees(sc *scenario.Scenario, r *site.Hardware, subscribed bool) []ledger.ComingFee {
 	if !r.HasHardware() {
 		return nil
@@ -339,6 +337,7 @@ func comingFees(sc *scenario.Scenario, r *site.Hardware, subscribed bool) []ledg
 
 // bookOutside books one entry outside a batch at the tick being processed
 // (a refund, an offer's payment) and runs the cash checks at once.
+// @spec-link [[rule_cash_checks_on_any_day]]
 func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, amount money.Amount) ledger.Entry {
 	return g.books.BookOutside(g.tick, kind, subject, description, amount)
 }
@@ -355,6 +354,8 @@ func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, a
 // moved, the minute integrals advanced, and every box with no site metered
 // at the size it is billed at, whatever its state (the ledger meters no box
 // on a site).
+// @spec-link [[rule_box_billed_in_every_state]]
+// @spec-link [[specification_flow_call_single_class]]
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.Instant(t)
 	g.traffic.SetTick(t)
@@ -411,6 +412,7 @@ func (g *Game) addMinutes(t int64) error {
 // (market.AddMinute).
 //
 // @spec-link [[entity_flow_minute_integrals]]
+// @spec-link [[rule_slow_layers_read_minute_integrals]]
 func (g *Game) addMinute(t int64) error {
 	for _, b := range g.meterOrder {
 		g.meterBox(b)
@@ -449,6 +451,7 @@ func (g *Game) meterBox(b int) {
 // active segment's minute (segmentsMinute), each box's sensor readings,
 // the minute's last values, then the integrals emptied for the next
 // minute.
+// @spec-link [[rule_slow_layers_read_minute_integrals]]
 func (g *Game) minutePhase(t int64) error {
 	if err := g.segmentsMinute(t); err != nil {
 		return err
@@ -474,6 +477,7 @@ func (g *Game) minutePhase(t int64) error {
 // dailyBatchSection is the daily batch's optional state section: the tick
 // of the next batch, present only in a scenario with day-level cash
 // (specification_daily_batch_queue_entry).
+// @spec-link [[specification_daily_batch_queue_entry]]
 var dailyBatchSection = &optionalSection{
 	name:    "daily_batch",
 	present: (*scenario.Scenario).DayLevelCash,

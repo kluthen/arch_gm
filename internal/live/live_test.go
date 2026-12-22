@@ -319,7 +319,6 @@ func (r *recorder) reasons() []Reason {
 // @test-link [[rule_unjoined_game_takes_no_action]]
 // @test-link [[rule_speed_ladder]]
 // @test-link [[module_live_driver]]
-// @test-link [[req_live_play]]
 func TestNewGameWaitsForItsPlayer(t *testing.T) {
 	st := newSetup(t, "", noEvents)
 	g := st.create(t)
@@ -670,7 +669,6 @@ func wait(t *testing.T, g *Game, timeout time.Duration, since *int64) WaitResult
 // The wait returns for each of its reasons, the timeout included, and at
 // once for an alert that fired and resolved since the previous wait.
 //
-// @test-link [[req_blocking_wait]]
 // @test-link [[module_live_driver]]
 func TestWaitReasons(t *testing.T) {
 	st := newSetup(t, "", noEvents)
@@ -770,7 +768,6 @@ func TestWaitReasons(t *testing.T) {
 //
 // @test-link [[rule_requests_applied_between_batches]]
 // @test-link [[module_live_driver]]
-// @test-link [[req_live_play]]
 // @test-link [[rule_speed_never_changes_the_game]]
 func TestLiveSaveReplaysIdentically(t *testing.T) {
 	st := newSetup(t, "", `end:   "2027-01-07T00:00:00Z"`, `end:   "2027-01-05T00:00:00Z"`, noEvents)

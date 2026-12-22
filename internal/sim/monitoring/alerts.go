@@ -1,11 +1,5 @@
 package monitoring
 
-// @spec-link [[module_alert_engine]]
-// @spec-link [[entity_alert_change]]
-// @spec-link [[req_alert_rules]]
-// @spec-link [[rule_alert_lifecycle]]
-// @spec-link [[rule_alert_evaluation_points]]
-// @spec-link [[rule_alert_actions_are_player_actions]]
 // @spec-link [[rule_notices_are_not_alerts]]
 // @spec-link [[rule_absent_data_is_data]]
 // @spec-link [[rule_hardware_health_sensor]]
@@ -29,9 +23,11 @@ const (
 
 // AlertActionKinds lists the alert actions' kinds: they belong to the
 // engine, not to the action registry.
+// @spec-link [[rule_alert_actions_are_player_actions]]
 var AlertActionKinds = []string{AlertSet, AlertDelete, AlertAck}
 
 // AlertAction is an alert action, already checked by its caller.
+// @spec-link [[rule_alert_actions_are_player_actions]]
 type AlertAction struct {
 	Kind      string // AlertSet, AlertDelete or AlertAck
 	Rule      string // the rule's id
@@ -91,6 +87,7 @@ func (k ChangeKind) String() string {
 // AlertChange is one change of an alert, the alert log's entry
 // (entity_alert_change). Changes are not game state: they are not encoded
 // and change no hash.
+// @spec-link [[entity_alert_change]]
 type AlertChange struct {
 	Tick      int64 // the tick being processed when it happened
 	Rule      string
@@ -127,6 +124,8 @@ func (m *Monitoring) RuleIndex(id string) int {
 // resolves its alert with it; acknowledging turns a firing alert
 // acknowledged. An action that does not fit the state was not checked: a
 // bug that panics.
+// @spec-link [[module_alert_engine]]
+// @spec-link [[rule_alert_lifecycle]]
 func (m *Monitoring) Apply(a AlertAction, cond Condition, tick int64) {
 	i := m.RuleIndex(a.Rule)
 	switch a.Kind {
@@ -155,6 +154,7 @@ func (m *Monitoring) Apply(a AlertAction, cond Condition, tick int64) {
 	}
 }
 
+// @spec-link [[entity_alert_change]]
 func (m *Monitoring) alertChanged(r *alertRule, c ChangeKind, v Value, tick int64) {
 	m.outbox = append(m.outbox, AlertChange{
 		Tick: tick, Rule: r.id, Condition: r.cond.Text, Change: c, Unit: r.cond.Unit, Value: v,
@@ -163,6 +163,8 @@ func (m *Monitoring) alertChanged(r *alertRule, c ChangeKind, v Value, tick int6
 
 // Due tells whether tick t's alert step evaluates every rule (all)
 // and whether it evaluates any.
+// @spec-link [[module_alert_engine]]
+// @spec-link [[rule_alert_evaluation_points]]
 func (m *Monitoring) Due(t int64, cash bool) (all, evaluates bool) {
 	all = clock.EndsMinute(t) || cash
 	evaluates = all && len(m.rules) > 0
@@ -174,6 +176,8 @@ func (m *Monitoring) Due(t int64, cash bool) (all, evaluates bool) {
 
 // Evaluate judges the rules of tick t's alert step, every rule when
 // all, else those set in the tick, and reports whether an alert fired.
+// @spec-link [[module_alert_engine]]
+// @spec-link [[rule_alert_lifecycle]]
 func (m *Monitoring) Evaluate(t int64, all bool) (fired bool) {
 	for i := range m.rules {
 		r := &m.rules[i]

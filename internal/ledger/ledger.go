@@ -8,10 +8,6 @@
 // does to the game.
 package ledger
 
-// @spec-link [[module_ledger]]
-// @spec-link [[req_economy]]
-// @spec-link [[req_cash_at_realistic_times]]
-
 import (
 	"fmt"
 	"time"
@@ -33,6 +29,7 @@ type Config struct {
 }
 
 // Ledger is a game's journal, meters and billing calendar.
+// @spec-link [[module_ledger]]
 type Ledger struct {
 	start      int64 // the start instant, in Unix seconds
 	overdraft  money.Amount
@@ -45,6 +42,7 @@ type Ledger struct {
 // New makes a game's ledger, its balance the starting cash and its meters
 // empty. It panics on a start with a fraction of a second, which a checked
 // scenario never has.
+// @spec-link [[module_ledger]]
 func New(c Config) *Ledger {
 	if c.Start.Nanosecond() != 0 {
 		panic(fmt.Sprintf("ledger: start %s is not on a whole second", c.Start))
@@ -61,6 +59,7 @@ func New(c Config) *Ledger {
 
 // AddCashObjective adds a keep_cash_above objective an offer added: the
 // cash checks test it from then on.
+// @spec-link [[module_ledger]]
 func (l *Ledger) AddCashObjective(o CashObjective) { l.objectives = append(l.objectives, o) }
 
 // Journal is the game's journal of cash entries.

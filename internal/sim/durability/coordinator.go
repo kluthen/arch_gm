@@ -5,7 +5,6 @@ package durability
 // hands on, and the judgment's and the flow's reads, each a delegation to the
 // type that answers it.
 //
-// @spec-link [[specification_durability_api]]
 // @spec-link [[specification_sim_durability_front]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
@@ -49,4 +48,5 @@ func (f *Front) BuildLosses() { f.losses.build() }
 func (f *Front) ClearShocks() { f.losses.clearShocks() }
 
 // Reads are the front's reads: the view.
+// @spec-link [[specification_durability_api]]
 func (f *Front) Reads() View { return f.view }

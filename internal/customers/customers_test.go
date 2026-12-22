@@ -59,7 +59,6 @@ func TestActivityAtLocalTime(t *testing.T) {
 	}
 }
 
-// @test-link [[req_customer_model]]
 // @test-link [[rule_whole_customers_through_accumulators]]
 // @test-link [[module_customer_segment]]
 func TestSegmentStartingState(t *testing.T) {
@@ -95,7 +94,6 @@ func TestDefaults(t *testing.T) {
 }
 
 // @test-link [[rule_no_traffic_no_satisfaction_change]]
-// @test-link [[req_customer_model]]
 // @test-link [[entity_customer_minute_inputs]]
 func TestNoTrafficNoSatisfactionChange(t *testing.T) {
 	for _, in := range []MinuteInputs{
@@ -322,7 +320,6 @@ func TestCalendarTimeAndActiveTime(t *testing.T) {
 // @test-link [[rule_whole_customers_through_accumulators]]
 // @test-link [[rule_churn_counted_by_cause]]
 // @test-link [[rule_base_churn_on_calendar_time]]
-// @test-link [[req_customer_model]]
 func TestWholeCustomersCountedByCause(t *testing.T) {
 	t.Run("other reasons", func(t *testing.T) {
 		// Ten customers at 3% a month expect to lose half a customer in
@@ -400,7 +397,6 @@ func TestWholeCustomersCountedByCause(t *testing.T) {
 // Two causes crossing one in the same minute never take the count below
 // zero.
 //
-// @test-link [[req_customer_model]]
 // @test-link [[rule_churn_counted_by_cause]]
 func TestCustomersNeverNegative(t *testing.T) {
 	seg := segmentWith(1, 0, DefaultLinearHazardParams(), DefaultSteadyRateParams())
@@ -479,7 +475,6 @@ func TestAcquisition(t *testing.T) {
 // acquisition on the customers churn left.
 //
 // @test-link [[module_customer_segment]]
-// @test-link [[req_customer_model]]
 func TestMinuteOrder(t *testing.T) {
 	// A bad minute takes 0.71 under the churn threshold of 0.7: the
 	// same minute's churn sees it.

@@ -54,7 +54,6 @@ const m4bPerSpeed = 60
 // waits it sends block by design and are not timed. Run on the reference
 // machine with ARCHGM_M4B=1; it logs an M4b block.
 //
-// @test-link [[req_performance_budget]]
 // @test-link [[rule_slow_machine_never_catches_up]]
 func TestM4bRequestLatencyAndMemory(t *testing.T) {
 	if os.Getenv("ARCHGM_M4B") == "" {

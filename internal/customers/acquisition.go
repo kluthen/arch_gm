@@ -4,15 +4,10 @@ import (
 	"github.com/kluthen/arch_gm/internal/calendar"
 )
 
-// @spec-link [[module_customer_segment]]
-// @spec-link [[rule_acquisition_scaled_by_satisfaction]]
-// @spec-link [[rule_customers_not_won_tracked]]
-// @spec-link [[rule_whole_customers_through_accumulators]]
-// @spec-link [[rule_bass_acquisition]]
-
 // Acquisition is the acquisition trait: at the end of each minute, after
 // churn, it advances its accumulator and the customers not won and says how
 // many whole customers join.
+// @spec-link [[module_customer_segment]]
 type Acquisition interface {
 	Minute(st *State, in MinuteInputs) (won int64)
 }
@@ -73,6 +68,9 @@ func NewSteadyRate(p SteadyRateParams) *SteadyRate {
 
 // Minute advances the accumulator and the customers not won on the
 // customers churn left, and takes the whole customers won.
+// @spec-link [[rule_acquisition_scaled_by_satisfaction]]
+// @spec-link [[rule_customers_not_won_tracked]]
+// @spec-link [[rule_whole_customers_through_accumulators]]
 func (m *SteadyRate) Minute(st *State, _ MinuteInputs) int64 {
 	w := min(max((st.Satisfaction-m.threshold)/(1-m.threshold), 0), 1)
 	v := m.independentShare + (1-m.independentShare)*w
@@ -84,6 +82,7 @@ func (m *SteadyRate) Minute(st *State, _ MinuteInputs) int64 {
 
 // marketRoom is the market factor m = 1 − N / market_size, clamped at 0,
 // and 1 without a market size.
+// @spec-link [[rule_acquisition_scaled_by_satisfaction]]
 func (m *SteadyRate) marketRoom(n int64) float64 {
 	switch {
 	case m.marketSize == NoMarketSize:
@@ -135,6 +134,9 @@ func NewBass(p BassParams) *Bass {
 // Minute advances the accumulator on the prospects not yet reached, takes
 // the whole customers won, then turns away the prospects bad word of mouth
 // loses, on the customers with those just won.
+// @spec-link [[rule_customers_not_won_tracked]]
+// @spec-link [[rule_whole_customers_through_accumulators]]
+// @spec-link [[rule_bass_acquisition]]
 func (m *Bass) Minute(st *State, in MinuteInputs) int64 {
 	nwom := min(max(2*st.Remembered-1, -1), 1)
 	n := float64(st.Customers)

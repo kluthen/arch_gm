@@ -1,8 +1,5 @@
 package content
 
-// @spec-link [[rule_network_outage_event]]
-// @spec-link [[rule_event_declares_felt_or_unnoticed]]
-// @spec-link [[rule_event_target_and_expect_by_kind]]
 // @spec-link [[api_hardware_game_surface]]
 // @spec-link [[rule_box_changes_unannounced]]
 
@@ -12,12 +9,16 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // is offline for its duration.
 type networkOutage struct{}
 
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (networkOutage) Target() registry.TargetKind { return registry.TargetSite }
 
+// @spec-link [[rule_event_declares_felt_or_unnoticed]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (networkOutage) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire starts the site's outage; an outage during an outage has an effect
 // only when it ends later.
+// @spec-link [[rule_network_outage_event]]
 func (networkOutage) Fire(g registry.Game, site int, p registry.Block) bool {
 	return g.StartOutage(site, value(p, paramDuration, registry.DurationOrRange).Range)
 }

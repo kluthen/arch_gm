@@ -1,8 +1,5 @@
 package site
 
-// @spec-link [[specification_hardware_state_section]]
-// @spec-link [[specification_sim_site_front]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -15,6 +12,8 @@ import (
 // installed during play, length-prefixed, each with its id, place and where,
 // then the same, then its fee; then per site box, in scenario order, whether
 // its array is lost and per disk whether it is in sync.
+// @spec-link [[specification_hardware_state_section]]
+// @spec-link [[specification_sim_site_front]]
 func (p *Parts) encode(e *codec.Encoder) {
 	encodePart := func(pt *hwPart) {
 		e.Int(int64(pt.model))
@@ -40,6 +39,8 @@ func (p *Parts) encode(e *codec.Encoder) {
 // decode reads the parts' part of the section at tick now, refusing a value
 // out of its range. It reports false when decoding stopped before the
 // installed parts' end, the rest of the section left unread.
+// @spec-link [[specification_hardware_state_section]]
+// @spec-link [[specification_sim_site_front]]
 func (p *Parts) decode(d *codec.Decoder, now int64) bool {
 	for i := range p.fixed {
 		p.decodePart(d, &p.list[i], d.Int(), now)
@@ -48,6 +49,7 @@ func (p *Parts) decode(d *codec.Decoder, now int64) bool {
 }
 
 // decodePart reads a part's fields after its model's index, m.
+// @spec-link [[specification_hardware_state_section]]
 func (p *Parts) decodePart(d *codec.Decoder, pt *hwPart, m, now int64) {
 	pt.model = int(m)
 	pt.gen = d.Int()

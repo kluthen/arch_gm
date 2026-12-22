@@ -14,9 +14,6 @@ const (
 // archgm bench on a day of the §10.4 example reports the machine, the
 // overall cost per tick and ticks per second, and the cost of every layer
 // the hook reports.
-//
-// @test-link [[req_performance_budget]]
-// @test-link [[req_headless_tools]]
 func TestBenchReportsOverallAndPerLayerCost(t *testing.T) {
 	status, stdout, stderr := run("bench", "--days", "1", firstServer)
 	if status != 0 {
@@ -43,8 +40,6 @@ func TestBenchReportsOverallAndPerLayerCost(t *testing.T) {
 
 // archgm bench runs the v0.3 reference scenario too (v0.3 MS §15.3): a day
 // of it reports its overall cost per tick and each layer's.
-//
-// @test-link [[req_performance_budget_customers_in_depth]]
 func TestBenchRunsTheV03Reference(t *testing.T) {
 	status, stdout, stderr := run("bench", "--days", "1", v03Reference)
 	if status != 0 {
@@ -64,8 +59,6 @@ func TestBenchRunsTheV03Reference(t *testing.T) {
 
 // --days counts whole days from the start and stops at the scenario's end;
 // without it the whole scenario runs.
-//
-// @test-link [[req_headless_tools]]
 func TestBenchDaysIsCappedAtTheEnd(t *testing.T) {
 	const end = 42 * 86400
 	for _, tc := range []struct{ days, want int64 }{{0, end}, {1, 86400}, {41, 41 * 86400}, {42, end}, {100, end}} {
@@ -99,7 +92,6 @@ func TestBenchRefusesBadArguments(t *testing.T) {
 // archgm bench reads a scenario's models from the hardware catalogue given
 // by --hardware: a day of hardware-minimal runs.
 //
-// @test-link [[req_headless_tools]]
 // @test-link [[specification_hardware_directory]]
 func TestBenchRunsAHardwareScenario(t *testing.T) {
 	const hardwareMinimal = "../../testdata/scenarios/valid/hardware-minimal/scenario.yaml"

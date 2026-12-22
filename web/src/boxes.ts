@@ -1,6 +1,5 @@
 // The view's boxes: a box by its id, from a map built once per state, and a
 // box's label. One lookup for every screen that names a box.
-// @spec-link [[rule_ui_holds_no_rule]]
 
 interface Identified {
   readonly id: string;
@@ -13,6 +12,7 @@ interface Index<B> {
 const indexes = new WeakMap<readonly Identified[], Index<never>>();
 
 /** A box by its id; undefined when the view does not hold it. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function boxOf<B extends Identified>(
   view: { readonly boxes: readonly B[] } | null | undefined,
   id: string,
@@ -28,6 +28,7 @@ export function boxOf<B extends Identified>(
 }
 
 /** A box's label in the view; its id when the view does not hold it. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function boxLabel(
   view: { readonly boxes: readonly (Identified & { readonly label: string })[] } | null | undefined,
   id: string,

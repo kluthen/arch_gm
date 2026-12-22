@@ -5,11 +5,6 @@
 // never plays a whole scenario (C34). Same layout as the short set.
 package save_test
 
-// @test-link [[rule_golden_replays]]
-// @test-link [[rule_whole_game_checks_by_hand]]
-// @test-link [[rule_reference_solutions_follow_model_changes]]
-// @test-link [[specification_golden_layout]]
-
 import (
 	"flag"
 	"maps"
@@ -26,12 +21,16 @@ import (
 // wholeGameSet is the whole-game set's folder: one case per directory, a
 // scenario played idle in the sources form (scenario.yaml and an empty
 // actions.json), a reference solution as its recorded save.
+// @test-link [[specification_golden_layout]]
 var wholeGameSet = flag.String("whole-game-set", "../../testdata/wholegame", "the whole-game golden set's folder")
 
 // TestWholeGame replays every case of the whole-game set as TestGolden
 // replays the short set. With -update-golden it rewrites them: the idle
 // case rebuilt from its sources, wherever its game now ends; a reference
 // solution re-recorded, its end checks kept, and required to still win.
+// @test-link [[rule_golden_replays]]
+// @test-link [[rule_whole_game_checks_by_hand]]
+// @test-link [[specification_golden_layout]]
 func TestWholeGame(t *testing.T) {
 	set := registry.NewSet()
 	if err := content.Register(set); err != nil {
@@ -92,6 +91,7 @@ func sameDir(t *testing.T, a, b string) bool {
 // rerecordCase re-records a reference solution's case and writes its
 // save, its result and its stream; one that no longer wins fails, naming
 // the new end, and its files are left as they were.
+// @test-link [[rule_reference_solutions_follow_model_changes]]
 func rerecordCase(t *testing.T, set *registry.Set, dir string) {
 	doc, err := save.ReadFile(filepath.Join(dir, saveFile))
 	if err != nil {

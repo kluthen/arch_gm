@@ -6,14 +6,7 @@
 // toggle. An answer is sent only from its inline confirmation, once; a
 // card moves to the answered list when the re-read state says so, never
 // before; a refusal shows its words under the card and is never resent.
-// @spec-link [[req_ui_game_screen]]
-// @spec-link [[ui_game_screen_regions]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
-// @spec-link [[rule_offer_answer_actions]]
-// @spec-link [[rule_offer_accept_decline_lapse]]
 // @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[rule_watching_is_read_only]]
 import type { GameStore } from "../../stores/game";
 
 // Each answered offer's terms stay shown or hidden for as long as the game
@@ -42,12 +35,14 @@ import type { FieldWords } from "../../refusals";
 import { showWrongAddress } from "../../router";
 import TermTip from "../TermTip.vue";
 
+// @spec-link [[ui_game_screen_regions]]
 const props = defineProps<{ request: TabRequest & { tab: "offers" } }>();
 
 defineOptions({ name: "OffersTab" });
 
 const o = messages.offers;
 const screen = useGameScreen();
+// @spec-link [[ui_game_screen_regions]]
 const { model, store, mode, wait } = screen;
 const id = useId();
 
@@ -55,12 +50,14 @@ const id = useId();
 
 const state = computed(() => model.state);
 const open = computed(() => openSorted(state.value));
+// @spec-link [[rule_offer_accept_decline_lapse]]
 const answered = computed(() => answeredSorted(state.value));
 const none = computed(() => open.value.length === 0 && answered.value.length === 0);
 const clock = computed(() => state.value?.time ?? null);
 const ended = computed(() => mode.value === "ended");
 
 /** The controls that change the game are on the page (Playing, Reconnecting). */
+// @spec-link [[rule_watching_is_read_only]]
 const controls = computed(() => controlsPresent(mode.value));
 const reconnecting = computed(() => mode.value === "reconnecting");
 
@@ -76,6 +73,8 @@ const ids = {
 };
 
 /** The listing's answers to an open offer: Accept and Decline, each only when listed. */
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
+// @spec-link [[rule_offer_answer_actions]]
 function answerEntries(offer: Offer): ActionEntry[] {
   const a = answersFor(model.actions, offer.id);
   return [a.accept, a.decline].filter((e): e is ActionEntry => e !== null);
@@ -92,6 +91,7 @@ const confirming = ref<{ offer: string; entry: ActionEntry } | null>(null);
 /** The offer whose answer is on its way, until the state shows it answered or a refusal arrives. */
 const busy = ref<string | null>(null);
 /** A refused answer's words, per offer, until the card's next answer or the tab is left. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const refusals = reactive(new Map<string, FieldWords>());
 /** The offers answered from this tab, to announce once their card moves. */
 const sentFrom = new Set<string>();
@@ -130,6 +130,8 @@ function keepDeciding(): void {
   void nextTick(() => answerButtons.get(buttonKey(c.offer, c.entry.kind))?.focus());
 }
 
+// @spec-link [[rule_offer_answer_actions]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function confirm(): Promise<void> {
   const c = confirming.value;
   if (c === null || reconnecting.value || busy.value !== null) return;

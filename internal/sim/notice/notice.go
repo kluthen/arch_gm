@@ -5,9 +5,6 @@
 // the standard library only.
 package notice
 
-// @spec-link [[specification_sim_notice_outbox]]
-// @spec-link [[entity_notice]]
-
 import "fmt"
 
 // Kind is a notice's kind: the name of its registry entry.
@@ -38,6 +35,7 @@ func (s Severity) String() string {
 // Field is one of a notice's fields: its name and its value as text in its
 // canonical form (integers in decimal, money with at least two decimals,
 // instants in RFC 3339 UTC).
+// @spec-link [[entity_notice]]
 type Field struct {
 	Name  string
 	Value string
@@ -45,6 +43,7 @@ type Field struct {
 
 // Notice is a player-visible, tick-stamped message (entity_notice). Notices
 // are not game state: they are not encoded and change no hash.
+// @spec-link [[entity_notice]]
 type Notice struct {
 	Tick     int64 // the tick being processed when it was emitted; 0 for game_started
 	Kind     Kind
@@ -55,17 +54,21 @@ type Notice struct {
 
 // Outbox is the notices emitted and not yet taken, in emission order. The
 // zero value is an empty outbox.
+// @spec-link [[specification_sim_notice_outbox]]
 type Outbox struct {
 	notices []Notice
 }
 
 // Notify emits a notice at tick t.
+// @spec-link [[specification_sim_notice_outbox]]
 func (o *Outbox) Notify(t int64, kind Kind, sev Severity, text string, fields ...Field) {
 	o.notices = append(o.notices, Notice{Tick: t, Kind: kind, Severity: sev, Text: text, Fields: fields})
 }
 
 // Take returns the notices emitted since the last call, in emission order,
 // and empties the outbox.
+// @spec-link [[specification_sim_notice_outbox]]
+// @spec-link [[entity_notice]]
 func (o *Outbox) Take() []Notice {
 	out := o.notices
 	o.notices = nil

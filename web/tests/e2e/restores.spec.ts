@@ -5,12 +5,7 @@
 // test into the spare database shown as a test, the words of a refusal, and
 // Back up now. Each screen is scanned with axe; the fixtures fail any test
 // whose page reports a Content-Security-Policy violation.
-// @test-link [[rule_restore_button]]
 // @test-link [[rule_restore_modes]]
-// @test-link [[rule_restore_test]]
-// @test-link [[rule_restoring_box_state]]
-// @test-link [[rule_backup_button]]
-// @test-link [[specification_v05_durability_view]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -40,6 +35,7 @@ async function openRestore(page: Page): Promise<void> {
 }
 
 test.describe("the restore dialog", () => {
+  // @test-link [[specification_v05_durability_view]]
   test("opens on the database's copies with the server's offer, and Cancel sends nothing", async ({
     page,
   }) => {
@@ -59,6 +55,8 @@ test.describe("the restore dialog", () => {
     await expect(part(page).getByRole("button", { name: "Restore Database" })).toBeFocused();
   });
 
+  // @test-link [[rule_restore_button]]
+  // @test-link [[rule_restoring_box_state]]
   test("sends a recovery and shows it running on the Box tab and on the map", async ({ page }) => {
     await openRestore(page);
     await dialog(page).locator('[data-part="send"]').click();
@@ -72,6 +70,7 @@ test.describe("the restore dialog", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_restore_test]]
   test("starts a test into the spare database, which shows as a test", async ({ page }) => {
     await openRestore(page);
     await dialog(page)
@@ -91,6 +90,7 @@ test.describe("the restore dialog", () => {
 });
 
 test.describe("back up now", () => {
+  // @test-link [[rule_backup_button]]
   test("runs a policy at once and says so", async ({ page }) => {
     await start(page);
     await select(page, "db", "Database");

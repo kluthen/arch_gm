@@ -5,10 +5,6 @@
 // capture live in session, which uses this package.
 package save
 
-// @spec-link [[entity_save_document]]
-// @spec-link [[rule_save_document_contents]]
-// @spec-link [[module_save]]
-
 import (
 	"bytes"
 	"encoding/json"
@@ -37,6 +33,8 @@ const (
 )
 
 // Document is a save. Its fields' order is the JSON's key order.
+// @spec-link [[entity_save_document]]
+// @spec-link [[rule_save_document_contents]]
 type Document struct {
 	Format      string       `json:"format"`
 	Version     int          `json:"version"`
@@ -101,6 +99,8 @@ var (
 // scenario loading and hashing to its sha256, each action valid when
 // applied, each checkpoint matching the replay) is the session's to check.
 // The error wraps ErrInvalid.
+// @spec-link [[entity_save_document]]
+// @spec-link [[module_save]]
 func (d *Document) Check() error {
 	switch {
 	case d.Format != Format:
@@ -157,6 +157,8 @@ func isObject(raw json.RawMessage) bool {
 // newline, an empty list written [] and empty params {}. Raw values are
 // written compact, then indented with the rest, so a written save read and
 // encoded again gives the same bytes.
+// @spec-link [[entity_save_document]]
+// @spec-link [[module_save]]
 func Encode(d *Document) ([]byte, error) {
 	if err := d.Check(); err != nil {
 		return nil, err

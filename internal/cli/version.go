@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[module_cli_commands]]
-
 import (
 	"errors"
 	"flag"
@@ -10,12 +8,14 @@ import (
 	"github.com/kluthen/arch_gm/internal/version"
 )
 
+// @spec-link [[module_cli_commands]]
 var versionCommand = command{
 	name:    "version",
 	summary: "print the engine and API versions",
 	run:     runVersion,
 }
 
+// @spec-link [[module_cli_commands]]
 func runVersion(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	if err := fs.Parse(args); err != nil {

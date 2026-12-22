@@ -3,10 +3,7 @@ package traffic
 // The simulation's layout of any map (MS v0.5 §7.4, §8.1): the boxes'
 // order, the back edges, and each box's list of its classes.
 //
-// @spec-link [[specification_sim_box_order]]
 // @spec-link [[specification_sim_class_index]]
-// @spec-link [[specification_state_back_edges_section]]
-// @spec-link [[rule_circular_dependencies]]
 // @spec-link [[rule_box_used_twice_counts_twice]]
 // @spec-link [[rule_one_queue_per_box]]
 
@@ -28,6 +25,7 @@ type Layout struct {
 // calls graph's topological order; ties, and the choice inside a cycle, by
 // first reach (the trees' boxes in tree then step order); the boxes no
 // tree reaches last, in scenario order.
+// @spec-link [[specification_sim_box_order]]
 func NewLayout(s *scenario.Scenario) Layout {
 	n := len(s.Architecture.Boxes)
 	index := make(map[string]int, n) // lookup only, never iterated
@@ -97,6 +95,7 @@ func readCalls(n int, index map[string]int, trees [][]registry.JourneyStep) call
 
 // next is the box placed next: the first-reached remaining box waiting on
 // none; when every remaining box waits on another, the first-reached one.
+// @spec-link [[specification_sim_box_order]]
 func (cg *callGraph) next(placed []bool) int {
 	next, waiting := -1, -1
 	for b, r := range cg.rank {
@@ -126,12 +125,15 @@ func contains(s []int, v int) bool {
 
 // backEdge reports whether step n of path is a back edge: a call whose
 // box is placed at or before its caller's.
+// @spec-link [[rule_circular_dependencies]]
 func (l *Layout) backEdge(path []PathStep, n int) bool {
 	return n > 0 && l.pos[path[n].Box] <= l.pos[path[path[n].Caller].Box]
 }
 
 // HasCycle reports whether the scenario's calls graph has a cycle: some
 // call of a tree is a back edge, its box placed at or before its caller's.
+// @spec-link [[specification_state_back_edges_section]]
+// @spec-link [[rule_circular_dependencies]]
 func (l *Layout) HasCycle(s *scenario.Scenario) bool {
 	index := make(map[string]int, len(s.Architecture.Boxes)) // lookup only
 	for i, b := range s.Architecture.Boxes {

@@ -14,7 +14,6 @@ import (
 // reads are on the join types (player_reads.go).
 //
 // @spec-link [[specification_sim_site_api]]
-// @spec-link [[module_simulation]]
 
 // hardwareSection is the hardware's optional state section
 // (specification_hardware_state_section), the site package's Encode and
@@ -29,6 +28,7 @@ var hardwareSection = &optionalSection{
 // decodeHardware reads the hardware section, refusing a value out of its
 // range, then checks it against the boxes, sets the earliest pending
 // instant and derives the projection kept for hardware_rev.
+// @spec-link [[module_simulation]]
 func (g *Game) decodeHardware(d *decoder) {
 	if !g.hardware.Decode(d, g.tick) {
 		return
@@ -49,6 +49,7 @@ func (g *Game) decodeHardware(d *decoder) {
 // that calls it for the others; then hands them to the hardware
 // (site.Hardware.OpenReach), which sets the boxes' reach flags as it
 // replans. It runs once the segments are built.
+// @spec-link [[module_simulation]]
 func buildReach(g *Game) {
 	if !g.hardware.HasHardware() {
 		return

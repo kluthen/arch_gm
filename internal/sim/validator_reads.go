@@ -1,6 +1,5 @@
 package sim
 
-// @spec-link [[rule_felt_on_whole_customer_state]]
 // @spec-link [[rule_validator_report_per_segment]]
 // @spec-link [[rule_validator_customer_warnings]]
 
@@ -49,6 +48,7 @@ func (g *Game) recordFailure(i int) {
 // customerSections are the optional sections holding the customers' state:
 // which segments are active, their memories, the reputation, the signals'
 // delay lines, the contract accounts with their term means, the pushes.
+// @spec-link [[rule_felt_on_whole_customer_state]]
 var customerSections = []customerSection{
 	{activeSection, market.SaveParts.EncodeActive},
 	{memoriesSection, market.SaveParts.EncodeMemories},

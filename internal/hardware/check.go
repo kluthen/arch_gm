@@ -1,10 +1,6 @@
 package hardware
 
-// @spec-link [[module_hardware_catalogue]]
-// @spec-link [[req_hardware_catalogue]]
-// @spec-link [[specification_hardware_kind_registries]]
 // @spec-link [[rule_failure_rate_presets]]
-// @spec-link [[specification_hardware_rate_fields]]
 
 import (
 	"fmt"
@@ -64,6 +60,7 @@ func (fs Faults) Error() string {
 // ranges: the fields every model has, those of them the kind's terms take,
 // then the kind's own fields from its entry. A model is checked against it,
 // and the game master's reference of kinds can be generated from it.
+// @spec-link [[specification_hardware_kind_registries]]
 func Spec(kind registry.Entry[registry.PartKind]) registry.Spec {
 	t := kind.Impl.Terms()
 	price := "the price at order"
@@ -124,6 +121,7 @@ func bandSpec(unit registry.CurveUnit) registry.Spec {
 // scenario, against its kind's fields and ranges in the part kinds
 // registry, and returns it with every fault found. A model with a fault is
 // not to be used.
+// @spec-link [[module_hardware_catalogue]]
 func Check(kinds *registry.Registry[registry.PartKind], raw registry.Raw) (Model, Faults) {
 	if raw.Kind != registry.RawBlock {
 		return Model{}, Faults{{Line: raw.Line, Msg: "a model is a mapping of its fields"}}
@@ -153,6 +151,7 @@ func Check(kinds *registry.Registry[registry.PartKind], raw registry.Raw) (Model
 }
 
 // build reads the checked fields into a model; a field refused is absent.
+// @spec-link [[specification_hardware_rate_fields]]
 func build(entry registry.Entry[registry.PartKind], b registry.Block) Model {
 	m := Model{
 		ID: b["id"].Text, Kind: entry.Name, Label: b["label"].Text,
@@ -214,6 +213,7 @@ func curveOf(v registry.Value) Curve {
 // rules are a model's checks beyond its fields' types and ranges: the id's
 // form, the label's length, the curves' bands, and a source or an
 // assumption behind the numbers.
+// @spec-link [[module_hardware_catalogue]]
 func rules(entry registry.Entry[registry.PartKind], m Model, b registry.Block, raw registry.Raw) Faults {
 	var faults Faults
 	add := func(path, msg string) {

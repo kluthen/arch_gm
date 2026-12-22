@@ -1,11 +1,10 @@
 package monitoring
 
-// @spec-link [[specification_state_encoding]]
-
 import "github.com/kluthen/arch_gm/internal/sim/codec"
 
 // Encode writes the alerts section: the rules in the order they were set,
 // each as its id, its condition as set and its alert's state.
+// @spec-link [[specification_state_encoding]]
 func (m *Monitoring) Encode(e *codec.Encoder) {
 	e.Int(int64(len(m.rules)))
 	for i := range m.rules {
@@ -19,6 +18,7 @@ func (m *Monitoring) Encode(e *codec.Encoder) {
 // Decode reads what Encode writes, refusing a rule set twice or past the
 // most a game holds. The conditions are read as text only: CheckRules checks
 // them, once the rest of the state is read.
+// @spec-link [[specification_state_encoding]]
 func (m *Monitoring) Decode(d *codec.Decoder) {
 	n := d.Count(17)
 	if d.Err() == nil && n > MaxAlertRules {
@@ -43,6 +43,7 @@ func (m *Monitoring) Decode(d *codec.Decoder) {
 // state. It is called once the segments' active flags are read, which the
 // encoding holds after the rules: a rule may watch a segment activated in
 // play.
+// @spec-link [[specification_state_encoding]]
 func (m *Monitoring) CheckRules(d *codec.Decoder) {
 	for i := range m.rules {
 		r := &m.rules[i]

@@ -1,11 +1,5 @@
 package cli
 
-// @spec-link [[api_player_client]]
-// @spec-link [[req_player_cli]]
-// @spec-link [[rule_player_only_mode]]
-// @spec-link [[req_blocking_wait]]
-// @spec-link [[rule_denials_visible_but_blocked]]
-
 import (
 	"context"
 	"errors"
@@ -63,6 +57,7 @@ func newGameCall(c command, e *env, onGame bool) *gameCall {
 // parse checks player-only mode on the raw command line, parses it with
 // from least to most arguments, and resolves the server. ok false means
 // the command is over with status, before any request.
+// @spec-link [[api_player_client]]
 func (g *gameCall) parse(args []string, least, most int) (pos []string, status int, ok bool) {
 	if refused, json := g.playerOnlyGuard(args); refused != "" {
 		g.jsonSeen = json
@@ -93,6 +88,7 @@ func (g *gameCall) parse(args []string, least, most int) (pos []string, status i
 // --view omniscient, and so is a missing ARCHGM_SERVER, rather than the
 // default address. It returns why, "" when nothing is refused, and
 // whether --json was given.
+// @spec-link [[rule_player_only_mode]]
 func (g *gameCall) playerOnlyGuard(args []string) (refused string, asJSON bool) {
 	if !playerOnly() {
 		return "", false
@@ -129,6 +125,7 @@ func (g *gameCall) playerOnlyGuard(args []string) (refused string, asJSON bool) 
 // gameID is the game the command acts on: --game, else ARCHGM_GAME, else
 // the server's only unfinished game, read from one listing. None or
 // several is a usage error naming them, with no other request sent.
+// @spec-link [[api_player_client]]
 func (g *gameCall) gameID(ctx context.Context) (string, int, bool) {
 	if *g.game != "" {
 		return *g.game, exitOK, true
@@ -171,6 +168,7 @@ func (g *gameCall) fail(err error) int {
 }
 
 // refused reports a refusal, the server's or the guard's: status 1.
+// @spec-link [[rule_denials_visible_but_blocked]]
 func (g *gameCall) refused(se *session.Error) int {
 	fmt.Fprintf(g.e.stderr, "archgm %s: %v\n", g.c.fullName(), se)
 	if g.json() {

@@ -13,28 +13,11 @@
 // the free bay's row, and "Rebuild array" sent once with no parameters,
 // none of them under Actions; a reinstall's and a boot's progress line;
 // owned hardware's size and share; and nothing on a cloud box.
-// @test-link [[rule_ui_offers_exactly_the_listing]]
-// @test-link [[rule_availability_widened_by_offers]]
-// @test-link [[rule_resize_price_shown_first]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[rule_ui_holds_no_rule]]
-// @test-link [[specification_game_screen_modes]]
-// @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_rebuild_array_action]]
-// @test-link [[rule_site_box_never_resized]]
-// @test-link [[rule_hardware_work_shown_on_box]]
-// @test-link [[rule_array_levels_and_states]]
 // @test-link [[rule_swap_part_action]]
 // @test-link [[rule_install_part_action]]
-// @test-link [[specification_ui_v04_screen_slots]]
 // v0.5: the DISK gauge and its capacity, a NAS's DISK alone, cloud object
 // storage "not monitored", the Data part, the resize offer's disk in use and
 // its too-small marks with the refusal behind them, object storage's bill.
-// @test-link [[rule_disk_gauge_host_metric]]
-// @test-link [[rule_resize_offer_shows_disk_usage]]
-// @test-link [[rule_player_view_costs_block]]
-// @test-link [[rule_object_storage_kind]]
-// @test-link [[specification_ui_v05_store_slices]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -296,6 +279,7 @@ describe("the Box tab", () => {
     );
   });
 
+  // @test-link [[rule_ui_holds_no_rule]]
   it("shows the box's header, specs, price and share from the server's figures", async () => {
     serve();
     const { screen } = screenFor({});
@@ -314,6 +298,7 @@ describe("the Box tab", () => {
     expect(w.text()).toContain("No alert rules on this box.");
   });
 
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
   it("offers exactly the listing's actions for the box, in its order", async () => {
     serve();
     const { screen, model } = screenFor({});
@@ -341,6 +326,8 @@ describe("the Box tab", () => {
     expect(w.find('[data-part="locked"]').text()).toBe("⋯ More actions locked");
   });
 
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
+  // @test-link [[rule_availability_widened_by_offers]]
   it("shows unlocked actions and sizes in place, keeps the chosen size, and drops the locked entry", async () => {
     // screens/box-details, Components and Content: Unlocked in place; Locked entry.
     serve();
@@ -442,6 +429,7 @@ describe("the Box tab", () => {
     expect(shown).toContainEqual({ tab: "alerts", newRuleOn: "app" });
   });
 
+  // @test-link [[specification_game_screen_modes]]
   it("shows no actions panel while watching, and the progress still", async () => {
     serve();
     const { screen, model } = screenFor({ lease: null });
@@ -474,6 +462,7 @@ describe("the Box tab", () => {
     expect(rereads).toEqual(expect.arrayContaining(["state", "actions"]));
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("shows a refused action's words under its control and never resends it", async () => {
     const { posts } = serve(() =>
       json({ api: 1, code: "already_pending", message: "an action is pending on app" }, 409),
@@ -626,6 +615,7 @@ describe("the Box tab", () => {
     expect(dialog()?.querySelector(".dialog-head")?.textContent).toBe("Resize App server");
   });
 
+  // @test-link [[rule_resize_price_shown_first]]
   it("opens the resize confirmation with both sizes, sends nothing on Cancel, the size on Resize", async () => {
     const { posts } = serve();
     const { screen } = screenFor({});
@@ -769,6 +759,7 @@ describe("the Box tab", () => {
     });
   });
 
+  // @test-link [[specification_game_screen_modes]]
   it("disables the controls while reconnecting, with the hint", async () => {
     serve();
     const { screen, model } = screenFor({});
@@ -844,6 +835,7 @@ describe("the Box tab", () => {
     },
   );
 
+  // @test-link [[specification_game_screen_modes]]
   it("reads a failed chart again in Game left, with no hint", async () => {
     const fetch = vi.fn(async () =>
       json({ api: 1, error: { code: "internal_error", message: "boom" } }, 500),
@@ -997,6 +989,8 @@ describe("the Box tab's hardware", () => {
     expect(w.find('[data-part="hardware"]').exists()).toBe(false);
   });
 
+  // @test-link [[rule_site_box_never_resized]]
+  // @test-link [[specification_ui_v04_screen_slots]]
   it("shows the site, the array and the parts in order, between the gauges and the actions", async () => {
     serve();
     const { screen } = hardwareScreen();
@@ -1064,6 +1058,7 @@ describe("the Box tab's hardware", () => {
     expect(document.activeElement).toBe(panel);
   });
 
+  // @test-link [[specification_ui_v04_screen_slots]]
   it("words a site on shared premises, and a state nobody can see as not known", async () => {
     serve();
     const { screen } = hardwareScreen();
@@ -1079,6 +1074,7 @@ describe("the Box tab's hardware", () => {
     }
   });
 
+  // @test-link [[rule_array_levels_and_states]]
   it("words each array state with its chip", async () => {
     serve();
     const cases = [
@@ -1098,6 +1094,7 @@ describe("the Box tab's hardware", () => {
     }
   });
 
+  // @test-link [[rule_hardware_work_shown_on_box]]
   it("shows the box's rebuild with its bar and end, even when not known, and no progress line", async () => {
     serve();
     const { screen, model } = hardwareScreen();
@@ -1143,6 +1140,7 @@ describe("the Box tab's hardware", () => {
     expect(hw(w).find('[data-part="rebuild-end"]').exists()).toBe(false);
   });
 
+  // @test-link [[rule_hardware_work_shown_on_box]]
   it("shows a reinstall and a boot in the progress line at the top", async () => {
     serve();
     const { screen, model } = hardwareScreen();
@@ -1168,6 +1166,7 @@ describe("the Box tab's hardware", () => {
     expect(w.find('[data-part="progress"] p').text()).toBe("Booting · up at 01:02:00 UTC");
   });
 
+  // @test-link [[rule_rebuild_array_action]]
   it("sends Rebuild array at once with no parameters, with its hint, and keeps focus on it", async () => {
     const { posts } = serve();
     const { screen, rereads } = hardwareScreen();
@@ -1233,6 +1232,7 @@ describe("the Box tab's hardware", () => {
     expect(hw(w).find('[data-part="more-toggle"]').exists()).toBe(true);
   });
 
+  // @test-link [[specification_ui_v04_screen_slots]]
   it("opens one repair form at a time in the Hardware part", async () => {
     serve();
     const { screen } = hardwareScreen();
@@ -1246,6 +1246,7 @@ describe("the Box tab's hardware", () => {
     expect(hw(w).find('[data-place="app"] [data-part="doers"]').exists()).toBe(true);
   });
 
+  // @test-link [[rule_player_view_costs_block]]
   it("words owned hardware's size and share without a hosting charge", async () => {
     serve();
     const { screen } = hardwareScreen();
@@ -1267,6 +1268,7 @@ describe("an object storage's gauges", () => {
     metrics: { cpu: 0, mem: 0, disk: 0 },
   });
 
+  // @test-link [[rule_object_storage_kind]]
   it("holds no cpu or mem gauge nor history, even when the state carries them", async () => {
     serve();
     const { screen } = screenFor({
@@ -1395,6 +1397,7 @@ function v05Screen(over: Partial<GameModel> = {}) {
 }
 
 describe("the Box tab's disk and data", () => {
+  // @test-link [[rule_disk_gauge_host_metric]]
   it("shows a database's CPU, MEM and DISK, DISK's range line naming the capacity", async () => {
     serve();
     const { screen } = v05Screen({
@@ -1426,6 +1429,8 @@ describe("the Box tab's disk and data", () => {
     expect(w.find('[data-metric="disk"] .gauge-label').find("button.term").exists()).toBe(false);
   });
 
+  // @test-link [[rule_disk_gauge_host_metric]]
+  // @test-link [[specification_ui_v05_store_slices]]
   it("reads DISK as no data, the capacity kept, while its box is down", async () => {
     serve();
     const s = v05State();
@@ -1466,6 +1471,7 @@ describe("the Box tab's disk and data", () => {
     expect(w.find('[data-part="rules"]').text()).toContain("Alert rules on this box: 1");
   });
 
+  // @test-link [[rule_object_storage_kind]]
   it("shows a NAS's DISK alone, never an empty gauges panel, with its owned specs", async () => {
     serve();
     const { screen } = v05Screen({
@@ -1492,6 +1498,7 @@ describe("the Box tab's disk and data", () => {
     expect(w.find('[data-part="data"]').text()).toContain("No data stored yet.");
   });
 
+  // @test-link [[rule_object_storage_kind]]
   it("says cloud object storage is not monitored, with no gauge and no history", async () => {
     serve();
     const { screen } = v05Screen();
@@ -1516,6 +1523,7 @@ describe("the Box tab's disk and data", () => {
     );
   });
 
+  // @test-link [[specification_ui_v05_store_slices]]
   it("lists the data a database holds by name, never by size", async () => {
     serve();
     const { screen } = v05Screen();
@@ -1534,6 +1542,7 @@ describe("the Box tab's disk and data", () => {
 });
 
 describe("the resize offer's disk in use", () => {
+  // @test-link [[rule_resize_offer_shows_disk_usage]]
   it("shows the disk in use and marks a size too small, disabled and never hidden", async () => {
     serve();
     const { screen } = v05Screen();
@@ -1554,6 +1563,7 @@ describe("the resize offer's disk in use", () => {
     expect((select.element as HTMLSelectElement).value).toBe("db-3");
   });
 
+  // @test-link [[rule_resize_offer_shows_disk_usage]]
   it("marks nothing and says no data when the gauge has none", async () => {
     serve();
     const { screen } = v05Screen({
@@ -1612,6 +1622,8 @@ describe("the resize offer's disk in use", () => {
     expect(rows[4]).toEqual(["Disk in use", "31 GB of 50 GB", "31 GB of 100 GB"]);
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
+  // @test-link [[rule_resize_offer_shows_disk_usage]]
   it("words a refused resize, the server's backstop, in words", async () => {
     serve(() =>
       json({ api: 1, code: "disk_too_small", message: "too small", path: "params.size" }, 409),
@@ -1642,6 +1654,7 @@ describe("the Costs tab's object storage row", () => {
   const row = (w: ReturnType<typeof mount>) =>
     w.findAll('table[data-table="hosting"] tbody tr').find((r) => r.text().startsWith("Backups"))!;
 
+  // @test-link [[rule_player_view_costs_block]]
   it("shows the month-to-date estimate with its mark before the 1st", async () => {
     serve();
     const { screen } = costsScreen({ month_to_date: "9.48", estimate: true });

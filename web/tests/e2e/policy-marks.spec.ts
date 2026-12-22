@@ -7,14 +7,7 @@
 // holds as many policies as it can. Each screen is scanned with axe; the
 // fixtures fail any test whose page reports a Content-Security-Policy
 // violation.
-// @test-link [[rule_ui_offers_exactly_the_listing]]
-// @test-link [[rule_ui_holds_no_rule]]
 // @test-link [[rule_set_policy_action]]
-// @test-link [[rule_backup_policy]]
-// @test-link [[rule_broken_backup]]
-// @test-link [[rule_continuous_backup]]
-// @test-link [[specification_v05_durability_view]]
-// @test-link [[specification_ui_v05_durability_slices]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test, type Cli } from "./fixtures";
 
@@ -45,6 +38,9 @@ async function runTo(cli: Cli, instant: string): Promise<void> {
 }
 
 test.describe("the policy rows' marks", () => {
+  // @test-link [[rule_ui_holds_no_rule]]
+  // @test-link [[rule_continuous_backup]]
+  // @test-link [[specification_v05_durability_view]]
   test("a continuous policy's chip reads stopped while its target is unreachable", async ({
     page,
     cli,
@@ -67,6 +63,9 @@ test.describe("the policy rows' marks", () => {
     await expect(row.locator('[data-line="shipping-stopped"]')).toHaveCount(0);
   });
 
+  // @test-link [[rule_broken_backup]]
+  // @test-link [[specification_v05_durability_view]]
+  // @test-link [[specification_ui_v05_durability_slices]]
   test("a revealed broken backup marks every policy of its data until one is saved", async ({
     page,
     cli,
@@ -101,6 +100,9 @@ test.describe("the policy rows' marks", () => {
 });
 
 test.describe("the policy cap", () => {
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
+  // @test-link [[rule_backup_policy]]
+  // @test-link [[specification_ui_v05_durability_slices]]
   test("New policy… is inert with its reason while the game holds as many as it can", async ({
     page,
   }) => {

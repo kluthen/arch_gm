@@ -1,16 +1,7 @@
 package scenario
 
-// @spec-link [[entity_scenario]]
-// @spec-link [[req_scenario_structure]]
-// @spec-link [[req_scenario_contract]]
-// @spec-link [[specification_daily_batch_queue_entry]]
 // @spec-link [[rule_payroll_last_working_day]]
-// @spec-link [[rule_anniversary_billing]]
-// @spec-link [[specification_scenario_third_parties]]
-// @spec-link [[specification_scenario_workloads]]
-// @spec-link [[specification_scenario_box_data]]
 // @spec-link [[specification_scenario_caps]]
-// @spec-link [[specification_object_storage_component]]
 
 import (
 	"slices"
@@ -24,6 +15,7 @@ import (
 // every default filled in. Only the loader builds one, from a file that
 // passed stages 1 to 3 of validation. Its fields follow the file's order,
 // which is the canonical JSON's and the schema's.
+// @spec-link [[entity_scenario]]
 type Scenario struct {
 	Format   string // always FormatName
 	Version  int64  // always one of the versions this engine reads
@@ -96,6 +88,7 @@ type Architecture struct {
 
 // ThirdParty is a node outside the service whose traffic enters it through
 // an inbound workload naming it as its source.
+// @spec-link [[specification_scenario_third_parties]]
 type ThirdParty struct {
 	ID    string
 	Label string
@@ -104,6 +97,7 @@ type ThirdParty struct {
 // Workload is traffic that is not a customer journey: a call tree and the
 // driver saying when and how much of it arrives. Source is the third party
 // it comes from, empty for internal traffic.
+// @spec-link [[specification_scenario_workloads]]
 type Workload struct {
 	ID     string
 	Label  string
@@ -114,6 +108,7 @@ type Workload struct {
 
 // Driver is a workload's driver: its kind and the kind's parameters,
 // defaults filled in (the registry's workload drivers).
+// @spec-link [[specification_scenario_workloads]]
 type Driver struct {
 	Kind   string
 	Params registry.Block
@@ -121,6 +116,7 @@ type Driver struct {
 
 // Data is the data a database box holds: its id, named data.<id>
 // wherever something refers to it, and its size at the start.
+// @spec-link [[specification_scenario_box_data]]
 type Data struct {
 	ID string
 	GB float64
@@ -160,6 +156,7 @@ type Box struct {
 // that the loader fills them and the canonical JSON leaves them out there.
 //
 // @spec-link [[rule_object_storage_kind]]
+// @spec-link [[specification_object_storage_component]]
 func BoxParams(c registry.Entry[registry.Component], onSite bool) registry.Spec {
 	if !onSite || c.Impl == nil || len(c.Impl.Profile().SiteDefaults) == 0 {
 		return c.Params
@@ -255,6 +252,7 @@ const ModelNoSignals = "none"
 
 // BillingAnniversary is the billing model whose customers pay on their own
 // date (MS v0.3 §9.2): a segment with it gives its scenario day-level cash.
+// @spec-link [[rule_anniversary_billing]]
 const BillingAnniversary = "anniversary"
 
 // BillingContractInvoice is the contract segments' billing model, whose
@@ -266,6 +264,7 @@ const BillingContractInvoice = "contract_invoice"
 // scenario's games (MS v0.3 §9.1): it has an anniversary or
 // contract_invoice segment or a last_working_day expense line. Only such a
 // scenario's games have a daily batch.
+// @spec-link [[specification_daily_batch_queue_entry]]
 func (s *Scenario) DayLevelCash() bool {
 	for _, e := range s.Economy.RecurringExpenses {
 		if e.Due == DueLastWorkingDay {

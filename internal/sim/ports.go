@@ -1,10 +1,6 @@
 package sim
 
-// @spec-link [[specification_sim_registry_ports]]
 // @spec-link [[api_registry_entry_interfaces]]
-// @spec-link [[api_entry_state_access]]
-// @spec-link [[api_hardware_game_surface]]
-// @spec-link [[specification_offer_effects_registry]]
 
 import (
 	"fmt"
@@ -32,6 +28,8 @@ type eventOrigin struct {
 // entryGame is the registry.Game an entry is handed, and who is making the
 // change. A change made through the player's is the player's own; one made
 // through an event's is no one's.
+// @spec-link [[specification_sim_registry_ports]]
+// @spec-link [[api_entry_state_access]]
 type entryGame struct {
 	g      *Game
 	player bool
@@ -49,6 +47,7 @@ type entryGame struct {
 }
 
 // The five ports entryGame is, each one an entry may ask for alone.
+// @spec-link [[specification_sim_registry_ports]]
 var (
 	_ registry.BoxesPort     = (*entryGame)(nil)
 	_ registry.HardwarePort  = (*entryGame)(nil)
@@ -64,6 +63,8 @@ func (e *entryGame) Tick() int64                        { return e.g.tick }
 func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.fleet.State(box) }
 func (e *entryGame) BoxSize(box int) string             { return e.g.fleet.Size(box) }
 func (e *entryGame) BootTime(box int) time.Duration     { return e.g.fleet.BootTime(box) }
+
+// @spec-link [[api_entry_state_access]]
 func (e *entryGame) Change(box int, c registry.BoxChange) {
 	e.g.changeBox(box, c, e.g.tick, e.player)
 	e.last, e.changed = c, true
@@ -73,6 +74,7 @@ func (e *entryGame) Change(box int, c registry.BoxChange) {
 // notice. Each runs a command of the site hardware, then hands on its facts
 // (afterSite).
 
+// @spec-link [[api_hardware_game_surface]]
 func (e *entryGame) FailPart(part int) bool {
 	n := len(e.g.hardware.Facts())
 	effect := e.g.hardware.FailPart(part)
@@ -101,6 +103,7 @@ func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, mod
 
 // CutPower cuts the site's power, a drawn duration drawn on the stream of
 // the event being fired and its occurrence.
+// @spec-link [[api_hardware_game_surface]]
 func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
 	effect := e.g.hardware.Power().CutPower(site, e.g.schedule.drawDuration(e.origin, d), e.g.tick)
@@ -112,6 +115,7 @@ func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 
 // StartOutage starts a network outage at the site, a drawn duration drawn
 // on the stream of the event being fired and its occurrence.
+// @spec-link [[api_hardware_game_surface]]
 func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
 	effect := e.g.hardware.Power().StartOutage(site, e.g.schedule.drawDuration(e.origin, d), e.g.tick)
@@ -249,6 +253,8 @@ func (e *entryGame) mustAct(box int) string {
 // expense lines, the availability, the added objectives) instead of
 // applying it: what other sections hold (cash, accounts, segments, pushes)
 // is then left to them and to the consistency pass.
+// @spec-link [[specification_sim_registry_ports]]
+// @spec-link [[specification_offer_effects_registry]]
 type effectGame struct {
 	g      *Game
 	k      int
@@ -317,6 +323,7 @@ func (e *effectGame) UnlockModels(models []string) {
 
 // StartPush starts the push at once with no delay; a delayed one starts
 // from an event-class queue entry derived from the accepted offer.
+// @spec-link [[specification_offer_effects_registry]]
 func (e *effectGame) StartPush(segment string, p registry.Push, delay time.Duration) {
 	if e.derive || delay > 0 {
 		return

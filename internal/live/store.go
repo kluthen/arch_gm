@@ -1,8 +1,5 @@
 package live
 
-// @spec-link [[specification_server_data_directory]]
-// @spec-link [[rule_server_writes_saves]]
-// @spec-link [[rule_server_reloads_unfinished_games]]
 // @spec-link [[specification_snapshot_validity]]
 
 import (
@@ -25,12 +22,14 @@ const (
 )
 
 // GamesDir is where a data directory keeps its games.
+// @spec-link [[specification_server_data_directory]]
 func GamesDir(data string) string { return filepath.Join(data, "games") }
 
 // SavePath is game id's save in data directory data.
 func SavePath(data, id string) string { return filepath.Join(GamesDir(data), id+saveSuffix) }
 
 // LogPath is game id's live log in data directory data.
+// @spec-link [[specification_server_data_directory]]
 func LogPath(data, id string) string { return filepath.Join(GamesDir(data), id+logSuffix) }
 
 // persist writes the game's save, atomically, and with snapshot the
@@ -38,6 +37,7 @@ func LogPath(data, id string) string { return filepath.Join(GamesDir(data), id+l
 // save, so that the snapshot on disk always names one of the save's
 // checkpoints. Without a data directory it does nothing. A failure is
 // logged: the game goes on, and its next save is written all the same.
+// @spec-link [[rule_server_writes_saves]]
 func (g *Game) persist(snapshot bool) {
 	if g.d.opt.Data == "" {
 		return
@@ -84,6 +84,7 @@ func parseGameFile(name string) (gameFile, bool) {
 // saves use, and holds every unfinished save there, loaded with the
 // snapshot beside it when it is valid, each game stopped until its player
 // joins. A save that cannot be read or loaded is logged and left as it is.
+// @spec-link [[rule_server_reloads_unfinished_games]]
 func (d *Driver) reload() error {
 	if d.opt.Data == "" {
 		return nil

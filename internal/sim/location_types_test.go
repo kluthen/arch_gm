@@ -1,7 +1,5 @@
 package sim
 
-// @test-link [[entity_parameter_specification]]
-
 import (
 	"testing"
 	"time"
@@ -13,6 +11,7 @@ import (
 // parameter type is either one the encoder writes (an integer, a word, a
 // text, a Boolean) or one it refuses by panic, and a type added to
 // registry.Types without a ruling here fails (ISS-008).
+// @test-link [[entity_parameter_specification]]
 func TestEncodeActionParamsEveryParameterType(t *testing.T) {
 	written := map[registry.Type]registry.Value{
 		registry.Integer:    {Type: registry.Integer, Int: 3},

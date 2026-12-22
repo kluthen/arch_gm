@@ -6,8 +6,6 @@
 // instant is the server's. A part, a site and a supplier are named by
 // their labels in the view. The inventory's parts are hardware parts,
 // apart from the store's read parts (stores/game.ts's Part).
-// @spec-link [[specification_ui_v04_store_slices]]
-// @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { State } from "./api/types.gen";
@@ -38,6 +36,7 @@ export function siteOf(state: Hardware | null, id: string): Site | undefined {
 }
 
 /** A site's label in the view; its id when the view does not hold it. */
+// @spec-link [[specification_ui_v04_store_slices]]
 export function siteLabel(state: Hardware | null, id: string): string {
   return siteOf(state, id)?.label ?? id;
 }
@@ -125,11 +124,13 @@ export function playerLocation(state: Hardware | null): PlayerLocation | undefin
 }
 
 /** The listing's entries targeting one part: its row's actions, in the listing's order. */
+// @spec-link [[specification_ui_v04_store_slices]]
 export function partEntries(actions: Listing, part: string): ActionEntry[] {
   return listingEntries(actions, "part").filter((a) => a.target === part);
 }
 
 /** The listing's entries targeting one site: the Site tab's actions, in the listing's order. */
+// @spec-link [[specification_ui_v04_store_slices]]
 export function siteEntries(actions: Listing, site: string): ActionEntry[] {
   return listingEntries(actions, "site").filter((a) => a.target === site);
 }

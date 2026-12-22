@@ -1,12 +1,6 @@
 package sim
 
-// @spec-link [[specification_objective_mode]]
-// @spec-link [[rule_objective_status]]
-// @spec-link [[rule_objectives_added_by_offers]]
 // @spec-link [[specification_offer_effects_registry]]
-// @spec-link [[rule_objective_customers_lost_at_most]]
-// @spec-link [[rule_objective_account_renews]]
-// @spec-link [[specification_push_prospects_lost_count]]
 
 import (
 	"fmt"
@@ -92,6 +86,7 @@ func (os *objectives) build() error {
 
 // newObjective is a scenario objective, or one an offer adds, as the game
 // judges it.
+// @spec-link [[specification_objective_mode]]
 func (os *objectives) newObjective(o scenario.Objective) (objective, error) {
 	e, err := os.set.Objectives.Lookup(o.Kind)
 	if err != nil {
@@ -133,6 +128,7 @@ func (os *objectives) newObjective(o scenario.Objective) (objective, error) {
 // its mode resolved as at load. A keep cash objective held during a period
 // joins the cash checks; a counting one whose period started by the
 // acceptance takes its count then, unless decoding derives it.
+// @spec-link [[rule_objectives_added_by_offers]]
 func (os *objectives) add(ov registry.ObjectiveValue, answered int64, derive bool) {
 	at := os.clock.Instant(answered)
 	params := registry.Block{}
@@ -159,12 +155,14 @@ func (os *objectives) add(ov registry.ObjectiveValue, answered int64, derive boo
 
 // decided reports whether the renewal objective's renewal was decided at
 // this tick.
+// @spec-link [[rule_objective_account_renews]]
 func (os *objectives) decided(o *objective) bool {
 	return os.market.Accounts().DecidedAt(o.seg, o.acc)
 }
 
 // sinceStep takes, before tick t runs, the count of each pending counting
 // objective whose period starts at t, after the start.
+// @spec-link [[rule_objective_customers_lost_at_most]]
 func (os *objectives) sinceStep(t int64) {
 	var in *registry.ObjectiveInputs
 	for i := range os.list {
@@ -181,6 +179,7 @@ func (os *objectives) sinceStep(t int64) {
 
 // counting reports whether the objective keeps a count taken at its
 // period's start: a counting kind's period starting after the start.
+// @spec-link [[rule_objective_customers_lost_at_most]]
 func counting(o *objective) bool {
 	return o.counter != nil && o.mode == registry.ModeDuring && o.first > 0
 }
@@ -203,6 +202,8 @@ type judgment struct {
 //
 // It is one function, so that an objective with nothing to judge costs one
 // call a tick.
+// @spec-link [[specification_objective_mode]]
+// @spec-link [[rule_objective_account_renews]]
 func (os *objectives) judge(i int, j *judgment) ObjectiveStatus {
 	o := &os.list[i]
 	if o.status != ObjectivePending {
@@ -270,6 +271,7 @@ func (os *objectives) holds(o *objective, j *judgment) bool {
 
 // giveUp leaves the objectives still pending unresolved, the game having
 // ended.
+// @spec-link [[rule_objective_status]]
 func (os *objectives) giveUp() {
 	for i := range os.list {
 		if os.list[i].status == ObjectivePending {
@@ -342,6 +344,7 @@ func (os *objectives) decodeSince(d *decoder) {
 
 // pushPeriod sets an objective judged over a push to its push's ticks: from
 // the event's tick to the minute's end that converts its last arrivals.
+// @spec-link [[specification_push_prospects_lost_count]]
 func (os *objectives) pushPeriod(o *objective) {
 	start, end := os.book.pushSpan(o.push)
 	o.first = start
@@ -359,6 +362,7 @@ type PushPeriod struct {
 
 // ObjectivePush is objective i's push period, ok false when the objective
 // is not judged over a push.
+// @spec-link [[specification_push_prospects_lost_count]]
 func (v objectiveReads) ObjectivePush(i int) (PushPeriod, bool) {
 	os := v.os
 	if i < 0 || i >= len(os.list) || os.list[i].mode != registry.ModePush {

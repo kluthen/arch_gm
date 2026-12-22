@@ -1,7 +1,5 @@
 package content
 
-// @spec-link [[rule_backup_button]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // backup is the action `backup`: it runs a policy now, outside its
@@ -25,8 +23,10 @@ func (backup) Apply(registry.Game, int, registry.Block) {
 func (backup) OnPolicy() {}
 
 // RunsNow marks backup as running its policy now.
+// @spec-link [[rule_backup_button]]
 func (backup) RunsNow() {}
 
+// @spec-link [[rule_backup_button]]
 func backupEntry() registry.Entry[registry.Action] {
 	return registry.Entry[registry.Action]{
 		Name:   "backup",

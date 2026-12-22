@@ -1,12 +1,7 @@
 package market
 
 // @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_segment_minute_pipeline]]
-// @spec-link [[specification_segment_minute_integrals]]
 // @spec-link [[rule_segment_minute_order]]
-// @spec-link [[rule_segment_feels_weighted_journeys]]
-// @spec-link [[rule_journey_requires_another]]
-// @spec-link [[rule_reputation]]
 
 import (
 	"fmt"
@@ -23,6 +18,7 @@ import (
 
 // recoverReputation recovers the company's reputation by a minute, the
 // first stage of the market's minute at tick t.
+// @spec-link [[rule_reputation]]
 func (ss *segments) recoverReputation(t int64) error {
 	ss.reputation.Minute()
 	return detmath.CheckFinite(t, "minute", "reputation", ss.reputation.Level)
@@ -51,11 +47,13 @@ func (ss *segments) noteBadService(i int, t int64, in customers.MinuteInputs) er
 }
 
 // satisfaction runs segment i's satisfaction model for the minute.
+// @spec-link [[specification_segment_minute_pipeline]]
 func (ss *segments) satisfaction(i int, in customers.MinuteInputs) { ss.list[i].SatisfactionMinute(in) }
 
 // churn takes the customers churn lost from segment i, then emits
 // customers_lost; an anniversary segment's billing-day groups follow. It
 // returns what was lost.
+// @spec-link [[specification_segment_minute_pipeline]]
 func (ss *segments) churn(i int, t int64, in customers.MinuteInputs) customers.Lost {
 	s := &ss.list[i]
 	lost := s.ChurnMinute(in)
@@ -71,6 +69,8 @@ func (ss *segments) churn(i int, t int64, in customers.MinuteInputs) customers.L
 // acquisition adds the customers segment i won, at the company's reputation
 // as it is now, then emits customers_won; an anniversary segment's sign-ups
 // join its groups.
+// @spec-link [[specification_segment_minute_pipeline]]
+// @spec-link [[rule_reputation]]
 func (ss *segments) acquisition(i int, t int64, in customers.MinuteInputs) {
 	s := &ss.list[i]
 	in.Reputation = ss.reputation.Level
@@ -127,6 +127,7 @@ func (ss *segments) recordMinute() {
 }
 
 // resetMinute empties every minute integral for the next minute.
+// @spec-link [[specification_segment_minute_integrals]]
 func (ss *segments) resetMinute() {
 	for i := range ss.list {
 		s := &ss.list[i]
@@ -164,6 +165,7 @@ func (ss *segments) askDemands(now time.Time, tr *traffic.Traffic) {
 // demand asks traffic for the journey its demand d of the tick: d itself
 // without a requirement; with one, d · m_j, the rest kept as the journey's
 // blocked requests β_j.
+// @spec-link [[rule_journey_requires_another]]
 func (j *journey) demand(tr *traffic.Traffic, d float64) { j.beta = tr.Ask(j.tree, d) }
 
 // addMinute adds the tick to the segments' minute integrals: per journey
@@ -172,6 +174,8 @@ func (j *journey) demand(tr *traffic.Traffic, d float64) { j.beta = tr.Ask(j.tre
 // the tick.
 //
 // @spec-link [[entity_flow_minute_integrals]]
+// @spec-link [[specification_segment_minute_integrals]]
+// @spec-link [[rule_segment_feels_weighted_journeys]]
 func (ss *segments) addMinute(t int64, tr *traffic.Traffic) error {
 	for i := range ss.list {
 		s := &ss.list[i]
@@ -203,6 +207,7 @@ func (ss *segments) addMinute(t int64, tr *traffic.Traffic) error {
 // Σ λ_j · err_j; a journey that requires another adds its blocked requests
 // as failed ones, e_j += λ_1 + β_j, errE_j += λ_1 · err_j + β_j, and to its
 // blocked count.
+// @spec-link [[specification_segment_minute_integrals]]
 func (j *journey) addJourneyMinute(o *flow.Output) {
 	if j.requires < 0 {
 		if o.Exposure {
@@ -225,6 +230,7 @@ func (j *journey) addJourneyMinute(o *flow.Output) {
 // buildJourneys reads a segment's journeys, their call trees and what each
 // requires. A step's box is one of the scenario's, by boxIndex, its caller
 // an earlier step; a box may be on a tree more than once.
+// @spec-link [[rule_journey_requires_another]]
 func buildJourneys(seg *segment, id string, js []registry.Journey, boxIndex func(id string) (int, bool)) error {
 	if len(js) == 0 {
 		return fmt.Errorf("sim: segment %s: no journey", id)

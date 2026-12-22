@@ -116,7 +116,6 @@ func v03Game(t *testing.T) (*scenario.Scenario, *sim.Game) {
 // in words; receivables and upcoming; each objective's mode, as written or
 // its default.
 //
-// @test-link [[req_player_view]]
 // @test-link [[specification_v03_view_documents]]
 // @test-link [[rule_objective_on_or_during]]
 func TestV03StateDocument(t *testing.T) {
@@ -256,7 +255,6 @@ func TestV03Result(t *testing.T) {
 // catalogue until the offer is accepted; the omniscient view lists it from
 // the start (req_player_view: the entries the scenario makes available).
 //
-// @test-link [[req_player_view]]
 // @test-link [[rule_unavailable_actions_absent]]
 func TestLockedSizeOutOfPlayerCatalogue(t *testing.T) {
 	src := v03Scenario

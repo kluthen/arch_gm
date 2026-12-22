@@ -3,9 +3,8 @@
 // scenario loader names the engine in its format version refusal.
 package version
 
-// @spec-link [[module_internal_packages]]
-
 // The versions archgm version prints.
+// @spec-link [[module_internal_packages]]
 const (
 	EngineVersion = "0.5.2"
 	APIVersion    = "1"

@@ -1,11 +1,5 @@
 package customers
 
-// @spec-link [[req_contract_segments]]
-// @spec-link [[rule_renewal_by_draw]]
-// @spec-link [[rule_renewal_outcome]]
-// @spec-link [[rule_renewal_outlook]]
-// @spec-link [[specification_contract_account_state]]
-
 import (
 	"time"
 
@@ -54,6 +48,7 @@ type LogisticRenewal struct{ p LogisticRenewalParams }
 func NewLogisticRenewal(p LogisticRenewalParams) *LogisticRenewal { return &LogisticRenewal{p: p} }
 
 // P is the probability of renewing at R̄.
+// @spec-link [[rule_renewal_by_draw]]
 func (m *LogisticRenewal) P(rBar float64) float64 {
 	return m.p.RenewBase / (1 + detmath.Exp(-m.p.Steepness*(rBar-m.p.Threshold)))
 }
@@ -77,6 +72,7 @@ func RenewalInstant(started time.Time, months int64) time.Time {
 
 // RBar is what a renewal reads, R̄ = ½ · R_term + ½ · R: how the whole term
 // went, and how it ends.
+// @spec-link [[rule_renewal_by_draw]]
 func RBar(rTerm, r float64) float64 { return 0.5*rTerm + 0.5*r }
 
 // Term is an account's R_term accumulator over its current term: the sum
@@ -88,6 +84,7 @@ type Term struct {
 }
 
 // Add takes in one minute's R when the segment had traffic in it.
+// @spec-link [[specification_contract_account_state]]
 func (t *Term) Add(in MinuteInputs, r float64) {
 	if in.HasTraffic() {
 		t.Sum += r
@@ -121,6 +118,7 @@ const (
 )
 
 // Outlook is the account manager's read at p: at_risk below one half.
+// @spec-link [[rule_renewal_outlook]]
 func Outlook(p float64) string {
 	if p < 0.5 {
 		return OutlookAtRisk
@@ -137,6 +135,7 @@ const (
 
 // LostCause is why an account that did not renew at R̄ left: unhappy with
 // the service below the model's threshold, for other reasons otherwise.
+// @spec-link [[rule_renewal_outcome]]
 func LostCause(m Renewal, rBar float64) string {
 	if rBar < m.Threshold() {
 		return CauseUnhappy

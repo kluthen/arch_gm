@@ -1,8 +1,5 @@
 package monitoring
 
-// @test-link [[module_alert_engine]]
-// @test-link [[specification_sim_monitoring_source]]
-
 import (
 	"testing"
 
@@ -12,6 +9,7 @@ import (
 // fake is a source whose one figure the test sets.
 type fake struct{ v Value }
 
+// @test-link [[specification_sim_monitoring_source]]
 func (f *fake) Read(Ref, int64, bool) Value { return f.v }
 
 func newMonitoring(src Source) *Monitoring {
@@ -22,6 +20,7 @@ func newMonitoring(src Source) *Monitoring {
 	return m
 }
 
+// @test-link [[module_alert_engine]]
 func TestRuleFiresAndResolves(t *testing.T) {
 	f := &fake{Value{Data: true, Int: 3}}
 	m := newMonitoring(f)
@@ -56,6 +55,7 @@ func TestRuleFiresAndResolves(t *testing.T) {
 	}
 }
 
+// @test-link [[specification_sim_monitoring_source]]
 func TestScopeAndLookup(t *testing.T) {
 	m := newMonitoring(&fake{})
 	if i, ok := m.Lookup("secret"); !ok || i != 1 || m.InPlayerView(i) {

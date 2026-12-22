@@ -5,7 +5,6 @@ package durability
 // policies, an image size of its own, what the losses need, or a policy
 // action available or unlockable.
 //
-// @spec-link [[rule_state_encoded_only_when_present]]
 
 import (
 	"slices"
@@ -16,6 +15,7 @@ import (
 
 // Present tells whether scenario s makes the durability section present
 // before any offer or object storage does.
+// @spec-link [[rule_state_encoded_only_when_present]]
 func Present(s *scenario.Scenario) bool {
 	return len(s.Policies) > 0 || explicitImage(s) || usesLosses(s)
 }
@@ -24,6 +24,7 @@ func Present(s *scenario.Scenario) bool {
 // §22): a data with targets, a settle_after, or an event of kind
 // backup_broken, data_deleted, ransomware or region_outage (which, though
 // the spec names it with data_lost only, keeps its end in the section).
+// @spec-link [[rule_state_encoded_only_when_present]]
 func usesLosses(s *scenario.Scenario) bool {
 	if s.SettleAfter != 0 && s.SettleAfter != scenario.DefaultSettleAfter {
 		return true

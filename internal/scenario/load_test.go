@@ -104,8 +104,6 @@ func golden(t *testing.T, path string, got []byte) {
 // JSON loads back to the same value, byte-stable.
 //
 // @test-link [[entity_scenario]]
-// @test-link [[req_scenario_contract]]
-// @test-link [[req_scenario_structure]]
 // @test-link [[rule_scenario_canonical_json]]
 // @test-link [[specification_scenario_canonical_json]]
 func TestExampleLoadsAndRoundTrips(t *testing.T) {
@@ -207,7 +205,6 @@ func TestFormattingLeavesTheHashAlone(t *testing.T) {
 // not an integer, is refused too.
 //
 // @test-link [[rule_scenario_format_version]]
-// @test-link [[req_validator]]
 func TestFormatAndVersion(t *testing.T) {
 	reg := standIns(t)
 	f := one(t, findings(t, reg, edit(t, "version: 1", "version: 2"), Input{}), StageParse, CodeUnsupportedVersion, "version")
@@ -235,7 +232,6 @@ func TestFormatAndVersion(t *testing.T) {
 //
 // @test-link [[rule_unknown_rejected_with_known_list]]
 // @test-link [[rule_segment_traits_are_models]]
-// @test-link [[req_scenario_structure]]
 func TestUnknownNamesListWhatTheEngineKnows(t *testing.T) {
 	reg := standIns(t)
 	for _, c := range []struct {
@@ -267,10 +263,6 @@ func TestUnknownNamesListWhatTheEngineKnows(t *testing.T) {
 
 // Stage 2 refuses a missing field, a value of the wrong type, outside its
 // syntax or its range, and reports them all together in document order.
-//
-// @test-link [[req_scenario_structure]]
-// @test-link [[req_scenario_values]]
-// @test-link [[req_validator]]
 func TestSchemaStage(t *testing.T) {
 	reg := standIns(t)
 	for _, c := range []struct {
@@ -330,7 +322,6 @@ func TestSchemaStage(t *testing.T) {
 // 59, or written -00:00 is refused; checked through the segment kind's
 // parameter specification (spec D78).
 //
-// @test-link [[req_scenario_values]]
 // @test-link [[entity_parameter_specification]]
 func TestSegmentUTCOffset(t *testing.T) {
 	reg := standIns(t)
@@ -368,7 +359,6 @@ func TestPlainMergeValueIsText(t *testing.T) {
 // or too many bytes, or is not JSON.
 //
 // @test-link [[rule_scenario_input_bounded]]
-// @test-link [[req_scenario_contract]]
 func TestJSONInput(t *testing.T) {
 	reg := standIns(t)
 	c := canonical(t, reg, mustLoad(t, reg, readFile(t, example), Input{}))

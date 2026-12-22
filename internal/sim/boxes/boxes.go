@@ -5,10 +5,6 @@
 package boxes
 
 // @spec-link [[module_simulation]]
-// @spec-link [[specification_sim_boxes_api]]
-// @spec-link [[specification_sim_boxes_state_route]]
-// @spec-link [[req_box_states]]
-// @spec-link [[api_entry_state_access]]
 
 import (
 	"fmt"
@@ -74,6 +70,7 @@ type sensor struct {
 // Fleet is the boxes: their lookup by id, sizes, sensors and minute sums.
 // It holds no pointer to the game. A box's state is assigned by SetState
 // alone, which boxlife alone calls; loading a save sets it in Decode.
+// @spec-link [[specification_sim_boxes_api]]
 type Fleet struct {
 	boxes   []box
 	boxByID map[string]int // lookup only, never iterated
@@ -142,6 +139,8 @@ func (f *Fleet) Build(sizes []scenario.Size, boxes []scenario.Box, components *r
 // SetState puts box i in state st with a new generation, so that every
 // completion scheduled before is ignored: the one assignment of a box's
 // state outside loading a save, boxlife its only caller (the tests' forces are in force.go).
+// @spec-link [[specification_sim_boxes_state_route]]
+// @spec-link [[api_entry_state_access]]
 func (f *Fleet) SetState(i int, st registry.BoxState) {
 	b := &f.boxes[i]
 	b.state = st

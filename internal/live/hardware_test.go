@@ -96,7 +96,6 @@ func hardwareSetup(t *testing.T) (*fakeClock, *Game) {
 // is at or before the arrival returns arrived at once.
 //
 // @test-link [[rule_wait_returns_on_arrival]]
-// @test-link [[req_blocking_wait]]
 func TestWaitReturnsOnArrival(t *testing.T) {
 	clk, g := hardwareSetup(t)
 	ok(t, g.Join())

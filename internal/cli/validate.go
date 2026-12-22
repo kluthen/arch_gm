@@ -1,10 +1,7 @@
 package cli
 
-// @spec-link [[module_cli_commands]]
-// @spec-link [[req_headless_tools]]
 // @spec-link [[module_validate]]
 // @spec-link [[rule_validator_report_contents]]
-// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"
@@ -16,6 +13,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/validate"
 )
 
+// @spec-link [[module_cli_commands]]
 var validateCommand = command{
 	name:    "validate",
 	usage:   "<scenario.yaml> [--json] [--write] [--hardware <dir>]",
@@ -27,6 +25,8 @@ var validateCommand = command{
 // the JSON document; --write also stores the document as validation.json
 // beside a folder's scenario.yaml, whether the scenario is valid or not.
 // Exit status: 0 valid, 1 invalid, 2 usage or I/O error.
+// @spec-link [[module_cli_commands]]
+// @spec-link [[specification_hardware_directory]]
 func runValidate(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	asJSON := fs.Bool("json", false, "print the report as its JSON document")

@@ -1,9 +1,5 @@
 package hardware
 
-// @spec-link [[module_hardware_catalogue]]
-// @spec-link [[req_hardware_catalogue]]
-// @spec-link [[specification_hardware_directory]]
-
 import (
 	"errors"
 	"fmt"
@@ -58,6 +54,8 @@ func (c *Catalogue) Models() []Model {
 // MaxFiles model files, is an error and no catalogue. Otherwise the
 // catalogue holds every valid model, and the error, when some file is
 // invalid, is Faults: every fault of every invalid file, in file order.
+// @spec-link [[module_hardware_catalogue]]
+// @spec-link [[specification_hardware_directory]]
 func Load(dir string, kinds *registry.Registry[registry.PartKind], parse Parse) (*Catalogue, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -96,6 +94,7 @@ func Load(dir string, kinds *registry.Registry[registry.PartKind], parse Parse) 
 
 // ReadFile reads and checks one model file, whose id is its file name. A
 // file that cannot be read is an error; a refused one, Faults.
+// @spec-link [[module_hardware_catalogue]]
 func ReadFile(path string, kinds *registry.Registry[registry.PartKind], parse Parse) (Model, error) {
 	f, err := os.Open(path)
 	if err != nil {

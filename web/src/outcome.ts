@@ -2,7 +2,6 @@
 // the long form the result screen shows (Outcome Wording), and the result
 // a live end hands from the game screen to the result screen, so that the
 // result replaces the game screen with no read.
-// @spec-link [[rule_ui_shows_result_at_end]]
 // @spec-link [[module_ui_words]]
 import type { GameResult } from "./api/client";
 import type { EndMessage, State } from "./api/types.gen";
@@ -81,6 +80,7 @@ function reasonWords(result: ShownResult, objectives: OutcomeObjectives | undefi
  * sentence naming each further failure by its number ("On the same tick:
  * objective 1 failed."). Each part is shown in turn, with no separator.
  */
+// @spec-link [[rule_ui_shows_result_at_end]]
 export function outcomeLong(result: ShownResult, objectives?: OutcomeObjectives): Words[] {
   const words: Words[] = [reasonWords(result, objectives)];
   const further = result.failures.filter((code) => code !== result.reason);

@@ -1,14 +1,5 @@
 package sim
 
-// @spec-link [[req_winning_and_losing]]
-// @spec-link [[specification_objective_mode]]
-// @spec-link [[rule_objective_status]]
-// @spec-link [[rule_failures_on_one_tick_ordered]]
-// @spec-link [[rule_end_of_game_result]]
-// @spec-link [[rule_bankruptcy_below_overdraft]]
-// @spec-link [[rule_unbilled_hosting_reported]]
-// @spec-link [[rule_customers_not_won_tracked]]
-// @spec-link [[rule_cash_checks_on_any_day]]
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import (
@@ -38,6 +29,10 @@ const (
 // objectives in file order. A failure ends the game, lost; the objectives
 // it leaves pending are unresolved. On the last tick, a game not lost is
 // won when no objective failed.
+// @spec-link [[specification_objective_mode]]
+// @spec-link [[rule_failures_on_one_tick_ordered]]
+// @spec-link [[rule_bankruptcy_below_overdraft]]
+// @spec-link [[rule_cash_checks_on_any_day]]
 func (g *Game) checks(t int64, cash books.TickCash) {
 	last := t+1 == g.clock.EndTick()
 	bankrupt := len(cash.Failures) > 0 && cash.Failures[0].Bankrupt
@@ -74,6 +69,8 @@ func (g *Game) checks(t int64, cash books.TickCash) {
 
 // Result is the end-of-game result (MS §11.6): its player part, then the
 // omniscient part.
+// @spec-link [[rule_end_of_game_result]]
+// @spec-link [[rule_unbilled_hosting_reported]]
 type Result struct {
 	Outcome  string    // won or lost
 	Reason   string    // end, bankrupt or objective_failed:<index>
@@ -96,6 +93,7 @@ type Result struct {
 }
 
 // ObjectiveResult is one objective's status at the end.
+// @spec-link [[rule_objective_status]]
 type ObjectiveResult struct {
 	Index  int
 	Kind   string
@@ -103,6 +101,7 @@ type ObjectiveResult struct {
 }
 
 // SegmentResult is one segment's part of the player result.
+// @spec-link [[rule_customers_not_won_tracked]]
 type SegmentResult struct {
 	ID             string
 	CustomersStart int64

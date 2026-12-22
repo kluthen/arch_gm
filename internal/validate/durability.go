@@ -4,9 +4,7 @@ package validate
 // for them: each loss's achieved RPO and RTO, each tier objective's outcome
 // and the restores and tests that ended, in the idle run (MS v0.5 §15.3).
 //
-// @spec-link [[rule_validator_durability_warnings]]
 // @spec-link [[rule_validator_report_contents]]
-// @spec-link [[rule_restore_outcomes]]
 
 import (
 	"slices"
@@ -59,6 +57,7 @@ func (v *validator) policyFacts() ([]policyFact, error) {
 // durabilityWarnings adds, in the order of MS §23: each data no policy
 // protects, each tier no policy could meet, each policy whose estimate
 // exceeds the free space of a target, each carry_to that is no site.
+// @spec-link [[rule_validator_durability_warnings]]
 func durabilityWarnings(s *scenario.Scenario, facts []policyFact, add func(code, format string, args ...any)) {
 	for _, b := range s.Architecture.Boxes {
 		if b.Data == nil {
@@ -107,6 +106,7 @@ func hasSite(s *scenario.Scenario, id string) bool {
 // meets reports whether a policy's estimate meets the tier: its worst-case
 // RPO within the target, its restore within the RTO; a target of 0 asks
 // nothing, a restore that cannot end (−1) meets no RTO.
+// @spec-link [[rule_validator_durability_warnings]]
 func meets(t scenario.Targets, e sim.Estimate) bool {
 	if t.RPO > 0 && time.Duration(e.WorstRPOSeconds)*time.Second > t.RPO {
 		return false
@@ -158,6 +158,7 @@ type ReportDurability struct {
 // ReportLoss is a loss the idle run left in a data: when, how much, whether
 // it was settled, and by a restore, with its achieved RPO and RTO in
 // seconds (null without a restore) and the shock b it gave the customers.
+// @spec-link [[rule_restore_outcomes]]
 type ReportLoss struct {
 	Data       string  `json:"data"`
 	Time       string  `json:"time"`
@@ -177,6 +178,7 @@ type ReportTier struct {
 }
 
 // ReportRestore is a restore or test that ended in the idle run.
+// @spec-link [[rule_restore_outcomes]]
 type ReportRestore struct {
 	Time       string  `json:"time"`
 	Data       string  `json:"data"`

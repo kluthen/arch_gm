@@ -6,11 +6,6 @@
 // history, and the ledger, newest first. Every amount is the costs
 // block's, a frame's or a ledger entry's, written by the Formats: the
 // panel adds nothing up. The share bar's lengths are presentation.
-// @spec-link [[rule_player_view_costs_block]]
-// @spec-link [[rule_hardware_ledger_entry_kinds]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[req_ui_game_screen]]
-// @spec-link [[ui_game_screen_regions]]
 import { computed, useId } from "vue";
 import { amount, currencySymbol, gameInstant, rowTime } from "../../format";
 import { boxOf } from "../../boxes";
@@ -30,11 +25,13 @@ defineOptions({ name: "CostsTab" });
 
 const c = messages.costs;
 const screen = useGameScreen();
+// @spec-link [[ui_game_screen_regions]]
 const { model, store, wait, stale } = screen;
 const id = useId();
 
 const state = computed(() => model.state);
 const currency = computed(() => state.value?.scenario.currency ?? "USD");
+// @spec-link [[rule_ui_holds_no_rule]]
 const money = (decimal: string) => amount(decimal, currency.value);
 
 // --- The bill ---------------------------------------------------------------------
@@ -92,6 +89,7 @@ const hostingColumns: DataColumn[] = [
   { key: "price", label: c.perMonth, num: true },
 ];
 
+// @spec-link [[rule_player_view_costs_block]]
 const hostingRows = computed<DataRow[]>(() => {
   const s = state.value;
   if (s === null) return [];
@@ -178,6 +176,7 @@ const expenseDues = computed(() => {
   );
 });
 
+// @spec-link [[rule_player_view_costs_block]]
 const expenseRows = computed<DataRow[]>(() => {
   const s = state.value;
   if (s === null) return [];
@@ -238,6 +237,7 @@ interface LedgerLine {
   readonly known: boolean;
 }
 
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 const ledgerLines = computed<LedgerLine[]>(() =>
   [...model.ledger].reverse().map((e, i) => {
     const words = money(e.amount);

@@ -1,10 +1,5 @@
 package content
 
-// @spec-link [[rule_notice_kinds]]
-// @spec-link [[module_content]]
-// @spec-link [[rule_hardware_notice_kinds]]
-// @spec-link [[rule_backup_notices]]
-
 import (
 	"slices"
 
@@ -18,6 +13,7 @@ const (
 
 // entry is a notice kind's registry entry: its fields as data, its
 // documentation.
+// @spec-link [[module_content]]
 func entry(name string, kind registry.NoticeKind, summary, teaches, sees string) registry.Entry[registry.NoticeKind] {
 	return registry.Entry[registry.NoticeKind]{
 		Name: name, Params: registry.NoParams, Impl: kind,
@@ -27,6 +23,8 @@ func entry(name string, kind registry.NoticeKind, summary, teaches, sees string)
 
 // noticeKindEntries are the notice kinds: v0.1's, in the order of MS §11.7,
 // then v0.3's, then v0.4's (MS v0.4 §12).
+// @spec-link [[rule_notice_kinds]]
+// @spec-link [[module_content]]
 func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 	return slices.Concat(gameNoticeKinds(), businessNoticeKinds(), hardwareNoticeKinds(), backupNoticeKinds())
 }
@@ -136,6 +134,7 @@ func businessNoticeKinds() []registry.Entry[registry.NoticeKind] {
 }
 
 // hardwareNoticeKinds are v0.4's notice kinds, of the hardware.
+// @spec-link [[rule_hardware_notice_kinds]]
 func hardwareNoticeKinds() []registry.Entry[registry.NoticeKind] {
 	return []registry.Entry[registry.NoticeKind]{
 		entry("arrived_on_site", registry.NoticeKind{Fields: []string{"site"}},
@@ -209,6 +208,7 @@ func hardwareNoticeKinds() []registry.Entry[registry.NoticeKind] {
 }
 
 // backupNoticeKinds are the notice kinds of backups, restores and losses.
+// @spec-link [[rule_backup_notices]]
 func backupNoticeKinds() []registry.Entry[registry.NoticeKind] {
 	return []registry.Entry[registry.NoticeKind]{
 		entry("backup_failed", registry.NoticeKind{Fields: []string{"policy", "target", "reason"}},

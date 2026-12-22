@@ -4,8 +4,6 @@ package cli
 // restore offer's choices, the result's restore outcomes, and the estimate of
 // an unsaved policy (MS v0.5 §21).
 //
-// @spec-link [[specification_v05_durability_view]]
-// @spec-link [[rule_policy_estimate]]
 
 import (
 	"context"
@@ -44,6 +42,7 @@ func runGameEstimate(c command, args []string, e *env) int {
 
 // writeEstimate prints an estimate, a projection, one line for the policy
 // and one for each target.
+// @spec-link [[rule_policy_estimate]]
 func writeEstimate(w io.Writer, name string, e view.Estimate) {
 	fmt.Fprintf(w, "%s (a projection): a run moves %g GB, asking %g MB/s of a source that gives %g MB/s, %s; a restore from the latest copy takes %s; worst RPO %s\n",
 		name, e.RunGB, e.AskedMBs, e.SourceMBs, orNever(e.DiskSeconds), orNever(e.RestoreSeconds), spanText(e.WorstRPOSeconds))
@@ -77,6 +76,7 @@ func orNever(n *int64) string {
 // settings, estimate, next run, run in progress, window and last report,
 // each copy, each restore in progress, the outcomes, the removable disks and
 // the egress.
+// @spec-link [[specification_v05_durability_view]]
 func writeDurability(w io.Writer, z localTimes, d view.Document) {
 	b := d.Durability
 	if b == nil {
@@ -204,6 +204,7 @@ func boundsText(p avail.ParamChoice) string {
 
 // writePolicyOffer prints set_policy's offer: per what, its kinds, methods,
 // targets, test boxes and source rate, then the sites and the policy cap.
+// @spec-link [[specification_v05_durability_view]]
 func writePolicyOffer(w io.Writer, o *avail.PolicyOffer) {
 	for _, what := range o.Whats {
 		fmt.Fprintf(w, "\n  %s: kinds %s; methods %s; where %s", what.What, strings.Join(what.Kinds, ", "),
@@ -227,6 +228,7 @@ func writePolicyOffer(w io.Writer, o *avail.PolicyOffer) {
 // writeRestoreOffer prints a restore entry's choices: per what, its modes,
 // its copies, its windows and the boxes that can take a test, and a box's
 // reinstall.
+// @spec-link [[specification_v05_durability_view]]
 func writeRestoreOffer(w io.Writer, o *avail.RestoreOffer) {
 	for _, what := range o.Whats {
 		fmt.Fprintf(w, "\n  %s: modes %s", what.What, strings.Join(what.Modes, ", "))

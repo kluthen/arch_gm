@@ -8,11 +8,6 @@
 // of v0.2's MS §12, extended to offers), and each screen is scanned with
 // axe; the fixtures fail any test whose page reports a
 // Content-Security-Policy violation.
-// @test-link [[rule_ui_offers_exactly_the_listing]]
-// @test-link [[rule_offer_answer_actions]]
-// @test-link [[rule_offer_accept_decline_lapse]]
-// @test-link [[rule_offer_drops_speed_to_x1]]
-// @test-link [[ui_game_screen_regions]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -50,6 +45,7 @@ const answeredCard = (page: Page, offer: string) =>
   page.locator(`[data-part="offers-answered"] .offer-card[data-offer="${offer}"]`);
 
 /** The listing's answers to offers, read from the server as the page's origin. */
+// @test-link [[rule_ui_offers_exactly_the_listing]]
 async function listed(page: Page): Promise<Answer[]> {
   const entries = await page.evaluate(async (id) => {
     const r = await fetch(`/v1/games/${id}/actions`);
@@ -63,6 +59,7 @@ async function listed(page: Page): Promise<Answer[]> {
 }
 
 /** The answers the Offers tab offers, on every open card. */
+// @test-link [[rule_ui_offers_exactly_the_listing]]
 async function offered(page: Page): Promise<Answer[]> {
   return sorted(
     await openCards(page).evaluateAll((cards) =>
@@ -83,6 +80,7 @@ function sorted(answers: Answer[]): Answer[] {
 }
 
 /** The Offers tab offers exactly the listing's answers, read again until both agree. */
+// @test-link [[rule_ui_offers_exactly_the_listing]]
 async function expectParity(page: Page): Promise<void> {
   await expect(offersTab(page)).toHaveAttribute("aria-selected", "true");
   await expect(async () => {
@@ -104,6 +102,7 @@ async function scan(page: Page): Promise<void> {
 }
 
 /** Runs at x10,000 until an offer drops the speed back to x1. */
+// @test-link [[rule_offer_drops_speed_to_x1]]
 async function runToOffer(page: Page): Promise<void> {
   await speedOption(page, "x10,000").click();
   await expect(page.locator(".speed-reason")).toHaveText("Dropped to x1: an offer arrived.", {
@@ -113,6 +112,9 @@ async function runToOffer(page: Page): Promise<void> {
 }
 
 test.describe("offers", () => {
+  // @test-link [[rule_offer_answer_actions]]
+  // @test-link [[rule_offer_accept_decline_lapse]]
+  // @test-link [[ui_game_screen_regions]]
   test("one is accepted, one lapses, the tab offering the listing's answers throughout", async ({
     page,
   }) => {

@@ -66,7 +66,6 @@ func liveFrames(t *testing.T, s *session.Session, v view.View, ticks int64) []Me
 //
 // @test-link [[specification_omniscient_lanes_block]]
 // @test-link [[rule_omniscient_view_author_only]]
-// @test-link [[req_state_stream]]
 func TestOmniscientStreamCarriesLanes(t *testing.T) {
 	set := registries(t)
 	s := moreBoxesSession(t, set)

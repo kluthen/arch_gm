@@ -4,8 +4,6 @@
 // most, one in Projection mode below wide, then "+n"), and the game's
 // start and end dates over its progress line. Every figure is replaced as
 // frames come, with no tween; it is not a live region.
-// @spec-link [[req_ui_game_screen]]
-// @spec-link [[rule_ui_legible_when_projected]]
 import { computed } from "vue";
 import { display } from "../display";
 import { gameDate, gameInstant, localTime, utcOffset } from "../format";
@@ -22,6 +20,7 @@ const { model } = useGameScreen();
 const wide = useWide();
 
 const state = computed(() => model.state);
+// @spec-link [[rule_ui_legible_when_projected]]
 const shownCount = computed(() => (display.value === "projection" && !wide.value ? 1 : 2));
 
 const locals = computed(() => {

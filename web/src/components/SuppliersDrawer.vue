@@ -9,9 +9,6 @@
 // opener. It reads the view and the listing the game screen holds and
 // re-reads nothing of its own; it keeps one New Repair Ticket form open at
 // a time.
-// @spec-link [[specification_ui_v04_screen_slots]]
-// @spec-link [[req_supplier_interface]]
-// @spec-link [[req_ui_sites_and_hardware]]
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import type { ActionEntry } from "../actions";
 import type { SuppliersRequest } from "../gameScreen";
@@ -24,6 +21,7 @@ import { ticketsOf } from "../suppliers";
 import SupplierCard from "./SupplierCard.vue";
 import TermTip from "./TermTip.vue";
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 const props = defineProps<{
   /** Where the drawer was asked to open: its top, a repair ticket, or a new repair ticket. */
   request: SuppliersRequest;
@@ -132,6 +130,7 @@ watch(() => state.value?.tickets, focusNew, { flush: "post" });
 
 // --- Where the drawer opens -------------------------------------------------------------
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 function apply(request: SuppliersRequest): void {
   switch (request.at) {
     case "top":
@@ -173,6 +172,7 @@ function apply(request: SuppliersRequest): void {
 onMounted(() => apply(props.request));
 watch(() => props.request, apply, { flush: "post" });
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 function onEscape(event: KeyboardEvent): void {
   if (event.defaultPrevented) return;
   emit("close");

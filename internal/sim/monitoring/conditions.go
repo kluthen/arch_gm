@@ -1,8 +1,5 @@
 package monitoring
 
-// @spec-link [[specification_alert_conditions]]
-// @spec-link [[rule_alert_condition_forms]]
-
 import (
 	"fmt"
 	"math"
@@ -79,6 +76,7 @@ func invalid(text, reason string) *ConditionError {
 // name is [a-z][a-z0-9-]*, then optionally a dot and [a-z][a-z0-9_]*; a
 // limit is an optional minus sign, digits, and optionally a point and
 // digits. Text outside this syntax is refused with invalid_condition.
+// @spec-link [[specification_alert_conditions]]
 func ParseCondition(text string) (Condition, error) {
 	c := Condition{Text: text, Observable: -1}
 	n := nameLength(text)
@@ -155,6 +153,8 @@ func allDigits(s string) bool {
 }
 
 // CheckCondition checks a condition in a scope (CheckConditionIn).
+// @spec-link [[specification_alert_conditions]]
+// @spec-link [[rule_alert_condition_forms]]
 func (m *Monitoring) CheckCondition(text string, omniscient bool) (Condition, error) {
 	c, err := ParseCondition(text)
 	if err != nil {
@@ -248,6 +248,8 @@ func readLimit(s string, u Unit) (int64, error) {
 // exactly (a number as its binary64 against the limit's); a threshold
 // against no data is false; =nodata is true exactly when the value is no
 // data.
+// @spec-link [[specification_alert_conditions]]
+// @spec-link [[rule_alert_condition_forms]]
 func (c Condition) Holds(v Value) bool {
 	if c.Observable < 0 {
 		panic(fmt.Sprintf("sim: condition %q judged unchecked", c.Text))

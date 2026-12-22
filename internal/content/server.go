@@ -1,11 +1,9 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
-// @spec-link [[module_content]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // server is the component `server` (MS §11.1): the application server.
+// @spec-link [[module_content]]
 func server() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Name: "server",

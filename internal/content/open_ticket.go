@@ -1,10 +1,6 @@
 package content
 
-// @spec-link [[rule_open_ticket_action]]
-// @spec-link [[req_supplier_interface]]
 // @spec-link [[rule_shared_premises_network_is_the_landlords]]
-// @spec-link [[api_hardware_action_entries]]
-// @spec-link [[rule_listing_target_kind]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -29,18 +25,24 @@ func (openTicket) Apply(registry.Game, int, registry.Block) {
 }
 
 // Targets is a part.
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[rule_listing_target_kind]]
 func (openTicket) Targets() []registry.TargetKind { return []registry.TargetKind{registry.TargetPart} }
 
 // AvailableOn a part that has a supplier and no ticket open on it.
+// @spec-link [[rule_open_ticket_action]]
 func (openTicket) AvailableOn(v registry.HardwareView, _ registry.TargetKind, part int) bool {
 	return v.Supplied(part) && !v.TicketOpen(part)
 }
 
 // ApplyOn opens the ticket, with about when it is given.
+// @spec-link [[rule_open_ticket_action]]
+// @spec-link [[api_hardware_action_entries]]
 func (openTicket) ApplyOn(g registry.Game, _ registry.TargetKind, part int, p registry.Block) {
 	g.OpenTicket(part, p[paramAbout].Text)
 }
 
+// @spec-link [[rule_open_ticket_action]]
 func openTicketEntry() registry.Entry[registry.Action] {
 	return registry.Entry[registry.Action]{
 		Name: "open_ticket",

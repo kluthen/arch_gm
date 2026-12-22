@@ -3,9 +3,6 @@
 // the words depend on it, turned into the words to show. This module
 // decides words only: where they are shown, and any read that follows a
 // refusal, are the screen's; nothing here resends a request.
-// @spec-link [[module_ui_words]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[specification_ui_v05_store_slices]]
 import { fill, messages, type MessageValues } from "./messages";
 
 /**
@@ -102,6 +99,7 @@ const m = messages.refusals;
  * error code enum): its own words, or the unknown refusal's where the
  * design says so.
  */
+// @spec-link [[module_ui_words]]
 export const wordings: Readonly<Record<string, Wording>> = {
   action_unavailable: (_refused, context) =>
     words(context.op === "offer-answer" ? m.offerClosed : m.actionUnavailable),
@@ -171,6 +169,7 @@ export const wordings: Readonly<Record<string, Wording>> = {
       refused,
     ),
   not_firing: () => words(m.notFiring),
+  // @spec-link [[specification_ui_v05_store_slices]]
   disk_too_small: (refused, context) =>
     withValues(
       m.diskTooSmall,
@@ -240,6 +239,8 @@ export const wordings: Readonly<Record<string, Wording>> = {
  * the unknown refusal's words; so do words that need a value the context
  * does not give.
  */
+// @spec-link [[module_ui_words]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 export function refusalWords(refused: RefusedRequest, context: RefusalContext = {}): Refusal {
   const code = refused.code;
   const wording = code !== undefined && Object.hasOwn(wordings, code) ? wordings[code] : undefined;
@@ -275,6 +276,7 @@ export function fieldWords(
  * not give, or one with no disk, leaves the disk out, and the refusal
  * then shows as the unknown one with the server's own message.
  */
+// @spec-link [[specification_ui_v05_store_slices]]
 export function diskTooSmallContext(
   box: string,
   size: string,

@@ -1,14 +1,6 @@
 package site
 
-// @spec-link [[specification_known_hardware_projection]]
-// @spec-link [[rule_hardware_rev_moves_on_known_change]]
-// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
-// @spec-link [[rule_hardware_health_sensor]]
-// @spec-link [[rule_hardware_work_shown_on_box]]
-// @spec-link [[req_hardware_player_view]]
 // @spec-link [[rule_player_reaches_site_box]]
-// @spec-link [[rule_absent_data_is_data]]
-// @spec-link [[specification_sim_site_front]]
 
 import (
 	"slices"
@@ -35,6 +27,7 @@ type HwObservable struct {
 // the next, both derived; dirty, set by a tick that may have changed the
 // projection; and, per box, whether its latest minute ended while the player
 // could not reach it. It reads every other type, none reads it.
+// @spec-link [[specification_sim_site_front]]
 type Known struct {
 	parts   *Parts
 	power   *Power
@@ -74,6 +67,7 @@ const (
 )
 
 // newKnown makes the known state, reading every other inner type.
+// @spec-link [[specification_sim_site_front]]
 func newKnown(parts *Parts, power *Power, reach *Reach, player *Player, orders *Orders, tickets *Tickets, work *Work) *Known {
 	return &Known{parts: parts, power: power, reach: reach, player: player, orders: orders, tickets: tickets, work: work}
 }
@@ -84,6 +78,7 @@ func (k *Known) hand(sc *scenario.Scenario, bx *boxes.Fleet) { k.block, k.boxes 
 // addObservables lists the hardware sensors' observables, sensors in
 // registry order. A hardware sensor grants nothing on a box: its
 // observables are its targets' (the game's observables).
+// @spec-link [[rule_hardware_health_sensor]]
 func (k *Known) addObservables(set *registry.Set) {
 	for _, e := range set.Sensors.Entries() {
 		if hs, ok := e.Impl.(registry.HardwareSensor); ok {
@@ -117,10 +112,12 @@ func (k *Known) Rev() (int64, bool) { return k.rev, k.on }
 
 // Unseen tells whether box i's latest minute ended while the player could
 // not reach it; false without hardware.
+// @spec-link [[rule_absent_data_is_data]]
 func (k *Known) Unseen(i int) bool { return k.on && k.unseen[i] }
 
 // SensorReaches tells whether the hardware sensor's data reach the player
 // from site k: the sensor covers it and the player reaches it.
+// @spec-link [[rule_hardware_health_sensor]]
 func (k *Known) SensorReaches(site int) bool {
 	return k.sensed[site] && k.reach.Reaches(k.player.At(), site)
 }
@@ -128,6 +125,7 @@ func (k *Known) SensorReaches(site int) bool {
 // KnownSite tells whether the state of site k's hardware is known to the
 // player: the site attended, or covered by the hardware sensor and reached
 // by the player.
+// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 func (k *Known) KnownSite(site int) bool {
 	return k.player.Attended(site) || k.SensorReaches(site)
 }
@@ -136,6 +134,7 @@ func (k *Known) KnownSite(site int) bool {
 // player's own (OwnAction); else, on a site box, the boot after the
 // player's swap wherever the site, and any other boot where the site is
 // known.
+// @spec-link [[rule_hardware_work_shown_on_box]]
 func (k *Known) ShownAction(i int) (OwnAction, bool) {
 	if a, ok := k.work.OwnAction(i); ok {
 		return a, true
@@ -166,6 +165,7 @@ func (k *Known) HardwareWord(on registry.TargetKind, target int) string {
 // MarkUnseen records, at a minute's end, which boxes the player cannot
 // reach, as r answers: their readings for that minute are no data in the
 // player view.
+// @spec-link [[rule_absent_data_is_data]]
 func (k *Known) MarkUnseen(r Reacher) {
 	if !k.on {
 		return
@@ -185,6 +185,8 @@ func (k *Known) TouchKnown() {
 
 // FollowKnown computes the projection after a tick that may have changed
 // it, and moves hardware_rev by one when it differs from the one kept.
+// @spec-link [[specification_known_hardware_projection]]
+// @spec-link [[rule_hardware_rev_moves_on_known_change]]
 func (k *Known) FollowKnown() {
 	if !k.on || !k.dirty {
 		return
@@ -218,6 +220,8 @@ func (k *Known) KeepKnown(r Reacher) {
 // of the rebuild, reinstall or boot the view shows. Lists are prefixed
 // with their length, so two projections are equal exactly when the player
 // could tell no difference.
+// @spec-link [[specification_known_hardware_projection]]
+// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 func (k *Known) Project(p []int64) []int64 {
 	p = k.player.project(p)
 	known := make([]bool, len(k.block.Sites))

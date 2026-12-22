@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# @spec-link [[rule_whole_game_checks_by_hand]]
 # @spec-link [[specification_whole_game_ui_step]]
 # make whole-game: the whole-game checks (MS §17.1, §17.2; v0.2 MS §12),
 # run by hand.
@@ -25,6 +24,7 @@ failed=0
 
 # step NAME OUTCOME: records a step's outcome (passed, failed, or empty,
 # with what it counted).
+# @spec-link [[rule_whole_game_checks_by_hand]]
 step() {
 	summary+=("$(printf '%-12s %s' "$1" "$2")")
 	case $2 in failed*) failed=1 ;; esac

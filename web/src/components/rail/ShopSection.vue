@@ -9,13 +9,6 @@
 // sends the count as typed, once, and shows a refusal in words, never
 // resent. The UI multiplies nothing and checks no count: the server's
 // price, lead time and bound are written as sent.
-// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
-// @spec-link [[rule_order_part_action]]
-// @spec-link [[rule_failure_curve_disclosure]]
-// @spec-link [[req_ui_sites_and_hardware]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { orderOption, sendAction, type ActionEntry } from "../../actions";
 import { amount, leadTime, wholeField } from "../../format";
@@ -66,6 +59,7 @@ const siteName = computed(() => siteLabel(state.value, props.site));
 const GROUPS = ["disk", "psu", "switch", "ups", "isp_line"] as const;
 
 const models = computed(() => shopModelsFor(state.value, props.site));
+// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
 const groups = computed(() =>
   GROUPS.map((kind) => ({
     kind,
@@ -73,6 +67,7 @@ const groups = computed(() =>
     models: models.value.filter((m) => m.mark === "shown" && m.kind === kind),
   })).filter((g) => g.models.length > 0),
 );
+// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
 const more = computed(() =>
   models.value.filter((m) => m.mark === "more" && (GROUPS as readonly string[]).includes(m.kind)),
 );
@@ -86,17 +81,21 @@ function figures(m: ShopModel): string | null {
   }
   return modelFigures(m, currency.value);
 }
+// @spec-link [[rule_ui_holds_no_rule]]
 const price = (m: ShopModel) =>
   m.kind === "isp_line"
     ? fill(s.monthly, { amount: amount(m.price, currency.value) })
     : amount(m.price, currency.value);
+// @spec-link [[rule_ui_holds_no_rule]]
 function lead(m: ShopModel): string | null {
   if (m.lead_time === undefined) return null;
   return fill(m.kind === "isp_line" ? s.installed : s.arrives, { lead: leadTime(m.lead_time) });
 }
+// @spec-link [[rule_failure_curve_disclosure]]
 const curve = (m: ShopModel) => (m.failure_curve === undefined ? null : curveRows(m.failure_curve));
 
 /** The listing's option for a model: its Order… control; none for a line or a model not offered. */
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const option = (m: ShopModel) =>
   m.kind === "isp_line" ? undefined : orderOption(props.entry, m.id);
 
@@ -114,6 +113,7 @@ watch(
 /** The count as the input holds it: v-model gives a number input's value as a number. */
 const count = ref<string | number>("1");
 const sending = ref(false);
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const refusal = ref<FieldWords | null>(null);
 const buttons = new Map<string, HTMLElement>();
 function setButton(modelId: string, el: unknown): void {
@@ -177,6 +177,8 @@ function countParam(): string | number {
   return wholeField(typed) ?? typed;
 }
 
+// @spec-link [[rule_order_part_action]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function place(): Promise<void> {
   const m = openModel.value;
   const entry = props.entry;

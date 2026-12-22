@@ -7,8 +7,6 @@ package durability
 // durability's types: the restores, which run the phases, read those and hand
 // each type the values it needs.
 //
-// @spec-link [[specification_sim_restore]]
-// @spec-link [[specification_sim_restore_state]]
 
 // restoreState is one restore or test, kept per box: the box it restores
 // into and the box whose data it is (the same, unless a test); its data, mode
@@ -16,6 +14,8 @@ package durability
 // chosen time; the share it covers; whether the copy was proved and is usable
 // (hidden); the tick it started and the loss it answers (the same, with no
 // loss told); the data's size then; and its phase, legs and way.
+// @spec-link [[specification_sim_restore]]
+// @spec-link [[specification_sim_restore_state]]
 type restoreState struct {
 	box, src int
 	test     bool
@@ -39,6 +39,7 @@ type restoreState struct {
 
 // restoreStage is a restore's phase state: its phase, the tick its start
 // ends, and whether its copy is paused.
+// @spec-link [[specification_sim_restore_state]]
 type restoreStage struct {
 	phase  restorePhase
 	end    int64
@@ -47,6 +48,7 @@ type restoreStage struct {
 
 // restoreLegs is a restore's leg state: the GB its copy leg and its log leg
 // move (the log replayed as much as it moved).
+// @spec-link [[specification_sim_restore_state]]
 type restoreLegs struct {
 	copyGB float64
 	logGB  float64
@@ -55,6 +57,7 @@ type restoreLegs struct {
 // restoreWay is how a restore's copy reaches its box: the log's target for a
 // point in time ("" for none), whether the copy is a dump's, and the
 // removable disk it reads (the part's index, −1 for none).
+// @spec-link [[specification_sim_restore_state]]
 type restoreWay struct {
 	logFrom string
 	dump    bool
@@ -72,6 +75,7 @@ func (r *restoreState) imageFits() bool {
 
 // restoring tells whether box i is restoring: a full or a point-in-time
 // restore into it, not a test.
+// @spec-link [[specification_sim_restore]]
 func (r *restoreState) restoring() bool { return !r.test && r.mode != restorePartial }
 
 // lossCover is restore r as the losses read it: its data, its copy's point,

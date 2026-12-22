@@ -5,11 +5,6 @@
 // name is taken, edited and deleted, and the words of each. Each screen is
 // scanned with axe; the fixtures fail any test whose page reports a
 // Content-Security-Policy violation.
-// @test-link [[rule_backup_policy]]
-// @test-link [[rule_policy_estimate]]
-// @test-link [[rule_set_policy_action]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[specification_v05_durability_view]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -32,6 +27,7 @@ async function select(page: Page, id: string, label: string): Promise<void> {
 }
 
 test.describe("the backups part", () => {
+  // @test-link [[specification_v05_durability_view]]
   test("shows the database's tier and the policies whose source it is", async ({ page }) => {
     await start(page);
     await select(page, "db", "Database");
@@ -54,6 +50,7 @@ test.describe("the backups part", () => {
 });
 
 test.describe("the policy editor", () => {
+  // @test-link [[rule_policy_estimate]]
   test("opens on a policy with the server's estimate beside its settings", async ({ page }) => {
     await start(page);
     await select(page, "db", "Database");
@@ -70,6 +67,9 @@ test.describe("the policy editor", () => {
     await expect(dialog(page)).toHaveCount(0);
   });
 
+  // @test-link [[rule_backup_policy]]
+  // @test-link [[rule_set_policy_action]]
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   test("creates a policy, and refuses a name already taken", async ({ page }) => {
     await start(page);
     await select(page, "db", "Database");

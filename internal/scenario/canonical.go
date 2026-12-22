@@ -1,10 +1,5 @@
 package scenario
 
-// @spec-link [[specification_scenario_canonical_json]]
-// @spec-link [[rule_scenario_canonical_json]]
-// @spec-link [[specification_scenario_canonical_v05_defaults]]
-// @spec-link [[rule_more_boxes_changes_nothing_for_old_games]]
-
 import (
 	"bytes"
 	"crypto/sha256"
@@ -25,6 +20,8 @@ import (
 // and every other number as a decimal string, no trailing newline. Loading
 // it gives the same scenario. The registries are the ones it was loaded
 // against; an entry they lack is an error.
+// @spec-link [[specification_scenario_canonical_json]]
+// @spec-link [[rule_scenario_canonical_json]]
 func Canonical(reg *registry.Set, s *Scenario) ([]byte, error) {
 	e := &encoder{reg: reg}
 	e.scenario(s)
@@ -36,6 +33,7 @@ func Canonical(reg *registry.Set, s *Scenario) ([]byte, error) {
 
 // Hash returns the scenario hash: the SHA-256 of its canonical JSON, as 64
 // lowercase hexadecimal digits.
+// @spec-link [[specification_scenario_canonical_json]]
 func Hash(reg *registry.Set, s *Scenario) (string, error) {
 	c, err := Canonical(reg, s)
 	if err != nil {
@@ -257,6 +255,7 @@ func (e *encoder) scenario(s *Scenario) {
 // size writes a size of the catalogue: a machine's fields for a component
 // with a processor, its price per GB-month for one without, and its disk
 // rates when they depart from its component's defaults (MS v0.5 §5).
+// @spec-link [[specification_scenario_canonical_v05_defaults]]
 func (e *encoder) size(z Size) {
 	var prof registry.Profile
 	if c, err := e.reg.Components.Lookup(z.For); err != nil {
@@ -307,6 +306,7 @@ func (e *encoder) policies(o *object, s *Scenario) {
 
 // architecture writes the map: boxes, lines, and the third parties and
 // workloads, written only when the file has them (MS v0.5 §5).
+// @spec-link [[specification_scenario_canonical_v05_defaults]]
 func (e *encoder) architecture(s *Scenario) {
 	a := e.open()
 	a.key("boxes").list(len(s.Architecture.Boxes), func(i int) { e.box(s, s.Architecture.Boxes[i]) })
@@ -419,6 +419,7 @@ func (e *encoder) fields(o *object, s registry.Spec, b registry.Block) {
 
 // atDefault reports whether a parameter left out at its default holds it:
 // whether its value and its default write the same text.
+// @spec-link [[rule_more_boxes_changes_nothing_for_old_games]]
 func (e *encoder) atDefault(p registry.Param, v registry.Value) bool {
 	def, ok := p.DefaultValue()
 	if !p.OmitDefault || !ok {

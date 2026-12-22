@@ -1,8 +1,5 @@
 package save_test
 
-// @test-link [[rule_reference_solutions_follow_model_changes]]
-// @test-link [[specification_session_replay]]
-
 import (
 	"errors"
 	"fmt"
@@ -25,6 +22,7 @@ import (
 // that now ends before the save's tick, or ends lost, is reported as a
 // reference solution that no longer wins, naming the new end: its tick,
 // instant, outcome and reason.
+// @test-link [[rule_reference_solutions_follow_model_changes]]
 func rerecordSolution(set *registry.Set, doc *save.Document) (*session.Session, []byte, error) {
 	s, cut, err := replayHeadless(set, doc, session.ReplayOptions{Rerecord: true})
 	var ee *session.EndedError
@@ -45,6 +43,7 @@ func rerecordSolution(set *registry.Set, doc *save.Document) (*session.Session, 
 	return s, cut, nil
 }
 
+// @test-link [[rule_reference_solutions_follow_model_changes]]
 func noLongerWins(tick int64, end, outcome, reason string) error {
 	return fmt.Errorf("the reference solution no longer wins: its game now ends at tick %d, %s, %s (%s); its scenario goes back to a playtest",
 		tick, end, outcome, reason)
@@ -54,6 +53,8 @@ func noLongerWins(tick int64, end, outcome, reason string) error {
 // that the game now goes bankrupt earlier, standing in for a model change,
 // is reported as no longer winning, naming the new end; the same save
 // under its own scenario re-records and still wins.
+// @test-link [[rule_reference_solutions_follow_model_changes]]
+// @test-link [[specification_session_replay]]
 func TestReferenceSolutionNoLongerWins(t *testing.T) {
 	set := registries(t)
 	end := strings.NewReplacer(`end:   "2027-02-05T00:00:00Z"`, `end:   "2027-02-01T06:00:00Z"`)

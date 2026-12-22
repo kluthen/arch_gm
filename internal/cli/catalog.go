@@ -1,12 +1,5 @@
 package cli
 
-// @spec-link [[req_generated_references]]
-// @spec-link [[specification_generated_references_layout]]
-// @spec-link [[rule_player_reference_names_no_scenario]]
-// @spec-link [[req_headless_tools]]
-// @spec-link [[req_hardware_catalogue]]
-// @spec-link [[user_story_game_master_adds_a_hardware_model]]
-
 import (
 	"encoding/json"
 	"errors"
@@ -31,6 +24,7 @@ var catalogCommand = command{
 	run:     runCatalog,
 }
 
+// @spec-link [[specification_generated_references_layout]]
 func runCatalog(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	audience := fs.String("audience", "gm", "who reads it: gm (the game master's catalogue), player (the player reference) "+
@@ -122,6 +116,8 @@ type refItem struct {
 // actions, sensors and notice kinds from the registries; everything else,
 // the business observables and the player's advice included, is the
 // generator's own text, and names no scenario.
+// @spec-link [[specification_generated_references_layout]]
+// @spec-link [[rule_player_reference_names_no_scenario]]
 func playerReference(s *registry.Set, table []command) []refSection {
 	var cmds []refItem
 	for _, c := range table {
@@ -398,6 +394,7 @@ type hwKind struct {
 // writeHardwareReferences reads the hardware catalogue and writes its two
 // references into out: the models by kind and the kinds' fields. An
 // invalid model file is reported and nothing is written.
+// @spec-link [[specification_generated_references_layout]]
 func writeHardwareReferences(set *registry.Set, dir, out, format, generated string, e *env) int {
 	cat, err := loadCatalogue(set, dir)
 	var faults hardware.Faults

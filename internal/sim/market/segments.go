@@ -1,13 +1,7 @@
 package market
 
-// @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_segment_minute_pipeline]]
-// @spec-link [[specification_flow_call_classes_from_journeys]]
-// @spec-link [[specification_segment_minute_integrals]]
 // @spec-link [[rule_segment_minute_order]]
-// @spec-link [[rule_segment_feels_weighted_journeys]]
-// @spec-link [[rule_inactive_segment]]
-// @spec-link [[req_segments_and_journeys]]
 // @spec-link [[rule_reputation]]
 // @spec-link [[module_customer_segment]]
 
@@ -113,6 +107,7 @@ type segment struct {
 // journeys and its minute's satisfaction, churn and acquisition, and the
 // company's reputation. It holds no game: what it reads is handed to it
 // when the game is built.
+// @spec-link [[specification_sim_market_front]]
 type segments struct {
 	list []segment
 	// reputation is the company's reputation (MS v0.3 §7.4), kept in every
@@ -251,6 +246,7 @@ func (s *segment) callsBox(box int) bool {
 
 // treesOn tells traffic whether segment s's trees are laid out: while it is
 // active.
+// @spec-link [[specification_flow_call_classes_from_journeys]]
 func (s *segment) treesOn(tr *traffic.Traffic) {
 	for k := range s.journeys {
 		tr.SetOn(s.journeys[k].tree, s.active)
@@ -260,6 +256,8 @@ func (s *segment) treesOn(tr *traffic.Traffic) {
 // minuteInputs is the segment's minute as it felt it: E_s = Σ_j w_j · E_j,
 // XE_s = Σ_j w_j · XE_j, and its own Asum_s. With one journey of weight 1
 // these are the single journey's sums, bit for bit.
+// @spec-link [[specification_segment_minute_integrals]]
+// @spec-link [[rule_segment_feels_weighted_journeys]]
 func (s *segment) minuteInputs() customers.MinuteInputs {
 	in := customers.MinuteInputs{Asum: s.asum}
 	for k := range s.journeys {
@@ -395,6 +393,7 @@ func (ss *segments) setWonOffer(i int, n int64) { ss.list[i].wonOffer = n }
 // join at once, counted in won and won_offer, billing as customers present
 // at the start do, an anniversary segment's billing days spread from the
 // activation's date.
+// @spec-link [[rule_inactive_segment]]
 func (ss *segments) activate(i int, tick int64, tr *traffic.Traffic) {
 	s := &ss.list[i]
 	s.active = true
@@ -417,6 +416,7 @@ func (s *segment) Adequacy() float64 { return s.adequacy }
 // minuteApdex is segment i's last minute's Apdex as it felt it, XE_s / E_s
 // (MS v0.3 §6.4); false for a minute without traffic and for a segment not
 // active.
+// @spec-link [[rule_segment_feels_weighted_journeys]]
 func (ss *segments) minuteApdex(i int) (float64, bool) {
 	s := &ss.list[i]
 	if !s.active {

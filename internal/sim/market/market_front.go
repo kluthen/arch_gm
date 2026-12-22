@@ -1,10 +1,5 @@
 package market
 
-// @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_segment_minute_pipeline]]
-// @spec-link [[rule_segment_minute_order]]
-// @spec-link [[rule_reputation]]
-
 import (
 	"fmt"
 	"time"
@@ -28,6 +23,9 @@ type segmentStage struct {
 // churn and acquisition as the single segment's minute did; signals runs the
 // segment's delay lines (signals.go); conversion converts the prospects of
 // the marketing pushes on the segment (push.go).
+// @spec-link [[specification_sim_market_front]]
+// @spec-link [[specification_segment_minute_pipeline]]
+// @spec-link [[rule_segment_minute_order]]
 var segmentPipeline = [...]segmentStage{
 	{"satisfaction", satisfactionStage},
 	{"signals", signalsStage},
@@ -70,6 +68,10 @@ func acquisitionStage(m *Market, i int, t int64, in customers.MinuteInputs) {
 // Apdex, then the pipeline's stages in order. What one segment's stage does
 // to the reputation reaches the segments after it the same minute. shocks
 // are each segment's data losses' shocks, by index, nil for none.
+// @spec-link [[specification_sim_market_front]]
+// @spec-link [[specification_segment_minute_pipeline]]
+// @spec-link [[rule_segment_minute_order]]
+// @spec-link [[rule_reputation]]
 func (m *Market) SegmentsMinute(t int64, shocks [][]float64) error {
 	if err := m.segs.recoverReputation(t); err != nil {
 		return err

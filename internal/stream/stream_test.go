@@ -120,7 +120,6 @@ func frames(msgs []Message) []*Frame {
 // never null; a frame whose span closes a minute has that one sample.
 //
 // @test-link [[specification_state_stream]]
-// @test-link [[req_state_stream]]
 func TestEmptySpanRepeatsTheLatestSample(t *testing.T) {
 	set := registries(t)
 	msgs, _, _ := cut(t, set, restartGame(t, set), view.Player, 10*time.Second)
@@ -207,7 +206,6 @@ func TestShortOutageShowsInTheMinimum(t *testing.T) {
 //
 // @test-link [[rule_frames_carry_span_aggregates]]
 // @test-link [[specification_state_stream]]
-// @test-link [[req_state_stream]]
 func TestOutageCountsItsMinutesWithoutData(t *testing.T) {
 	set := registries(t)
 	doc := restartGameBooting(t, set, "3m45s")
@@ -239,7 +237,6 @@ func TestOutageCountsItsMinutesWithoutData(t *testing.T) {
 // its end, as the state does then.
 //
 // @test-link [[specification_state_stream]]
-// @test-link [[req_state_stream]]
 func TestFrameCarriesSegmentsAndObjectives(t *testing.T) {
 	set := registries(t)
 	msgs, _, s := cut(t, set, restartGame(t, set), view.Player, time.Hour)
@@ -310,7 +307,6 @@ func TestHeadlessStreamIsAPureFunction(t *testing.T) {
 // The messages: hello first and end last, seq from 1 without a gap, every
 // journal entry once as its message, in tick order.
 //
-// @test-link [[req_state_stream]]
 // @test-link [[specification_state_stream]]
 func TestMessagesCarryTheJournals(t *testing.T) {
 	set := registries(t)
@@ -428,7 +424,6 @@ func TestStreamNeverImportsSim(t *testing.T) {
 // line.
 //
 // @test-link [[specification_state_stream]]
-// @test-link [[req_state_stream]]
 func TestSSEAndNDJSONCarryTheSameMessages(t *testing.T) {
 	set := registries(t)
 	msgs, nd, _ := cut(t, set, restartGame(t, set), view.Omniscient, 10*time.Minute)
@@ -472,7 +467,6 @@ func TestSSEAndNDJSONCarryTheSameMessages(t *testing.T) {
 // frame speeds, which no headless stream carries.
 //
 // @test-link [[specification_state_stream]]
-// @test-link [[req_state_stream]]
 func TestMessagesValidateAgainstTheSchema(t *testing.T) {
 	raw, err := os.ReadFile("../../schema/stream-v1.schema.json")
 	if err != nil {

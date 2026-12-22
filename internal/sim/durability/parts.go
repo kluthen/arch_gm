@@ -4,9 +4,6 @@ package durability
 // transfer meets where the decoder holds both its transfers and its source's
 // records.
 //
-// @spec-link [[specification_state_durability_section]]
-// @spec-link [[specification_sim_durability_save_parts]]
-// @spec-link [[rule_saves_resume_with_backups_in_flight]]
 
 import (
 	"slices"
@@ -26,6 +23,7 @@ type durabilityPart struct {
 
 // durabilityParts are the durability section's parts, in their byte order,
 // each named with its owner and its group.
+// @spec-link [[specification_sim_durability_save_parts]]
 var durabilityParts = [...]durabilityPart{
 	{ // policies, group 1
 		func(f *Front, e *encoder) { encodePolicies(e, f.records.policies) },
@@ -82,6 +80,7 @@ var durabilityParts = [...]durabilityPart{
 }
 
 // EncodeParts writes the durability section, part by part.
+// @spec-link [[specification_state_durability_section]]
 func (f *Front) EncodeParts(e *encoder) {
 	for _, p := range durabilityParts {
 		p.encode(f, e)
@@ -93,6 +92,9 @@ func (f *Front) EncodeParts(e *encoder) {
 // part by part until one refuses the save; then, once, what derives from the
 // parts: the transfers' trees in the flow's plan, in the visiting order, and
 // the stored totals.
+// @spec-link [[specification_state_durability_section]]
+// @spec-link [[specification_sim_durability_save_parts]]
+// @spec-link [[rule_saves_resume_with_backups_in_flight]]
 func (f *Front) DecodeParts(d *decoder) {
 	f.book.removeTrees(f.lo.Traffic)
 	f.records = records{loss: make([]dataLoss, f.lo.Disk.DataCount())}

@@ -1,11 +1,5 @@
 package cli
 
-// @spec-link [[specification_author_stop_conditions]]
-// @spec-link [[rule_run_stop_conditions]]
-// @spec-link [[rule_stepping_runs_past_alerts]]
-// @spec-link [[api_author_commands]]
-// @spec-link [[specification_offer_speed_wait_and_strides]]
-
 import (
 	"errors"
 	"fmt"
@@ -83,6 +77,7 @@ func conditionError(code, text, reason string) *session.Error {
 // run starts, in view v. A condition outside the forms of MS §14.8 is
 // refused with invalid_condition, one naming an observable outside the
 // view with unknown_observable.
+// @spec-link [[specification_author_stop_conditions]]
 func (a *authorGame) parseStop(text string, v view.View) (stopCondition, error) {
 	c := stopCondition{text: text, kind: stopAt}
 	now := a.s.Tick()
@@ -142,6 +137,7 @@ func (a *authorGame) parseStop(text string, v view.View) (stopCondition, error) 
 // runAuthorRun runs the game until the first tick after which a condition
 // holds, or the game ends. Every condition is checked before any tick is
 // stepped: a refused one leaves the save as it was.
+// @spec-link [[api_author_commands]]
 func runAuthorRun(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	var conds untils
@@ -190,6 +186,9 @@ func runAuthorRun(c command, args []string, e *env) int {
 // checkpoint, stopping on an alert only with alert; with a money condition,
 // also right after the tick the game's cash checks next run at: its next
 // cash batch, or an accepted offer's payment (spec D245).
+// @spec-link [[rule_run_stop_conditions]]
+// @spec-link [[rule_stepping_runs_past_alerts]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
 func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 	from := a.s.Tick()
 	before := len(a.s.Notices(from))
@@ -241,6 +240,8 @@ func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 
 // holds judges the condition after a stride that started at tick from,
 // when the notices at or after from numbered emitted.
+// @spec-link [[specification_author_stop_conditions]]
+// @spec-link [[rule_run_stop_conditions]]
 func (sc stopCondition) holds(a *authorGame, stop session.Stop, from int64, emitted int) bool {
 	switch sc.kind {
 	case stopAt:

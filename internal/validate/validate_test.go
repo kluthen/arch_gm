@@ -93,7 +93,6 @@ func refused(t testing.TB, o *Outcome, stage int, code, path string) scenario.Fi
 // satisfaction. Each event fired with effect in the idle run, and none in
 // the healthy run.
 //
-// @test-link [[req_validator]]
 // @test-link [[rule_felt_or_unnoticed_by_ablation]]
 // @test-link [[rule_event_declares_felt_or_unnoticed]]
 // @test-link [[module_validate]]
@@ -269,7 +268,6 @@ func TestAblationAtARenewalEnd(t *testing.T) {
 // error's tick, layer and quantity; an idle run that ends on another state
 // hash when repeated is not_deterministic.
 //
-// @test-link [[req_validator]]
 // @test-link [[module_validate]]
 func TestRunFailures(t *testing.T) {
 	reg := entries(t)
@@ -363,7 +361,6 @@ func TestRunFailures(t *testing.T) {
 // on a box a manual crash has already taken down. One the idle run ends
 // before is refused too.
 //
-// @test-link [[req_validator]]
 // @test-link [[module_validate]]
 //
 // @test-link [[rule_validator_events_fire_by_timing]]
@@ -617,8 +614,6 @@ func TestRunsInParallel(t *testing.T) {
 // The scenario-writing skill's YAML files pass validation as they stand,
 // against the game master's catalogue, so the game master starts from a
 // scenario the validator passes.
-//
-// @test-link [[user_story_game_master_writes_a_scenario]]
 func TestScenarioWritingFilesValidate(t *testing.T) {
 	set := entries(t)
 	cat := catalogue(t, set)

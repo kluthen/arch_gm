@@ -6,7 +6,6 @@
 // lanes up and compares ids and labels: no number of any lane's traffic
 // exists in the player's view, so none reaches this file, and every
 // strand is drawn at the same width.
-// @spec-link [[rule_lanes_exist_without_monitoring]]
 // @spec-link [[rule_dots_decorative_until_monitored]]
 // @spec-link [[specification_ui_v05_store_slices]]
 import type { Lane, RouteStep } from "../../lanes";
@@ -263,6 +262,7 @@ export interface Call {
 }
 
 /** The calls of the shown lanes, each lane's in call order. */
+// @spec-link [[rule_lanes_exist_without_monitoring]]
 export function callsOf(lanes: readonly Lane[], shown: readonly number[]): Call[] {
   return shown.flatMap((i) =>
     (lanes[i] as Lane).route.map((step, at) => ({ lane: i, place: at + 1, step })),

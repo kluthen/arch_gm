@@ -8,11 +8,8 @@
 // where it stands, and a site box's progress row says its array's known
 // trouble, its rebuild or its reinstall, with room kept for it whether used
 // or not; an unreachable box and a down one both show "no data", alike.
-// @spec-link [[rule_ui_reads_player_view_only]]
-// @spec-link [[rule_no_data_never_looks_like_zero]]
 // @spec-link [[rule_gauge_shows_last_and_band]]
 // @spec-link [[rule_absent_data_is_data]]
-// @spec-link [[req_ui_sites_and_hardware]]
 import type { State } from "../../api/types.gen";
 import { clockTime, memory, shortTime } from "../../format";
 import type { SiteArray } from "../../hardware";
@@ -395,6 +392,7 @@ const words = computed<BoxWords>(() => ({ onSite: onSite.value, price: props.pri
  * sensor gives its disk's busy share, so it is always "not monitored"; a
  * NAS has no CPU queue and no memory model, so it keeps DISK alone.
  */
+// @spec-link [[rule_ui_reads_player_view_only]]
 const shown = computed<MapBox>(() => {
   if (props.box.kind !== "object_storage") return props.box;
   if (!onSite.value) return { ...props.box, metrics: {} };
@@ -436,6 +434,7 @@ const unused = { visibility: "hidden" } as const;
 
 // Gap in span, held as the gauge holds it (screens/game, Gauge Values:
 // Held value): set by the last frame with a new sample.
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const gaps = ref<Record<string, boolean>>({});
 watch(
   () => props.readings,

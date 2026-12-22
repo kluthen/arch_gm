@@ -1,13 +1,5 @@
 package cli
 
-// @spec-link [[api_replay_command]]
-// @spec-link [[module_cli_commands]]
-// @spec-link [[req_headless_tools]]
-// @spec-link [[rule_replay_verifies_checkpoints]]
-// @spec-link [[rule_replay_events_and_rerecord]]
-// @spec-link [[specification_state_stream]]
-// @spec-link [[rule_stream_cadence]]
-
 import (
 	"bufio"
 	"bytes"
@@ -30,6 +22,8 @@ import (
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
+// @spec-link [[api_replay_command]]
+// @spec-link [[module_cli_commands]]
 var replayCommand = command{
 	name:    "replay",
 	usage:   "<save> [--verify] [--events] [--rerecord] [--stream <out.ndjson>] [--cadence <duration>] [--view player|omniscient] [--json]",
@@ -45,6 +39,10 @@ var replayCommand = command{
 // in the view asked at --cadence of game time, as NDJSON, and leaves the
 // rest of the output as it is. Exit status: 0 success, 1 a save refused or
 // a divergence, 2 usage or I/O error.
+// @spec-link [[api_replay_command]]
+// @spec-link [[rule_replay_verifies_checkpoints]]
+// @spec-link [[rule_replay_events_and_rerecord]]
+// @spec-link [[rule_stream_cadence]]
 func runReplay(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	verify := fs.Bool("verify", false, "compare every checkpoint with the save's; fail at the first difference")
@@ -165,6 +163,7 @@ func (e *streamWriteError) Error() string { return e.err.Error() }
 // replayStream replays doc once with opt, writing its headless stream to
 // out: into a temporary file beside it, renamed over out once the replay
 // has succeeded, and removed otherwise.
+// @spec-link [[specification_state_stream]]
 func replayStream(doc *save.Document, opt session.ReplayOptions, v view.View, cadence time.Duration, out string) (*session.Session, error) {
 	f, err := os.CreateTemp(filepath.Dir(out), "."+filepath.Base(out)+".*.tmp")
 	if err != nil {
@@ -226,6 +225,7 @@ func eventsDocument(s *session.Session) []replayEvent {
 
 // writeEvents lists the events, one a line: id, kind, target, drawn tick
 // and its instant, outcome.
+// @spec-link [[rule_replay_events_and_rerecord]]
 func writeEvents(w io.Writer, s *session.Session, state view.Document) {
 	now, err := time.Parse(time.RFC3339, state.Time)
 	start := calendar.Instant(now, -state.Tick)

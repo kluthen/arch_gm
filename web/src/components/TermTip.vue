@@ -5,8 +5,6 @@
 // --tip-delay, at once on keyboard focus, is pinned by a click, Enter or
 // Space, and closes on Escape, blur, a click outside a pinned tip, or the
 // pointer leaving term and tip for --tip-close-delay. One tip at a time.
-// @spec-link [[rule_on_screen_definitions_from_lexicon]]
-// @spec-link [[rule_ui_accessibility]]
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import { definitionId, entryFor, headTerm, shownTip } from "../glossary";
 import { messages } from "../messages";
@@ -57,6 +55,7 @@ function closeLater(): void {
   closeTimer = setTimeout(close, tokenMs("--tip-close-delay"));
 }
 
+// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 function onTermEnter(): void {
   clearTimeout(closeTimer);
   if (suppressed.value || shown.value) {
@@ -79,6 +78,7 @@ function onTipEnter(): void {
 }
 
 /** Whether focus came from the keyboard; true where the browser cannot say. */
+// @spec-link [[rule_ui_accessibility]]
 function focusVisible(element: Element): boolean {
   try {
     return element.matches(":focus-visible");
@@ -87,6 +87,7 @@ function focusVisible(element: Element): boolean {
   }
 }
 
+// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 function onFocus(event: FocusEvent): void {
   if (!suppressed.value && focusVisible(event.target as Element)) {
     open();
@@ -99,6 +100,7 @@ function onBlur(): void {
 }
 
 // A click, a tap, Enter or Space (a button's click) pins, or unpins and closes.
+// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 function onClick(): void {
   if (pinned.value) {
     close();
@@ -111,6 +113,7 @@ function onClick(): void {
 
 // Escape closes the tip wherever focus is, and goes no further: one Escape,
 // one thing closed.
+// @spec-link [[rule_ui_accessibility]]
 function onDocumentKey(event: KeyboardEvent): void {
   if (event.key === "Escape" && shown.value) {
     event.stopPropagation();
@@ -176,6 +179,7 @@ onBeforeUnmount(() => {
 });
 </script>
 
+<!-- @spec-link [[rule_ui_accessibility]] -->
 <template>
   <template v-if="entry">
     <button

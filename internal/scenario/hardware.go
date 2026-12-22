@@ -1,10 +1,5 @@
 package scenario
 
-// @spec-link [[specification_scenario_hardware_resolution]]
-// @spec-link [[rule_scenario_hardware_models]]
-// @spec-link [[req_sites]]
-// @spec-link [[rule_boxes_on_sites]]
-
 import (
 	"errors"
 	"fmt"
@@ -22,6 +17,7 @@ import (
 // Hardware is the scenario's hardware block (MS v0.4 §7.4): the failure
 // preset, what is disclosed to the player, where the player starts, the
 // part models it uses, resolved, and its sites.
+// @spec-link [[specification_scenario_hardware_resolution]]
 type Hardware struct {
 	Preset   string   // hardware.PresetModern by default
 	Disclose []string // the disclosure keys beyond the default; nil by default
@@ -252,6 +248,7 @@ func (d *decoder) hardware(n *Node) *Hardware {
 // use or id, its shop mark and reason. With use, the id and kind are the
 // catalogue's and are not given. A model's shown is its default, read as no
 // mark, so that it is written like an unmarked model (MS v0.4 §5).
+// @spec-link [[rule_scenario_hardware_models]]
 func (d *decoder) modelEntry(n *Node) PartModel {
 	var m PartModel
 	f := d.mapping(n)
@@ -283,6 +280,7 @@ func (d *decoder) modelEntry(n *Node) PartModel {
 
 // modelFields are an entry's fields that belong to the model itself, for
 // its check: all but use, shop and reason.
+// @spec-link [[rule_scenario_hardware_models]]
 func modelFields(raw registry.Raw) map[string]registry.Raw {
 	out := map[string]registry.Raw{}
 	for k, v := range raw.Fields {
@@ -440,6 +438,7 @@ func partOf(b registry.Block) Part {
 }
 
 // boxHardware reads a site box's hardware block.
+// @spec-link [[rule_boxes_on_sites]]
 func (d *decoder) boxHardware(n *Node) *BoxHardware {
 	h := &BoxHardware{}
 	h.ReinstallTime, _ = registry.ParseDuration(pReinstall.Default)
@@ -494,6 +493,7 @@ func (d *decoder) boxExtras(f map[string]*Node, h *BoxHardware) {
 }
 
 // fillInstalled gives every part without an install date the start.
+// @spec-link [[rule_boxes_on_sites]]
 func (s *Scenario) fillInstalled() {
 	fill := func(ps []Part) {
 		for i := range ps {
@@ -539,6 +539,7 @@ func (h *Hardware) Model(id string) (PartModel, bool) {
 // modelBlock is a resolved model as a parameter block of its kind's
 // specification (hardware.Spec): what the canonical JSON writes, and what
 // a catalogue model is checked again from with a scenario's overrides.
+// @spec-link [[specification_scenario_hardware_resolution]]
 func modelBlock(m hardware.Model) registry.Block {
 	txt := func(s string) registry.Value { return registry.Value{Type: registry.Text, Text: s} }
 	dur := func(d time.Duration) registry.Value { return registry.Value{Type: registry.Duration, Duration: d} }

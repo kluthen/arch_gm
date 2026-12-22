@@ -1,9 +1,6 @@
 // The data components (ui_common.css 4.6, 4.7, 4.8, 4.10): their states,
 // "no data" never drawn or written as a zero, and an accessible name and
 // role on each (the axe checks run where the screens place them).
-// @test-link [[rule_no_data_never_looks_like_zero]]
-// @test-link [[rule_gauge_shows_last_and_band]]
-// @test-link [[rule_ui_accessibility]]
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import type { HistorySample } from "../src/api/client";
@@ -32,6 +29,7 @@ function labelledName(wrapper: VueWrapper, el: Element): string {
 }
 
 describe("Gauge", () => {
+  // @test-link [[rule_gauge_shows_last_and_band]]
   it("shows the last value and the frame's min-max band", () => {
     const w = mount(Gauge, { props: { label: "CPU", reading: reading(23, 18, 31) } });
     expect(w.find(".gauge-value").text()).toBe("23%");
@@ -42,6 +40,7 @@ describe("Gauge", () => {
     expect(w.attributes("data-state")).toBeUndefined();
   });
 
+  // @test-link [[rule_gauge_shows_last_and_band]]
   it("keeps a spike inside the span in its band though the last value is low", () => {
     const w = mount(Gauge, { props: { label: "CPU", reading: reading(4, 2, 97) } });
     expect(w.find(".gauge-value").text()).toBe("4%");
@@ -54,6 +53,7 @@ describe("Gauge", () => {
     expect(w.find(".gauge-whisker").attributes("style")).toContain("width: 0%");
   });
 
+  // @test-link [[rule_no_data_never_looks_like_zero]]
   it("never shows no data as 0%: its own words, a hatched track, no fill or whisker", () => {
     const zero = mount(Gauge, { props: { label: "CPU", reading: reading(0) } });
     const none = mount(Gauge, { props: { label: "CPU", reading: reading(null) } });
@@ -108,6 +108,7 @@ describe("Gauge", () => {
     expect(gaugeSentence("CPU", reading(null), { stale: true })).toBe("Last known CPU no data");
   });
 
+  // @test-link [[rule_ui_accessibility]]
   it("has a role and an accessible name, its parts hidden", () => {
     const w = mount(Gauge, { props: { label: "MEM", reading: reading(41) } });
     expect(w.attributes("role")).toBe("img");
@@ -287,6 +288,7 @@ describe("HistoryChart", () => {
     w.unmount();
   });
 
+  // @test-link [[rule_no_data_never_looks_like_zero]]
   it("never draws no data as zero: a run of zeros is a line, a run of nulls a gap", async () => {
     const zeros = await chart({}, samples("2027-01-11T09:30:00Z", Array(61).fill(0)));
     expect(zeros.w.findAll("rect.chart-gap")).toHaveLength(0);
@@ -302,6 +304,7 @@ describe("HistoryChart", () => {
     nulls.w.unmount();
   });
 
+  // @test-link [[rule_ui_accessibility]]
   it("is a named slider described by its summary, moved by keys", async () => {
     const { w } = await chart({}, samples("2027-01-11T09:30:00Z", loneValues));
     const plot = w.find("svg.chart");
@@ -558,6 +561,7 @@ describe("DataTable", () => {
     expect(trs[2]?.classes()).toContain("row-total");
   });
 
+  // @test-link [[rule_no_data_never_looks_like_zero]]
   it("never writes no data as a zero", () => {
     const w = mount(DataTable, {
       props: {

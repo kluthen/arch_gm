@@ -1,9 +1,6 @@
 package content
 
-// @spec-link [[rule_part_failure_event]]
-// @spec-link [[rule_event_target_and_expect_by_kind]]
 // @spec-link [[api_hardware_game_surface]]
-// @spec-link [[rule_event_declares_felt_or_unnoticed]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -11,12 +8,17 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // at its timing, through the same path as a drawn failure.
 type partFailure struct{}
 
+// @spec-link [[rule_part_failure_event]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (partFailure) Target() registry.TargetKind { return registry.TargetPart }
 
+// @spec-link [[rule_event_target_and_expect_by_kind]]
+// @spec-link [[rule_event_declares_felt_or_unnoticed]]
 func (partFailure) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire fails the part; a part already failed is left as it is, without
 // effect.
+// @spec-link [[rule_part_failure_event]]
 func (partFailure) Fire(g registry.Game, part int, _ registry.Block) bool {
 	return g.FailPart(part)
 }

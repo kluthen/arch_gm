@@ -1,14 +1,5 @@
 package scenario
 
-// @spec-link [[entity_scenario]]
-// @spec-link [[req_scenario_contract]]
-// @spec-link [[req_scenario_structure]]
-// @spec-link [[rule_scenario_format_version]]
-// @spec-link [[rule_unknown_rejected_with_known_list]]
-// @spec-link [[rule_scenario_input_bounded]]
-// @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[specification_hardware_directory]]
-
 import (
 	"errors"
 	"fmt"
@@ -47,6 +38,7 @@ const FolderFile = "scenario.yaml"
 // Load reads a scenario against the engine's registries and returns it, or
 // the findings of the first validator stage (1 to 3) that has any, as
 // Findings. Nothing else is returned: no partial value.
+// @spec-link [[entity_scenario]]
 func Load(reg *registry.Set, data []byte, in Input) (*Scenario, error) {
 	var root *Node
 	if in.JSON {
@@ -115,6 +107,8 @@ func (s *Scenario) dropStepDefaults() {
 // .json, as YAML otherwise, and as a folder's scenario when it is named
 // scenario.yaml, its models resolved against cat (nil for none). An I/O
 // error is returned as it is, not as Findings.
+// @spec-link [[rule_scenario_input_bounded]]
+// @spec-link [[specification_hardware_directory]]
 func LoadFile(reg *registry.Set, cat *hardware.Catalogue, path string) (*Scenario, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -138,6 +132,7 @@ func LoadFile(reg *registry.Set, cat *hardware.Catalogue, path string) (*Scenari
 
 // checkFormat is stage 1's last check: the file names this format, and a
 // version this engine reads (MS §10.2).
+// @spec-link [[rule_scenario_format_version]]
 func checkFormat(root *Node) Findings {
 	at := func(n *Node, code, msg string) Findings {
 		f := Finding{Stage: StageParse, Code: code, Message: msg}
@@ -234,6 +229,7 @@ func join(base, name string) string {
 // mapping reads a mapping's fields: every key must be one of known, and is
 // otherwise refused with the list of known ones. It returns nil, after a
 // finding, when n is not a mapping.
+// @spec-link [[rule_unknown_rejected_with_known_list]]
 func (d *decoder) mapping(n *Node, known ...string) map[string]*Node {
 	if n.Kind != MappingNode {
 		d.addAt(n, CodeWrongType, "expected a block of fields, found "+describe(n))
@@ -490,6 +486,7 @@ func (d *decoder) raw(n *Node) registry.Raw {
 
 // lookup reads a registry name (a kind, a size's for) and looks it up,
 // refusing an unknown one with the list of known names.
+// @spec-link [[rule_unknown_rejected_with_known_list]]
 func lookup[T any](d *decoder, n *Node, r *registry.Registry[T], code string) (registry.Entry[T], bool) {
 	name, ok := d.text(n)
 	if !ok {
@@ -514,6 +511,7 @@ var topFields = []string{
 	"catalogue", "hardware", "architecture", "policies", "settle_after", "customers", "economy", "availability", "objectives", "events",
 }
 
+// @spec-link [[entity_scenario]]
 func (d *decoder) scenario(root *Node) *Scenario {
 	f := d.mapping(root, topFields...)
 	if f == nil {
@@ -859,6 +857,7 @@ func (d *decoder) customers(n *Node) Customers {
 
 // segment reads a segment: its fixed fields, its kind's parameters inline,
 // and one model per trait the kind lists, inline too.
+// @spec-link [[rule_segment_traits_are_models]]
 func (d *decoder) segment(n *Node) Segment {
 	var s Segment
 	all := d.mapping(n)
@@ -935,6 +934,7 @@ func (d *decoder) segment(n *Node) Segment {
 }
 
 // trait reads a segment trait: its model, and the model's parameters inline.
+// @spec-link [[rule_segment_traits_are_models]]
 func (d *decoder) trait(kind, trait string, n *Node) (Trait, bool) {
 	all := d.mapping(n)
 	if all == nil {

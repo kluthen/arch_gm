@@ -1,14 +1,5 @@
 package site
 
-// @spec-link [[specification_player_location_state]]
-// @spec-link [[rule_player_location]]
-// @spec-link [[rule_go_on_site_action]]
-// @spec-link [[rule_who_acts_on_a_repair]]
-// @spec-link [[rule_wait_returns_on_arrival]]
-// @spec-link [[api_hardware_action_entries]]
-// @spec-link [[api_hardware_listing_options]]
-// @spec-link [[specification_sim_site_front]]
-
 import (
 	"fmt"
 	"slices"
@@ -51,6 +42,8 @@ type ThenAction struct {
 // left of it, for the player from afar) and Cost what it books (the
 // travel cost for a trip it starts, 0.00 for the player on site or on
 // their way there).
+// @spec-link [[rule_who_acts_on_a_repair]]
+// @spec-link [[api_hardware_listing_options]]
 type Doer struct {
 	ID    string
 	Delay int64
@@ -81,6 +74,8 @@ type Location struct {
 // the site they are on, the trip under way with the actions waiting for its
 // arrival, and the tick of their last arrival. It reads the parts and the
 // power.
+// @spec-link [[specification_player_location_state]]
+// @spec-link [[specification_sim_site_front]]
 type Player struct {
 	parts *Parts
 	power *Power
@@ -111,6 +106,7 @@ func (p *Player) hand(sc *scenario.Scenario, set *registry.Set, bx *boxes.Fleet)
 }
 
 // start puts the player on the scenario's site.
+// @spec-link [[rule_player_location]]
 func (p *Player) start() {
 	p.playerAt = Outside
 	if k, ok := p.power.SiteIndex(p.block.PlayerAt); ok {
@@ -142,6 +138,7 @@ func (p *Player) Waiting() []ThenAction {
 
 // LastArrival is the tick of the player's last arrival on a site, −1 for
 // none: what the wait's reason arrived reads.
+// @spec-link [[rule_wait_returns_on_arrival]]
 func (p *Player) LastArrival() int64 { return p.lastArrival }
 
 // Attended tells whether someone is on site k: the player, or its remote
@@ -181,6 +178,7 @@ func (p *Player) targetID(kind registry.TargetKind, target int) string {
 
 // HardwareTarget finds a hardware action's target by its id, among the
 // kinds the action takes: a box, a site or a part.
+// @spec-link [[api_hardware_action_entries]]
 func (p *Player) HardwareTarget(id string, kinds []registry.TargetKind) (registry.TargetKind, int, bool) {
 	if p.block == nil {
 		return 0, 0, false
@@ -201,6 +199,7 @@ func (p *Player) HardwareTarget(id string, kinds []registry.TargetKind) (registr
 // at tick t, starting the trip when none is under way (started), and
 // reports waits; not, the trip left as it is, when the player is on site k
 // already and the action applies at once.
+// @spec-link [[api_hardware_action_entries]]
 func (p *Player) AwaitArrival(k int, a ThenAction, t int64, b *books.Books) (waits, started bool) {
 	if p.trip == nil && p.playerAt == k {
 		return false, false
@@ -219,6 +218,7 @@ func (p *Player) AwaitArrival(k int, a ThenAction, t int64, b *books.Books) (wai
 // StartTrip starts the player's trip to site k at tick t: its travel cost
 // booked in the books, the player elsewhere, the arrival the travel time
 // later. A trip under way is a bug: the listing offers none.
+// @spec-link [[rule_go_on_site_action]]
 func (p *Player) StartTrip(k int, t int64, b *books.Books) {
 	if p.trip != nil {
 		panic(fmt.Sprintf("sim: a trip to site %d while travelling to %d", k, p.trip.dest))
@@ -281,6 +281,7 @@ func (p *Player) project(out []int64) []int64 {
 // when one is, its destination, start and arrival ticks and its actions on
 // arrival, length-prefixed, each its kind, its target's kind and index
 // and its parameters; then the last arrival's tick (−1 for none).
+// @spec-link [[specification_player_location_state]]
 func (p *Player) encode(e *codec.Encoder) {
 	e.Int(int64(p.playerAt))
 	e.Bool(p.trip != nil)
@@ -333,6 +334,7 @@ func (p *Player) actionSpec(kind string) registry.Spec {
 
 // decode reads the location's part of the hardware section at tick
 // now, refusing a site, a tick, an action or a parameter out of range.
+// @spec-link [[specification_player_location_state]]
 func (p *Player) decode(d *codec.Decoder, now int64) {
 	sites := int64(len(p.block.Sites))
 	at := d.Int()

@@ -1,8 +1,5 @@
 package site
 
-// @spec-link [[specification_sim_site_view]]
-// @spec-link [[specification_sim_package_views]]
-
 import (
 	"slices"
 
@@ -17,6 +14,8 @@ import (
 // inner type with reads (spec D630), so that their reads are its own, and it
 // gives no pointer to an inner type (spec D613): a view's caller reaches no
 // command.
+// @spec-link [[specification_sim_site_view]]
+// @spec-link [[specification_sim_package_views]]
 type View struct {
 	shopView
 	partsView
@@ -48,6 +47,7 @@ type (
 )
 
 // View gives the hardware's view; the inner types must have been built.
+// @spec-link [[specification_sim_site_view]]
 func (h *Hardware) View() View {
 	return View{
 		ShopView{h.shop}, PartsView{h.parts}, InventoryView{h.inventory}, ArraysView{h.arrays},
@@ -69,6 +69,7 @@ func (v ShopView) Models() []registry.ModelFacts { return v.s.ModelFacts() }
 
 // FailureCurve is the model's failure curve for the scenario's preset, and
 // whether its rates are outages a year rather than a percent a year.
+// @spec-link [[specification_sim_package_views]]
 func (v ShopView) FailureCurve(model string) (hardware.Curve, bool) {
 	c, perYear := v.s.FailureCurve(model)
 	return slices.Clone(c), perYear

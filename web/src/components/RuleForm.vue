@@ -6,13 +6,6 @@
 // server judges the value, the id and the condition, and a refusal shows
 // under the field it concerns. Set rule stays busy until the rule is
 // listed or a refusal arrives. The draft lives in the tab's kept state.
-// @spec-link [[req_ui_alert_rules]]
-// @spec-link [[rule_alert_actions_are_player_actions]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[specification_whole_game_ui_step]]
-// @spec-link [[rule_alert_conditions_on_signals]]
-// @spec-link [[rule_hardware_health_sensor]]
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError } from "../api/client";
@@ -69,6 +62,7 @@ const ids = {
 const errorId = (field: RuleField) => `${id}-${field}-error`;
 
 const names = computed(() => gameNames(model.state));
+// @spec-link [[rule_alert_conditions_on_signals]]
 const groups = computed(() =>
   watchGroups(model.hello?.observables.map((o) => o.name) ?? [], names.value),
 );
@@ -85,6 +79,7 @@ const valueShown = computed(() => draft.op !== "=nodata");
 /** What a signal counts, for the Value field's unit and hint and the now line. */
 const signal = computed(() => chosen.value?.signal);
 
+// @spec-link [[rule_hardware_health_sensor]]
 const hint = computed(() => {
   // A hardware observable's hint is its values in words; it has no unit.
   const values = chosen.value === null ? null : valueHint(chosen.value);
@@ -166,6 +161,7 @@ const sentence = computed<{ text: string; done: boolean }>(() => {
 });
 
 /** The observable's latest value, from the frames and the state; never a verdict. */
+// @spec-link [[rule_ui_holds_no_rule]]
 const now = computed<string | null>(() => {
   const o = chosen.value;
   const s = model.state;
@@ -243,6 +239,7 @@ const unlisten = store.listen({
 onBeforeUnmount(unlisten);
 
 /** The field a refusal sits under, or null for form-error. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 function refusedField(error: ApiError): RuleField | null {
   switch (error.code) {
     case "unknown_observable":
@@ -268,6 +265,8 @@ function required(): RuleField | null {
   return order.find((f) => errors[f] !== undefined) ?? null;
 }
 
+// @spec-link [[rule_alert_actions_are_player_actions]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function submit(): Promise<void> {
   if (busy.value || props.reconnecting) return;
   draft.formError = null;
@@ -320,6 +319,7 @@ const describedBy = (field: RuleField, ...more: (string | null)[]) =>
 defineExpose({ focusField });
 </script>
 
+<!-- @spec-link [[specification_whole_game_ui_step]] -->
 <template>
   <form
     class="panel stack"

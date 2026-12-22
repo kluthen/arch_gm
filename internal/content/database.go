@@ -1,8 +1,5 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
-// @spec-link [[module_content]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // imageGB is a server's or a database's image size (MS v0.5 §12): its
@@ -30,6 +27,7 @@ func reinstallTime() registry.Param {
 }
 
 // database is the component `database` (MS §11.1).
+// @spec-link [[module_content]]
 func database() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Name: "database",

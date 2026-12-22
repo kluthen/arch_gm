@@ -1,9 +1,5 @@
 package live
 
-// @spec-link [[module_live_driver]]
-// @spec-link [[rule_speed_ladder]]
-// @spec-link [[rule_run_until_bound]]
-// @spec-link [[rule_slow_machine_never_catches_up]]
 // @spec-link [[rule_firing_alert_drops_speed_to_x1]]
 
 import (
@@ -16,6 +12,7 @@ import (
 
 // Clock is the driver's only access to real time: the real clock in the
 // server, a fake one in tests. Nothing else in the engine reads it.
+// @spec-link [[module_live_driver]]
 type Clock interface {
 	Now() time.Time
 	// NewTimer is a timer that sends on its channel once d has passed.
@@ -54,6 +51,7 @@ const minSleep = time.Millisecond
 const achievedWindow = time.Second
 
 // The ladder (MS §6.7): game seconds per real second.
+// @spec-link [[rule_speed_ladder]]
 var ladder = []int64{1, 10, 100, 1000, 10000}
 
 // Max is the run-until speed's name.
@@ -92,6 +90,8 @@ const (
 // 100, 1000, 10000 or max, and until, for max only, an RFC 3339 instant
 // or month-end, the default. Anything off the ladder, 0 included, is
 // refused with invalid_speed; a bad until with invalid_params.
+// @spec-link [[rule_speed_ladder]]
+// @spec-link [[rule_run_until_bound]]
 func ParseSpeed(speed, until string) (Speed, error) {
 	if speed == Max {
 		sp := Speed{Max: true}
@@ -133,6 +133,7 @@ func (sp Speed) valid() bool {
 }
 
 // nextMonthStart is 00:00 UTC on the 1st after t.
+// @spec-link [[rule_run_until_bound]]
 func nextMonthStart(t time.Time) time.Time {
 	t = t.UTC()
 	return time.Date(t.Year(), t.Month()+1, 1, 0, 0, 0, 0, time.UTC)
@@ -184,6 +185,7 @@ func (p *pacer) untilNextTick() time.Duration {
 }
 
 // drop forgets what is owed and not run: a slow machine never catches up.
+// @spec-link [[rule_slow_machine_never_catches_up]]
 func (p *pacer) drop() { p.carry = 0 }
 
 // record adds a batch that started at start and ran ticks to the achieved
@@ -237,6 +239,7 @@ func (p *pacer) achieved() float64 {
 // elapsed, with left owed: as many as the measured cost per tick fits in
 // what is left of the budget, at least one tick for the first, none when
 // the next would pass the budget.
+// @spec-link [[rule_slow_machine_never_catches_up]]
 func (p *pacer) chunk(elapsed time.Duration, ran, left int64, oneByOne bool) int64 {
 	if ran > 0 {
 		p.perTick = elapsed / time.Duration(ran)

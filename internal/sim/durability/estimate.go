@@ -5,10 +5,7 @@ package durability
 // sizes and line rates of the boxes involved; never a write rate, a copy's
 // usability or another transfer's share of a line.
 //
-// @spec-link [[rule_policy_estimate]]
 // @spec-link [[rule_estimate_reveals_nothing_hidden]]
-// @spec-link [[rule_dump_or_image_method]]
-// @spec-link [[rule_backup_throttle]]
 
 import (
 	"math"
@@ -110,6 +107,7 @@ type TargetEstimate struct {
 
 // estimate is the estimate of a policy with these checked settings, saved
 // under id: from the game as it is now.
+// @spec-link [[rule_policy_estimate]]
 func (es *estimates) estimate(id string, set registry.PolicySettings) Estimate {
 	src := es.sourceBox(set.What, 0)
 	full := es.fullGB(set.What, 0)
@@ -134,6 +132,8 @@ func (es *estimates) estimate(id string, set registry.PolicySettings) Estimate {
 
 // askedMBs is the rate a run asks of the source: the throttle, the source
 // disk's mb_s without one; a dump's at most 100 GB/h.
+// @spec-link [[rule_dump_or_image_method]]
+// @spec-link [[rule_backup_throttle]]
 func askedMBs(set registry.PolicySettings, sourceMBs float64) float64 {
 	r := sourceMBs
 	if set.ThrottleMBs > 0 {
@@ -248,6 +248,7 @@ func (es *estimates) targetBox(t string) int {
 }
 
 // targetEstimate is target k's lines.
+// @spec-link [[rule_policy_estimate]]
 func (es *estimates) targetEstimate(set registry.PolicySettings, k int, t string, src int, full, inc float64, e Estimate) TargetEstimate {
 	te := TargetEstimate{Target: t}
 	fulls, incs := keptCopies(set)
@@ -360,6 +361,8 @@ func (es *estimates) siteLineMbps(site int, kind string, def float64) float64 {
 // chain for an incremental), read at the target, over the line, written
 // at the box, a dump at most 15 GB/h, every rate divided by 1.5; a
 // continuous policy's base copy, then a day's writes replayed.
+// @spec-link [[rule_policy_estimate]]
+// @spec-link [[rule_dump_or_image_method]]
 func (es *estimates) restoreSeconds(set registry.PolicySettings, src int, full, inc float64) int64 {
 	from := es.targetBox(set.Where[0])
 	gb := full

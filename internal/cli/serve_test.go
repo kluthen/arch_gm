@@ -179,7 +179,6 @@ func TestServeFlags(t *testing.T) {
 // archgm serve prints the address to open the UI at, its public address,
 // before the API's line; a playtest server serves no UI and prints none.
 //
-// @test-link [[req_browser_ui]]
 // @test-link [[rule_no_ui_on_playtest_server]]
 func TestServePrintsTheUIAddress(t *testing.T) {
 	for _, playtest := range []string{"", "few-days"} {

@@ -1,8 +1,5 @@
 package ledger
 
-// @spec-link [[rule_contract_invoicing]]
-// @spec-link [[specification_contract_invoices_state]]
-
 import (
 	"cmp"
 	"fmt"
@@ -45,6 +42,7 @@ func (t Term) period() int64 {
 
 // Invoices is how many invoices the term has: ceil(term_months / period),
 // the last period shorter when the term is not a whole number of periods.
+// @spec-link [[rule_contract_invoicing]]
 func (t Term) Invoices() int64 {
 	p := t.period()
 	return (t.Months + p - 1) / p
@@ -59,6 +57,7 @@ func (t Term) Total() money.Amount {
 // Amount is invoice k's amount, from 0: a full period's, contract_value ·
 // period / 12 rounded down; the last takes the remainder of the term's
 // total, so the invoices always add up to it.
+// @spec-link [[rule_contract_invoicing]]
 func (t Term) Amount(k int64) money.Amount {
 	full := t.Value * money.Amount(t.period()) / 12
 	if n := t.Invoices(); k == n-1 {
@@ -93,6 +92,7 @@ func addMonths(at time.Time, months int64) time.Time {
 // PayingBatch is the tick of the daily batch an invoice due at tick due is
 // paid at: the first 00:00 UTC at or after its due instant. The tick may
 // be at or before 0 for an invoice settled before the game.
+// @spec-link [[rule_contract_invoicing]]
 func (l *Ledger) PayingBatch(due int64) int64 {
 	at := l.instant(due)
 	if at.Hour() == 0 && at.Minute() == 0 && at.Second() == 0 {
@@ -123,6 +123,7 @@ type Open struct {
 }
 
 // Add puts an issued invoice in the list at its place.
+// @spec-link [[specification_contract_invoices_state]]
 func (o *Open) Add(inv Invoice) {
 	i, _ := slices.BinarySearchFunc(o.list, inv, compareInvoices)
 	o.list = slices.Insert(o.list, i, inv)
@@ -147,6 +148,7 @@ func (o *Open) Set(invoices []Invoice) { o.list = invoices }
 
 // Take removes and returns, in list order, the invoices paid at the batch
 // of tick batch: those due at or before it.
+// @spec-link [[specification_contract_invoices_state]]
 func (o *Open) Take(batch int64) []Invoice {
 	var paid []Invoice
 	kept := o.list[:0]

@@ -2,12 +2,11 @@ package customers
 
 import "testing"
 
-// @test-link [[rule_loss_shock_on_customers]]
-// @test-link [[rule_zero_loss_changes_nothing]]
 // @test-link [[entity_customer_minute_inputs]]
 
 // A settled loss takes the stock to S · (1 − b/2), in a minute with traffic
 // after the move and in a minute without any; several losses apply in order.
+// @test-link [[rule_loss_shock_on_customers]]
 func TestLossShocksTheStock(t *testing.T) {
 	m := NewAsymmetricStock(DefaultAsymmetricStockParams())
 	st := &State{Satisfaction: 0.8}
@@ -34,6 +33,7 @@ func TestLossShocksTheStock(t *testing.T) {
 }
 
 // b = 0 changes nothing in either model, with traffic or without.
+// @test-link [[rule_zero_loss_changes_nothing]]
 func TestZeroLossChangesNothing(t *testing.T) {
 	for _, in := range []MinuteInputs{{}, {E: 10, XE: 4, Asum: 30}} {
 		with := in
@@ -56,6 +56,7 @@ func TestZeroLossChangesNothing(t *testing.T) {
 
 // peak_end's shock also raises the worst episode to max(P, b), unscaled, and
 // adds one grievance per loss.
+// @test-link [[rule_loss_shock_on_customers]]
 func TestLossShocksPeakEnd(t *testing.T) {
 	m := NewPeakEnd(DefaultPeakEndParams())
 	st := &State{Satisfaction: 1}
@@ -66,6 +67,7 @@ func TestLossShocksPeakEnd(t *testing.T) {
 }
 
 // The loss's tickets are in proportion to b, arriving one ticket delay later.
+// @test-link [[rule_loss_shock_on_customers]]
 func TestLossTickets(t *testing.T) {
 	p := DefaultSignalsParams()
 	s := NewSignals(p)

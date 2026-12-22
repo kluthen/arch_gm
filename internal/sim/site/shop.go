@@ -1,12 +1,6 @@
 package site
 
-// @spec-link [[specification_shop_state]]
-// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
-// @spec-link [[rule_unlock_models_offer_effect]]
-// @spec-link [[rule_catalogue_change_event]]
 // @spec-link [[specification_availability_state]]
-// @spec-link [[specification_sim_site_front]]
-// @spec-link [[specification_sim_site_view]]
 
 import (
 	"fmt"
@@ -49,6 +43,8 @@ type ShopModel struct {
 // Shop is the scenario's hardware models and the shop's state: each model's
 // price, lead time, mark and reason now (specification_shop_state), by its
 // index among the scenario's. It reads no sibling.
+// @spec-link [[specification_shop_state]]
+// @spec-link [[specification_sim_site_front]]
 type Shop struct {
 	on bool
 	// Handed when the game is built, read only: the scenario's hardware
@@ -101,6 +97,7 @@ func (s *Shop) build() error {
 
 // List lists the shop's models, in the scenario's order; nil without
 // hardware.
+// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
 func (s *Shop) List() []ShopModel {
 	if !s.on {
 		return nil
@@ -197,6 +194,9 @@ func (s *Shop) price(model string) money.Amount { return s.entry(model).price }
 func (s *Shop) leadTime(model string) int64     { return s.entry(model).leadTime }
 
 // ChangeModel sets each field c gives on the shop's model.
+// @spec-link [[specification_shop_state]]
+// @spec-link [[rule_catalogue_change_event]]
+// @spec-link [[specification_sim_site_view]]
 func (s *Shop) ChangeModel(model string, c registry.ModelChange) {
 	m := s.entry(model)
 	if c.Price != nil {
@@ -219,6 +219,9 @@ func (s *Shop) ChangeModel(model string, c registry.ModelChange) {
 
 // UnlockModels marks the models shown; decoding leaves the shop to the
 // hardware section, which holds it.
+// @spec-link [[specification_shop_state]]
+// @spec-link [[rule_unlock_models_offer_effect]]
+// @spec-link [[specification_sim_site_view]]
 func (s *Shop) UnlockModels(models []string) {
 	for _, id := range models {
 		s.entry(id).mark = uint8(slices.Index(shopMarks, scenario.ShopShown))

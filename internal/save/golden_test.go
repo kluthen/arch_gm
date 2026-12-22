@@ -2,11 +2,6 @@
 // replay through session and stream without an import cycle.
 package save_test
 
-// @test-link [[specification_golden_layout]]
-// @test-link [[rule_golden_replays]]
-// @test-link [[rule_daily_state_checkpoints]]
-// @test-link [[specification_snapshot_validity]]
-// @test-link [[req_save_and_replay]]
 // @test-link [[specification_state_stream]]
 // @test-link [[rule_stream_cadence]]
 
@@ -67,6 +62,7 @@ const goldenCadence = time.Hour
 // hand is also rebuilt from its sources, and must give the same save. With
 // -update-golden it rewrites the files instead: a case with sources rebuilt
 // from them, a recorded case re-recorded.
+// @test-link [[specification_golden_layout]]
 func TestGolden(t *testing.T) {
 	set := registry.NewSet()
 	if err := content.Register(set); err != nil {
@@ -99,6 +95,7 @@ func TestGolden(t *testing.T) {
 }
 
 // check replays the case's save with verification, cutting its stream.
+// @test-link [[rule_golden_replays]]
 func check(t *testing.T, set *registry.Set, dir string) {
 	recorded, err := os.ReadFile(filepath.Join(dir, saveFile))
 	if err != nil {
@@ -154,6 +151,7 @@ func check(t *testing.T, set *registry.Set, dir string) {
 // hashes included, the same state in the omniscient view and the same
 // result as full, the case's full replay. The full replay never decodes a
 // mid-game state; this does, every section the case's scenario has.
+// @test-link [[specification_snapshot_validity]]
 func resume(t *testing.T, set *registry.Set, doc *save.Document, full *session.Session) {
 	t.Helper()
 	if len(doc.Checkpoints) == 0 {
@@ -236,6 +234,8 @@ const (
 // fails here at the first swept tick where it holds a value its decoder
 // loses; a value no golden case holds at a swept tick is swept by the
 // restore tests of internal/sim (docs/quality.md).
+// @test-link [[rule_daily_state_checkpoints]]
+// @test-link [[specification_snapshot_validity]]
 func sweep(t *testing.T, set *registry.Set, doc *save.Document) {
 	t.Helper()
 	sc, err := scenario.Load(set, doc.Scenario.Document, scenario.Input{JSON: true})
@@ -427,6 +427,7 @@ func hasSources(t *testing.T, dir string) bool {
 // build plays a hand-written case: its scenario, loaded against the
 // catalogue, from tick 0, each action of its log submitted at its tick
 // through the session's checks, the game stepped to its end.
+// @test-link [[specification_golden_layout]]
 func build(t *testing.T, set *registry.Set, dir string) *session.Session {
 	t.Helper()
 	cat, faults, err := scenario.ReadCatalogue(set, hardwareDir)

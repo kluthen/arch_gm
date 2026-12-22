@@ -1,10 +1,5 @@
 package content
 
-// @spec-link [[rule_renewal_by_draw]]
-// @spec-link [[rule_renewal_outlook]]
-// @spec-link [[rule_traits_renewal_and_signals]]
-// @spec-link [[module_content]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -14,13 +9,16 @@ import (
 // wrapping customers' own.
 type logisticRenewal struct{}
 
+// @spec-link [[rule_traits_renewal_and_signals]]
 func (logisticRenewal) Trait() string { return registry.TraitRenewal }
 
 // Renewal builds the model.
+// @spec-link [[rule_renewal_by_draw]]
 func (logisticRenewal) Renewal(p registry.Block) customers.Renewal {
 	return customers.NewLogisticRenewal(logisticRenewalParams(p))
 }
 
+// @spec-link [[module_content]]
 func logisticRenewalParams(p registry.Block) customers.LogisticRenewalParams {
 	return customers.LogisticRenewalParams{
 		RenewBase:   value(p, "renew_base", registry.Decimal).Decimal,
@@ -30,6 +28,8 @@ func logisticRenewalParams(p registry.Block) customers.LogisticRenewalParams {
 	}
 }
 
+// @spec-link [[rule_renewal_outlook]]
+// @spec-link [[module_content]]
 func logisticRenewalEntry() registry.Entry[registry.TraitModel] {
 	d := customers.DefaultLogisticRenewalParams()
 	return registry.Entry[registry.TraitModel]{

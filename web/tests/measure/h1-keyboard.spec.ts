@@ -7,7 +7,6 @@
 // Each test logs the tab stops it passed on its way ("H1 <screen> ...") so
 // the run's output is the record. Not part of make e2e: see
 // playwright.config.ts beside it.
-// @test-link [[req_ui_game_screen]]
 import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/fixtures";
 
@@ -131,6 +130,7 @@ const log = (screen: string, what: string, detail: unknown) =>
   );
 
 test.describe("H1, keyboard only", () => {
+  // @test-link [[req_ui_game_screen]]
   test("the offers tab: read, confirm, keep deciding, accept, decline, details", async ({
     page,
   }) => {
@@ -218,6 +218,7 @@ test.describe("H1, keyboard only", () => {
     log(screen, "tab bar", "Alerts then Offers selected with Home and ArrowRight");
   });
 
+  // @test-link [[req_ui_game_screen]]
   test("accounts and the next 30 days: the Customers tab, Show all, Costs", async ({ page }) => {
     const screen = "accounts";
     await start(page, "ui-accounts");
@@ -287,6 +288,7 @@ test.describe("H1, keyboard only", () => {
     log(screen, "map segment", `"${seen}" opened the Customers tab with Enter`);
   });
 
+  // @test-link [[req_ui_game_screen]]
   test("a lost account: the Lost part during play, then the result's accounts", async ({
     page,
   }) => {

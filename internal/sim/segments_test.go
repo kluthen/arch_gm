@@ -57,7 +57,6 @@ func tickAt(day, hour, minute int64) int64 {
 // @test-link [[specification_flow_call_classes_from_journeys]]
 // @test-link [[specification_added_observable_names]]
 // @test-link [[rule_topology_several_segments]]
-// @test-link [[req_segments_and_journeys]]
 func TestTwoSegmentsThreeJourneys(t *testing.T) {
 	g := twoSegmentsGame(t)
 	if n := len(g.traffic.Input().Journeys); n != 3 {
@@ -124,7 +123,6 @@ func TestTwoSegmentsThreeJourneys(t *testing.T) {
 // hours: the 10:00 UTC crash is the bakeries' morning and the cafes'
 // night; at 20:00 UTC, the other way round.
 //
-// @test-link [[req_segments_and_journeys]]
 // @test-link [[specification_segment_minute_integrals]]
 func TestSegmentsFeelACrashAtTheirLocalHours(t *testing.T) {
 	for _, c := range []struct {

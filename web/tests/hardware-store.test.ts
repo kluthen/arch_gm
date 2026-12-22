@@ -2,9 +2,6 @@
 // selector looks the server's values up and fills nothing in; a part whose
 // status is null stays null, never working; a part entry of the listing
 // reaches its part only, a site entry its site only.
-// @test-link [[specification_ui_v04_store_slices]]
-// @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_hardware_status_known_only_where_someone_looks]]
 import { describe, expect, it } from "vitest";
 import type { Actions, State } from "../src/api/types.gen";
 import {
@@ -73,6 +70,7 @@ describe("the hardware selectors on ui-hardware", () => {
     expect(hardwarePart(state, "nope")).toBeUndefined();
   });
 
+  // @test-link [[rule_hardware_status_known_only_where_someone_looks]]
   it("leave a status, an array state and a power the colo does not know null", () => {
     expect(hardwarePart(state, "d3")?.part.status).toBeNull();
     expect(arrayOf(state, "db")).toMatchObject({ level: "single", state: null });
@@ -130,6 +128,7 @@ describe("the hardware selectors on ui-hardware", () => {
     expect(ticketOf(withTickets, "ticket-1")?.status).toBe("no_fault_found");
   });
 
+  // @test-link [[specification_ui_v04_store_slices]]
   it("route a part entry to its part only and a site entry to its site only", () => {
     const entry = (kind: string, target: string, target_kind: string) => ({
       kind,
@@ -158,6 +157,7 @@ describe("the hardware selectors on ui-hardware", () => {
     expect(partEntries(null, "d1")).toEqual([]);
   });
 
+  // @test-link [[specification_ui_v04_store_slices]]
   it("hold no hardware slice in a game without a hardware block", () => {
     const bare = {} as State;
     expect(sites(bare)).toEqual([]);

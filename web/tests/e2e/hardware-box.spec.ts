@@ -9,12 +9,6 @@
 // "no data", the same Box tab and the same controls, the map's boxes the
 // same. Each screen is scanned with axe; the fixtures fail any test whose
 // page reports a Content-Security-Policy violation.
-// @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_rebuild_array_action]]
-// @test-link [[rule_hardware_work_shown_on_box]]
-// @test-link [[rule_array_levels_and_states]]
-// @test-link [[rule_swap_part_action]]
-// @test-link [[rule_restart_on_a_site_box]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -67,6 +61,11 @@ async function serverState(page: Page, game: string): Promise<ServerState> {
 const clockTime = (instant: string) => `${instant.slice(11, 19)} UTC`;
 
 test.describe("a site box's hardware", () => {
+  // @test-link [[req_ui_sites_and_hardware]]
+  // @test-link [[rule_rebuild_array_action]]
+  // @test-link [[rule_hardware_work_shown_on_box]]
+  // @test-link [[rule_array_levels_and_states]]
+  // @test-link [[rule_swap_part_action]]
   test("a disk swapped and the array rebuilt from the Box tab, to the rebuild's end", async ({
     page,
   }) => {
@@ -197,6 +196,8 @@ async function seen(page: Page, box: string, label: string) {
 }
 
 test.describe("unreachable and down alike (H2)", () => {
+  // @test-link [[req_ui_sites_and_hardware]]
+  // @test-link [[rule_restart_on_a_site_box]]
   test("a box behind a failed switch and a box with a failed power supply show the same", async ({
     page,
   }) => {

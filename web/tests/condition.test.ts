@@ -2,11 +2,6 @@
 // v0.1's syntax for every form, the proposed rule id, the words, the
 // default condition and the Watch options. The same table is sent to a
 // real server's parser by tests/e2e/alerts.spec.ts.
-// @test-link [[req_ui_alert_rules]]
-// @test-link [[rule_alert_condition_forms]]
-// @test-link [[specification_alert_conditions]]
-// @test-link [[rule_alert_conditions_on_signals]]
-// @test-link [[rule_hardware_health_sensor]]
 import { describe, expect, it } from "vitest";
 import {
   capitalised,
@@ -29,6 +24,8 @@ import { conditionCases, names } from "./conditions";
 import { uiHardware, uiHardwareBoxes } from "./ui-hardware";
 
 describe("the composer", () => {
+  // @test-link [[rule_alert_condition_forms]]
+  // @test-link [[specification_alert_conditions]]
   it.each(conditionCases)("composes $condition", (c) => {
     expect(compose(c.observable, c.op, c.value)).toBe(c.condition);
     expect(proposedRuleId(c.observable, c.op, c.value)).toBe(c.rule);
@@ -145,6 +142,7 @@ describe("the signals and a segment's MRR", () => {
   const words = (n: string, op: ">" | ">=" | "<" | "<=", v: string) =>
     conditionWords(o(n), op, v, "USD");
 
+  // @test-link [[rule_alert_conditions_on_signals]]
   it("are read against the game's segments", () => {
     expect(o("bakeries.tickets")).toMatchObject({
       kind: "signal",
@@ -160,6 +158,7 @@ describe("the signals and a segment's MRR", () => {
     expect(words("cafes.tickets", ">", "5")).toBeNull();
   });
 
+  // @test-link [[rule_alert_conditions_on_signals]]
   it("word each operator, compose and propose their ids", () => {
     expect(words("bakeries.tickets", ">", "5")).toBe(
       "there are more than 5 support tickets in the last hour from Bakeries",
@@ -244,6 +243,7 @@ describe("the hardware observables", () => {
   const o = (n: string) => observable(n, hw);
   const words = (n: string, op: Op, v: string | null) => conditionWords(o(n), op, v, "USD");
 
+  // @test-link [[rule_hardware_health_sensor]]
   it("are read against the state's parts, boxes and sites; any other is Other", () => {
     expect(o("d1.status")).toMatchObject({ kind: "hardware", hardware: "status" });
     expect(o("app.array")).toMatchObject({ kind: "hardware", hardware: "array" });
@@ -256,6 +256,7 @@ describe("the hardware observables", () => {
     expect(observable("office.power", names).kind).toBe("other");
   });
 
+  // @test-link [[rule_hardware_health_sensor]]
   it("word the comparison with the values it takes in, and no data", () => {
     expect(words("app.array", ">=", "1")).toBe(
       "App server array is at or above 1 (degraded, rebuilding or lost)",

@@ -7,10 +7,7 @@
 // known failure the only state they show. The cloud's frame holds its kind
 // tag alone and is no button. Everything is the player view's: a null
 // power or status says nothing on the map (the Site tab says not known).
-// @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_player_location]]
-// @spec-link [[rule_battery_ends_shown]]
-// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 import type { HardwarePart, Site, SiteInventory } from "../../hardware";
 import { clockTime, localTime } from "../../format";
 import { fill, messages } from "../../messages";
@@ -51,6 +48,7 @@ export interface GearChip {
  * (the landlord's included), in that order, then the inventory's; the
  * part's id follows the word when the site has two of its kind.
  */
+// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 export function gearChips(parts: readonly HardwarePart[]): GearChip[] {
   const chips: GearChip[] = [];
   for (const kind of GEAR_KINDS) {
@@ -71,6 +69,7 @@ export function gearChips(parts: readonly HardwarePart[]): GearChip[] {
 export const siteKindTag = (kind: string) => m.siteKinds[kind] ?? kind.toUpperCase();
 
 /** The site head's accessible name (screens/game, Map: Head accessible name). */
+// @spec-link [[rule_battery_ends_shown]]
 export function siteHeadName(
   site: Site,
   inventory: SiteInventory | undefined,
@@ -215,6 +214,7 @@ const words = computed(() => {
  * Line 3's power words, when known: the battery's end follows on battery
  * only when the local time and both fit whole in the room P.
  */
+// @spec-link [[rule_battery_ends_shown]]
 function powerWords(local: string, P: number): string {
   if (power.value === null) return "";
   const text = m.power[power.value] ?? power.value;

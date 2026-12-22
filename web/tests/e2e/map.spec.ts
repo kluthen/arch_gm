@@ -10,15 +10,6 @@
 // Segment appearing; screens/box-details: Unlocked in place). Each screen
 // is scanned with axe; the fixtures fail any test whose page reports a
 // Content-Security-Policy violation.
-// @test-link [[rule_map_laid_out_from_architecture]]
-// @test-link [[rule_inactive_segment]]
-// @test-link [[rule_availability_widened_by_offers]]
-// @test-link [[rule_dots_decorative_until_monitored]]
-// @test-link [[rule_no_data_never_looks_like_zero]]
-// @test-link [[rule_absent_data_is_data]]
-// @test-link [[rule_ui_reads_player_view_only]]
-// @test-link [[rule_alerts_and_notices_never_look_alike]]
-// @test-link [[ui_game_screen_regions]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -79,6 +70,7 @@ async function travel(page: Page, ms: number): Promise<number> {
 }
 
 test.describe("the map", () => {
+  // @test-link [[rule_map_laid_out_from_architecture]]
   test("draws the architecture along the journey, and selects a box by pointer and keyboard", async ({
     page,
   }) => {
@@ -165,6 +157,9 @@ test.describe("the map", () => {
     await expect(box(page, "Database")).toHaveAttribute("aria-pressed", "false");
   });
 
+  // @test-link [[rule_no_data_never_looks_like_zero]]
+  // @test-link [[rule_absent_data_is_data]]
+  // @test-link [[rule_ui_reads_player_view_only]]
   test("shows a crashed box as no data, never as zero or down, and the player's restart in progress", async ({
     page,
   }) => {
@@ -250,6 +245,9 @@ async function drawing(page: Page) {
 test.describe("several segments", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
+  // @test-link [[rule_map_laid_out_from_architecture]]
+  // @test-link [[rule_inactive_segment]]
+  // @test-link [[rule_availability_widened_by_offers]]
   test("fan in to the server, a segment an offer activates appears, and the size it unlocks is offered", async ({
     page,
   }) => {
@@ -329,6 +327,7 @@ test.describe("several segments", () => {
 });
 
 test.describe("the dots", () => {
+  // @test-link [[rule_dots_decorative_until_monitored]]
   test("move at one tempo whatever the game's speed, and the player can stop them", async ({
     page,
   }) => {
@@ -358,6 +357,7 @@ test.describe("the dots", () => {
     );
   });
 
+  // @test-link [[rule_dots_decorative_until_monitored]]
   test("stand still under reduced motion, the toggle unavailable", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await start(page, "ui-quiet");
@@ -382,6 +382,7 @@ test.describe("the dots", () => {
 });
 
 test.describe("the notices strip", () => {
+  // @test-link [[rule_alerts_and_notices_never_look_alike]]
   test("words each notice, newest first, with its time and severity, and collapses", async ({
     page,
   }) => {
@@ -422,6 +423,7 @@ test.describe("the notices strip", () => {
 // --map-scale-min, then its region scrolls; nothing runs under the rail.
 // ui-quiet's drawing (three journey columns) is wider than the stage in
 // Projection mode at 1280 and 1366, so it needs scaling there.
+// @test-link [[ui_game_screen_regions]]
 test.describe("the stage", () => {
   for (const size of [
     { width: 1280, height: 720 },

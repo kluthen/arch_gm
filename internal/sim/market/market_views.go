@@ -6,8 +6,6 @@ package market
 // A value view is its type's owner's, so it reads the type's state apart from
 // the coordinator's reach.
 //
-// @spec-link [[specification_sim_market_api]]
-// @spec-link [[specification_sim_package_views]]
 
 import (
 	"slices"
@@ -23,6 +21,8 @@ import (
 // View is the market's read-only view (spec D643): the value views, embedded,
 // so that their reads are its own, and the getters of each. The front has no
 // getter of a view: ViewOf gives the one View.
+// @spec-link [[specification_sim_market_api]]
+// @spec-link [[specification_sim_package_views]]
 type View struct {
 	signalsView
 	segmentsView
@@ -33,6 +33,7 @@ type View struct {
 
 // The value views' embedded names: unexported, an exported one would be an
 // exported field.
+// @spec-link [[specification_sim_package_views]]
 type (
 	signalsView  = SignalsView
 	segmentsView = SegmentsView
@@ -42,6 +43,7 @@ type (
 )
 
 // ViewOf gives the market's view.
+// @spec-link [[specification_sim_market_api]]
 func ViewOf(m *Market) View {
 	return View{
 		SignalsView{&m.sig}, SegmentsView{&m.segs}, AccountsView{&m.acc}, PushesView{&m.psh, &m.segs},

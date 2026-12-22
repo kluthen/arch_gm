@@ -1,8 +1,6 @@
 // The glossary (screens/glossary): every key is a lexicon term, and every
 // marked term names a key; the term tip and the drawer open and close by
 // pointer and by keyboard.
-// @test-link [[rule_on_screen_definitions_from_lexicon]]
-// @test-link [[rule_ui_accessibility]]
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
@@ -101,6 +99,7 @@ describe("the lexicon test", () => {
     expect(terms.map((term) => term.game)).toEqual([true, false, false, false]);
   });
 
+  // @test-link [[rule_on_screen_definitions_from_lexicon]]
   it("passes on the real lexicon", () => {
     expect(keysNotInLexicon(glossary, lexiconTerms(lexicon))).toEqual([]);
   });
@@ -239,6 +238,7 @@ function sources(dir: string): string[] {
 }
 
 describe("the marking test", () => {
+  // @test-link [[rule_on_screen_definitions_from_lexicon]]
   it("finds every marked term in the glossary", () => {
     const keys = new Set(glossary.map((entry) => entry.key));
     const marked: string[] = [];
@@ -298,6 +298,7 @@ describe("the term tip", () => {
   const terms = () => wrapper.findAll("button.term");
   const tips = () => document.body.querySelectorAll(".tip");
 
+  // @test-link [[rule_ui_accessibility]]
   it("is a button around the term's words, described by its definition", () => {
     const term = terms()[0]!;
     expect(term.text()).toBe("Alert rules");
@@ -381,6 +382,7 @@ describe("the term tip", () => {
     expect(terms()[1]!.attributes("aria-expanded")).toBe("true");
   });
 
+  // @test-link [[rule_ui_accessibility]]
   it("opens on keyboard focus, is pinned by Enter, and closes on Escape with focus kept", async () => {
     const term = terms()[0]!;
     (term.element as HTMLButtonElement).focus();
@@ -484,6 +486,7 @@ describe("the glossary drawer", () => {
     await flushPromises();
   }
 
+  // @test-link [[rule_ui_accessibility]]
   it("opens on Terms with focus on the filter, as a non-modal dialog", async () => {
     await openDrawer();
     expect(drawer().attributes("role")).toBe("dialog");

@@ -1,10 +1,6 @@
 // The result (screens/result): the outcome in words, long form (Outcome
 // Wording), and the page in each of its states, read from the server or
 // handed by a live end with no read.
-// @test-link [[rule_ui_shows_result_at_end]]
-// @test-link [[rule_end_of_game_result]]
-// @test-link [[rule_customers_not_won_tracked]]
-// @test-link [[module_ui_words]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameResult } from "../src/api/client";
@@ -162,6 +158,8 @@ describe("the result page", () => {
     vi.unstubAllGlobals();
   });
 
+  // @test-link [[rule_ui_shows_result_at_end]]
+  // @test-link [[rule_customers_not_won_tracked]]
   it("reads the state, then the result, and shows every part of it", async () => {
     const fetch = serve(ended);
     const wrapper = mount(ResultView, {
@@ -229,6 +227,7 @@ describe("the result page", () => {
     wrapper.unmount();
   });
 
+  // @test-link [[rule_ui_shows_result_at_end]]
   it("shows a live end's result with no read", async () => {
     const fetch = serve(ended);
     handResult("g1", {
@@ -290,6 +289,7 @@ describe("the result page", () => {
     wrapper.unmount();
   });
 
+  // @test-link [[rule_end_of_game_result]]
   it("says a game not ended has no result, and does not read it", async () => {
     const fetch = serve(() => json(state("running")));
     const wrapper = mount(ResultView, { props: { game: "g1" } });
@@ -305,6 +305,7 @@ describe("the result page", () => {
     ]);
   });
 
+  // @test-link [[module_ui_words]]
   it("says a game not found in the refusal's words", async () => {
     serve(() => json({ api: 1, code: "no_such_game", message: "no" }, 404));
     const wrapper = mount(ResultView, { props: { game: "g9" } });
@@ -451,6 +452,7 @@ describe("the result's segments and accounts", () => {
     wrapper.unmount();
   });
 
+  // @test-link [[rule_end_of_game_result]]
   it("lists a contract segment's accounts with their outcomes, a lost one with its cause", async () => {
     const wrapper = shown();
     await flushPromises();

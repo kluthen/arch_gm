@@ -1,10 +1,5 @@
 package content
 
-// @spec-link [[req_contract_segments]]
-// @spec-link [[rule_traits_renewal_and_signals]]
-// @spec-link [[specification_contract_account_state]]
-// @spec-link [[module_content]]
-
 import (
 	"slices"
 
@@ -36,6 +31,7 @@ type contract struct{}
 // with the kind's own defaults (MS v0.3 §7.5: tickets per user, no mentions
 // and no refunds). No churn and no acquisition: accounts leave only at
 // renewal and join only through offers.
+// @spec-link [[rule_traits_renewal_and_signals]]
 func (contract) Traits() []registry.TraitRule {
 	return []registry.TraitRule{
 		{Trait: registry.TraitActivity, Required: true, Models: []string{customers.ModelWeeklyTable}},
@@ -51,6 +47,7 @@ func (contract) Traits() []registry.TraitRule {
 // contractSignalsDefaults are the contract kind's defaults for
 // delayed_signals, MS v0.3 §7.5's second column; social_delay and
 // refund_delay keep the model's.
+// @spec-link [[module_content]]
 func contractSignalsDefaults() []registry.ParamDefault {
 	var out []registry.ParamDefault
 	for _, d := range []struct{ param, value string }{
@@ -73,6 +70,7 @@ func (contract) Segment(p registry.Block) registry.SegmentSpec {
 
 // Accounts reads the accounts, in file order; Started is zero for an
 // account of a segment declared active: false, which has none.
+// @spec-link [[specification_contract_account_state]]
 func (contract) Accounts(p registry.Block) []registry.Account {
 	var out []registry.Account
 	for _, b := range value(p, paramAccounts, registry.List).Blocks {
@@ -82,6 +80,7 @@ func (contract) Accounts(p registry.Block) []registry.Account {
 }
 
 // account reads one account's block; started is optional.
+// @spec-link [[specification_contract_account_state]]
 func account(b registry.Block) registry.Account {
 	a := registry.Account{
 		ID:               value(b, "id", registry.Identifier).Text,
@@ -98,6 +97,7 @@ func account(b registry.Block) registry.Account {
 	return a
 }
 
+// @spec-link [[module_content]]
 func contractEntry() registry.Entry[registry.SegmentKind] {
 	return registry.Entry[registry.SegmentKind]{
 		Name: customers.KindContract,

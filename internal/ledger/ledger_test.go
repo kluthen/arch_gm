@@ -126,7 +126,6 @@ func TestNextBilling(t *testing.T) {
 }
 
 // @test-link [[module_ledger]]
-// @test-link [[req_economy]]
 // @test-link [[rule_hosting_prorated_to_the_second]]
 // @test-link [[rule_box_billed_in_every_state]]
 func TestFullMonthCostsThePrice(t *testing.T) {
@@ -492,7 +491,6 @@ func run(t *testing.T, seed uint64) []Entry {
 	return l.Journal().Entries(0)
 }
 
-// @test-link [[req_economy]]
 // @test-link [[entity_ledger_entry]]
 // @test-link [[rule_money_exact_micro_units]]
 func TestSeededRunsConserveMoney(t *testing.T) {

@@ -6,12 +6,7 @@
 package site
 
 // @spec-link [[module_simulation]]
-// @spec-link [[specification_hardware_instants_queue]]
-// @spec-link [[rule_hardware_instants_order_in_a_tick]]
 // @spec-link [[rule_seeded_random_streams]]
-// @spec-link [[specification_sim_site_facts]]
-// @spec-link [[specification_sim_site_front]]
-// @spec-link [[specification_hardware_state_section]]
 
 import (
 	"fmt"
@@ -30,6 +25,7 @@ import (
 // handed on. It holds no pointer to the game: what the types read of the
 // scenario, the registries, the clock and the boxes is handed to them when
 // the game is built (Build). It calls nothing above it.
+// @spec-link [[specification_sim_site_front]]
 type Hardware struct {
 	// on tells that the scenario has a hardware block.
 	on bool
@@ -93,6 +89,9 @@ type hardwareKind struct {
 
 // hardwareKinds is the kinds table, in rank order: each change adds its
 // kind's row at its rank.
+// @spec-link [[specification_hardware_instants_queue]]
+// @spec-link [[rule_hardware_instants_order_in_a_tick]]
+// @spec-link [[specification_sim_site_front]]
 var hardwareKinds = []hardwareKind{
 	{kind: InstantPower,
 		due:   func(h *Hardware, t int64, q []Instant) []Instant { return h.power.due(t, q) },
@@ -123,6 +122,7 @@ var hardwareKinds = []hardwareKind{
 // init makes the inner types and hands each the siblings it reads through,
 // a concrete pointer handed here (spec D628); none points back at a type
 // that points at it.
+// @spec-link [[specification_sim_site_front]]
 func (h *Hardware) init() {
 	h.log = &factLog{}
 	h.shop = newShop()
@@ -209,6 +209,8 @@ func (h *Hardware) Build(sc *scenario.Scenario, set *registry.Set, c clock.Clock
 // earliest pending hardware instant from every kind's. Where it sets the
 // reach flags, the boxes' callers known, the reach's revision moves: each
 // call's reach is then to be marked again.
+// @spec-link [[specification_hardware_instants_queue]]
+// @spec-link [[specification_sim_site_facts]]
 func (h *Hardware) Replan() {
 	h.next = -1
 	if !h.on {
@@ -224,6 +226,7 @@ func (h *Hardware) Replan() {
 
 // Due lists the hardware instants due at t, by their kinds' rank. The slice
 // is reused by the next call: the caller copies what it keeps.
+// @spec-link [[specification_hardware_instants_queue]]
 func (h *Hardware) Due(t int64) []Instant {
 	q := h.dueBuf[:0]
 	for _, k := range hardwareKinds {
@@ -256,6 +259,7 @@ func (h *Hardware) OpenReach(callers [][]int) {
 // the rebuild running on it halted, said failed; for a disk the rebuild copies
 // onto, its array not lost, the rebuild halted, said failed; a UPS failing
 // with its site on battery turns the site off.
+// @spec-link [[specification_sim_site_facts]]
 func (h *Hardware) FailPart(i int) bool {
 	if !h.parts.fail(i) {
 		return false
@@ -322,6 +326,7 @@ func (h *Hardware) applyFailure(t, n int64) {
 // then the shelves, the orders in transit and the lines subscribed; then
 // per site box its rebuild count and its work in progress; then the tickets;
 // then hardware_rev, last. Each inner type writes its own part.
+// @spec-link [[specification_hardware_state_section]]
 func (h *Hardware) Encode(e *codec.Encoder) {
 	h.parts.encode(e)
 	h.arrays.encode(e)
@@ -337,6 +342,7 @@ func (h *Hardware) Encode(e *codec.Encoder) {
 // Decode reads the hardware section at tick now, refusing a value out of
 // its range. It reports false when decoding stopped before the installed
 // parts' end, the rest of the section left unread.
+// @spec-link [[specification_hardware_state_section]]
 func (h *Hardware) Decode(d *codec.Decoder, now int64) bool {
 	if !h.parts.decode(d, now) {
 		return false

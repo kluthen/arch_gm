@@ -1,8 +1,6 @@
 // The UI's home store: the server's games and scenarios as the server
 // lists them, the games kept current every 5 seconds while the page is
 // visible.
-// @spec-link [[entity_ui_home_store]]
-// @spec-link [[rule_tab_holds_its_game_by_lease]]
 import { reactive } from "vue";
 import * as api from "../api/client";
 import {
@@ -52,6 +50,7 @@ export const GAMES_REFRESH_MS = 5_000;
 const STATUS_ORDER: Record<GameSummary["status"], number> = { running: 0, stopped: 1, ended: 2 };
 
 /** byHomeOrder orders games: by status, then latest created, then id. */
+// @spec-link [[entity_ui_home_store]]
 export function byHomeOrder(a: GameSummary, b: GameSummary): number {
   return (
     STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
@@ -107,11 +106,13 @@ export class HomeStore {
   }
 
   /** isMine tells whether this tab holds the game's lease. */
+  // @spec-link [[rule_tab_holds_its_game_by_lease]]
   isMine(gameId: string): boolean {
     return this.lease(gameId) !== null;
   }
 
   /** readGames reads the games listing, replacing games in place by id. */
+  // @spec-link [[entity_ui_home_store]]
   async readGames(): Promise<void> {
     const seq = ++this.gamesSeq;
     try {

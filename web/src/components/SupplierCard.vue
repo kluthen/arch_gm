@@ -9,13 +9,7 @@
 // expected-by instant, nor lets Send go, until that read has answered. It
 // sends open_ticket once; a refusal shows its words and is never resent.
 // The drawer keeps one form open at a time.
-// @spec-link [[req_supplier_interface]]
-// @spec-link [[rule_open_ticket_action]]
 // @spec-link [[rule_supplier_kinds]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[specification_ui_v04_store_slices]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { sendAction, type ActionEntry } from "../actions";
 import { amount, minuteInstant, wait } from "../format";
@@ -91,6 +85,7 @@ const closedShown = computed(() =>
 );
 const controls = computed(() => controlsPresent(mode.value));
 const reconnecting = computed(() => mode.value === "reconnecting");
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const offered = computed(() => controls.value && props.entries.length > 0);
 const open = computed(() => offered.value && props.form !== null);
 
@@ -103,6 +98,7 @@ const empty = computed(
 const chosen = ref<string>(props.form ?? "");
 const about = ref<string>("");
 const sending = ref(false);
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const refusal = ref<FieldWords | null>(null);
 /** The opening's read of the listing: under way, failed, or answered. */
 const read = ref<"reading" | "failed" | "read">("read");
@@ -113,12 +109,14 @@ let opening = 0;
 const entry = computed(() => props.entries.find((e) => e.target === chosen.value));
 const abouts = computed(() => entry.value?.params.about?.values ?? []);
 const aboutOffered = computed(() => entry.value?.params.about !== undefined);
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const options = computed(() =>
   props.entries.map((e) => ({ id: e.target, text: partOption(state.value, e.target) })),
 );
 
 // While the opening's read is under way, or after it failed, the held
 // entry's instant is never shown: only the row, when the entry has one.
+// @spec-link [[rule_ui_holds_no_rule]]
 const expected = computed(() => {
   const at = entry.value?.expected_by;
   if (at === undefined) return null;
@@ -126,6 +124,7 @@ const expected = computed(() => {
   const w = clock.value === "" ? { at: minuteInstant(at), left: null } : wait(at, clock.value);
   return { at, words: w.at, left: w.left };
 });
+// @spec-link [[rule_ui_holds_no_rule]]
 const cost = computed(() => {
   const c = entry.value?.cost;
   if (c === undefined) return null;
@@ -182,6 +181,7 @@ watch(
 // Each opening reads the listing: its expected-by instant counts from the
 // time of asking. An opening's answer that comes after a later opening, or
 // after the form closed, is not this form's.
+// @spec-link [[specification_ui_v04_store_slices]]
 function readListing(): void {
   const mine = ++opening;
   read.value = "reading";
@@ -260,6 +260,8 @@ function onEscape(event: KeyboardEvent): void {
   cancel();
 }
 
+// @spec-link [[rule_open_ticket_action]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function send(): Promise<void> {
   const e = entry.value;
   if (sending.value || reading.value || reconnecting.value || !controls.value || e === undefined) {

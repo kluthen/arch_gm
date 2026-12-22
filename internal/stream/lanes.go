@@ -1,6 +1,5 @@
 package stream
 
-// @spec-link [[specification_omniscient_lanes_block]]
 // @spec-link [[rule_omniscient_view_author_only]]
 
 import (
@@ -21,6 +20,7 @@ type laneMinutes struct {
 
 // newLaneMinutes is the lanes block of the calls given, nil for none: a
 // scenario without more boxes has no block.
+// @spec-link [[specification_omniscient_lanes_block]]
 func newLaneMinutes(calls []view.LaneCall) *laneMinutes {
 	if calls == nil {
 		return nil
@@ -34,6 +34,7 @@ func newLaneMinutes(calls []view.LaneCall) *laneMinutes {
 // minute, the minute's means become the last minute's and the next minute
 // starts from 0. A stream started inside a minute means its first minute
 // over the ticks it saw.
+// @spec-link [[specification_omniscient_lanes_block]]
 func (l *laneMinutes) add(s *session.Session, minuteEnd bool) {
 	if l == nil {
 		return
@@ -53,6 +54,7 @@ func (l *laneMinutes) add(s *session.Session, minuteEnd bool) {
 
 // block is the frame's lanes block: each call with the last minute's
 // means, null before the stream's first minute ends; nil without a block.
+// @spec-link [[specification_omniscient_lanes_block]]
 func (l *laneMinutes) block() []view.LaneCall {
 	if l == nil {
 		return nil

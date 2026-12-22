@@ -7,9 +7,6 @@
 // segments lay out without overlap at 1280×720. In a game with sites, each
 // site and the cloud is a frame around its boxes' columns, and a site with
 // no box a head-only frame (screens/game, Map: Site frames).
-// @test-link [[rule_map_laid_out_from_architecture]]
-// @test-link [[rule_dots_decorative_until_monitored]]
-// @test-link [[rule_inactive_segment]]
 import { describe, expect, it } from "vitest";
 import {
   columnsOf,
@@ -77,6 +74,7 @@ describe("columnsOf", () => {
     expect(columnsOf(reversed).map((c) => c.ids)).toEqual([["bakeries"], ["app"], ["db"]]);
   });
 
+  // @test-link [[rule_map_laid_out_from_architecture]]
   it("places a box at its longest path from a segment, columns in scenario order", () => {
     const wider: Architecture = {
       segments: [{ id: "shops" }, { id: "firms" }],
@@ -118,6 +116,7 @@ describe("columnsOf", () => {
 });
 
 describe("layOut", () => {
+  // @test-link [[rule_map_laid_out_from_architecture]]
   it("draws the same map for the same architecture", () => {
     const a = layOut(v01, heights, metrics);
     const b = layOut(structuredClone(v01), heights, metrics);
@@ -244,6 +243,7 @@ describe("layOut", () => {
     `);
   });
 
+  // @test-link [[rule_map_laid_out_from_architecture]]
   it("depends on nothing but the architecture: no figure enters it", () => {
     const withFigures = {
       segments: [{ id: "bakeries", customers: 3, label: "Bakeries" }],
@@ -351,6 +351,7 @@ describe("several segments", () => {
     ]);
   });
 
+  // @test-link [[rule_inactive_segment]]
   it("lays out without a segment the player view leaves out, and again with it once activated", () => {
     // An inactive segment is absent from the player view: the map is the two others'.
     const before = layOut(segmentsArch(2), heights, metrics);
@@ -637,6 +638,7 @@ describe("nextNode", () => {
 });
 
 describe("the dots", () => {
+  // @test-link [[rule_dots_decorative_until_monitored]]
   it("move at a fixed tempo in real time, whatever the game's speed", () => {
     // dotPhase takes real milliseconds and the token tempo: no game speed
     // enters it, so x1 and x10,000 give the same phase after the same time.

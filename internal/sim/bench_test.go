@@ -94,8 +94,6 @@ func benchScenario(b *testing.B, s *scenario.Scenario, set *registry.Set, opt Op
 
 // TestTickAllocs pins the fixture's idle run at no allocation per tick:
 // the flow layer and the minute integrals reuse what New laid out.
-//
-// @test-link [[req_performance_budget]]
 func TestTickAllocs(t *testing.T) {
 	s, set := loadBenchFixture(t)
 	g, err := New(s, set, Options{})
@@ -121,32 +119,24 @@ func TestTickAllocs(t *testing.T) {
 
 // BenchmarkTick is the cost of one tick of the fixture's idle run: its
 // ns/op is ns per tick.
-//
-// @test-link [[req_performance_budget]]
 func BenchmarkTick(b *testing.B) {
 	benchTicks(b, benchFixture, Options{})
 }
 
 // BenchmarkTickV03Reference is the cost of one tick of the v0.3 reference
 // scenario's idle run: its ns/op is ns per tick.
-//
-// @test-link [[req_performance_budget_customers_in_depth]]
 func BenchmarkTickV03Reference(b *testing.B) {
 	benchTicks(b, v03BenchFixture, Options{})
 }
 
 // BenchmarkTickV04Reference is M2 (MS v0.4 §17.3): one tick of the v0.4
 // reference scenario's idle run, at most 5 µs on average.
-//
-// @test-link [[req_performance_budget_sites_and_hardware]]
 func BenchmarkTickV04Reference(b *testing.B) {
 	benchTicks(b, v04BenchFixture, Options{})
 }
 
 // TestTickAllocsWithHardware pins first-server-hardware's idle run at no
 // allocation per tick either: the hardware instants ride the reused queue.
-//
-// @test-link [[req_performance_budget_sites_and_hardware]]
 func TestTickAllocsWithHardware(t *testing.T) {
 	g := newHardwareGame(t, Options{})
 	allocs := testing.AllocsPerRun(1000, func() {
@@ -163,8 +153,6 @@ func TestTickAllocsWithHardware(t *testing.T) {
 // first-server-hardware's idle run, against BenchmarkTickHardwareLeftOut,
 // the same scenario without its hardware block; a quiet tick adds one
 // comparison.
-//
-// @test-link [[req_performance_budget_sites_and_hardware]]
 func BenchmarkTickHardware(b *testing.B) {
 	s, set := loadHardware(b)
 	benchScenario(b, s, set, Options{})
@@ -172,8 +160,6 @@ func BenchmarkTickHardware(b *testing.B) {
 
 // BenchmarkTickHardwareLeftOut is BenchmarkTickHardware's scenario with its
 // hardware block left out.
-//
-// @test-link [[req_performance_budget_sites_and_hardware]]
 func BenchmarkTickHardwareLeftOut(b *testing.B) {
 	s, set := loadHardware(b)
 	benchScenario(b, withoutHardware(s), set, Options{})
@@ -206,16 +192,12 @@ func BenchmarkTickSixBoxes(b *testing.B) {
 // BenchmarkTickLayers runs the same loop timed through the layer hook and
 // reports each layer's ns per tick; the hook's clock readings are in every
 // figure.
-//
-// @test-link [[req_performance_budget]]
 func BenchmarkTickLayers(b *testing.B) {
 	benchLayers(b, benchFixture)
 }
 
 // BenchmarkTickLayersV03Reference is BenchmarkTickLayers on the v0.3
 // reference scenario.
-//
-// @test-link [[req_performance_budget_customers_in_depth]]
 func BenchmarkTickLayersV03Reference(b *testing.B) {
 	benchLayers(b, v03BenchFixture)
 }
@@ -256,8 +238,6 @@ const capsBenchFixture = "../../testdata/scenarios/valid/caps/scenario.yaml"
 
 // BenchmarkTickV05Reference is M3 (MS v0.5 §26): one tick of the v0.5
 // reference scenario's idle run, at most 10 µs on average (ceiling 30 µs).
-//
-// @test-link [[req_performance_budget_more_boxes]]
 func BenchmarkTickV05Reference(b *testing.B) {
 	benchTicks(b, v05BenchFixture, Options{})
 }
@@ -266,7 +246,6 @@ func BenchmarkTickV05Reference(b *testing.B) {
 // idle run, at most 100 µs on average (ceiling 250 µs); the caps come down
 // until it meets it.
 //
-// @test-link [[req_performance_budget_more_boxes]]
 // @test-link [[specification_cap_scenario_bench]]
 func BenchmarkTickCaps(b *testing.B) {
 	benchTicks(b, capsBenchFixture, Options{})

@@ -5,15 +5,7 @@
 // consequence in place, the send worded by the choice (a recovery, a test,
 // a reinstall), a refusal worded under the fieldset its path names, and
 // nothing said of whether an untested copy is usable.
-// @test-link [[rule_restore_button]]
-// @test-link [[rule_restore_modes]]
-// @test-link [[rule_restore_test]]
 // @test-link [[rule_restoring_box_state]]
-// @test-link [[rule_backup_button]]
-// @test-link [[rule_removable_media_and_courier]]
-// @test-link [[specification_ui_v05_durability_slices]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[rule_ui_holds_no_rule]]
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -203,6 +195,7 @@ const rowTexts = (w: VueWrapper) =>
     );
 
 describe("the restore button", () => {
+  // @test-link [[rule_restore_button]]
   it("is offered exactly when the listing offers restore on the box, never as an action", async () => {
     const { screen } = screenFor();
     const w = mountPart(screen, "db");
@@ -247,6 +240,7 @@ describe("the restore dialog: a recovery", () => {
     expect(w.find(".copy-pick").text()).not.toMatch(/\bOK\b|corrupt/);
   });
 
+  // @test-link [[rule_restore_modes]]
   it("offers Full and Partial, a recovery into the box or a test, and says what will happen", async () => {
     const { w } = await open();
     expect(
@@ -277,6 +271,7 @@ describe("the restore dialog: a recovery", () => {
     );
   });
 
+  // @test-link [[rule_restore_test]]
   it("says a proved copy's measured time, and an untested one 50% longer", async () => {
     const { w } = await open();
     await w.findAll('input[name="copy"]')[1]!.setValue(true);
@@ -284,6 +279,7 @@ describe("the restore dialog: a recovery", () => {
     expect(consequence(w)).not.toContain("50% longer");
   });
 
+  // @test-link [[rule_restore_button]]
   it("sends the copy by its policy, point in time and target, with the mode, and closes", async () => {
     const actions = serve();
     const { w, rereads } = await open();
@@ -315,6 +311,7 @@ describe("the restore dialog: a recovery", () => {
 });
 
 describe("the restore dialog: a test", () => {
+  // @test-link [[rule_restore_test]]
   it("hides Mode, words a test and sends into the other box without a mode", async () => {
     const actions = serve();
     const { w } = await open();
@@ -337,6 +334,7 @@ describe("the restore dialog: a test", () => {
     });
   });
 
+  // @test-link [[rule_removable_media_and_courier]]
   it("says the courier first brings a carried disk back, and the trip is billed", async () => {
     const { w } = await open((s, a) => {
       s.durability!.copies.push({
@@ -404,6 +402,7 @@ describe("the restore dialog: a point in time", () => {
     expect(actions).toHaveLength(0);
   });
 
+  // @test-link [[rule_restore_modes]]
   it("sends the continuous policy, the chosen time and the target of the full copy read first", async () => {
     const actions = serve();
     const { w } = await pit();
@@ -426,6 +425,7 @@ describe("the restore dialog: refusals", () => {
   const refuse = (code: string, path: string, message = "no") =>
     serve(() => json({ api: 1, code, message, path }, 409));
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("words no_room under Into when its path is into, and keeps the dialog as it was", async () => {
     refuse("no_room", "into");
     const { w } = await open();
@@ -449,6 +449,7 @@ describe("the restore dialog: refusals", () => {
     );
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("words box_down, hardware_work and an unknown code in the server's message", async () => {
     refuse("box_down", "target");
     let ctx = await open();
@@ -566,6 +567,7 @@ describe("the restore dialog: a box brought back, and a what with no copy", () =
 });
 
 describe("the backups part's back up now, copies and runs, held copies, disks and last restore", () => {
+  // @test-link [[rule_backup_button]]
   it("backs up a policy at once, shows its words and the refusal under the row", async () => {
     const actions = serve();
     const { screen, rereads } = screenFor();
@@ -722,6 +724,7 @@ describe("the backups part's back up now, copies and runs, held copies, disks an
     expect(document.activeElement).toBe(w.findAll(copies)[7]!.element);
   });
 
+  // @test-link [[rule_removable_media_and_courier]]
   it("lists the copies a box holds for another, and its removable disks with the courier", async () => {
     const { screen } = screenFor((s) => {
       s.durability!.disks[0] = {
@@ -772,6 +775,8 @@ describe("the backups part's back up now, copies and runs, held copies, disks an
     expect(document.activeElement).toBe(panel);
   });
 
+  // @test-link [[specification_ui_v05_durability_slices]]
+  // @test-link [[rule_ui_holds_no_rule]]
   it("shows the last restore's outcome and the achieved figures, none for an unusable copy", async () => {
     const outcome = (succeeded: boolean) => (s: State) => {
       s.durability!.restore_outcomes = [

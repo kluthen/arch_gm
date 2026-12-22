@@ -101,7 +101,6 @@ func TestSchemaAdmitsWhatTheLoaderLoads(t *testing.T) {
 // Each value pattern accepts exactly what the engine reads.
 //
 // @test-link [[rule_scenario_schema_generated]]
-// @test-link [[req_scenario_values]]
 func TestPatternsMatchTheEngine(t *testing.T) {
 	re := regexp.MustCompile(utcOffsetPattern)
 	for _, sign := range "+-" {

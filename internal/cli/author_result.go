@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[api_author_commands]]
-// @spec-link [[rule_end_of_game_result]]
 // @spec-link [[specification_v03_view_documents]]
 
 import (
@@ -10,6 +8,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
+// @spec-link [[api_author_commands]]
 var authorResultCommand = command{
 	group:   "author",
 	name:    "result",
@@ -20,6 +19,8 @@ var authorResultCommand = command{
 
 // runAuthorResult prints the result once the game has ended; before, there
 // is none: null with --json, a line saying so otherwise, and status 0.
+// @spec-link [[api_author_commands]]
+// @spec-link [[rule_end_of_game_result]]
 func runAuthorResult(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	viewName := fs.String("view", "player", "the view: player or omniscient")

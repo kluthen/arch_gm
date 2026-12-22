@@ -1,10 +1,9 @@
 package boxes
 
-// @spec-link [[specification_sim_package_views]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // View is the boxes' read-only view: it holds no state and changes none.
+// @spec-link [[specification_sim_package_views]]
 type View struct{ f *Fleet }
 
 // ViewOf gives the fleet's view.

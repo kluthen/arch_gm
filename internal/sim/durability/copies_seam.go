@@ -5,9 +5,9 @@ package durability
 // The forces are a test seam (spec D611): each is a plain write that only test
 // files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_durability_api]]
 
 // CopyRec is a copy as its records keep it; its test state travels with it.
+// @spec-link [[specification_durability_api]]
 type CopyRec struct {
 	Policy, What, Target string
 	Point, Chain         int64
@@ -35,6 +35,7 @@ func (r *CopyRec) Prove() { r.test = copyProved }
 func (r *CopyRec) Fail() { r.test = copyFailed }
 
 // Recs are the copies' records, in the order they were made.
+// @spec-link [[specification_durability_api]]
 func (cs *copies) Recs() []CopyRec {
 	out := make([]CopyRec, len(*cs.list))
 	for k, c := range *cs.list {
@@ -47,6 +48,7 @@ func (cs *copies) Recs() []CopyRec {
 func (cs *copies) Count() int { return len(*cs.list) }
 
 // ForceSet replaces the copies by these.
+// @spec-link [[specification_durability_api]]
 func (cs *copies) ForceSet(recs ...CopyRec) {
 	*cs.list = nil
 	for _, r := range recs {

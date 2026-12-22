@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[api_author_commands]]
-
 import (
 	"encoding/json"
 	"fmt"
@@ -25,6 +23,7 @@ type params map[string]json.RawMessage
 
 func (p params) String() string { return "" }
 
+// @spec-link [[api_author_commands]]
 func (p params) Set(text string) error {
 	k, v, ok := strings.Cut(text, "=")
 	if !ok || k == "" {
@@ -50,6 +49,7 @@ func jsonText(text string) json.RawMessage {
 	return data
 }
 
+// @spec-link [[api_author_commands]]
 func runAuthorAct(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	ps := params{}
@@ -73,6 +73,7 @@ func runAuthorAct(c command, args []string, e *env) int {
 }
 
 // accepted prints an accepted submission.
+// @spec-link [[api_author_commands]]
 func accepted(c command, e *env, asJSON bool, n int64) int {
 	if asJSON {
 		return printJSON(c, e, httpapi.Accepted{API: httpapi.API, Tick: n})

@@ -16,7 +16,6 @@ import (
 // and no acquisition.
 //
 // @test-link [[rule_traits_renewal_and_signals]]
-// @test-link [[req_contract_segments]]
 func TestContractTraits(t *testing.T) {
 	k, err := set(t).SegmentKinds.Lookup("contract")
 	if err != nil {
@@ -52,7 +51,6 @@ func TestContractTraits(t *testing.T) {
 // sooner and per user, no mentions, no refunds; the delays of mentions and
 // refunds are the model's.
 //
-// @test-link [[req_signals_without_monitoring]]
 // @test-link [[rule_refund_requests]]
 func TestContractSignalsDefaults(t *testing.T) {
 	s := set(t)
@@ -93,7 +91,6 @@ func TestContractSignalsDefaults(t *testing.T) {
 // The contract kind reads its accounts, in file order, payment terms 30
 // days by default.
 //
-// @test-link [[req_contract_segments]]
 // @test-link [[api_registry_entry_interfaces]]
 func TestContractAccounts(t *testing.T) {
 	k, err := set(t).SegmentKinds.Lookup("contract")

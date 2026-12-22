@@ -5,10 +5,6 @@
 // a *TransportError. The client holds no game state and writes no file.
 package client
 
-// @spec-link [[api_player_client]]
-// @spec-link [[req_player_cli]]
-// @spec-link [[req_engine_api]]
-
 import (
 	"bytes"
 	"context"
@@ -62,6 +58,7 @@ func (e *TransportError) Unwrap() error { return e.Err }
 
 // ParseServer checks a server's base URL: scheme http, a host and a port,
 // no path, query or fragment. It returns the URL as the client uses it.
+// @spec-link [[api_player_client]]
 func ParseServer(text string) (string, error) {
 	u, err := url.Parse(text)
 	if err != nil {
@@ -155,6 +152,7 @@ type errorDocument struct {
 
 // refusal is a non-2xx response: the API's error document as a
 // *session.Error, or a transport error when the body is not one.
+// @spec-link [[api_player_client]]
 func refusal(op string, status int, data []byte) error {
 	var d errorDocument
 	if err := json.Unmarshal(data, &d); err != nil || d.API == nil || d.Code == "" {
@@ -246,6 +244,7 @@ func (c *Client) Speed(ctx context.Context, id, speed, until string) (httpapi.Ga
 
 // Wait is GET wait: timeout 0 for the server's default, since nil for the
 // tick the server keeps. Its HTTP timeout is the wait's plus WaitMargin.
+// @spec-link [[api_player_client]]
 func (c *Client) Wait(ctx context.Context, id string, timeout time.Duration, since *int64) (httpapi.WaitDocument, error) {
 	q := url.Values{}
 	effective := defaultWait

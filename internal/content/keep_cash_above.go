@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[rule_objective_keep_cash_above]]
-// @spec-link [[rule_objective_on_or_during]]
-// @spec-link [[api_registry_entry_interfaces]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -16,16 +12,22 @@ import (
 type keepCashAbove struct{}
 
 // Modes: on and during, during the whole game by default.
+// @spec-link [[rule_objective_on_or_during]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (keepCashAbove) Modes() registry.ObjectiveModes {
 	return registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring}
 }
 
 // CashFloor is the amount the ledger's cash checks keep the balance above.
+// @spec-link [[rule_objective_keep_cash_above]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (keepCashAbove) CashFloor(p registry.Block) (money.Amount, bool) {
 	return value(p, "amount", registry.Money).Money, true
 }
 
 // Holds: the balance at or above amount.
+// @spec-link [[rule_objective_keep_cash_above]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (keepCashAbove) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	return in.Balance >= value(p, "amount", registry.Money).Money
 }

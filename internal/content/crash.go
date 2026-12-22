@@ -1,11 +1,6 @@
 package content
 
-// @spec-link [[rule_crash_event]]
-// @spec-link [[rule_event_declares_felt_or_unnoticed]]
-// @spec-link [[api_registry_entry_interfaces]]
 // @spec-link [[api_entry_state_access]]
-// @spec-link [[rule_event_target_and_expect_by_kind]]
-// @spec-link [[specification_event_target_kind]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -24,14 +19,23 @@ const (
 type crash struct{}
 
 // Target is a box: the crash stops it.
+// @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
+// @spec-link [[specification_event_target_kind]]
 func (crash) Target() registry.TargetKind { return registry.TargetBox }
 
 // Expects are felt and unnoticed: whether customers are meant to feel it.
+// @spec-link [[rule_event_declares_felt_or_unnoticed]]
+// @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
+// @spec-link [[specification_event_target_kind]]
 func (crash) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire puts an up box down from the current tick, back up recover_after
 // later with auto recovery and never by itself with manual. A box that is
 // not up is left as it is: the crash fired without effect.
+// @spec-link [[rule_crash_event]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (crash) Fire(g registry.Game, box int, p registry.Block) bool {
 	if g.BoxState(box) != registry.BoxUp {
 		return false

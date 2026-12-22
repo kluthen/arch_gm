@@ -37,7 +37,6 @@ func goldenSave(t *testing.T, name string, edit func(*save.Document)) string {
 // omniscient prints the golden case's result.json, byte for byte.
 //
 // @test-link [[api_replay_command]]
-// @test-link [[req_headless_tools]]
 // @test-link [[specification_golden_layout]]
 func TestReplayPrintsTheResult(t *testing.T) {
 	cases, err := filepath.Glob(filepath.Join(goldenDir, "*", "result.json"))

@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[rule_objective_push_prospects_lost_at_most]]
-// @spec-link [[specification_push_prospects_lost_count]]
-// @spec-link [[api_registry_entry_interfaces]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -18,6 +14,7 @@ const paramPush = "push"
 type pushProspectsLostAtMost struct{}
 
 // Modes: the fixed push mode, taking neither on nor during.
+// @spec-link [[rule_objective_push_prospects_lost_at_most]]
 func (pushProspectsLostAtMost) Modes() registry.ObjectiveModes {
 	return registry.ObjectiveModes{Default: registry.ModePush}
 }
@@ -26,12 +23,17 @@ func (pushProspectsLostAtMost) Modes() registry.ObjectiveModes {
 func (pushProspectsLostAtMost) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
 
 // Count is the push's prospects not won so far, rounded down.
+// @spec-link [[rule_objective_push_prospects_lost_at_most]]
+// @spec-link [[specification_push_prospects_lost_count]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (pushProspectsLostAtMost) Count(in registry.ObjectiveInputs, p registry.Block) int64 {
 	pu, _ := in.Push(value(p, paramPush, registry.Identifier).Text)
 	return pu.NotWon
 }
 
 // Holds: at most at_most of the push's prospects not won.
+// @spec-link [[rule_objective_push_prospects_lost_at_most]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (k pushProspectsLostAtMost) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	return k.Count(in, p) <= value(p, "at_most", registry.Integer).Int
 }

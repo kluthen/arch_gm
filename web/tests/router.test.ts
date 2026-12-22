@@ -1,7 +1,6 @@
 // The shell (ui_app_routes): the routes, moves inside the app and the
 // browser's Back and Forward, Page not found, the Wrong address page, and
 // Projection mode's memory.
-// @test-link [[ui_app_routes]]
 // @test-link [[rule_ui_legible_when_projected]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +9,7 @@ import Banner from "../src/components/Banner.vue";
 import { applyDisplay, display, displayKey, setDisplay, storedDisplay } from "../src/display";
 import { matchPath, navigate, pathOf, setLeaveGuard, shell, showWrongAddress } from "../src/router";
 
+// @test-link [[ui_app_routes]]
 describe("matchPath", () => {
   it.each([
     ["/", { name: "home" }],
@@ -65,6 +65,7 @@ describe("the app", () => {
     wrapper.unmount();
   });
 
+  // @test-link [[ui_app_routes]]
   it("moves without a page load, and follows Back and Forward", async () => {
     const wrapper = mount(App, { attachTo: document.body });
     await flushPromises();
@@ -96,6 +97,7 @@ describe("the app", () => {
     wrapper.unmount();
   });
 
+  // @test-link [[ui_app_routes]]
   it("gives way to the Wrong address page on forbidden_origin", async () => {
     window.history.replaceState(null, "", "/foo");
     const wrapper = mount(App);
