@@ -2690,3 +2690,15 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   still has. Now in: `.node-version`, `web/package.json` and
   `web/package-lock.json`, `Dockerfile`, `.devcontainer/Dockerfile`,
   `.tech`, [the game image atom](../docs/specification_game_image.atom.md).
+- **D654 (2026-12-22): v0.5.1's release gate is waived (the owner:
+  "release 0.5.1 gate is waived").** The gate has no record of being
+  run, and will not be: v0.5.1 closes on its wave gates. The gate's own
+  outputs were not made: no release notes, and the engine never
+  reported 0.5.1 (still 0.5.0; v0.5.2's version commit sets 0.5.2). Now
+  in: v0.5.1 [build plan](versions/v0.5.1/build-plan.md) v16, Release gate.
+- **D655 (2026-12-22): O87 closed (the owner: "close O87").** v0.5.1
+  left `sim.Game` at 485 methods, so its definition of done item 11,
+  the excess methods halved, was not met there. v0.5.2 did it: 58
+  methods, an excess over the limit of 40 down from 445 to 18, the rest
+  under the lease until v0.8 (D650). Now in: v0.5.1
+  [build plan](versions/v0.5.1/build-plan.md) v16, G5.

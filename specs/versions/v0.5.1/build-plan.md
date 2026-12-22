@@ -1,9 +1,10 @@
 # v0.5.1 — Build plan
 
-Status: v15 (2026-12-15): chunk 22a dropped, G6 done, v0.5.1's
-building ends with chunk 22b (spec D576); its debt goes to the new
-v0.5.2 (spec D577); approved by the owner (spec
-D563), earlier revisions in git and `decisions.md`.
+Status: v16 (2026-12-22): closed; the owner waived the release gate
+(spec D654) and closed O87 (G5, spec D655). Building ended with chunk
+22b, 22a dropped (spec D576); its debt went to v0.5.2 (spec D577).
+Approved by the owner (spec D563), earlier revisions in git and
+`decisions.md`.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -54,7 +55,7 @@ is corrected.
 | G2 | `v0.5.1-prep` merged into `main` | owner | wave 1's branch | done (2026-12-15, spec D563) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G4 | If chunk 19 meets MS §7.2's trigger (more than about fifteen ports, or a cycle): spec-writer records durability staying embedded, and chunks 20 and 22 are revised | spec-writer | chunks 20, 22 | done (2026-12-15, spec D572) |
-| G5 | The owner rules on O87: definition of done item 11's halving of the game object's excess methods, with durability left embedded (spec D572) | owner | the release gate | open |
+| G5 | The owner rules on O87: definition of done item 11's halving of the game object's excess methods, with durability left embedded (spec D572) | owner | the release gate | done (2026-12-22, spec D655: closed on v0.5.2's result) |
 | G6 | The owner rules on O88: chunk 22a's fate (rebuilt later in v0.5.1, moved to a later release, or dropped), and with it definition of done item 1 (spec D575) | owner | chunk 22a; the release gate | done (2026-12-15, spec D576: dropped) |
 
 ## Waves
@@ -1247,6 +1248,9 @@ Record: fa4e5857, merged ed19f459. The sweep reads the snapshot payload's first 
 - Split rule: none expected.
 
 ## Release gate
+
+**Waived by the owner (2026-12-22, spec D654); no record of a run.**
+What it would have checked:
 
 Every item of the [definition of done](master-spec.md#15-definition-of-done)
 on the merged code, with the full checks (spec D568): `make lint test
