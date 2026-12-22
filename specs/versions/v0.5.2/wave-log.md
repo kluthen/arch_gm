@@ -3444,3 +3444,126 @@ at their ceilings. Left: README's open issues lack ISS-013/014 and
 - **Next:** the owner's overall code review and measurements batch,
   then a fix wave if need be, then the release gate (G9; M1 best of
   three; M4; the sweep).
+
+## Wave 12 — chunks 31, 32: the tick cost (started 2026-12-22)
+
+Branch `v0.5.2-w12` in `/home/bastien/work/arch_gm-wt/v0.5.2-w12`, cut
+from `main` 278a0cd2 (the v0.8 lease, D650); `main` merged in after
+the stale-paths cleanup (5acb8d0c) and the views fix (0618b549). The
+owner's ruling: the tick cost fixes in this version, as extra (D651);
+M1 stays the acceptance item. Plan v44 (1316ec7e). κ = 1 (bench).
+
+- **After wave 11, merged into `main` on the owner's word ("once all
+  this has been concluded"), not pushed:** `game-lease-v08` (D650:
+  `sim.Game`'s line a temporary lease until v0.8, no new declared
+  method; the v0.8 roadmap item); `atd-stale-paths` (49 atoms' paths,
+  a dangling and two malformed tags, nine first test links; drift
+  left: the disk atoms' `addStored`/`resetStored`/`AddWrites`; the
+  split proposals for `module_simulation`, `…_package_views`);
+  `views-clone` (`ObjectiveTerms`, the offers' `Terms` and so
+  `Offers()` hand out copies; `registry` `Block.Clone`, `Offer.Clone`;
+  the cash effect's booking now copies an offer on an accept tick:
+  for the final review; two extensions of the view check proposed).
+- **Preflight** (documentalist, no commit): 31 PROCEED, 32 PROCEED; no
+  sign-off; no plan correction. For 31's brief: `@test-link
+  [[rule_push_announcement]]` and `[[specification_sim_market_api]]` on
+  `push_announce_test.go`. For the sync: 31's Revision; a `@spec-link`
+  from `result.go` to `specification_objective_mode`.
+- **The owner's sequence to the close:** wave 12, then a reviewer over
+  every change since wave 11's merge, then the release gate, the
+  archive, the cleanup, the tag and the push.
+
+### Chunk 31 merged (6041d5fd, merge 9d9cd283)
+
+Builder; Done when met: `dueAnnouncements` reads only the kept and
+later-added events (`TestDueAnnouncementsReadsOnlyTheAnnouncedAhead`,
+a counting `EventBook`, red before); the indexes derived at hand-over,
+never encoded; `finish` returns at once without a running push (its
+place unchanged); a push added after build still announced; no golden,
+report, save byte or order test moved; 0 allocs/op. Probe
+(`BenchmarkTickLayers` queue, first-server, three interleaved rounds):
+base 53.7, indexes alone 49.4, `finish` alone 51.4, both **47.0**
+(−13 %). `archgm bench` first-server: M0 352.2, base 394.6, chunk
+**359.3** (−8.9 % vs base, +2.0 % vs M0 in the same rounds; loads
+1.05–1.93; a fourth round at load 2.7 left out). Risk: the kept list
+assumes an event's announce and conditionality fixed after hand-over
+and events only appended (true today). The queue layer is still ~4 ns
+over M0; the checks layer ~34 vs 25 (chunk 32). `main` merged in after
+(the ownership coverage check, the issues).
+
+Figures: 1 agents, 32 tool calls, 1.8M tokens in / 20k out, max
+context 96k, $0.59 at API prices.
+
+### Chunk 32 merged (51f4070c, merge adff47a4)
+
+Builder; Done when met: `judgment.cash` and `cashFailed` take
+`*books.TickCash` (no copy); `judge`, `verdict`, `periodVerdict` one
+function `judge`, a tick with nothing to judge makes no call that is
+not inlined (`-gcflags=-m` in the commit); judging still on
+`objectives`, no `Game` method; nothing moved, 0 allocs/op. Figures
+(plain builds, three interleaved rounds, load 1.19–1.53): checks layer
+M0 24.8 / w11 33.5 / base 33.8 / chunk **26.2** ns/tick; `archgm bench`
+first-server overall M0 358.6 / w11 384.6 / base 358.3 / chunk **382.9**
+(+6.8 % vs M0). Over 8 randomized layouts (`-ldflags=-randlayout=1..8`,
+load 1.10–1.77): M0 392.5 / base 403.1 / chunk **392.0**: the plain
+build's jump read as code layout, not the change; a diagnostic, not
+D621's method. `result.go` gains its `@spec-link`. Only
+`objectives.go`, `result.go` changed.
+
+Figures: 1 agents, 22 tool calls, 1.0M tokens in / 17k out, max context 78k, $0.44 at API prices.
+
+### Wave 12 gate (2026-12-22, at 414355d5)
+
+Coding-executor, verification level wave gate; no fix commits, nothing
+moved. `make lint`, `make quality` (ownership ok, ISS-015 did not
+fail), `make test-race`, `make generate` + `git diff --exit-code`,
+`make check-reports` (8 identical), `doc-ids lint spec`, `doc-get
+--release v0.5.2 lint plan` (32 chunks, 0 unresolved): all pass. M3:
+every exceptions line at its ceiling (`sim.Game` 58/25), nothing to
+lower.
+
+M1 (ns/tick, mean of 3 interleaved rounds, plain builds; M0 a227d13a,
+w11 278a0cd2, w12 414355d5; host load 1–5 from other sessions, round 2
+high for every binary):
+
+| Scenario | M0 | w11 | w12 | vs M0 |
+|---|---|---|---|---|
+| first-server | 359.3 | 381.8 | 387.7 | **+7.9 %** |
+| v04-reference | 1163.6 | 1195.6 | 1170.3 | +0.6 % |
+| api-gateway | 1769.5 | 1837.9 | 1813.3 | +2.5 % |
+| v03-reference | 1165.1 | 1176.9 | 1160.1 | −0.4 % |
+| caps | 80140 | 77990 | 80929 | +1.0 % |
+
+first-server without round 2 +5.0 %, best of three +6.6 %. Layers
+(M0 / w11 / w12 ns/call): queue 43.4 / 62.3 / 53.2, checks 25.6 /
+34.0 / 27.8. Diagnostic over 8 randomized layouts (not D621's method):
+overall M0 416.9, w12 405.1 (−2.8 %); queue +11.5 %, checks +8.7 %.
+Go benchmarks: `BenchmarkTick` M0 337.1 / w11 387.6 / w12 352.9;
+allocations per tick unchanged (0, except caps 1–2). first-server past
+5 % on the plain build goes to the owner (D621); the release gate
+re-measures M1 on an idle host. Raw outputs in the driver's scratchpad.
+
+Figures: 1 agent, 65 tool calls, 80k tokens, about 2 h (mostly waiting
+for load).
+
+### Wave 12 architect review: ON COURSE
+
+No new import, port or package; `sim.Game` 58/25 unchanged (D650);
+`architecture.md` needs no line. Chunk 31's assumption (events only
+appended after the hand-over; an event's announce mode and
+conditionality fixed) holds today: `push`/`when` set only in
+`schedule.newEvent`, one append. Optional follow-up, not blocking:
+state that obligation on `EventBook`'s comment
+(`internal/sim/market/names.go:123`) with the next code change or the
+pre-release review; no dedicated check.
+
+### Wave 12 sync (documentalist, 44047901)
+
+Chunk 31's Revision applied to `specification_sim_market_api`'s
+`EventBook` bullet (the kept indexes, derived, never encoded). Beyond
+the plan: `specification_objective_mode`'s technical interface now
+places the modes in `objectives.go`, not `result.go`. No status
+changes, no drift; `atd lint`, `check`, `audit` clean
+(`specification_objective_mode` flagged BLOATED, a split for later).
+No dependency changed, so no security-advisor check. Wave 12 is ready
+to merge on the owner's word; M1's +7.9 % is with the owner.

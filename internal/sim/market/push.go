@@ -1,6 +1,7 @@
 package market
 
 // @spec-link [[specification_sim_market_front]]
+// @spec-link [[specification_sim_market_api]]
 // @spec-link [[specification_marketing_push_state]]
 // @spec-link [[req_marketing_pushes]]
 // @spec-link [[rule_push_announcement]]
@@ -158,6 +159,12 @@ type pushes struct {
 	out    *noticeOutbox
 	reads  Reads
 	events EventBook
+	// ahead are the indexes, in file order, of the events among the first
+	// covered whose push is announced ahead and that are not conditional,
+	// taken at the hand-over: both are fixed once built. Derived, never
+	// encoded.
+	ahead   []int
+	covered int
 }
 
 // Open hands the pushes their ports (the events excepted, built later).
@@ -166,8 +173,22 @@ func (ps *pushes) open(segs *segments, offers *offers, sc *scenario.Scenario, c 
 	ps.notices = HasPushes(sc)
 }
 
-// HandEvents hands the pushes the scenario's events, once built.
-func (ps *pushes) handEvents(events EventBook) { ps.events = events }
+// HandEvents hands the pushes the scenario's events, once built, and keeps
+// which of them are announced ahead.
+func (ps *pushes) handEvents(events EventBook) {
+	ps.events, ps.ahead, ps.covered = events, nil, events.Len()
+	for i := range ps.covered {
+		if announcedAhead(events.Event(i)) {
+			ps.ahead = append(ps.ahead, i)
+		}
+	}
+}
+
+// announcedAhead reports whether an event's push is announced ahead: a
+// conditional event's tick is decided during the game, so it is not.
+func announcedAhead(e Event) bool {
+	return e.Push != nil && e.Push.Announce == registry.AnnounceAhead && !e.Conditional
+}
 
 // start puts a push on the running list from tick t, and returns it.
 func (ps *pushes) start(o PushOrigin, segment int, p registry.Push, t int64) *push {
@@ -223,8 +244,11 @@ func (ps *pushes) addAllTrees(tr *traffic.Traffic, group traffic.Group) {
 }
 
 // finish takes the pushes no visitor is left of at tick t off the list,
-// their copies out of tr's plan first.
+// their copies out of tr's plan first. With no push running it does nothing.
 func (ps *pushes) finish(t int64, tr *traffic.Traffic) {
+	if len(ps.list) == 0 {
+		return
+	}
 	for i := range ps.list {
 		if p := &ps.list[i]; t >= p.end() {
 			ps.removeTrees(p, tr)
@@ -348,34 +372,43 @@ func AnnounceTick(tick int64, ahead time.Duration) int64 { return max(0, tick-cl
 // dueAnnouncements adds the announcements due at tick t, derived from the
 // events' known ticks: one per occurrence of a push announced ahead that
 // has not fired (left out, it is not announced), each told to add as the
-// event's index and the occurrence's.
+// event's index and the occurrence's. It reads the events kept at the
+// hand-over, then every one added since, in file order; a view's read, it
+// keeps nothing.
 func (ps *pushes) dueAnnouncements(t int64, add func(seq, gen int64)) {
-	for i := range ps.events.Len() {
-		e := ps.events.Event(i)
-		if e.Push == nil || e.Push.Announce != registry.AnnounceAhead || e.Conditional {
-			continue
+	for _, i := range ps.ahead {
+		ps.dueOf(i, ps.events.Event(i), t, add)
+	}
+	for i := ps.covered; i < ps.events.Len(); i++ {
+		if e := ps.events.Event(i); announcedAhead(e) {
+			ps.dueOf(i, e, t, add)
 		}
-		ahead := clk.Seconds(e.Push.Ahead)
-		if !e.Background {
-			if e.Tick >= 0 && e.NotFired && AnnounceTick(e.Tick, e.Push.Ahead) == t {
-				add(int64(i), 0)
+	}
+}
+
+// dueOf adds the announcements due at tick t of event i, e, whose push is
+// announced ahead.
+func (ps *pushes) dueOf(i int, e Event, t int64, add func(seq, gen int64)) {
+	ahead := clk.Seconds(e.Push.Ahead)
+	if !e.Background {
+		if e.Tick >= 0 && e.NotFired && AnnounceTick(e.Tick, e.Push.Ahead) == t {
+			add(int64(i), 0)
+		}
+		return
+	}
+	if t == 0 {
+		for n, tick := range e.OccTicks {
+			if tick > ahead {
+				break
 			}
-			continue
-		}
-		if t == 0 {
-			for n, tick := range e.OccTicks {
-				if tick > ahead {
-					break
-				}
-				if ps.events.OccurrenceNotFired(i, n) {
-					add(int64(i), int64(n))
-				}
+			if ps.events.OccurrenceNotFired(i, n) {
+				add(int64(i), int64(n))
 			}
-			continue
 		}
-		if n, ok := slices.BinarySearch(e.OccTicks, t+ahead); ok && ps.events.OccurrenceNotFired(i, n) {
-			add(int64(i), int64(n))
-		}
+		return
+	}
+	if n, ok := slices.BinarySearch(e.OccTicks, t+ahead); ok && ps.events.OccurrenceNotFired(i, n) {
+		add(int64(i), int64(n))
 	}
 }
 

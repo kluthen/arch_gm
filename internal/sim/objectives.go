@@ -191,19 +191,54 @@ func counting(o *objective) bool {
 type judgment struct {
 	tick           int64
 	last, bankrupt bool
-	cash           books.TickCash
+	cash           *books.TickCash // the tick's, only read
 	in             *registry.ObjectiveInputs
 }
 
 // judge judges objective i by its mode on the state after the tick, and
 // returns the status it decides now: met or failed, or pending when it
-// decides nothing (an objective already decided included).
+// decides nothing (an objective already decided included). Over a period
+// an objective is met at its last tick; over a push, the period is the
+// push's, its count moving only at a minute's end.
+//
+// It is one function, so that an objective with nothing to judge costs one
+// call a tick.
 func (os *objectives) judge(i int, j *judgment) ObjectiveStatus {
 	o := &os.list[i]
 	if o.status != ObjectivePending {
 		return ObjectivePending
 	}
-	switch met, failed := os.verdict(o, i, j); {
+	t := j.tick
+	var met, failed bool
+	switch o.mode {
+	case registry.ModeOn:
+		if t == o.due {
+			met = os.holds(o, j)
+			failed = !met
+		}
+	case registry.ModeDuring, registry.ModePush:
+		if t < o.first || t > o.last {
+			return ObjectivePending
+		}
+		switch {
+		case o.cash:
+			failed = cashFailed(j.cash, i)
+		case endsMinute(t) || j.cash.Checked || t == o.last:
+			failed = !os.holds(o, j)
+		}
+		met = !failed && t == o.last
+	case registry.ModeWholeGame:
+		if j.cash.Checked || j.last {
+			failed = !os.holds(o, j)
+			met = !failed && j.last
+		}
+	case registry.ModeRenewal:
+		if os.decided(o) {
+			met = os.holds(o, j)
+			failed = !met
+		}
+	}
+	switch {
 	case met:
 		o.status = ObjectiveMet
 	case failed:
@@ -212,50 +247,8 @@ func (os *objectives) judge(i int, j *judgment) ObjectiveStatus {
 	return o.status
 }
 
-// verdict is what a tick decides of pending objective i by its mode: met,
-// failed, or neither.
-func (os *objectives) verdict(o *objective, i int, j *judgment) (met, failed bool) {
-	t := j.tick
-	switch o.mode {
-	case registry.ModeOn:
-		if t == o.due {
-			met = os.holds(o, j)
-			return met, !met
-		}
-	case registry.ModeDuring, registry.ModePush:
-		return os.periodVerdict(o, i, j)
-	case registry.ModeWholeGame:
-		if j.cash.Checked || j.last {
-			failed = !os.holds(o, j)
-			return !failed && j.last, failed
-		}
-	case registry.ModeRenewal:
-		if os.decided(o) {
-			met = os.holds(o, j)
-			return met, !met
-		}
-	}
-	return false, false
-}
-
-// periodVerdict is verdict over a period, met at its last tick. Over a push,
-// the period is the push's, its count moving only at a minute's end.
-func (os *objectives) periodVerdict(o *objective, i int, j *judgment) (met, failed bool) {
-	t := j.tick
-	if t < o.first || t > o.last {
-		return false, false
-	}
-	switch {
-	case o.cash:
-		failed = cashFailed(j.cash, i)
-	case endsMinute(t) || j.cash.Checked || t == o.last:
-		failed = !os.holds(o, j)
-	}
-	return !failed && t == o.last, failed
-}
-
 // cashFailed tells whether the cash checks failed objective i.
-func cashFailed(cash books.TickCash, i int) bool {
+func cashFailed(cash *books.TickCash, i int) bool {
 	for _, f := range cash.Failures {
 		if !f.Bankrupt && f.Objective == i {
 			return true
