@@ -3250,3 +3250,46 @@ re-measure idle.
 
 Figures: 1 agents, 69 tool calls, 10.2M tokens in / 70k out, max
 context 240k, $2.30 at API prices.
+
+### Wave 11 gate (2026-12-21/22)
+
+- **Checks** (wave worktree at 9be0d636; AMD Ryzen 5 PRO 8640HS, host,
+  go1.27.5, `GOAMD64=v1`; a coding-executor): `make lint`, `make
+  quality` (no figure worse), `make test-race`, `make generate` no
+  diff, M2 `make check-reports` (8 identical, no re-record this wave),
+  `doc-ids lint spec`, `doc-get lint plan` (30 chunks, 0 unresolved):
+  pass. **`make e2e`: 294 passed, 8 skipped, 0 failed** (as the
+  baseline on f31bf677). No fix commit.
+- **M1** (D621's method; M0 a227d13a, w10 f31bf677, w11 9be0d636, plain
+  `go build`, `go version -m` clean; three interleaved rounds, means;
+  load 0.94 → 1.4–1.6 with the bench's own thread):
+
+  | Scenario | M0 | w10 | w11 | w11/M0 | w11/w10 |
+  |---|---|---|---|---|---|
+  | first-server | 338.7 | 366.4 | 372.3 | **+9.9 %** | +1.6 % |
+  | v04-reference | 1060.2 | 1148.1 | 1106.9 | +4.4 % | −3.6 % |
+  | api-gateway | 1632.9 | 1662.3 | 1679.5 | +2.9 % | +1.0 % |
+  | v03-reference | 1077.9 | 1139.7 | 1090.7 | +1.2 % | −4.3 % |
+  | caps | 75732 | 73635 | 74144 | −2.1 % | +0.7 % |
+
+  **Not met on first-server** (+9.9 %, ~8 points already at w10). The
+  `checks` layer +8–12 ns/tick in wave 11 (first-server 24.7 → 32.9;
+  chunk 27; cause not confirmed); the `queue` layer up since M0, mostly
+  before wave 11 (first-server 41 → 58 → 61, api-gateway 80 → 122 →
+  133). Go benchmarks (not gating): `Tick` 343.5 / 374.5 / 378.2, the
+  rest within a few % or faster; allocations unchanged (0 per tick;
+  Caps, LayersCaps 1; CapsRestoring 2). Per the owner's plan at the
+  wave's start, M1 goes to the measurements batch after the overall
+  code review, and to a fix wave if need be. Raw runs kept outside the
+  repo (the driver's scratchpad, `keep/w11-m1-bench.log`).
+- **M3:** every exceptions line at its ceiling, nothing to lower:
+  `sim.Game` 58/58 methods, 25/25 fields; `live.Game` 45, 23;
+  `scenario.decoder` 46; `scenario.semantics` 67; `session.Session`
+  57; `validate.Run` 32 fields; `view.Document` 35 fields.
+- **G8: granted by the owner** (2026-12-22, asked directly): `sim.Game`'s
+  line at 58 methods / 25 fields, the coordinator's residual (phases
+  19, queue handlers 5, commands across subsystems 15, save list 8,
+  entry points 11; fields: scenario/time/status 7, subsystems 7, the
+  coordinator's types 3, queue and journal 5, save and reads 3); the
+  overall code review after this wave may still propose a further
+  split as a fix wave. **G5 cut 6: met under the grant.**
