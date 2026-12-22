@@ -207,11 +207,7 @@ test("the game words the objectives, the drawer names the sites, and a rule watc
   const form = page.getByRole("form", { name: "New alert rule" });
   const watch = page.getByLabel("Watch");
   await expect(watch).toBeVisible();
-  // Read in the page's world through CSS, not the label engine nor a named
-  // role: Firefox crashes when both worlds read element references (ISS-001).
-  const groups = await page
-    .locator('[data-part="rule-form"] select')
-    .first()
+  const groups = await watch
     .locator("optgroup")
     .evaluateAll((els) =>
       els.map((g) => [
