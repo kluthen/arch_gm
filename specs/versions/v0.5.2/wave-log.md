@@ -3556,3 +3556,14 @@ conditionality fixed) holds today: `push`/`when` set only in
 state that obligation on `EventBook`'s comment
 (`internal/sim/market/names.go:123`) with the next code change or the
 pre-release review; no dedicated check.
+
+### Wave 12 sync (documentalist, 44047901)
+
+Chunk 31's Revision applied to `specification_sim_market_api`'s
+`EventBook` bullet (the kept indexes, derived, never encoded). Beyond
+the plan: `specification_objective_mode`'s technical interface now
+places the modes in `objectives.go`, not `result.go`. No status
+changes, no drift; `atd lint`, `check`, `audit` clean
+(`specification_objective_mode` flagged BLOATED, a split for later).
+No dependency changed, so no security-advisor check. Wave 12 is ready
+to merge on the owner's word; M1's +7.9 % is with the owner.
