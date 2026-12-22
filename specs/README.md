@@ -7,14 +7,10 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.5.2 (the engine reorganized) in its last wave, not
-released.** Waves 1–11 (30 chunks, cuts 0–6) are built, merged into
-`main` and pushed. G8 is granted: `sim.Game` stays at 58 methods and
-25 fields, ceilings that only fall (D647), on a temporary lease until
-v0.8 (D650). **Next:** wave 12, the tick cost's fixes (M1 is not met on
-`first-server`; D651), then the
-[release gate](versions/v0.5.2/build-plan.md#release-gate) with G9, the
-exceptions list re-evaluated. Its
+Phase: **v0.5.2 (the engine reorganized) released** (engine 0.5.2;
+[release notes](versions/v0.5.2/release-notes.md), with the gate items
+waived). `sim.Game` stays at 58 methods and 25 fields, ceilings that
+only fall (D647), on a temporary lease until v0.8 (D650). Its
 [master spec](versions/v0.5.2/master-spec.md),
 [design](versions/v0.5.2/design.md) and
 [build plan](versions/v0.5.2/build-plan.md) are approved by the owner
