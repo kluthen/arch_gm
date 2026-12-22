@@ -2638,3 +2638,14 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   and the view rule covers types the ownership table names, since a `Reads`
   suffix would catch `validatorReads`, which writes by design. Now in:
   [build plan](versions/v0.5.2/build-plan.md) v41, chunk 30.
+- **D647 (2026-12-22): G8 granted for `sim.Game`: its line stays at 58
+  methods and 25 fields (the owner, asked directly by the driver).**
+  What is left after chunk 30 is the coordinator's own work: methods:
+  phases 19, queue handlers 5, commands across subsystems 15, save list
+  8, entry points 11; fields: scenario, time and status 7, subsystems 7,
+  its own types 3, queue and journal 5, save and reads 3. The ceilings
+  only fall; cut 6 (G5) is met under the grant. The overall code review
+  after wave 11 may still propose a further split (the 15 commands into
+  a type of their own, say) as a fix wave. Now in:
+  [build plan](versions/v0.5.2/build-plan.md) v42, G5, G8, G9 and
+  Release gate.
