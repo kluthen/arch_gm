@@ -9,7 +9,7 @@ Tracked problems in arch_gm. Filed and kept with the
 |---|---|---|---|---|
 | ISS-015 | [ISS-015_20261222_policy_editor_estimate_test_flaky_under_load.md](ISS-015_20261222_policy_editor_estimate_test_flaky_under_load.md) | Low | Open | A policy editor test counted two estimate requests once on a loaded host (expected 1), then passed: timing-sensitive |
 | ISS-014 | [ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md](ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md) | Medium | Open | A rebuild lost to an unreadable sector marks the array lost without `arrayLostData`: no `data_lost`, unlike a part's failure |
-| ISS-013 | [ISS-013_20261215_hardware_rev_stale_after_recovery.md](ISS-013_20261215_hardware_rev_stale_after_recovery.md) | Medium | Open | `hardware_rev` does not move when an image restore ends on a site the player knows: clients show the array lost until the boot ends |
+| ISS-013 | [ISS-013_20261215_hardware_rev_stale_after_recovery.md](ISS-013_20261215_hardware_rev_stale_after_recovery.md) | Medium | Resolved | `hardware_rev` does not move when an image restore ends on a site the player knows: clients show the array lost until the boot ends |
 | ISS-012 | removed, resolved in fa4e5857 | Medium | Resolved | The snapshot sweep misses three planted decode losses (box backlog, `errE`, I/O backlog); only the older restore tests catch them |
 | ISS-011 | removed, resolved in fa4e5857 | Medium | Resolved | The same-tick order test puts no two hardware kinds on one tick: a ticket/delivery rank swap passes every test |
 | ISS-010 | removed, resolved in fa4e5857 | Medium | Resolved | `make check-reports` compares the reports' `engine` field, so the release gate's bump to 0.5.1 fails it on every scenario |

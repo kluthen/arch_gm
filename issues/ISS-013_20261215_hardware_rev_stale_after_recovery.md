@@ -4,7 +4,7 @@
 **Ref:** `ISS-013`
 **Date:** 2026-12-15
 **Severity:** Medium
-**Status:** Open
+**Status:** Resolved
 **Component:** `internal/sim/tick.go` (`Game.runPhase`, :192)
 **Affects:** `internal/sim/site/known.go` (`Known.TouchKnown`, `FollowKnown`), `internal/sim/durability/front.go` (`Front.Phase`), `internal/sim/durability/recovery.go` (`finishReinstall`, `bootAfterRecovery`); the stream's frame (`internal/stream/frames.go`); clients that read the state again on `hardware_rev`
 **Seen on:** main 120b56f4, linux/amd64, Go 1.27.5; a temporary test on `siteImageGame` (`internal/sim/recovery_test.go`), not committed
@@ -114,3 +114,4 @@ tick that ends the recovery, `hardware_rev` has moved.
 - **2026-12-15**: filed.
 - **2026-12-15**: the owner ruled it fixed after v0.5.2.
 - **2026-12-22**: triage: still real, reproduced on main e2a43d36 (v0.5.2 is done, so the ruling's "after v0.5.2" is now); Component, Affects, Cause and How to reproduce brought to the package paths. Parallel to v0.6 annotated: yes.
+- **2026-12-22**: resolved in cc654af3. The run phase marks the projection when a box's life changed in it; no golden or report moved. Covered by `TestHardwareRevMovesWhenARecoveryEnds` (`internal/sim/known_test.go`).

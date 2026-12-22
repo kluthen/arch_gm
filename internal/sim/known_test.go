@@ -311,3 +311,43 @@ func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
 		t.Error("restored: the boot the player's")
 	}
 }
+
+// A recovery ends in the tick's run phase, no queue entry applied: the
+// array the player sees goes from lost to ok and the box boots, so
+// hardware_rev moves on that tick, for an image restore and for a
+// reinstall, and the projection kept is the state's.
+//
+// @test-link [[rule_hardware_rev_moves_on_known_change]]
+// @test-link [[specification_known_hardware_projection]]
+func TestHardwareRevMovesWhenARecoveryEnds(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		fields map[string]string
+	}{
+		{"image restore", siteImage()},
+		{"reinstall", map[string]string{"what": "image.app"}},
+	} {
+		g := siteImageGame(t, playerOn("office")...)
+		loseArray(t, g, true)
+		act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, c.fields)})
+		if !g.RestoreRunning(boxApp) {
+			t.Fatalf("%s: not started", c.name)
+		}
+		rev, _ := g.HardwareRev()
+		for g.RestoreRunning(boxApp) {
+			if got, ok := g.HardwareRev(); !ok || got != rev {
+				t.Fatalf("%s: hardware_rev %d (%v) at tick %d, before its end; want %d", c.name, got, ok, g.tick, rev)
+			}
+			if g.tick > 100_000 {
+				t.Fatalf("%s: never ends", c.name)
+			}
+			step(t, g, 1)
+		}
+		if g.ArrayState(boxApp) != ArrayOK || g.BoxState(boxApp) != registry.BoxRestarting {
+			t.Fatalf("%s: array %s, box %v at its end; want ok and restarting", c.name, g.ArrayState(boxApp), g.BoxState(boxApp))
+		}
+		if got, _ := g.HardwareRev(); got != rev+1 {
+			t.Errorf("%s: hardware_rev moved by %d on the tick it ends, want 1", c.name, got-rev)
+		}
+	}
+}

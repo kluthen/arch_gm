@@ -119,8 +119,9 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 }
 
 // step runs one tick, t, in the order of MS §6.3, and reports whether an
-// alert fired in it. After its flow, a tick that applied an entry or
-// killed a box follows the known-state projection (followKnown).
+// alert fired in it. After its flow, a tick that applied an entry, changed
+// a box's life in its run phase or killed a box follows the known-state
+// projection (FollowKnown).
 // Tick 0's queue entries but the player's actions ran at the game's
 // creation (opening), and what they left for the tick's checks is kept.
 func (g *Game) step() (fired bool, err error) {
@@ -188,9 +189,17 @@ func (g *Game) end(l Layer) {
 
 // runPhase is the tick's run phase (MS v0.5.2 §11.1 step 3): durability's
 // phase, then the pushes no visitor is left of ended, then the tick's one
-// layout, so the flow is laid out when the phase ends.
+// layout, so the flow is laid out when the phase ends. A phase that changes
+// a box's life (a recovery ended, a region's outage over) marks the
+// known-state projection, as a queue entry does.
+//
+// @spec-link [[specification_known_hardware_projection]]
 func (g *Game) runPhase(t int64) {
+	rev := g.boxlife.Rev()
 	g.front.Phase(t)
+	if g.boxlife.Rev() != rev {
+		g.hardware.Known().TouchKnown()
+	}
 	g.endPushes(t)
 	g.layoutStep()
 }
