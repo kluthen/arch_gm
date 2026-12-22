@@ -138,6 +138,7 @@ func TestRebuildRunsToItsEnd(t *testing.T) {
 //
 // @test-link [[rule_lost_array_loses_declared_data]]
 // @test-link [[rule_rebuild_window]]
+// @test-link [[specification_sim_site_facts]]
 func TestRebuildHitLosesTheDataOnTheArray(t *testing.T) {
 	g := dbGame(t)
 	db := boxIndex(t, g, "db")

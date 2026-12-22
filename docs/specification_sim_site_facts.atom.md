@@ -32,4 +32,4 @@ internal/sim/site/facts.go (the fact type and its kinds, the reused slice); inte
 - The site hardware imports and calls nothing above it; hwPorts does not exist.
 - The order tests and the golden replays pass unchanged.
 - A quiet tick with the hardware allocates nothing for facts.
-- A part failure, a power cut and back, a swap, a reinstall's end and a rebuild each give the facts in the order they have always happened.
+- A part failure, a power cut and back, a swap, a reinstall's end and a rebuild each give their facts in a fixed order; an array lost, by a part's failure or a rebuild's unreadable sector, records the box's equipment changed, then the array's data lost.
