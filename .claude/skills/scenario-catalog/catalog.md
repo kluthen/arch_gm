@@ -1226,7 +1226,7 @@ Takes no parameter.
 
 ### rebuild_failed
 
-Critical, at a rebuild's scheduled end when the array was lost, with its cause: unreadable_sector (an unrecoverable read error) or member_failed (another disk failed during the rebuild).
+Critical, when a rebuild ends with its array lost, with its cause: unreadable_sector (an unrecoverable read error, at the rebuild's scheduled end) or member_failed (another disk failed during the rebuild, which halts it at once).
 
 - **Teaches:** A rebuild reads the other disks, and on big disks an unreadable sector or a second failure loses the array.
 - **When to use:** The engine emits it; a scenario never names it.

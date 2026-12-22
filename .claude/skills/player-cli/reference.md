@@ -220,7 +220,7 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The box and the instant its rebuild ends.
 - `rebuild_finished`: Info, at a rebuild's scheduled end when the array came through: whole again.
   - A player sees: The box whose array is whole again.
-- `rebuild_failed`: Critical, at a rebuild's scheduled end when the array was lost, with its cause: unreadable_sector (an unrecoverable read error) or member_failed (another disk failed during the rebuild).
+- `rebuild_failed`: Critical, when a rebuild ends with its array lost, with its cause: unreadable_sector (an unrecoverable read error, at the rebuild's scheduled end) or member_failed (another disk failed during the rebuild, which halts it at once).
   - A player sees: The box and the cause; the box is down until its array is reinstalled.
 - `reinstall_finished`: Info, when a lost array's reinstall ends: the box then boots.
   - A player sees: The box, now booting.

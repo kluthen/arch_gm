@@ -47,7 +47,7 @@ const (
 )
 
 // ArrayRebuilding is the state of an array the player's rebuild runs on,
-// until its scheduled end, unless it is lost.
+// until its scheduled end, or its halt when it is lost.
 const ArrayRebuilding ArrayState = "rebuilding"
 
 // The box action kinds of the player's work on a site box's array, beside
@@ -425,32 +425,47 @@ func (w *Work) nextInstant() int64 {
 	return next
 }
 
-// endRebuild ends box i's rebuild at its scheduled end: failed when its
-// array was lost on the way, a member failing beyond its tolerance, or
-// lost now to an unrecoverable read error drawn at its start, its facts
-// then a part's failure's: its box changed, then the array's data lost;
-// otherwise its working members are in sync again.
+// endRebuild ends box i's rebuild at its scheduled end: its array lost to an
+// unrecoverable read error drawn at its start, its facts then a part's
+// failure's (its box changed, then the array's data lost) and the rebuild
+// said failed; otherwise its working members are in sync again. An array
+// lost on the way halted the rebuild then (haltRebuild).
 //
 // @spec-link [[rule_lost_array_loses_declared_data]]
+// @spec-link [[specification_sim_site_facts]]
 func (w *Work) endRebuild(i int) {
-	r := w.rec(i)
-	hit := r.hit
-	r.kind, r.end, r.hit = WorkNone, 0, false
-	label := w.boxSpecs[i].Label
-	cause := CauseMemberFailed
-	lost := w.arrays.ArrayLost(i)
-	switch {
-	case !lost && !hit:
-		w.arrays.syncWorking(i)
-		w.log.record(noticeFactOf(NoticeRebuildFinished, notice.Info, fmt.Sprintf("Rebuild of %s's array finished.", label), notice.Field{Name: "box", Value: w.boxes.ID(i)}))
-		return
-	case !lost:
+	if w.rec(i).hit {
 		w.arrays.loseArray(i)
-		cause = CauseUnreadableSector
 		w.log.record(Fact{Kind: FactBoxChanged, At: i}, Fact{Kind: FactDataLost, At: i})
+		w.failRebuild(i, CauseUnreadableSector)
+		return
 	}
-	w.log.record(noticeFactOf(NoticeRebuildFailed, notice.Critical, fmt.Sprintf("Rebuild of %s's array failed: the array is lost.", label),
+	w.clearRebuild(i)
+	w.arrays.syncWorking(i)
+	w.log.record(noticeFactOf(NoticeRebuildFinished, notice.Info, fmt.Sprintf("Rebuild of %s's array finished.", w.boxSpecs[i].Label), notice.Field{Name: "box", Value: w.boxes.ID(i)}))
+}
+
+// haltRebuild halts the rebuild running on box i's array, which a member's
+// failure just lost, and says it failed; nothing without one.
+//
+// @spec-link [[rule_rebuild_window]]
+func (w *Work) haltRebuild(i int) {
+	if w.rec(i).kind == WorkRebuild {
+		w.failRebuild(i, CauseMemberFailed)
+	}
+}
+
+// failRebuild ends box i's rebuild, its array lost, and says so with why.
+func (w *Work) failRebuild(i int, cause string) {
+	w.clearRebuild(i)
+	w.log.record(noticeFactOf(NoticeRebuildFailed, notice.Critical, fmt.Sprintf("Rebuild of %s's array failed: the array is lost.", w.boxSpecs[i].Label),
 		notice.Field{Name: "box", Value: w.boxes.ID(i)}, notice.Field{Name: "cause", Value: cause}))
+}
+
+// clearRebuild leaves box i with no rebuild in progress, its count kept.
+func (w *Work) clearRebuild(i int) {
+	r := w.rec(i)
+	r.kind, r.end, r.hit = WorkNone, 0, false
 }
 
 // endReinstall ends box i's reinstall at its scheduled end: its array whole
@@ -488,8 +503,8 @@ func (w *Work) encode(e *codec.Encoder) {
 }
 
 // decode reads what encode writes at tick now, refusing a count, a kind or
-// an end out of range, a reinstall on an array not lost unless booting, and
-// the player's boot on a box not booting.
+// an end out of range, a reinstall on an array not lost unless booting, a
+// rebuild on one lost, and the player's boot on a box not booting.
 func (w *Work) decode(d *codec.Decoder, now int64) {
 	for i := range w.boxes.Count() {
 		if !w.parts.SiteBox(i) {
@@ -522,6 +537,8 @@ func (w *Work) check(d *codec.Decoder, i int, r *hwWork, now int64) {
 		d.Fail("box %s: work ending at %d", w.boxes.ID(i), r.end)
 	case r.kind == WorkReinstall && !w.booting(i) && !w.arrays.ArrayLost(i):
 		d.Fail("box %s: a reinstall of an array not lost", w.boxes.ID(i))
+	case r.kind == WorkRebuild && w.arrays.ArrayLost(i):
+		d.Fail("box %s: a rebuild of a lost array", w.boxes.ID(i))
 	case r.playerBoot && (w.boxes.State(i) != registry.BoxRestarting || w.boxes.Own(i)):
 		d.Fail("box %s: the player's boot on a box not booting", w.boxes.ID(i))
 	}

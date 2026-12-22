@@ -12,10 +12,11 @@ import (
 // dbGame is the hardware fixture with a database box db on the office site,
 // a RAID 1 of d3 and d4 and the power supply p2, holding the data ledger of
 // 5 GB, and an object storage box backups; a full backup of the ledger every
-// day at 01:00 to backups, kept 30 days; no random draw.
-func dbGame(t *testing.T) *Game {
+// day at 01:00 to backups, kept 30 days; no random draw; more are further
+// edits of the fixture.
+func dbGame(t *testing.T, more ...string) *Game {
 	t.Helper()
-	return newHardwareGame(t, noDraws,
+	return newHardwareGame(t, noDraws, edits([]string{
 		`    - {id: db-1,    for: database`,
 		"    - {id: s3, for: object_storage, price_gb_month: \"0.023\"}\n    - {id: db-1,    for: database",
 		`    - {id: db,  kind: database, label: "Database",   size: db-1}`,
@@ -36,7 +37,7 @@ func dbGame(t *testing.T) *Game {
 		"availability:\n  actions: [restart]\n  sizes: {app: [tower-1], db: [db-1]}",
 		"availability:\n  actions: [restart, rebuild_array, restore]\n  sizes: {app: [tower-1], db: [db-1], backups: [s3]}",
 		"\ncustomers:\n",
-		"\npolicies:\n  - {id: ledger-full, what: data.ledger, kind: full, every: 1d, at: \"01:00\", where: [backups], retention: 30d}\n\ncustomers:\n")
+		"\npolicies:\n  - {id: ledger-full, what: data.ledger, kind: full, every: 1d, at: \"01:00\", where: [backups], retention: 30d}\n\ncustomers:\n"}, more)...)
 }
 
 // orderPoint is what one point of the order tests compares: the kinds of the
