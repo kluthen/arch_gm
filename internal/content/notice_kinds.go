@@ -171,8 +171,9 @@ func hardwareNoticeKinds() []registry.Entry[registry.NoticeKind] {
 			"A rebuild that ends well gives the array its margin back.",
 			"The box whose array is whole again."),
 		entry("rebuild_failed", registry.NoticeKind{Fields: []string{"box", "cause"}},
-			"Critical, at a rebuild's scheduled end when the array was lost, with its cause: "+
-				"unreadable_sector (an unrecoverable read error) or member_failed (another disk failed during the rebuild).",
+			"Critical, when a rebuild ends with its array lost, with its cause: unreadable_sector (an unrecoverable "+
+				"read error, at the rebuild's scheduled end) or member_failed (another disk failed during the rebuild, "+
+				"which halts it at once).",
 			"A rebuild reads the other disks, and on big disks an unreadable sector or a second failure loses the array.",
 			"The box and the cause; the box is down until its array is reinstalled."),
 		entry("reinstall_finished", registry.NoticeKind{Fields: []string{"box"}},

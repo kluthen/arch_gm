@@ -2673,3 +2673,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   acceptance item, not waived. `gameSegments` stays with v0.6.1: a
   scenario without workloads, such as first-server, never reads through
   it. Now in: [build plan](versions/v0.5.2/build-plan.md) v44, wave 12.
+- **D652 (2026-12-22): a disk failure that loses a rebuilding array
+  halts the rebuild and says so at once; amends D373 (the owner).** "If
+  the disks fails mid rebuild, the data lost should be announced at once.
+  (disk failing should halt the rebuild and trigger alerts)."
+  `rebuild_failed` (`member_failed`) is sent on that tick, after any
+  `data_lost`, wherever the site; an unreadable sector still loses the
+  array at the scheduled end. A failure within the tolerance leaves the
+  rebuild running: not ruled, an open question for the owner. Now in:
+  [sites and hardware](sites-and-hardware.md) §5 and the actions,
+  [repair hardware](../ui_ux/flows/repair-hardware/handoff.md).

@@ -187,14 +187,15 @@ func TestRAID5RebuildReadsEveryOtherDisk(t *testing.T) {
 	}
 }
 
-// A member failing mid-rebuild beyond the tolerance loses the array and
-// takes the box down at once, unannounced; the player hears of it, by
-// rebuild_failed with member_failed, only at the rebuild's scheduled end,
-// the rebuild in progress until then.
+// A member failing mid-rebuild beyond the tolerance loses the array, takes
+// the box down and halts the rebuild at once: rebuild_failed with
+// member_failed on that tick, no work of the player's left, nothing more at
+// the rebuild's scheduled end.
 //
 // @test-link [[rule_rebuild_window]]
 // @test-link [[rule_hardware_notice_kinds]]
-func TestMemberFailingMidRebuildIsHeardOfAtTheEnd(t *testing.T) {
+// @test-link [[rule_rebuild_array_action]]
+func TestMemberFailingMidRebuildHaltsIt(t *testing.T) {
 	g := newHardwareGame(t, noDraws)
 	step(t, g, 60)
 	degradedAndSwapped(t, g)
@@ -202,20 +203,60 @@ func TestMemberFailingMidRebuildIsHeardOfAtTheEnd(t *testing.T) {
 	end := n.Tick + rebuildSeconds(4000, 150)
 	g.forceHit(boxApp, false)
 	step(t, g, 3600)
+	at := g.tick
 	eventGame(g).FailPart(partD2)
 	if g.ArrayState(boxApp) != ArrayLost || g.BoxState(boxApp) != registry.BoxDown {
 		t.Fatalf("d2 failed: array %s, box %v; want lost, down", g.ArrayState(boxApp), g.BoxState(boxApp))
 	}
-	stepTo(t, g, end)
-	if ns := g.TakeNotices(); len(ns) != 0 {
-		t.Errorf("notices before the end: %+v", ns)
+	if n := only(t, g.TakeNotices()); n.Kind != NoticeRebuildFailed || n.Tick != at || field(n, "cause") != causeMemberFailed || n.Severity != Critical {
+		t.Errorf("d2 failed: %+v, want rebuild_failed member_failed at tick %d", n, at)
 	}
-	if a, ok := g.OwnAction(boxApp); !ok || a.Kind != actionRebuild {
-		t.Errorf("the box's action before the end: %+v %v, want the rebuild", a, ok)
+	if a, ok := g.OwnAction(boxApp); ok || g.OwnWorkInProgress(boxApp) {
+		t.Errorf("the box's action %+v %v, want the rebuild over", a, ok)
 	}
+	roundTrip(t, g)
 	stepTo(t, g, end+1)
-	if n := only(t, g.TakeNotices()); n.Kind != NoticeRebuildFailed || field(n, "cause") != causeMemberFailed {
-		t.Errorf("at the end: %+v, want rebuild_failed member_failed", n)
+	if ns := g.TakeNotices(); len(ns) != 0 {
+		t.Errorf("notices after the halt: %+v", ns)
+	}
+}
+
+// A disk failing mid-rebuild on a box with declared data, by its own hidden
+// failure, as in play: on that tick the data is lost and said so, the
+// rebuild fails, and an alert rule on the array fires where the sensor
+// covers the site.
+//
+// @test-link [[rule_rebuild_window]]
+// @test-link [[rule_lost_array_loses_declared_data]]
+// @test-link [[rule_hardware_health_sensor]]
+func TestDiskFailingMidRebuildLosesTheDataAndFiresTheAlerts(t *testing.T) {
+	g := dbGame(t, sensorOnOffice()...)
+	db := boxIndex(t, g, "db")
+	step(t, g, 60)
+	eg := eventGame(g)
+	eg.FailPart(part(t, g, "d3"))
+	eg.ReplacePart(part(t, g, "d3"), "hdd-4tb-nas")
+	act(t, g, rebuildArrayOn("db"))
+	g.forceHit(db, false)
+	setRule(g, "lost", "db.array>=3")
+	stepAlerts(t, g, 600, false)
+	if a := g.Alerts(); len(a) != 1 || a[0].State == AlertFiring || g.ArrayState(db) != ArrayRebuilding {
+		t.Fatalf("rebuilding: alerts %+v, array %s", a, g.ArrayState(db))
+	}
+	failIn(t, g, "d4", 5)
+	at := g.tick + 5
+	g.TakeNotices()
+	stepAlerts(t, g, 60, false)
+	ns := g.TakeNotices()
+	i, j := noticeIndex(ns, NoticeDataLost), noticeIndex(ns, NoticeRebuildFailed)
+	if i < 0 || j < i || ns[i].Tick != at || ns[j].Tick != at || field(ns[j], "cause") != causeMemberFailed {
+		t.Errorf("notices %+v; want data_lost then rebuild_failed member_failed, both at tick %d", ns, at)
+	}
+	if g.LostShare("ledger") != 1 || g.OwnWorkInProgress(db) {
+		t.Errorf("lost share %v, work in progress %v; want 1, none", g.LostShare("ledger"), g.OwnWorkInProgress(db))
+	}
+	if a := g.Alerts(); len(a) != 1 || a[0].State != AlertFiring {
+		t.Errorf("alerts %+v, want the array's rule firing", a)
 	}
 }
 

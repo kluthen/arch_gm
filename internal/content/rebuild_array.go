@@ -32,7 +32,8 @@ func (rebuildArray) Refuse(v registry.StateView, box int, _ registry.Block) *reg
 func (rebuildArray) OnArray() {}
 
 // Available when no rebuild or reinstall of the player's is in progress on
-// the box: one in progress runs to its scheduled end.
+// the box: one in progress runs to its scheduled end, but a rebuild whose
+// array a disk's failure loses, halted there and announced.
 func (rebuildArray) Available(ownWorkInProgress bool) bool { return !ownWorkInProgress }
 
 // Apply starts a rebuild or a reinstall, or fails with the reason: what

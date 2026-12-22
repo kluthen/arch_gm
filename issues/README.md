@@ -7,6 +7,8 @@ Tracked problems in arch_gm. Filed and kept with the
 
 | Ref | File | Severity | Status | Summary |
 |---|---|---|---|---|
+| ISS-017 | [ISS-017_20261222_rebuild_finishes_onto_a_failed_disk.md](ISS-017_20261222_rebuild_finishes_onto_a_failed_disk.md) | Medium | Open | A rebuild whose replacement disk fails runs on and is announced finished, the array still degraded |
+| ISS-016 | [ISS-016_20261222_rebuild_runs_on_after_array_lost.md](ISS-016_20261222_rebuild_runs_on_after_array_lost.md) | Medium | Resolved | A rebuild ran on to its scheduled end after a disk failure lost the array, `rebuild_failed` hours late |
 | ISS-015 | [ISS-015_20261222_policy_editor_estimate_test_flaky_under_load.md](ISS-015_20261222_policy_editor_estimate_test_flaky_under_load.md) | Low | Open | A policy editor test counted two estimate requests once on a loaded host (expected 1), then passed: timing-sensitive |
 | ISS-014 | [ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md](ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md) | Medium | Resolved | A rebuild lost to an unreadable sector marks the array lost without `arrayLostData`: no `data_lost`, unlike a part's failure |
 | ISS-013 | [ISS-013_20261215_hardware_rev_stale_after_recovery.md](ISS-013_20261215_hardware_rev_stale_after_recovery.md) | Medium | Resolved | `hardware_rev` does not move when an image restore ends on a site the player knows: clients show the array lost until the boot ends |

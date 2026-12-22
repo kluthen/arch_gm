@@ -172,7 +172,10 @@ addition to the background draw; a part already failed is unaffected
   the disk model's URE class (14 or 15). A hit loses the array at the
   rebuild's end. Any other member failing during the rebuild beyond the
   tolerance loses it at once (that comes from the members' own draws;
-  no correlated-failure mechanic in v0.4).
+  no correlated-failure mechanic in v0.4) and halts the rebuild: on
+  that tick `rebuild_failed` (`member_failed`) is sent, after any
+  `data_lost`, wherever the site. A failure within the tolerance leaves
+  the rebuild running.
 - **A lost array** needs every failed member swapped, then
   `rebuild_array` reinstalls the box: the box's `reinstall_time`
   (default 4 h), then its boot time. (v0.5 turns this into a restore
@@ -275,7 +278,8 @@ with "could not reach", whatever the reason, so it never tells a dead
 server from a dead switch. The player on site restarts by hand: a box
 down for a failed part boots and goes back down. `rebuild_array` is
 available while no rebuild of the player's is in progress, which runs
-to its scheduled end; a loss during it is reported then.
+to its scheduled end, unless a disk failure loses its array: it halts
+at that failure.
 `order_part` never orders a line or a contract.
 
 v0.4 keeps an array's level fixed (the GM's choice at start): changing

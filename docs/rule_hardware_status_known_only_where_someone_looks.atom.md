@@ -22,7 +22,7 @@ parents:
 If nobody watches the array, the second failure is the first anyone hears of it.
 
 ## THE RULE / LOGIC
-A part's status, an array's state and a site's power are known when the site is attended (the player on it, or remote hands), or when the hardware_health sensor covers it and the player reaches it. What is not known is shown as not known (null), never as working; a client never fills it in. The actions listing never changes with a hidden failure.
+A part's status, an array's state and a site's power are known when the site is attended (the player on it, or remote hands), or when the hardware_health sensor covers it and the player reaches it. What is not known is shown as not known (null), never as working; a client never fills it in. The actions listing never changes with a hidden failure; one that halts the player's rebuild is announced by rebuild_failed, and rebuild_array is listed again.
 
 ## TECHNICAL INTERFACE
 status, state and power null in the player view.
