@@ -35,7 +35,7 @@ What a business hears of bad service waits in the state for its fixed delay and 
 - Encoding: an optional section, present when a segment has delayed_signals, registered after the sections before it. For each such segment in scenario order: its tickets and mentions rings (lengths fixed by the scenario, no prefix), their accumulators, its tickets window, its support_tickets state, its refund accumulator and its refund list (length-prefixed); then the company's mentions window and its last spike's tick (-1 for none). The reputation keeps its own section.
 
 ## TECHNICAL INTERFACE
-internal/customers/signals.go: delay lines, accumulators, windows and the notice rules; internal/content/delayed_signals.go and internal/content/no_signals.go: the signals models' entries; internal/sim/segments.go: the signals stage's hook and refunds at the churn stage; internal/sim/encode.go: the section's registration.
+internal/customers/signals.go: delay lines, accumulators, windows and the notice rules; internal/content/delayed_signals.go and internal/content/no_signals.go: the signals models' entries; internal/sim/market/market_front.go: the signals stage's hook and refunds at the churn stage; internal/sim/market/signals.go: the stage's work; internal/sim/market_sections.go: the section's registration.
 
 ## EXPECTATION
 - A crash at 11:00 with ticket_delay 30m gives the segment's first tickets at 11:30.

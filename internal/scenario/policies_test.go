@@ -102,6 +102,7 @@ func TestPolicyCanonicalRoundTrip(t *testing.T) {
 // there; another size is written.
 //
 // @test-link [[rule_what_a_backup_holds]]
+// @test-link [[rule_server_image]]
 func TestImageGBDefault(t *testing.T) {
 	reg := registered(t)
 	s := mustLoad(t, reg, withPolicies(t, nightly,

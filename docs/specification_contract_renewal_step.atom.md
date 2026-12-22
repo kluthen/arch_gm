@@ -32,7 +32,7 @@ Renewals, the account manager's reads and a term's invoices happen at their own 
 - The R the step reads is the one the last minute's end left: the queue phase runs before the tick's minute layer.
 
 ## TECHNICAL INTERFACE
-internal/sim/queue.go: the contract step's entry kind in the billing class, ranked before the 1st's billing or the daily batch; internal/sim/tick.go: the queue phase's call; internal/sim/accounts.go: the step's planning (planContract), the step itself, its outlook and Game.AccountOutcomes(); internal/customers/contract.go: R_bar, the outlook and the lost cause; internal/content/logistic_renewal.go: the renewal model's p; internal/content/notice_kinds.go and internal/sim/notices.go: renewal_upcoming, account_renewed and account_lost.
+internal/sim/queue.go: the contract step's entry kind in the billing class, ranked before the 1st's billing or the daily batch; internal/sim/tick.go: the queue phase's call; internal/sim/market/accounts_step.go: the step's planning (planContract), the step itself and its outlook; internal/sim/market/market_views.go: Game.AccountOutcomes(); internal/customers/contract.go: R_bar, the outlook and the lost cause; internal/content/logistic_renewal.go: the renewal model's p; internal/content/notice_kinds.go, internal/sim/market/accounts_step.go and internal/sim/notices.go: renewal_upcoming, account_renewed and account_lost.
 
 ## EXPECTATION
 - An account whose term ends at 00:00 UTC is decided before that day's batch, and a net-0 invoice of its new term is paid in that same batch.

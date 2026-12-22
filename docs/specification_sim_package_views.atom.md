@@ -27,7 +27,7 @@ Whatever reads a subsystem's state reads it through that package's one view, whi
 - The direction table lists for sim/market and sim/monitoring only the packages each imports.
 
 ## TECHNICAL INTERFACE
-internal/sim/views.go (packageViews, its aliases and its binding); view.go in internal/sim/boxes, books, boxlife, disks, monitoring and site (site's inner types' value views in view_types.go when view.go would pass the file limit); durability's view in durability/durability_view.go; market's in market/market_views.go; the coordinator's reads types in schedule.go, objectives.go and availability.go; tools/quality/ownership/views.go (the view rule) and owners.txt (the view record); internal/deps_test.go (the direction table).
+internal/sim/views.go (packageViews, its aliases and its binding); view.go in internal/sim/boxes, books, boxlife, disks, monitoring and site; durability's view in durability/durability_view.go; market's in market/market_views.go; the coordinator's reads types in schedule.go, objectives.go and availability.go; tools/quality/ownership/views.go (the view rule) and owners.txt (the view record); internal/deps_test.go (the direction table).
 
 ## EXPECTATION
 - The game declares none of the exported reads a package's view answers; its declared methods are fewer by them.

@@ -5,7 +5,7 @@ package market
 // @spec-link [[specification_segment_minute_integrals]]
 // @spec-link [[rule_segment_minute_order]]
 // @spec-link [[rule_segment_feels_weighted_journeys]]
-// @spec-link [[rule_prerequisite_journeys]]
+// @spec-link [[rule_journey_requires_another]]
 // @spec-link [[rule_reputation]]
 
 import (

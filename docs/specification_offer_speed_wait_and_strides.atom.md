@@ -28,7 +28,7 @@ An offer's opening reaches the live driver, the blocking wait and an author's ru
 - Alerts keep their evaluation points (minute ends, cash batches, a rule's creation): an alert rule on cash sees an offer's payment at the minute's end.
 
 ## TECHNICAL INTERFACE
-internal/sim/tick.go: StopOn, StepOn and StopOffer; internal/sim/offers.go: the offer-opened flag of the tick; internal/live/game.go: the driver's StepOn with Offer and its drop; internal/live/observer.go and livelog.go: the speed reason offer (ReasonOffer); internal/live/wait.go: the wait reason offer (WaitOffer); internal/sim/state.go: Game.NextCashCheck(); internal/session/conditions.go: Session.NextCashCheck(); internal/session/observe.go: Session.OfferOpenedSince(since); internal/cli/author_run.go: the money stride on NextCashCheck.
+internal/sim/tick.go: StopOn, StepOn and StopOffer; internal/sim/market/offers.go: the offer-opened flag of the tick; internal/live/game.go: the driver's StepOn with Offer and its drop; internal/live/observer.go and livelog.go: the speed reason offer (ReasonOffer); internal/live/wait.go: the wait reason offer (WaitOffer); internal/sim/player_reads.go: Game.NextCashCheck(); internal/session/conditions.go: Session.NextCashCheck(); internal/session/observe.go: Session.OfferOpenedSince(since); internal/cli/author_run.go: the money stride on NextCashCheck.
 
 ## EXPECTATION
 - At x10,000, an offer opening stops the batch at its tick and the speed message gives reason offer; a speed request right after it is accepted.

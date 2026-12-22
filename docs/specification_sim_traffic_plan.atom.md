@@ -27,7 +27,7 @@ Every source of load describes its call trees once and gets a handle for each; o
 - The gates and back_edges saved sections are written in four parts each: gates as traffic's, market's push count, traffic's, market's blocked integrals; back_edges as traffic's, market's push count, traffic's, traffic's. The sections stay registered by sim.
 
 ## TECHNICAL INTERFACE
-internal/sim/traffic.go: the traffic type (a type inside sim until the package is cut) with Add, Require, SetOn, Remove, Ask and Result, the groups and the flat lists of gates and back edges laid out with the input. The transfers' trees go through the handles (specification_sim_traffic_transfers); the marks are traffic's (specification_sim_flow_marks). Called by segments, pushes, workloads and transfers, and by the flow phase of the tick; read by the observables and the validator's reads through the handles.
+internal/sim/traffic/traffic.go: the traffic type with Add, Require, SetOn, Remove, Ask and Result, the groups and the flat lists of gates and back edges laid out with the input. The transfers' trees go through the handles (specification_sim_traffic_transfers); the marks are traffic's (specification_sim_flow_marks). Called by segments, pushes, workloads and transfers, and by the flow phase of the tick; read by the observables and the validator's reads through the handles.
 
 ## EXPECTATION
 - Determinism holds and a save resumes to the same run; the golden replays and reports move only by the golden procedure, each difference with its cause, no outcome, loss or charge changed.

@@ -34,6 +34,7 @@ func TestAHardwareWithoutABlockIsQuiet(t *testing.T) {
 // them from the count it took before the command.
 //
 // @test-link [[specification_sim_site_facts]]
+// @test-link [[specification_sim_site_front]]
 func TestFactsKeepTheirOrderAndAreForgotten(t *testing.T) {
 	h := newFront()
 	h.log.record(Fact{Kind: FactBoxChanged, At: 1},
@@ -51,6 +52,7 @@ func TestFactsKeepTheirOrderAndAreForgotten(t *testing.T) {
 // the coordinator's queue ranks the kinds by it.
 //
 // @test-link [[specification_hardware_instants_queue]]
+// @test-link [[specification_sim_site_front]]
 func TestEveryInstantKindHasARowInRankOrder(t *testing.T) {
 	want := []InstantKind{InstantPower, InstantTicket, InstantDelivery, InstantArrival, InstantRebuild, InstantFailure}
 	if len(hardwareKinds) != len(want) {

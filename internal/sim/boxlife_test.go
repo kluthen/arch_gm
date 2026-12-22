@@ -48,6 +48,7 @@ func restoring(g *Game, i int) {
 // restoring, empties the queues, gives a new generation and does not check
 // that the box can run.
 // @test-link [[specification_sim_boxlife]]
+// @test-link [[specification_sim_boxlife_api]]
 func TestBoxlifeChangeEmptiesTheQueuesAndChecksNothing(t *testing.T) {
 	g, i := lifeGame(t)
 	g.boxlife.Encrypt(i)
@@ -110,6 +111,7 @@ func TestBoxlifeCompletion(t *testing.T) {
 // The third row: a recovery's start, from any state but restoring, empties
 // the queues and gives a new generation.
 // @test-link [[specification_sim_boxlife]]
+// @test-link [[specification_sim_boxlife_api]]
 func TestBoxlifeRecoveryStarts(t *testing.T) {
 	g, i := lifeGame(t)
 	loaded(g, i)
@@ -127,6 +129,7 @@ func TestBoxlifeRecoveryStarts(t *testing.T) {
 // gives a new generation, and puts a box that would be up and cannot run
 // down.
 // @test-link [[specification_sim_boxlife]]
+// @test-link [[specification_sim_boxlife_api]]
 func TestBoxlifeRecoveryEnds(t *testing.T) {
 	for _, encrypted := range []bool{false, true} {
 		g, i := lifeGame(t)
