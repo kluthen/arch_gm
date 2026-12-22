@@ -123,18 +123,7 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
   For the v0.6 master spec; carried as a named gap in the v0.5 master
   spec (§31). Owner.
-- **O87 (2026-12-15) — v0.5.1's definition of done item 11 with
-  durability embedded (D572).** Item 11 asks the game object's excess
-  methods down by half; about half of `Game`'s methods are durability's
-  (258 of 498 declarations), so chunks 21 and 22a (about 57) cannot
-  reach it; with 22a dropped (D576), only chunk 21's share moved. Options: count durability's embedded methods apart and
-  record them as the debt (spec-writer's recommendation); keep the
-  target and take the partial move of durability's methods that touch
-  nothing of the cycle (about 60 to 80, still short of it, and moved
-  again when v0.7.1, formerly v0.5.3 (D573), designs the ports); accept the item unmet;
-  or, since D577 gives durability's extraction to the new v0.5.2, carry
-  the halving into v0.5.2's definition of done. Gate
-  G5 of the v0.5.1 build plan, blocks the release gate. Owner.
+
 ## v0.5.2's questions, closed, kept here for their IDs until its archive
 
 - **O89 (2026-12-15) — the per-type exceptions list's opening content
@@ -147,6 +136,8 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 
 ## v0.5.1's questions, closed, kept here for their IDs until its archive
 
+- **O87 (2026-12-15) — v0.5.1's definition of done item 11 with
+  durability embedded.** Closed by D655: met by v0.5.2 (485 methods to 58).
 - **O88 (2026-12-15) — the fate of v0.5.1's chunk 22a (the flow plan
   extracted).** Closed by D576: dropped.
 
