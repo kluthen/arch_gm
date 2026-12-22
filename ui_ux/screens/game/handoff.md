@@ -809,8 +809,8 @@ listing the lines.
       action's `up_at`, with the `.progress` under it, its fill from
       the action's start to `up_at` as game time moves. It shows
       whether or not the inventory knows the array's state: the
-      player's own rebuild always shows, and runs to its scheduled
-      end.
+      player's own rebuild always shows, until its scheduled end or
+      the disk failure that halts it.
     - **Array state.** With no `rebuild` or `reinstall` action, the
       inventory's array `state`: `degraded` "△ Array degraded";
       `lost` "◆ Array lost"; nothing when `ok` or not known (`null`):
@@ -1883,15 +1883,18 @@ given for each kind.
   "Rebuild of App server's array finished."
 - **rebuild_failed.** `box`, `cause` (critical, so
   announced), "Open box": "Rebuild of App server's array failed: the
-  array is lost." Then, by `cause`:
+  array is lost.", except for `replacement_failed`. Then, by `cause`:
   - **Unreadable sector.** `unreadable_sector` adds " A disk could not
     read a sector back (an unrecoverable read error)."
   - **Member failed.** `member_failed` adds " Another disk of the
     array failed during the rebuild."
+  - **Replacement failed.** `replacement_failed` has its own whole
+    row, the array not being lost: "Rebuild of App server's array
+    failed: the replacement disk failed, and the array is still
+    degraded."
   - **Other cause.** Any other cause adds nothing, and the row keeps
-    its words: what the player must know, the array lost and the box
-    to open, does not depend on the cause, so an unlisted cause never
-    sends the row to the fallback.
+    its array-lost words: an unlisted cause never sends the row to the
+    fallback.
 - **reinstall_finished.** `box` (info), "Open box":
   "Reinstall of App server finished."
 - **Repair ticket notices.** `ticket_opened`,
