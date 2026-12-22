@@ -25,7 +25,7 @@ Which boxes serve, and which the player reaches, follows from the hardware state
 - PlayerReaches(box), answered by boxlife and asked by the site hardware once a minute through its Reacher: not while a cloud region's outage cuts the box off; then the hardware's say: a box with no site, always; a site box on S, when the player is on S and internal(S), elsewhere and online(S), or on another site T and online(S) and online(T). The player's location is state (specification_player_location_state), read at each call.
 
 ## TECHNICAL INTERFACE
-internal/sim/site/reach.go: internal(S), online(S), each box's callers (OpenReach), the boxes' serve flags (Reached), each call's reach (CallReaches), the reach's revision (Reads.Rev), the Reacher interface and the site's playerReaches (the hardware's say); internal/sim/traffic.go: the calls' reach marked on the classes when the revision moved; internal/sim/site_joins.go: Game.PlayerReaches (boxlife's answer); internal/sim/boxlife: boxlife's PlayerReaches; internal/sim/tick.go: flow.Input's Serves read from the flags.
+internal/sim/site/reach.go: internal(S), online(S), each box's callers (OpenReach), the boxes' serve flags (Reached), each call's reach (CallReaches), the reach's revision (Reads.Rev), the Reacher interface and the site's PlayerReaches (the hardware's say); internal/sim/traffic/marks.go: the calls' reach marked on the classes when the revision moved; internal/sim/views.go: Game.PlayerReaches (boxlife's answer); internal/sim/boxlife: boxlife's PlayerReaches; internal/sim/tick.go: flow.Input's Serves read from the flags.
 
 ## EXPECTATION
 - Every combination of power, switch, line, outage and site in the rule has a test.

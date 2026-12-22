@@ -76,6 +76,8 @@ var alsoWarned = map[string][]string{
 // @test-link [[entity_validation_report]]
 // @test-link [[module_validate]]
 // @test-link [[rule_validator_hardware_warnings]]
+// @test-link [[rule_validator_customer_warnings]]
+// @test-link [[rule_validator_report_per_segment]]
 func TestValidFixtureReports(t *testing.T) {
 	dirs, err := filepath.Glob(filepath.Join(validDir, "*", "scenario.yaml"))
 	if err != nil {
@@ -259,6 +261,7 @@ func TestReportTextRounds(t *testing.T) {
 //
 // @test-link [[rule_validator_report_contents]]
 // @test-link [[entity_validation_report]]
+// @test-link [[rule_validator_report_per_segment]]
 func TestReportTextHealthyNoneBySegment(t *testing.T) {
 	o, err := File(entries(t), nil, validDir+"/two-segments/scenario.yaml")
 	if err != nil {

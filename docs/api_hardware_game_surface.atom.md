@@ -30,7 +30,7 @@ Events now and actions in wave 3 change a game's hardware through one surface, f
 - Nothing here emits a notice, and a change made through it is no one's (api_entry_state_access).
 
 ## TECHNICAL INTERFACE
-internal/registry/engine.go: TargetPart, TargetSite, PartPlace, and Game's FailPart, ReplacePart, RestorePart, InstallPart, CutPower, StartOutage; internal/registry/params.go: DurationRange; internal/sim/boxes.go: the adapter; internal/sim/hardware.go (the parts), internal/sim/power.go (CutPower and the drawn duration) and internal/sim/reach.go (StartOutage): their implementations; internal/scenario/semantics.go and internal/sim/state.go: part and site targets resolved.
+internal/registry/engine.go: TargetPart, TargetSite, PartPlace, and Game's FailPart, ReplacePart, RestorePart, InstallPart, CutPower, StartOutage; internal/registry/params.go: DurationRange; internal/sim/ports.go: the adapter; internal/sim/site/parts.go (the parts) and internal/sim/site/power.go (CutPower, StartOutage and the drawn duration): their implementations; internal/scenario/semantics.go and internal/sim/schedule.go: part and site targets resolved.
 
 ## EXPECTATION
 - A part_failure on a working disk of a raid1 of two degrades the array and returns true; on a failed part it returns false and changes nothing.

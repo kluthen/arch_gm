@@ -29,7 +29,7 @@ What the player may buy now changes with offers and events, and is state that re
 - registry.EffectGame gains UnlockModels(models []string); registry.Game gains ChangeModel(model string, c ModelChange), ModelChange holding the optional price, lead time, mark and reason.
 
 ## TECHNICAL INTERFACE
-internal/sim/shop.go: the shop, its part of the hardware section, UnlockModels, ChangeModel, Game.Shop() and the size marks read; internal/sim/offers.go and effects.go: the starting resize lists and unlock_sizes through the marks; internal/registry/engine.go: EffectGame.UnlockModels, Game.ChangeModel, ModelChange; internal/content/catalogue_change.go and the unlock_models effect.
+internal/sim/site/shop.go: the shop, its part of the hardware section, UnlockModels, ChangeModel, Game.Shop() and the size marks read; internal/sim/availability.go: the starting resize lists and unlock_sizes through the marks; internal/registry/engine.go: EffectGame.UnlockModels, Game.ChangeModel, ModelChange; internal/content/catalogue_change.go and the unlock_models effect.
 
 ## EXPECTATION
 - A hidden model is shown from the tick an offer naming it in unlock_models is accepted.

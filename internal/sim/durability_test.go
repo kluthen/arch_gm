@@ -24,6 +24,7 @@ import (
 //
 // @test-link [[specification_state_durability_section]]
 // @test-link [[rule_state_encoded_only_when_present]]
+// @test-link [[specification_sim_durability_save_parts]]
 func TestDurabilitySectionPresence(t *testing.T) {
 	gateway := `{id: api-gateway-1, kind: server,   label: "API gateway",   size: vm-1}`
 	for _, c := range []struct {
@@ -209,6 +210,7 @@ func TestSetPolicyRefusals(t *testing.T) {
 // sequence number.
 //
 // @test-link [[specification_state_durability_section]]
+// @test-link [[specification_sim_durability_save_parts]]
 func TestDurabilityDecodeRefuses(t *testing.T) {
 	for _, c := range []struct {
 		name  string

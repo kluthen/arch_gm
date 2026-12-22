@@ -28,7 +28,7 @@ A save keeps what the next tick's gates need, and a game with no gate encodes to
 - Decoding reads the same values in the same order, refuses a success out of [0, 1], a blocked integral negative or not finite, and a count different from the running list's length; entry i belongs to the push at position i of the list.
 
 ## TECHNICAL INTERFACE
-internal/sim/gates.go (the section, its presence condition and its parts that are market's), internal/sim/traffic.go (the gates' success: its two parts, EncodeSuccess and DecodeSuccess, read at the next tick); internal/sim/encode.go and decode.go (its place in optionalSections).
+internal/sim/gates.go (the section, its presence condition and its parts that are market's), internal/sim/traffic/codec.go (the gates' success: its two parts, EncodeSuccesses and DecodeSuccesses, read at the next tick); internal/sim/encode.go and decode.go (its place in optionalSections).
 
 ## EXPECTATION
 - A scenario with no requires has no gates section and the bytes it had.

@@ -29,7 +29,7 @@ A contract's invoices are derived from its term and kept in the state only while
 - Encoding: an optional section, present when the scenario has a contract segment, registered after the accounts' section: the length of the open list, then each invoice's segment, account, amount in micro-units, issue and due instants.
 
 ## TECHNICAL INTERFACE
-internal/ledger/invoices.go: the term's invoice schedule, the open list and its paying batch; internal/ledger/billing.go: the batch's invoice payments; internal/ledger/upcoming.go: the upcoming rows as a function of what the simulation gives it; internal/sim/player_reads.go: Upcoming(), the rows from the state; internal/sim/accounts.go: the receivables at the start, the issues in the contract step, the open list's optional section and Game.Receivables(); internal/content/contract_invoice.go: the billing model's entry.
+internal/ledger/invoices.go: the term's invoice schedule, the open list and its paying batch; internal/ledger/billing.go: the batch's invoice payments; internal/ledger/upcoming.go: the upcoming rows as a function of what the simulation gives it; internal/sim/player_reads.go: Upcoming(), the rows from the state; internal/sim/market/accounts.go: the receivables at the start, the issues and Game.Receivables(); internal/sim/market/accounts_step.go: the contract step; internal/sim/market_sections.go: the open list's optional section; internal/content/contract_invoice.go: the billing model's entry.
 
 ## EXPECTATION
 - A 14-month term invoiced annually issues invoices of 12 and 2 months' value, summing to the term's total.

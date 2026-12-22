@@ -56,7 +56,7 @@ Everything the player may know of sites and hardware reaches the API, the stream
 - The command line prints, in text, the sites, the player, the inventory, the shop, the suppliers and tickets and the service fees from these documents; its --json gives them as they are.
 
 ## TECHNICAL INTERFACE
-internal/sim/hardware_view.go: the hardware accessors the view reads; internal/view/hardware.go, view.go, scenario.go, notices.go: the documents' v0.4 parts; internal/session/session.go, observe.go: a rebuild's start and progress, the views' readings, HardwareRev; internal/httpapi/scenarios.go, schema.go: the listing and the API schema (schema/api-v1.schema.json regenerated); internal/stream/messages.go, frames.go, schema.go: hardware_rev and the omniscient readings (schema/stream-v1.schema.json regenerated); web/src/api/types.gen.ts regenerated; internal/cli/game.go, author_state.go: their text.
+internal/sim/site/view.go: the hardware accessors the view reads; internal/view/hardware.go, view.go, scenario.go, notices.go: the documents' v0.4 parts; internal/session/session.go, observe.go: a rebuild's start and progress, the views' readings, HardwareRev; internal/httpapi/scenarios.go, schema.go: the listing and the API schema (schema/api-v1.schema.json regenerated); internal/stream/messages.go, frames.go, schema.go: hardware_rev and the omniscient readings (schema/stream-v1.schema.json regenerated); web/src/api/types.gen.ts regenerated; internal/cli/game.go, author_state.go: their text.
 
 ## EXPECTATION
 - ui-hardware's player view carries every field above; a shared site's line has monthly null and no service fee row.

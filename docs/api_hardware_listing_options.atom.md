@@ -27,7 +27,7 @@ The listing gives every hardware choice with the server's figures beside it, so 
 - The listing's document types stay in internal/avail/avail.go, from which the API schema is generated.
 
 ## TECHNICAL INTERFACE
-internal/avail/avail.go: ListedAction's site and part entries and its supplier, expected_by, cost and cost_note, TargetSite and TargetPart, ParamChoice's values as Option objects (a size, a doer, a model, a bare id) and its optional flag; internal/sim/location.go: Game.Doers, in the owner's order; internal/session/act.go: the parameters checked against the listed entry; schema/api-v1.schema.json regenerated.
+internal/avail/avail.go: ListedAction's site and part entries and its supplier, expected_by, cost and cost_note, TargetSite and TargetPart, ParamChoice's values as Option objects (a size, a doer, a model, a bare id) and its optional flag; internal/sim/player_reads.go (the doers from internal/sim/site/location.go): Game.Doers, in the owner's order; internal/session/act.go: the parameters checked against the listed entry; schema/api-v1.schema.json regenerated.
 
 ## EXPECTATION
 - On a site with remote hands at 60.00 and the player elsewhere, swap_part's by lists remote_hands first {delay 0, cost 60.00}, then self {delay the travel time, cost the travel cost}.

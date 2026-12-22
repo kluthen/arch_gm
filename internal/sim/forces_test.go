@@ -170,6 +170,7 @@ func (g *Game) forceSpares(k, m int, n int64) { g.forces().Orders.ForceSpares(k,
 // market's seam entry, fails the test.
 //
 // @test-link [[specification_sim_boxes_state_route]]
+// @test-link [[specification_sim_durability_seam]]
 func TestNoGameCodeCallsAForce(t *testing.T) {
 	root := filepath.Join("..", "..")
 	fset := token.NewFileSet()

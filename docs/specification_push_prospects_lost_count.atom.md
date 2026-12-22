@@ -26,7 +26,7 @@ The launch's objective reads a count of one push's prospects not won, kept apart
 - The counts-since section's presence is read from the objective kinds that count (their registry entry), not from one kind's name written in the engine, so a counting kind added later needs no change there.
 
 ## TECHNICAL INTERFACE
-internal/sim/push_objective.go (the section and the count); internal/sim/push.go (the count's hook in conversionStage); internal/sim/objectives.go (counting, sinceSection's presence); internal/content/push_prospects_lost_at_most.go; internal/sim/encode.go (the section's registration).
+internal/sim/market/push_objective.go (the count and its encoding); internal/sim/market_sections.go (the section); internal/sim/market/push.go (the count's hook in the conversion); internal/sim/objectives.go (counting); internal/sim/conditions.go (sinceSection's presence); internal/content/push_prospects_lost_at_most.go; internal/sim/encode.go (the section's registration).
 
 ## EXPECTATION
 - A fixed push's prospects not won, counted by hand from its minutes, equal the objective's count, and the objective is failed, met, pending or unresolved accordingly.

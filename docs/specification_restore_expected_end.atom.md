@@ -27,7 +27,7 @@ A restore tells the player when it will end and whether it is a test, from the e
 - The CLI's restore line names the expected end, and says nothing of one when it is left out. A game without a restore changes nothing, and no golden replay changes.
 
 ## TECHNICAL INTERFACE
-internal/sim/restore.go (the severities, test, expectedEnd on RestoreView, -1 when not known), internal/sim/recovery.go (reinstallView's end), internal/sim/notices.go and internal/content/notice_kinds.go, internal/view/durability.go, internal/stream/frames.go, internal/cli/durability.go; schema/api-v1.schema.json, schema/stream-v1.schema.json and web/src/api/types.gen.ts regenerated. Read by the restore dialog and the notices (web/src/durability.ts, web/src/notices.ts).
+internal/sim/durability/restore.go and restore_choices.go (the severities, test, expectedEnd on RestoreView, -1 when not known), internal/sim/durability/recovery.go (reinstallView's end), internal/sim/notices.go and internal/content/notice_kinds.go, internal/view/durability.go, internal/stream/frames.go, internal/cli/durability.go; schema/api-v1.schema.json, schema/stream-v1.schema.json and web/src/api/types.gen.ts regenerated. Read by the restore dialog and the notices (web/src/durability.ts, web/src/notices.ts).
 
 ## EXPECTATION
 - A test finding an unusable copy raises a critical test_finished; a usable one, an info one; every restore_failed is critical.

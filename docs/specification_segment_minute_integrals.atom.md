@@ -28,7 +28,7 @@ Each segment reads its own minute, made of the journeys it cares about, and a pu
 - Every integral is emptied after the minute layer, ready for the next minute.
 
 ## TECHNICAL INTERFACE
-The simulation's minute integrals, kept per segment, per journey, per push and per box (internal/sim/segments.go and internal/sim/tick.go); a segment's customers.MinuteInputs.
+The simulation's minute integrals, kept per segment, per journey, per push and per box (internal/sim/market/segments_minute.go, internal/sim/market/push.go and internal/sim/tick.go); a segment's customers.MinuteInputs.
 
 ## EXPECTATION
 - A segment with one journey of weight 1 reads each minute exactly as the single segment did.

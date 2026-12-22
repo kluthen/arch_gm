@@ -30,7 +30,7 @@ Who the company's suppliers are follows from the scenario alone, and every ticke
 - Encoded inside the hardware section, after the lines subscribed (specification_spares_and_orders_state) and the rebuilds and reinstalls (specification_hardware_state_section): the tickets, a length-prefixed list in opening order.
 
 ## TECHNICAL INTERFACE
-internal/hardware/clock.go: the clock's end from an instant, a site's hours and offset; internal/sim/tickets.go: the derived suppliers, the tickets, their instants, the part labels and their part of the hardware section; Game.Suppliers(), Game.Tickets() and Game.TicketTerms(part) for the view and the listing; internal/content/open_ticket.go: the entry; the supplier kind registry (specification_hardware_kind_registries).
+internal/hardware/clock.go: the clock's end from an instant, a site's hours and offset; internal/sim/site/tickets.go: the derived suppliers, the tickets, their instants, the part labels and their part of the hardware section; Game.Suppliers(), Game.Tickets() and Game.TicketTerms(part) for the view and the listing; internal/content/open_ticket.go: the entry; the supplier kind registry (specification_hardware_kind_registries).
 
 ## EXPECTATION
 - A ticket opened Friday 17:00 local on a {business, 9} clock with hours 09:00 to 18:00 is expected by Monday 17:00 local; an {always, 9} ticket opened then is expected by Saturday 02:00 local.

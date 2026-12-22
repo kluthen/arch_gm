@@ -9,6 +9,8 @@ import (
 
 // A record naming no mode or no phase fails loud, naming the field, and one
 // naming both keeps the hidden state's other fields.
+//
+// @test-link [[specification_sim_restore_state]]
 func TestRestoreRecStateFailsLoudOnAnUnnamedModeOrPhase(t *testing.T) {
 	for _, c := range []struct {
 		rec  RestoreRec
