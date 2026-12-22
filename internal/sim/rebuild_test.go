@@ -132,6 +132,42 @@ func TestRebuildRunsToItsEnd(t *testing.T) {
 	}
 }
 
+// A rebuild lost to an unreadable sector loses the array, so the data
+// declared on its box, as a part's failure does: data_lost by array_lost,
+// then rebuild_failed, the whole data lost until a restore.
+//
+// @test-link [[rule_lost_array_loses_declared_data]]
+// @test-link [[rule_rebuild_window]]
+func TestRebuildHitLosesTheDataOnTheArray(t *testing.T) {
+	g := dbGame(t)
+	db := boxIndex(t, g, "db")
+	step(t, g, 60)
+	eg := eventGame(g)
+	eg.FailPart(part(t, g, "d3"))
+	eg.ReplacePart(part(t, g, "d3"), "hdd-4tb-nas")
+	act(t, g, rebuildArrayOn("db"))
+	a, ok := g.OwnAction(db)
+	if !ok || a.Kind != actionRebuild {
+		t.Fatalf("the box's action %+v %v, want a rebuild", a, ok)
+	}
+	g.forceHit(db, true)
+	stepTo(t, g, a.UpAt)
+	if s := g.LostShare("ledger"); s != 0 || g.ArrayState(db) != ArrayRebuilding {
+		t.Fatalf("before its end: lost share %v, array %s", s, g.ArrayState(db))
+	}
+	g.TakeNotices()
+	stepTo(t, g, a.UpAt+1)
+	ns := g.TakeNotices()
+	i, j := noticeIndex(ns, NoticeDataLost), noticeIndex(ns, NoticeRebuildFailed)
+	if i < 0 || j < i || field(ns[i], "data") != "data.ledger" || field(ns[i], "cause") != "array_lost" ||
+		field(ns[j], "cause") != causeUnreadableSector {
+		t.Errorf("notices %+v; want data_lost of the ledger by array_lost, then rebuild_failed unreadable_sector", ns)
+	}
+	if s := g.LostShare("ledger"); s != 1 || g.ArrayState(db) != ArrayLost {
+		t.Errorf("at its end: lost share %v, array %s; want 1, lost", s, g.ArrayState(db))
+	}
+}
+
 // A four-disk RAID 5's rebuild reads the three other disks: its draw is
 // made against about 62%.
 //
