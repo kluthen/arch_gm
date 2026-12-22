@@ -4,7 +4,7 @@
 **Ref:** `ISS-014`
 **Date:** 2026-12-15
 **Severity:** Medium
-**Status:** Open
+**Status:** Resolved
 **Component:** `internal/sim/site/rebuild.go` (`Work.endRebuild`, :431)
 **Affects:** `internal/sim/site/front.go` (`Hardware.FailPart`, :257, which records `FactDataLost`), `internal/sim/facts.go:47` (`FactDataLost` routed to durability), `internal/sim/durability/losses.go:379` (`arrayLost`, the data on a lost array); `internal/sim/rebuild_test.go:84-130` and the order tests pin today's behaviour
 **Seen on:** v0.5.2-w1 at 48428ae9, linux/amd64, Go 1.27.5; a probe in the order tests' hardware game, not committed
@@ -49,3 +49,4 @@ behaviour (chunk 3's point 10).
 - **2026-12-15**: filed.
 - **2026-12-16**: the owner ruled it a bug, fixed after v0.5.2 with ISS-013.
 - **2026-12-22**: triage: still real at main e2a43d36 (read in the code); Component, Affects and summary brought to the package paths. Parallel to v0.6 annotated: yes.
+- **2026-12-22**: resolved in 630d1d41. The rebuild's hit records the array's data lost, as a part's failure does; no golden or report moved. Covered by `TestRebuildHitLosesTheDataOnTheArray` (`internal/sim/rebuild_test.go`).

@@ -1,6 +1,7 @@
 package site
 
 // @spec-link [[specification_sim_site_front]]
+// @spec-link [[specification_sim_site_facts]]
 // @spec-link [[rule_rebuild_array_action]]
 // @spec-link [[specification_known_hardware_projection]]
 // @spec-link [[rule_rebuild_window]]
@@ -426,8 +427,11 @@ func (w *Work) nextInstant() int64 {
 
 // endRebuild ends box i's rebuild at its scheduled end: failed when its
 // array was lost on the way, a member failing beyond its tolerance, or
-// lost now to an unrecoverable read error drawn at its start; otherwise
-// its working members are in sync again.
+// lost now to an unrecoverable read error drawn at its start, its facts
+// then a part's failure's: its box changed, then the array's data lost;
+// otherwise its working members are in sync again.
+//
+// @spec-link [[rule_lost_array_loses_declared_data]]
 func (w *Work) endRebuild(i int) {
 	r := w.rec(i)
 	hit := r.hit
@@ -443,7 +447,7 @@ func (w *Work) endRebuild(i int) {
 	case !lost:
 		w.arrays.loseArray(i)
 		cause = CauseUnreadableSector
-		w.log.record(Fact{Kind: FactBoxChanged, At: i})
+		w.log.record(Fact{Kind: FactBoxChanged, At: i}, Fact{Kind: FactDataLost, At: i})
 	}
 	w.log.record(noticeFactOf(NoticeRebuildFailed, notice.Critical, fmt.Sprintf("Rebuild of %s's array failed: the array is lost.", label),
 		notice.Field{Name: "box", Value: w.boxes.ID(i)}, notice.Field{Name: "cause", Value: cause}))
