@@ -2666,3 +2666,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   closes, `Game` is within 40 methods and 20 fields, or the owner rules
   again. Now in: [roadmap](../docs/roadmap.md) v0.8,
   [build plan](versions/v0.5.2/build-plan.md) v43, G8, G9.
+- **D651 (2026-12-22): the tick cost's cheap fixes go into v0.5.2 as an
+  extra fix wave, wave 12 (the owner).** "if the tick cost fixes are that
+  cheap, i'll agree to it for this version as extra." Two chunks: the
+  queue layer (31) and the checks layer (32). M1 (MS §4 item 9) stays an
+  acceptance item, not waived. `gameSegments` stays with v0.6.1: a
+  scenario without workloads, such as first-server, never reads through
+  it. Now in: [build plan](versions/v0.5.2/build-plan.md) v44, wave 12.

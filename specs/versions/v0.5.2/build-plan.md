@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v43 (2026-12-22): G8's grant for `sim.Game` is a temporary lease until v0.8 (spec D650). v42 (2026-12-22): G8 granted for `sim.Game`, cut 6 met under it; the owner's code review and measurements placed before the release gate (spec D647). v41 (2026-12-21): the architect's check after chunk 27: chunk 30's reads, builders, view record and owners settled, 27's three types split there (spec D646). v40 (2026-12-21): chunk 30's peek: `TakeNotices` stays on `Game`, two Revisions and an atom added, the customers' hash takes a local encoder per call. v39 (2026-12-21): chunk 26 embeds the views, value views included, so `Game` keeps no forward (spec D643); chunk 30 inserted for the coordinator's joins, notices and builders, cut 6 and G8 now end there (spec D644). v38 (2026-12-21): wave 11's preflight corrections (spec D642): chunks 26 and 27's files, atoms and Revisions; 26's view files named, 27 moves the availability out of `effects.go`. v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637).
+Status: v44 (2026-12-22): wave 12 inserted, the tick cost's fix wave: chunks 31 and 32 (spec D651). v43 (2026-12-22): G8's grant for `sim.Game` is a temporary lease until v0.8 (spec D650). v42 (2026-12-22): G8 granted for `sim.Game`, cut 6 met under it; the owner's code review and measurements placed before the release gate (spec D647). v41 (2026-12-21): the architect's check after chunk 27: chunk 30's reads, builders, view record and owners settled, 27's three types split there (spec D646). v40 (2026-12-21): chunk 30's peek: `TakeNotices` stays on `Game`, two Revisions and an atom added, the customers' hash takes a local encoder per call. v39 (2026-12-21): chunk 26 embeds the views, value views included, so `Game` keeps no forward (spec D643); chunk 30 inserted for the coordinator's joins, notices and builders, cut 6 and G8 now end there (spec D644). v38 (2026-12-21): wave 11's preflight corrections (spec D642): chunks 26 and 27's files, atoms and Revisions; 26's view files named, 27 moves the availability out of `effects.go`. v37 (2026-12-21): the architect's wave 10 gate: chunk 26 settles the anniversary through a front command, gives no pointer or state slice by any route, moves the five getters onto `market.View`, keeps `Offers` a coordinator read, narrows the direction table (spec D638–D640); chunk 27's schedule owns the event book and the duration draw (spec D641). v36 (2026-12-21): the architect's check of 22a's seam: the market's reads through one value view per inner type (spec D636); 22b the front-only API in `sim`, the move inserted as chunk 29 (spec D637).
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -127,13 +127,14 @@ corrected.
 | 9 | 21, 23, 28 | wave 8; G6 | merged into main (54c00046) — the market's types, the site's, and durability's restore state and front seam (28); 21 beside 28, then 23 once both are merged (κ = 2): 23 changes the site's calls in 28's files (`restore.go`, `front.go`, `transfers_test.go`) and in 21's (`segments.go`, `boxes.go`); 22 needs 21 |
 | 10 | 22, 29, 24, 25 | wave 9 | merged into main (2026-12-21) — 22b, then 29 (the third part of chunk 22, its move; spec D637), then 24 and 25 (κ = 2); the chain 22b → 29 → 24 is one chunk's parts in order, then one edge |
 | 11 | 26, 27, 30 | wave 10 | gated (2026-12-22), not merged — a chain of three in order: `Game`'s last reads, types and joins. All three change the same files of `sim`, and 30's joins read through 26's views and 27's types; 30 (inserted, spec D644) is the end of cut 6 and nothing follows it, so a wave of its own would hold one chunk |
+| 12 | 31, 32 | wave 11 | not started — two chunks: the tick cost's fix wave, all the owner allowed into this version (spec D651); in order, κ = 1, though their files are disjoint, so that a chunk running beside does not spoil the bench readings |
 
 ```
 1 ─┬──────────────────────────────▶ (every later chunk: the checks)
 2 ─┴─▶ 7 ──▶ 8 ──▶ 9 ──▶ 10 ──▶ 11 ──▶ 12 ──▶ 13 ──▶ 14 ──▶ 15 ──▶ 16
 3,4 ──▶ 8          5 ──▶ 9                         6 ─(G4)─▶ 14
 16 ──▶ 17 ──▶ 18 ──▶ 19 ──▶ 20 ─(G6)─┬─▶ 21 ─┬──▶ 22 ──▶ 29 ─┬─▶ 24
-                                     │       └─▶ 23 ─────────┴─▶ 25 ──▶ 26 ──▶ 27 ──▶ 30
+                                     │       └─▶ 23 ─────────┴─▶ 25 ──▶ 26 ──▶ 27 ──▶ 30 ──▶ 31 ──▶ 32
                                      └─▶ 28 ─────▲
 ```
 
@@ -158,7 +159,7 @@ which holds the five guards cut 1 needs.
 ## Workflow deltas
 
 - **κ:** the owner sets it per wave (default 1); from wave 9, 2, for
-  chunks that do not interfere (the owner, 2026-12-17).
+  chunks that do not interfere (the owner, 2026-12-17); wave 12, 1.
 - **Branches and worktrees:** waves `v0.5.2-w<n>` in
   `/home/bastien/work/arch_gm-wt/v0.5.2-w<n>`, cut from `main`; chunks
   `v0.5.2-c<id>-<slug>` in `/home/bastien/work/arch_gm-wt/v0.5.2-c<id>-<slug>`;
@@ -267,7 +268,7 @@ which holds the five guards cut 1 needs.
   | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named; the Go benchmarks (`BenchmarkTick`, `BenchmarkTickHardware` and the rest of `make bench`'s), best of three, each against M0 and against the last gate (spec D607), recorded, not gating |
 - **The sweep** (`make whole-game`) and `make e2e`: at the release gate
   only; `make e2e` also at wave 11's gate (the views carry the exported
-  reads `view`, `session`, `avail` and `validate` use).
+  reads `view`, `session`, `avail` and `validate` use), not at wave 12's.
 - **Performance figures** on the reference machine, processor and
   versions recorded; a virtual machine's figure never gates.
 - **A stop holds only its chunk** (spec D593): a stop on one chunk holds
@@ -286,7 +287,7 @@ which holds the five guards cut 1 needs.
 | Measurement or check | Who runs it | Records |
 |---|---|---|
 | M0. `make bench` on `main` before wave 1, best of three: every bench scenario's mean tick and the Go benchmarks | the driver, before wave 1's first chunk | figures, machine; never re-measured |
-| M1. `make bench` against M0: each scenario's mean within 5 % (MS §4, item 9); the Go benchmarks recorded beside, best of three, against M0 and the last gate, so a drift shows, gating nothing (spec D607). Method (spec D621): both binaries built the same way, each one's revision confirmed with `go version -m`; a run is M0's revision and the wave's run in turn, interleaved, judged on the means, `BenchmarkTick` beside; a single build reads about ±15 ns on `first-server` from code layout alone | every wave gate: one run of the scenarios, best of three only past 5 %; the release gate: best of three | figures, the two revisions |
+| M1. `make bench` against M0: each scenario's mean within 5 % (MS §4, item 9); the Go benchmarks recorded beside, best of three, against M0 and the last gate, so a drift shows, gating nothing (spec D607). Method (spec D621): both binaries built the same way, each one's revision confirmed with `go version -m`; a run is M0's revision and the wave's run in turn, interleaved, judged on the means, `BenchmarkTick` beside; a single build reads about ±15 ns on `first-server` from code layout alone | every wave gate: one run of the scenarios, best of three only past 5 %; wave 12's gate: three rounds of M0 (`a227d13a`), w11's head (`278a0cd2`) and w12's head, on an idle host, a scenario still past 5 % put to the owner; the release gate: best of three | figures, the two revisions |
 | M2. `make check-reports` passes against the reports as last committed; the wave's re-records listed (chunk, commit, scenarios moved, largest figure moved, all within 1 %; spec D597) | every wave gate; the release gate | pass and the re-records, or the diff |
 | M3. The per-type check's report: each exception's count against its ceiling; ceilings lowered to the counts reached (anyone may lower) | every wave gate | the list's changes |
 | M4. The architecture document against the merged code, statement by statement (an independent `reviewer` or `codebase-explorer`) | the release gate | statements checked, any false one and its fix |
@@ -2647,11 +2648,110 @@ Architecture doc: §3, §7
   `site_joins_orders.go` emptied and deleted. G5 cut 6 met under G8's
   grant (spec D647).
 
+### Chunk 31 — The queue layer: the pushes' quiet tick
+
+Status: ready
+Wave: 12
+Owner: builder
+Depends on: chunk 30
+Architecture capture: none
+Architecture doc: §3 (the `pushes` entry)
+
+- Goal: a tick with no announcement due and no push running costs the
+  queue layer next to nothing ([MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
+  item 9; spec D651).
+- Scope: in: **first the probe**, on throwaway copies: `queue-ns/tick`
+  of `BenchmarkTickLayers` with each fix alone, then both, against
+  w11's head (`278a0cd2`), interleaved; the figures in the commit.
+  Then the two fixes:
+  - `pushes.handEvents` keeps the indexes, in file order, of the events
+    whose push is announced ahead and that are not conditional (fixed
+    once built), and how many events it covered. `dueAnnouncements`
+    reads those events live from the `EventBook` (their outcome moves),
+    then every event past the covered count, so one added after build
+    is still seen (spec D641). Trap: it runs behind
+    `PushesView.DueAnnouncements`, and a view writes no state: it never
+    extends the list.
+  - `pushes.finish` returns at once when no push is running; its place
+    in the run phase does not move.
+  Out: `schedule.due`, the queue's order, `gameSegments` (v0.6.1). If
+  the probe puts the cost elsewhere in the layer, stop and report.
+- Creates: `internal/sim/market/push_announce_test.go`.
+- Changes: `internal/sim/market/push.go`,
+  `internal/sim/schedule_test.go`.
+- Shared: `specs/architecture.md`.
+- Interfaces: `EventBook`, `Event` — `internal/sim/market/names.go`;
+  `Game.due` — `internal/sim/queue.go`; `Game.runPhase` —
+  `internal/sim/tick.go`.
+- Spec sections: [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked).
+- Atoms: `specification_sim_market_api`,
+  `specification_sim_market_front`,
+  `specification_marketing_push_state`, `rule_push_announcement`,
+  `req_performance_budget`.
+- Revisions: `specification_sim_market_api` (the `EventBook` bullet: the
+  pushes keep the indexes of the pushes announced ahead, taken at the
+  hand-over; events added later are read live).
+- Done when: in the code: `dueAnnouncements` calls `EventBook.Event`
+  only for the indexes kept and for events added after build, shown by
+  a test with a counting `EventBook` (none announced ahead: no call);
+  the indexes are derived, never encoded; `finish` does no work without
+  a running push; a push announced ahead added after build is
+  announced, by a test beside
+  `TestTheMarketSeesAnEventAddedAfterBuild`. No golden, report, save
+  byte or order test moved; zero allocations per tick. In the commit:
+  `queue-ns/tick` and `archgm bench` first-server, chunk against w11's
+  head, interleaved, three rounds, the load beside; the layer's mean is
+  lower, or stop and report.
+- Verification: chunk checks; `BenchmarkTickLayers` as above.
+
+### Chunk 32 — The checks layer: judging without a copy
+
+Status: ready
+Wave: 12
+Owner: builder
+Depends on: chunk 31
+Architecture capture: none
+Architecture doc: none
+
+- Goal: the checks layer back near its cost before chunk 27
+  ([MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
+  item 9; spec D651).
+- Scope: in: `judgment` points at the tick's `books.TickCash`, as does
+  `cashFailed`, instead of copying it; `judge` → `verdict` →
+  `periodVerdict` made cheap: one function, or calls the compiler
+  inlines (none is today: costs 101, 353 and 148 for a budget of 80).
+  Kept: the objectives in file order, each mode's judging points, the
+  inputs read once and only when an objective is judged, a cash
+  objective failed from the cash checks' result. Out: `holds`, the
+  objective kinds, `Books.Cash`, the logic back on `Game`.
+- Creates: none.
+- Changes: `internal/sim/objectives.go`, `internal/sim/result.go`.
+- Interfaces: `books.TickCash` — `internal/sim/books/books.go`;
+  `registry.ObjectiveMode` — `internal/registry/engine.go`.
+- Spec sections: [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked).
+- Atoms: `specification_objective_mode`, `rule_objective_status`,
+  `rule_failures_on_one_tick_ordered`, `specification_sim_books_api`,
+  `req_performance_budget`.
+- Revisions: none.
+- Done when: in the code: no `TickCash` value in `judgment` nor passed
+  to `cashFailed`; an objective with nothing to judge this tick costs
+  at most one call that is not inlined (`go build -gcflags=-m`, quoted
+  in the commit); the judging still on `objectives`, `Game` with no new
+  method. No golden, report, save byte or order test moved; zero
+  allocations per tick (the pointer does not make `cash` escape). In
+  the commit: `checks-ns/tick` and `archgm bench` first-server, chunk
+  against w11's head and against chunk 31, interleaved, three rounds,
+  the load beside; the layer's mean is lower, or stop and report.
+- Verification: chunk checks; `BenchmarkTickLayers` as above.
+
 ## Release gate
 
-Before it, the owner's plan after wave 11 (spec D647): an overall code review and a batch of measurements (M1 not met on `first-server` at wave 11's gate: +9.9 % against M0, about 8 points of it already there at wave 10; the `checks` and `queue` layers up), then a fix wave if need be.
+Before it, the owner's plan after wave 11 (spec D647): an overall code
+review and a batch of measurements; then wave 12, the tick cost's fixes
+(spec D651): M1 was not met on `first-server` at wave 11's gate (+9.9 %
+against M0) and stays an acceptance item.
 
-On `v0.5.2-rg`, after the last wave's gate (wave 11; spec D625): every item of
+On `v0.5.2-rg`, after the last wave's gate (wave 12; spec D625, D651): every item of
 [MS §17](master-spec.md#17-definition-of-done) that the release covers
 on the merged code; M1 best of three; M2; M4; `make whole-game`; `make
 e2e`; the version commit (engine `0.5.2`, the saves' and reports'
