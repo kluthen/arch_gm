@@ -724,7 +724,10 @@ market type; a pair that would point at each other goes through the front.
 - `pushes` (`push.go`, `push_codec.go`, `push_objective.go`) owns the running
   marketing pushes in start order (`push`), the prospects not won of the
   pushes the objectives name, the pushes' visitors, minute integrals,
-  conversion, announcements (event-class queue entries derived from the events)
+  conversion, announcements (event-class queue entries derived from the events:
+  it keeps the indexes, in file order, of the events announced ahead and not
+  conditional, taken at the hand-over, derived and never encoded, and reads
+  those and every event added since, live, so a tick with none reads no event)
   and notices. It reads the segments, and the offers that started some
   (the push an accepted offer's start_push starts), through pointers; a
   customers_won from a push goes through the segments' methods. State: the
