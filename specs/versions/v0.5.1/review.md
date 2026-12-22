@@ -1,13 +1,16 @@
 # v0.5.1 — owner review register
 
-Status: **open** (2026-12-15, branch `v0.5.1-prep`). v0.5.1 was scoped
+Status: **closed** (2026-12-22, spec D660). The owner approved rows 1–12
+(spec D563); rows 13 and 14 (spec D564–D567), added during the build,
+were archived with no recorded review. Opened 2026-12-15 on branch
+`v0.5.1-prep`. v0.5.1 was scoped
 under the owner's delegation (no questions asked on the way). The
 owner's own inputs: the direction for the point releases (spec D548),
 ISS-006 folded into this release (spec D549), and the architecture
 document v0.5.1 must issue for future build plans (spec D560). Every
 other point
-below was decided in the owner's stead, each logged in
-[../../decisions.md](../../decisions.md). Ranked by what the owner
+below was decided in the owner's stead, each logged in the decisions log
+([archived](../../archive/v0.5.1/decisions-D548-D576.md)). Ranked by what the owner
 should look at first: the cost of reversing it once built, then how
 much it shapes the release.
 

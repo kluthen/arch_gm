@@ -1,6 +1,7 @@
 # v0.5.1 — Build plan
 
-Status: v16 (2026-12-22): closed; the owner waived the release gate
+Status: v17 (2026-12-22): closed and its decisions
+[archived](../../archive/v0.5.1/README.md); the owner waived the release gate
 (spec D654) and closed O87 (G5, spec D655). Building ended with chunk
 22b, 22a dropped (spec D576); its debt went to v0.5.2 (spec D577).
 Approved by the owner (spec D563), earlier revisions in git and
@@ -275,8 +276,7 @@ Architecture capture: none
   `internal/validate/ablation.go`, `internal/validate/validate_test.go`,
   `internal/httpapi/server.go`,
   `internal/view/view.go`, `internal/view/view_test.go`,
-  `issues/ISS-008_20261215_view_param_value_panics_on_boolean.md`,
-  `issues/ISS-009_20261215_panic_in_one_game_stops_the_server.md`.
+  the files of ISS-008 and ISS-009 (removed, resolved in e2a43d36).
 - Interfaces: `registry.Type` — `internal/registry/params.go`; the
   error codes — `internal/httpapi/server.go` (`writeError`); the
   `engine_error` finding — `internal/validate/ablation.go`.
@@ -318,7 +318,7 @@ Architecture capture: none
   in the alerts listing.
 - Creates: `internal/httpapi/alerts_test.go`.
 - Changes: `internal/httpapi/documents.go`,
-  `issues/ISS-006_20261215_alerts_listing_reads_omniscient_values.md`.
+  the file of ISS-006 (removed, resolved in e2a43d36).
 - Interfaces: `session.Observables`, `session.Read` —
   `internal/session/observe.go`; `view.Player` — `internal/view/view.go`.
 - Spec sections: [MS §5](master-spec.md#5-the-behaviour-fix-the-alerts-listing-reads-in-the-requests-view);
@@ -1218,9 +1218,8 @@ Architecture doc: §6 (MS §17)
   needs a test-only hook into the encoder); only for a value no golden
   case reaches, the restore test that does: `internal/sim/disk_test.go`,
   `internal/sim/push_test.go` or `internal/sim/restore_test.go`;
-  `issues/ISS-010_20261215_check_reports_fails_on_engine_bump.md`,
-  `issues/ISS-011_20261215_same_tick_test_misses_hardware_ranks.md`,
-  `issues/ISS-012_20261215_snapshot_sweep_misses_some_decode_losses.md`.
+  the files of ISS-010, ISS-011 and ISS-012 (removed, resolved in
+  fa4e5857).
 - Shared: `internal/sim/export_test.go`, `docs/quality.md`.
 - Interfaces: snapshot capture and restore — `internal/session/snapshot.go`;
   the queue's kinds and ranks — `internal/sim/queue.go` (`entryKinds`);

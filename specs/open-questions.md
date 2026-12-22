@@ -26,6 +26,9 @@ release (D658), in [archive/v0.5.2/](archive/v0.5.2/README.md): O89 (by
 D589) in [open-questions-O89.md](archive/v0.5.2/open-questions-O89.md);
 O92 and O93 (by D603, D602) in
 [open-questions-O92-O93.md](archive/v0.5.2/open-questions-O92-O93.md).
+Closed in v0.5.1 and v0.5.2, archived with v0.5.1 (D660): O87 (by D655)
+and O88 (by D576), in
+[open-questions-O87-O88.md](archive/v0.5.1/open-questions-O87-O88.md).
 Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
@@ -138,12 +141,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   running (D652). Recommended: keep both. In
   [sites-and-hardware.md](sites-and-hardware.md) §5. Owner.
 
-## v0.5.1's questions, closed, kept here for their IDs until its archive
-
-- **O87 (2026-12-15) — v0.5.1's definition of done item 11 with
-  durability embedded.** Closed by D655: met by v0.5.2 (485 methods to 58).
-- **O88 (2026-12-15) — the fate of v0.5.1's chunk 22a (the flow plan
-  extracted).** Closed by D576: dropped.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

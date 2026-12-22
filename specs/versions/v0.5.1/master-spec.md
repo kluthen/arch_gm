@@ -1,6 +1,6 @@
 # arch_gm v0.5.1 — master spec: code quality
 
-**Draft for the owner's approval** (2026-12-15, branch `v0.5.1-prep`).
+**Approved by the owner** (2026-12-15, spec D563); v0.5.1 is closed.
 Written under the owner's delegation from the owner's direction for
 the point releases before v0.6 and the v0.5
 [global review](../v0.5/global-review.md); every call taken in the

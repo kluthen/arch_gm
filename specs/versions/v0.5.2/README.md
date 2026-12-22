@@ -17,8 +17,6 @@ questions are archived in
 
 - ISS-018, a disk swapped while a rebuild runs counts as rebuilt.
 - spec O94, which failures halt a rebuild when the array survives.
-- The [methodology review](methodology-review.md)'s nine
-  recommendations: the owner has not ruled on them.
 - The owner's review of the calls in spec D611–D614, D616, D618, D642
   and D643.
 - To v0.6, code: `EventBook`'s comment
@@ -39,4 +37,5 @@ questions are archived in
 - [release-notes.md](release-notes.md): what changed, the figures, what
   was not run.
 - [methodology-review.md](methodology-review.md): how the version was
-  run, and what to change.
+  run, and what to change; closed, not applied in this repository (spec
+  D659).
