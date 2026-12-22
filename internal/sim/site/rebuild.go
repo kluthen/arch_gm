@@ -44,10 +44,13 @@ const (
 const (
 	CauseUnreadableSector = "unreadable_sector"
 	CauseMemberFailed     = "member_failed"
+	// CauseReplacementFailed is a disk the rebuild copies onto failed, the
+	// array still degraded; the other causes lose it.
+	CauseReplacementFailed = "replacement_failed"
 )
 
 // ArrayRebuilding is the state of an array the player's rebuild runs on,
-// until its scheduled end, or its halt when it is lost.
+// until its scheduled end, or its halt by a disk's failure.
 const ArrayRebuilding ArrayState = "rebuilding"
 
 // The box action kinds of the player's work on a site box's array, beside
@@ -429,7 +432,8 @@ func (w *Work) nextInstant() int64 {
 // unrecoverable read error drawn at its start, its facts then a part's
 // failure's (its box changed, then the array's data lost) and the rebuild
 // said failed; otherwise its working members are in sync again. An array
-// lost on the way halted the rebuild then (haltRebuild).
+// lost, or a disk copied onto failed, on the way halted the rebuild then
+// (haltRebuild).
 //
 // @spec-link [[rule_lost_array_loses_declared_data]]
 // @spec-link [[specification_sim_site_facts]]
@@ -445,20 +449,25 @@ func (w *Work) endRebuild(i int) {
 	w.log.record(noticeFactOf(NoticeRebuildFinished, notice.Info, fmt.Sprintf("Rebuild of %s's array finished.", w.boxSpecs[i].Label), notice.Field{Name: "box", Value: w.boxes.ID(i)}))
 }
 
-// haltRebuild halts the rebuild running on box i's array, which a member's
-// failure just lost, and says it failed; nothing without one.
+// haltRebuild halts the rebuild running on box i's array, which a disk's
+// failure stops for cause, and says it failed; nothing without one.
 //
 // @spec-link [[rule_rebuild_window]]
-func (w *Work) haltRebuild(i int) {
+func (w *Work) haltRebuild(i int, cause string) {
 	if w.rec(i).kind == WorkRebuild {
-		w.failRebuild(i, CauseMemberFailed)
+		w.failRebuild(i, cause)
 	}
 }
 
-// failRebuild ends box i's rebuild, its array lost, and says so with why.
+// failRebuild ends box i's rebuild and says so with why: its array lost, or
+// still degraded when the disk copied onto failed.
 func (w *Work) failRebuild(i int, cause string) {
 	w.clearRebuild(i)
-	w.log.record(noticeFactOf(NoticeRebuildFailed, notice.Critical, fmt.Sprintf("Rebuild of %s's array failed: the array is lost.", w.boxSpecs[i].Label),
+	what := "the array is lost"
+	if cause == CauseReplacementFailed {
+		what = "the replacement disk failed, and the array is still degraded"
+	}
+	w.log.record(noticeFactOf(NoticeRebuildFailed, notice.Critical, fmt.Sprintf("Rebuild of %s's array failed: %s.", w.boxSpecs[i].Label, what),
 		notice.Field{Name: "box", Value: w.boxes.ID(i)}, notice.Field{Name: "cause", Value: cause}))
 }
 
@@ -504,7 +513,8 @@ func (w *Work) encode(e *codec.Encoder) {
 
 // decode reads what encode writes at tick now, refusing a count, a kind or
 // an end out of range, a reinstall on an array not lost unless booting, a
-// rebuild on one lost, and the player's boot on a box not booting.
+// rebuild on one lost or with no disk to copy onto, and the player's boot on a
+// box not booting.
 func (w *Work) decode(d *codec.Decoder, now int64) {
 	for i := range w.boxes.Count() {
 		if !w.parts.SiteBox(i) {
@@ -537,8 +547,8 @@ func (w *Work) check(d *codec.Decoder, i int, r *hwWork, now int64) {
 		d.Fail("box %s: work ending at %d", w.boxes.ID(i), r.end)
 	case r.kind == WorkReinstall && !w.booting(i) && !w.arrays.ArrayLost(i):
 		d.Fail("box %s: a reinstall of an array not lost", w.boxes.ID(i))
-	case r.kind == WorkRebuild && w.arrays.ArrayLost(i):
-		d.Fail("box %s: a rebuild of a lost array", w.boxes.ID(i))
+	case r.kind == WorkRebuild && !w.arrays.rebuildable(i):
+		d.Fail("box %s: a rebuild of a lost array, or with no disk to copy onto", w.boxes.ID(i))
 	case r.playerBoot && (w.boxes.State(i) != registry.BoxRestarting || w.boxes.Own(i)):
 		d.Fail("box %s: the player's boot on a box not booting", w.boxes.ID(i))
 	}

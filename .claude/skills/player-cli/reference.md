@@ -220,8 +220,8 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The box and the instant its rebuild ends.
 - `rebuild_finished`: Info, at a rebuild's scheduled end when the array came through: whole again.
   - A player sees: The box whose array is whole again.
-- `rebuild_failed`: Critical, when a rebuild ends with its array lost, with its cause: unreadable_sector (an unrecoverable read error, at the rebuild's scheduled end) or member_failed (another disk failed during the rebuild, which halts it at once).
-  - A player sees: The box and the cause; the box is down until its array is reinstalled.
+- `rebuild_failed`: Critical, when a rebuild fails, with its cause: unreadable_sector (an unrecoverable read error, at the rebuild's scheduled end) or member_failed (another disk failed during the rebuild, which halts it at once), the array lost by either; or replacement_failed (the disk it copied onto failed, which halts it at once), the array still degraded.
+  - A player sees: The box and the cause. With the array lost, the box is down until its array is reinstalled; with the replacement failed, the box serves on, and the disk is to be swapped and the array rebuilt again.
 - `reinstall_finished`: Info, when a lost array's reinstall ends: the box then boots.
   - A player sees: The box, now booting.
 - `action_failed`: Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild, or a restore of an image, with nothing to rebuild from or for), encrypted or restoring (a restart or resize queued before), and for a restore copy_gone and the refusals' codes met when it applied: box_down, no_room, restore_running, hardware_work. Its text names the action and the reason in words; "could not reach" is said for unreachable alone.

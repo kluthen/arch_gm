@@ -1226,12 +1226,12 @@ Takes no parameter.
 
 ### rebuild_failed
 
-Critical, when a rebuild ends with its array lost, with its cause: unreadable_sector (an unrecoverable read error, at the rebuild's scheduled end) or member_failed (another disk failed during the rebuild, which halts it at once).
+Critical, when a rebuild fails, with its cause: unreadable_sector (an unrecoverable read error, at the rebuild's scheduled end) or member_failed (another disk failed during the rebuild, which halts it at once), the array lost by either; or replacement_failed (the disk it copied onto failed, which halts it at once), the array still degraded.
 
 - **Teaches:** A rebuild reads the other disks, and on big disks an unreadable sector or a second failure loses the array.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
-- **A player sees:** The box and the cause; the box is down until its array is reinstalled.
+- **A player sees:** The box and the cause. With the array lost, the box is down until its array is reinstalled; with the replacement failed, the box serves on, and the disk is to be swapped and the array rebuilt again.
 
 Takes no parameter.
 

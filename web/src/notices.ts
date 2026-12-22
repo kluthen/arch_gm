@@ -603,6 +603,15 @@ function objective(fields: Map<string, string>, ctx: NoticeContext, met: boolean
   return fill(met ? n.objectiveMet : n.objectiveFailed, { n: number, objective: words.text });
 }
 
+function rebuildFailed(fields: Map<string, string>, ctx: NoticeContext): string {
+  const box = label(ctx.boxes, field(fields, "box"));
+  const cause = field(fields, "cause");
+  // The one cause that leaves the array degraded, not lost.
+  if (cause === "replacement_failed") return fill(n.rebuildFailedReplacement, { box });
+  // Any other cause adds nothing.
+  return fill(n.rebuildFailed, { box }) + (n.rebuildFailedCauses[cause] ?? "");
+}
+
 function word(notice: NoticeLike, ctx: NoticeContext): string {
   const fields = fieldsOf(notice);
   if (DURABILITY_KINDS.has(notice.kind)) return durabilityWord(notice, ctx, fields);
@@ -726,11 +735,7 @@ function word(notice: NoticeLike, ctx: NoticeContext): string {
     case "rebuild_finished":
       return fill(n.rebuildFinished, { box: label(ctx.boxes, field(fields, "box")) });
     case "rebuild_failed":
-      // Any other cause adds nothing.
-      return (
-        fill(n.rebuildFailed, { box: label(ctx.boxes, field(fields, "box")) }) +
-        (n.rebuildFailedCauses[field(fields, "cause")] ?? "")
-      );
+      return rebuildFailed(fields, ctx);
     case "reinstall_finished":
       return fill(n.reinstallFinished, { box: label(ctx.boxes, field(fields, "box")) });
     case "action_failed": {
@@ -926,17 +931,4 @@ export function noticeWords(notice: NoticeLike, ctx: NoticeContext): NoticeWords
     if (!(err instanceof Unworded)) throw err;
     return { text: notice.text, briefing: false, fallback: true };
   }
-}
-
-/** The severity chip's class and words: an outline chip, never the alert's tag. */
-export function severityChip(severity: string): { className: string; text: string } {
-  switch (severity) {
-    case "warning":
-      return { className: "chip chip-warn", text: n.severity.warning };
-    case "critical":
-      return { className: "chip chip-crit", text: n.severity.critical };
-    case "info":
-      return { className: "chip chip-info", text: n.severity.info };
-  }
-  return { className: "chip chip-info", text: severity.toUpperCase() };
 }

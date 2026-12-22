@@ -120,6 +120,17 @@ func (r *Arrays) partFailed(i int) (lost bool) {
 	return lost
 }
 
+// awaitsSync tells whether part i is a disk swapped in its array and not in
+// sync yet: one a rebuild copies onto.
+func (r *Arrays) awaitsSync(i int) bool {
+	if r.parts.Kind(i) != KindDisk {
+		return false
+	}
+	box := r.parts.At(i)
+	k := slices.Index(r.parts.disksOf(box), i)
+	return k >= 0 && !r.all[box].inSync[k]
+}
+
 // ReplacePart puts a new part of model in part i's slot (Parts.replace): a
 // disk swapped in is not in sync.
 func (r *Arrays) ReplacePart(i int, model string, t int64, swap bool) {
@@ -175,6 +186,13 @@ func (r *Arrays) scan(i int) (failed, waiting bool) {
 		}
 	}
 	return failed, waiting
+}
+
+// rebuildable tells whether site box i's array can be rebuilt: not lost, a
+// replaced member waiting for its copy.
+func (r *Arrays) rebuildable(i int) bool {
+	_, waiting := r.scan(i)
+	return waiting && !r.all[i].lost
 }
 
 // rebuildPlan reads site box i's array for a rebuild: how long the slowest

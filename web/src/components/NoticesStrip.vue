@@ -25,7 +25,8 @@ import {
 import { gameInstant, rowTime } from "../format";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
-import { noticeWords, severityChip, type NoticeContext, type NoticeLink } from "../notices";
+import { noticeWords, type NoticeContext, type NoticeLink } from "../notices";
+import { severityChip } from "../severity";
 import type { NoticeRow } from "../stores/game";
 import TermTip from "./TermTip.vue";
 

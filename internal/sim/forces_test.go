@@ -97,6 +97,8 @@ const (
 	workRebuild           = site.WorkRebuild
 	workReinstall         = site.WorkReinstall
 	kindEnclosure         = site.KindEnclosure
+
+	causeReplacementFailed = site.CauseReplacementFailed
 )
 
 func (g *Game) forces() site.Forces { return site.ForcesOf(&g.hardware) }
