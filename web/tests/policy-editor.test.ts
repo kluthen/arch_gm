@@ -12,7 +12,7 @@
 // @test-link [[rule_ui_shows_refusals_in_words]]
 // @test-link [[rule_ui_holds_no_rule]]
 // @test-link [[specification_ui_v05_durability_slices]]
-import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PolicyEstimate } from "../src/api/types.gen";
@@ -132,6 +132,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
+// Runs before the hook above: an editor left mounted keeps its 600 ms rest
+// running, and on a loaded machine asks in the middle of the next test.
+enableAutoUnmount(afterEach);
 
 const field = (w: VueWrapper, key: string) => w.find(`[data-field="${key}"]`);
 async function openNew(box = "db") {
