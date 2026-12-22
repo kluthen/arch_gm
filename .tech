@@ -50,10 +50,8 @@
 # cve-watch, re-checked at every Playwright bump (cve-watch latest
 # cpe:2.3:a:google:chrome / cpe:2.3:a:mozilla:firefox against the bundled
 # browser versions).
-# Accepted risk (spec D183, the owner's ruling of 2026-12-09, relayed by the
-# wave driver at G8): build on Node 26.14.0 until gate G13 moves to the
-# 2026-12-09 security release's 26.x patch (26.15.0, published 2026-12-09);
-# the [[ignore]] entries at the end, review date 2026-12-16; G13 removes them.
+# Node 26.15.1 (2026-12-22): takes the December security release (26.15.0, 17
+# CVEs); spec D183's accepted risk ended and its lapsed ignores are removed.
 # CI (.github/workflows/ci.yml, GitHub-hosted ubuntu-24.04 runners) uses two
 # GitHub Actions pinned by commit, listed in [stack].ci: osv-scanner does not
 # read workflow files and they have no CPE, so cve-watch does not watch them.
@@ -61,13 +59,13 @@
 # actions/<name> <version>, and the tag's commit on GitHub).
 # No exposure ruling: every entry is exposed (the default).
 schema = 1
-updated = 2026-12-09
+updated = 2026-12-22
 
 [stack]
 languages = ["Go 1.27"]
 runtime = ["Go 1.27 (single static binary, archgm, linux/amd64 GOAMD64=v1)", "Distroless static Debian 13 (game image runtime)"]
 frameworks = ["Vue 3.5 (the web UI, embedded in archgm)", "Tailwind CSS 4.3"]
-tooling = ["golang:1.27.5-trixie image (devcontainer, image build stage)", "node:26.14.0-trixie-slim image (devcontainer: node and npm copied)", "Node.js 26.14 with npm 12.2 (build and test only)", "TypeScript 6.0", "Vite 8.4", "Vitest 5.1", "Playwright 1.65 (Chromium 159, Firefox 159)", "ESLint 10.16", "Docker Engine 29.10 with buildx 0.39 (armenelos)", "Python 3 stdlib script tools/gen-sources.py (docs only, not shipped)"]
+tooling = ["golang:1.27.5-trixie image (devcontainer, image build stage)", "node:26.15.1-trixie-slim image (devcontainer: node and npm copied; image web stage)", "Node.js 26.15 with npm 12.2 (build and test only)", "TypeScript 6.0", "Vite 8.4", "Vitest 5.1", "Playwright 1.65 (Chromium 159, Firefox 159)", "ESLint 10.16", "Docker Engine 29.10 with buildx 0.39 (armenelos)", "Python 3 stdlib script tools/gen-sources.py (docs only, not shipped)"]
 # Not watched by cve-watch (see the header). Checked 2026-12-08 (gate G3):
 # each commit is its tag's (lightweight tag, on the default branch), each
 # version the latest release, OSV "GitHub Actions" 0 advisories on any version.
@@ -95,10 +93,10 @@ source = "go.mod: 'go 1.27' + 'toolchain go1.27.5' (a02c370, D170, 2026-12-09; w
 
 [[platform]]
 name = "Node.js"
-version = "26.14.0"
+version = "26.15.1"
 cpe = "cpe:2.3:a:nodejs:node.js"
 host = true                    # build and test tooling on armenelos as well as in the devcontainer and CI
-source = ".node-version 26.14.0 and web/package.json engines.node (v0.2 wave 1, chunk 1 bb73b41; G3's pins, spec D183); make check-env (tools/check-env.sh) holds the host, the devcontainer and CI to it. Host (armenelos): user-local under ~/.local/opt, checksum-verified, first on PATH, node --version v26.14.0 on 2026-12-09 (G7), npm 12.2.3 installed globally over the bundled 11.21.3 (OSV npm/npm 12.2.3: 0). Devcontainer: /usr/local/bin/node and the npm directory copied from node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 (that digest is the multi-arch index, which 26-trixie-slim also resolved to on 2026-12-09; its linux/amd64 manifest is sha256:978934d865338a577408d699044dc4a7adfad546af0114143d72c00589645247, created 2026-12-01, base debian:trixie-slim; only node and npm are copied, so none of that image's Debian packages reaches anything), then npm 12.2.3 over it. CI: actions/setup-node v7.2.0 from .node-version. Role: Vite's build and dev server (127.0.0.1 only), Vitest, ESLint, vue-tsc, Playwright's runner; nothing of Node ships (the bundle is static files embedded in archgm), and the root Dockerfile's future web stage (chunk 17) only builds. NVD (cve-watch latest cpe:2.3:a:nodejs:node.js --version 26.14.0, 2026-12-09): 0. But the 2026-12-09 security release affects it: 26.15.0 (nodejs.org/dist, files 2026-12-09 08:19 UTC; CHANGELOG_V26 'This is a security release') fixes 17 CVEs not yet in NVD: High CVE-2026-143941 (http2 FileHandle), -143942 (tls renegotiation), -143943 (tls bracketed IPv6 identities), -143948 (crypto public PEM prompts); Medium -143884, -143936 (http2), -143937, -143938, -143940, -143947, -144277 (tls), -143946 (fs), -143949 (net blockList), -144275 (http proxy URL credentials), -144276 (https identity check), -144283 (tls/http/http2 destroyed sockets); Low CVE-2026-123873 (permission model heap snapshot). Reachability here is low: no TLS server or client in the tooling, the dev server is plain HTTP on loopback proxying to archgm on loopback, no permission model, no proxy credentials. Accepted by the owner until G13 (spec D183; [[ignore]] below). G13: 26.15.0 in .node-version, engines.node, tools/check-env.sh, the node image digest once node:26.15.0-trixie-slim is published (not found on Docker Hub at 2026-12-09 ~09:00 UTC) and the host's user-local install"
+source = ".node-version and web/package.json engines.node; devcontainer and root Dockerfile web stage FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e (index; linux/amd64 sha256:a266399daba0040fc86e4be2b4f076df939265fe7f924814e71542bba94f9c9c), npm 12.2.3 over it; CI from .node-version. Host (armenelos), 2026-12-22: 26.15.1 (checksum verified) with npm 12.2.3 installed in ~/.local/opt/node-v26.15.1-linux-x64 but not linked: ~/.local/bin/node still points at 26.14.0 until this branch is merged, because other branches' check-env wants 26.14.0. So host runs on those still use 26.14.0, affected by the December security release (low reach: build and test tooling, loopback, no TLS; nothing of Node ships). NVD on 26.15.1 and 26.14.0, 2026-12-22: 0"
 
 [[platform]]
 name = "Debian 13 (golang:1.27.5-trixie image: devcontainer, game image build stage)"
@@ -130,112 +128,3 @@ version = "1.5.3"
 cpe = "cpe:2.3:a:linuxfoundation:runc"
 host = true
 source = "host: runc --version on armenelos, 2026-12-08 (1.5.3, commit v1.5.3-0-g46365c62; shipped in containerd.io 2.4.2-4). NVD (cve-watch latest --version 1.5.3): 0; upstream GHSAs read 2026-12-08: the newest, GHSA-g2c3-j8g3-7gpw (2026-11-12), is fixed in 1.5.3. NVD lags: check github.com/opencontainers/runc/security/advisories too"
-
-# The owner's accepted risk (spec D183, 2026-12-09: "i allow you to work on the
-# currently installed version of node... it's only a security patch"), relayed
-# by the wave driver at G8: Node.js 26.14.0, affected by the 2026-12-09
-# security release, until G13 moves to 26.15.0. Not yet in NVD on 2026-12-09;
-# these entries keep the sweep quiet once it matches them. Review 2026-12-16:
-# G13 removes them all; if G13 has not landed by then, they lapse and count.
-
-[[ignore]]
-id = "CVE-2026-143941"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143942"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143943"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143948"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143884"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143936"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143937"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143938"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143940"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143946"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143947"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-143949"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-144275"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-144276"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-144277"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-144283"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
-
-[[ignore]]
-id = "CVE-2026-123873"
-reason = "Node.js 26.14.0, fixed in 26.15.0 (2026-12-09 security release); build and test tooling only, nothing of Node ships; owner accepts building on 26.14.0 until gate G13 (spec D183)"
-approved_by = "bastien"
-until = 2026-12-16
