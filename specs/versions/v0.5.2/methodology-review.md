@@ -1,5 +1,9 @@
 # v0.5.2 — Methodology review
 
+Status: **closed, not applied here** (the owner, 2026-12-22, spec D659).
+The dev team's shared method is being upgraded with these
+recommendations, outside this repository.
+
 A reviewer's audit of how v0.5.2 was run (2026-12-22, at the owner's
 request: "learn from this version, see what could have been better
 formulated so that execution goes more smoothly, with less back and

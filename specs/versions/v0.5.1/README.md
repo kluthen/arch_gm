@@ -12,7 +12,9 @@ Status: **built** (2026-12-15): six waves merged into `main` (1dcb6ea3)
 and pushed; the owner closed its building with chunk 22b, 22a dropped
 (spec D576), its structural debt to v0.5.2 (spec D577). **Closed**
 (2026-12-22): the owner waived its release gate, which has no record of
-a run (spec D654), and closed O87 (spec D655). The
+a run (spec D654), and closed O87 (spec D655). Its closed decisions and
+questions are archived in
+[../../archive/v0.5.1/](../../archive/v0.5.1/README.md) (spec D660). The
 [master spec](master-spec.md), the [build plan](build-plan.md) and the
 [review register](review.md) are approved (spec D563); what happened is
 in the [wave log](wave-log.md).
