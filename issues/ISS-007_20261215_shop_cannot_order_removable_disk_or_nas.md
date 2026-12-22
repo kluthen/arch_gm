@@ -9,6 +9,7 @@
 **Affects:** the Site tab's shop; `order_part`; scenarios that sell removable disks or enclosures (off-site copies by courier, MS v0.5)
 **Seen on:** not seen yet (read in the code at main 7bf43ef)
 **Reported by:** found by the v0.5 global review (capacity to expand part), checked by the driver
+**Parallel to v0.6:** after a decision — the roadmap puts it in v0.7.2 (expandability) unless fixed earlier, and ux-writer must first place the two kinds in the shop's design (`ui_ux/screens/site/handoff.md`); the short term then touches only `web/src/components/rail/ShopSection.vue`, its messages and an E2E parity check, and can run in parallel; the medium term (the view gives each kind's group) changes the API schema and `web/src/api/types.gen.ts`, which v0.6 also regenerates: not in parallel
 
 ---
 
@@ -86,3 +87,4 @@ offers is orderable in the UI (`web/tests/e2e/parity.spec.ts`).
 ## Change log
 
 - **2026-12-15**: filed.
+- **2026-12-22**: triage: still real at main e2a43d36: `GROUPS` at `web/src/components/rail/ShopSection.vue:66` still lists five kinds. Parallel to v0.6 annotated: after a decision.

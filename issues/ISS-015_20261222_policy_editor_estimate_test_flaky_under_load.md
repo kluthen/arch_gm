@@ -9,6 +9,7 @@
 **Affects:** `web/src` policy editor (the live estimate), `make quality`, `make test-web`
 **Seen on:** host (AMD Ryzen 5 PRO 8640HS), load average ~10 from parallel Go test runs; `make quality` on branch `quality-owners-coverage` (no change under `web/`), 2026-12-22
 **Reported by:** found while coding (a coding agent's `make quality` run)
+**Parallel to v0.6:** yes — if the fix stays in the test (`web/tests/policy-editor.test.ts`, awaiting the editor's settled state); a fix in the editor itself (`web/src/components/BackupPolicyDialog.vue`, `PolicyEstimate.vue`, `rail/BackupsPart.vue`) waits until v0.6's overview of every backup policy has settled those files; it touches no engine code, schema or golden
 
 ---
 
@@ -118,3 +119,4 @@ The failing run: `make quality` in `/home/bastien/work/arch_gm-wt/quality-owners
 ## Change log
 
 - **2026-12-22**: filed.
+- **2026-12-22**: triage: not reproduced in 26 runs of the test (8 in a row, then 18 in six parallel runs, load ~2.7); kept Open as a lead. Parallel to v0.6 annotated: yes.

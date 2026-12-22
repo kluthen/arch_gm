@@ -238,7 +238,7 @@ notice naming this project's origin stays with every copy.
 | Name | Date | Status | Severity | Oneliner |
 |---|---|---|---|---|
 | [a policy editor test asks for the estimate twice on a loaded host](issues/ISS-015_20261222_policy_editor_estimate_test_flaky_under_load.md) | 2026-12-22 | Open | Low | The UI test "asks at once for the draft as preset, create included, nothing s... |
-| [a rebuild lost to an unreadable sector loses the array without `data_lost`](issues/ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md) | 2026-12-15 | Open | Medium | When a rebuild hits an unreadable sector, `endRebuild` sets `a.lost = true` (... |
+| [a rebuild lost to an unreadable sector loses the array without `data_lost`](issues/ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md) | 2026-12-15 | Open | Medium | When a rebuild hits an unreadable sector, `Work.endRebuild` (`internal/sim/si... |
 | [`hardware_rev` does not move when a recovery ends](issues/ISS-013_20261215_hardware_rev_stale_after_recovery.md) | 2026-12-15 | Open | Medium | When an image restore ends on a site box whose hardware the player can see, t... |
 | [Removable disks and NAS enclosures cannot be ordered in the browser](issues/ISS-007_20261215_shop_cannot_order_removable_disk_or_nas.md) | 2026-12-15 | Open | Medium | The shop groups models by a hand-kept list of five kinds and drops every othe... |
 | [Behind a TLS proxy the browser's https origin is refused](issues/ISS-005_20261210_https_origin_refused_behind_tls.md) | 2026-12-10 | Open | Medium | The server accepts as `Origin` only `http://` + the public address (or `http:... |

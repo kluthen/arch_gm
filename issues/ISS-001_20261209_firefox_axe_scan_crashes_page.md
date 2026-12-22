@@ -9,6 +9,7 @@
 **Affects:** every E2E spec's axe scan on Firefox (`expectAccessible`); `web/tests/e2e/home.spec.ts` showed it first
 **Seen on:** Linux x86-64 (armenelos); Firefox 159.0, Playwright 1.65.2 rev 1572, headless; `@axe-core/playwright` 4.14.1; wave branch `v0.2-w2` at 0aa7090
 **Reported by:** found while coding (v0.2 wave 2's gate)
+**Parallel to v0.6:** yes — nothing to fix in the project until a Playwright whose Firefox no longer crashes; the check and the workaround's removal touch `web/tests/e2e/fixtures.ts` only, and the upgrade `web/package.json` and `web/package-lock.json` (after security-advisor's check, on its own branch, not while a v0.6 chunk changes the UI's dependencies); it touches no engine code, no schema, no golden
 
 ---
 
@@ -135,3 +136,4 @@ passed, 6 skipped.
 
 - **2026-12-09**: filed at v0.2 wave 2's gate; workaround in 27fd1d8.
 - **2026-12-11**: seen again at v0.4 wave 5's gate, `web/tests/e2e/hardware-money.spec.ts`: a page-world `evaluateAll` under a named `getByRole("form")` crashed Firefox; the test now reads the option groups through a CSS locator, as `alerts.spec.ts` does.
+- **2026-12-22**: triage: still real. The repro above, run on main e2a43d36's Playwright (still 1.65.2, Firefox rev 1572), still ends in `page.evaluate: Page crashed`; the workaround is in place (`web/tests/e2e/fixtures.ts:221`, `withoutElementReflection` at :256). Parallel to v0.6 annotated: yes.
