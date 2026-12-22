@@ -3,8 +3,8 @@
 **ID:** `ISS-019_20261222_big_deal_snapshot_refused_in_whole_game_check`
 **Ref:** `ISS-019`
 **Date:** 2026-12-22
-**Severity:** High
-**Status:** In Progress
+**Severity:** Medium
+**Status:** Resolved
 **Component:** `internal/sim/monitoring/codec.go` (`Monitoring.Decode`), called by `internal/sim/decode.go` (`decodeState`)
 **Affects:** `TestWholeGame/big-deal-solution`, so `make whole-game`; loading any game with an alert rule on a segment an offer activated
 **Seen on:** main b9abf3c3 and branch `iss-017-rebuild-onto-failed-disk`, the same failure on both, linux/amd64, Go 1.27.5
@@ -57,8 +57,8 @@ not the cause.
 
 ## Recommended fix
 
-**Short term:** in `internal/sim/monitoring`, `Decode` reads the rules
-without checking their conditions, and a second method checks them in the
+**Fixed** in 959dbc95, `internal/sim/monitoring`: `Decode` reads the rules
+without checking their conditions, and `CheckRules` checks them in the
 player scope once `decodeState` has read the optional sections. A rule on a
 segment not active is still refused. **Test:**
 `TestRuleOnActivatedSegmentRestores` and `TestRuleOnInactiveSegmentRefused`
@@ -69,3 +69,7 @@ segment not active is still refused. **Test:**
 - **2026-12-22**: filed.
 - **2026-12-22**: cause confirmed, since 4dbb2d0e; the fix is in
   `internal/sim/monitoring`, to be cleared before it is written.
+- **2026-12-22**: resolved in 959dbc95, covered by
+  `TestRuleOnActivatedSegmentRestores`; the whole-game set passes, all 8
+  cases, nothing re-recorded. Severity High to Medium: a load falls back to
+  a full replay, never into a wrong state.
