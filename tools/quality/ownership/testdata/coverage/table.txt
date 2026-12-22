@@ -1,0 +1,6 @@
+owner owned
+type  owned coverage/owned state
+files owned coverage/owned/owned.go
+done  owned
+
+exempt coverage/plain

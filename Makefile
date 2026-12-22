@@ -100,8 +100,8 @@ lint-go: check-env-go
 # coverage, ESLint's stricter config, knip, the UI's unit tests' coverage
 # and jscpd, each at its pinned version, into quality-report.json; it fails
 # when a figure is worse than the committed quality-baseline.json, or a Go
-# type is over a per-type limit without a line in tools/quality/type-exceptions.txt
-# (the ownership check runs in make test-go).
+# type is over a per-type limit without a line in tools/quality/type-exceptions.txt,
+# or the ownership check (tools/quality/ownership, also in make test-go) fails.
 # quality-baseline writes the baseline, only with a logged decision.
 quality: web-deps
 	tools/quality/quality.sh

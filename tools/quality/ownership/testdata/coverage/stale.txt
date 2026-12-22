@@ -1,0 +1,3 @@
+# The planted fault: owned/gone.go does not exist.
+owner owned
+files owned coverage/owned/owned.go coverage/owned/gone.go
