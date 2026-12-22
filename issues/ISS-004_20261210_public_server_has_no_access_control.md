@@ -6,9 +6,10 @@
 **Severity:** High
 **Status:** Open
 **Component:** `internal/httpapi/server.go`
-**Affects:** `internal/httpapi/guards.go`, `internal/cli/serve.go`, the server data directory (`/data`), the VPS deployment (`deploy/vps/`, https://arch.upsilon-hub.com)
+**Affects:** `internal/httpapi/guards.go` (Host and Origin), `internal/httpapi/routes.go` (the route table; the only cap on games, `MaxGames`, at :132, for `--playtest`), `internal/cli/serve.go` (`--max-games` only with `--playtest`, :93-96), the server data directory (`/data`), the VPS deployment (`deploy/vps/`, local and ignored by git, https://arch.upsilon-hub.com)
 **Seen on:** VPS deployment of 6643905 (v0.3), 2026-12-10, behind the shared Caddy
 **Reported by:** found while coding (deploying v0.3 to the VPS)
+**Parallel to v0.6:** after a decision — hosting for more than one player is outside the roadmap until after v1.0 (C14), so the owner first says what is wanted: the proxy-side short term (basic auth, CPU and memory limits in `deploy/vps/`) touches nothing in the repository and can run any time; a game cap or per-visitor games would change `internal/httpapi/` (routes, guards, server), `internal/cli/serve.go`, `specs/api.md` and the atoms, and must not touch the session's monitoring and alert routes v0.6 will change
 
 ---
 
@@ -46,13 +47,15 @@ stream, delete of `first-server-1`).
 
 ## Cause
 
-**Confirmed**: by design. Host/Origin checks (`internal/httpapi/guards.go:42`)
-stop other web pages, not other people; there is no notion of a player, and
-no cap on games outside `--playtest`.
+**Confirmed**: by design. Host/Origin checks (`hostCheck.check`,
+`internal/httpapi/guards.go:42`) stop other web pages, not other people;
+there is no notion of a player, and no cap on games outside `--playtest`
+(`internal/httpapi/routes.go:132`).
 
 ### Where this pattern exists today
 
-Every route in `internal/httpapi/guards.go:55-77`.
+Every route of the route table in `internal/httpapi/routes.go` (registered
+at :60).
 
 ---
 
@@ -98,7 +101,7 @@ joined nor deleted by another.
 
 ## References
 
-- `internal/httpapi/guards.go:42`, `internal/cli/serve.go:60`
+- `internal/httpapi/guards.go:42`, `internal/httpapi/routes.go:60,132`, `internal/cli/serve.go:82-96`
 - `deploy/vps/archgm.caddy`, `deploy/vps/compose.yaml`
 - `specs/api.md` (the server's guards)
 
@@ -107,3 +110,4 @@ joined nor deleted by another.
 ## Change log
 
 - **2026-12-10**: filed.
+- **2026-12-22**: triage: still real at main e2a43d36 (read in the code: no player, no cap outside `--playtest`); paths brought up to date. Parallel to v0.6 annotated: after a decision.
