@@ -1,6 +1,7 @@
 package sim
 
 // @spec-link [[req_winning_and_losing]]
+// @spec-link [[specification_objective_mode]]
 // @spec-link [[rule_objective_status]]
 // @spec-link [[rule_failures_on_one_tick_ordered]]
 // @spec-link [[rule_end_of_game_result]]
@@ -44,7 +45,7 @@ func (g *Game) checks(t int64, cash books.TickCash) {
 	if bankrupt {
 		failures = append(failures, Failure{Bankrupt: true})
 	}
-	j := judgment{tick: t, last: last, bankrupt: bankrupt, cash: cash}
+	j := judgment{tick: t, last: last, bankrupt: bankrupt, cash: &cash}
 	for i := range g.objectives.count() {
 		switch g.objectives.judge(i, &j) {
 		case ObjectiveMet:
