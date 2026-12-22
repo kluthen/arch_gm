@@ -245,7 +245,8 @@ type with its code in its package; the flow's working values are
 `workloads` (§3.6), which the others reach through its handles. A third,
 `stateEncoding` (`state.go`), holds the encoder and the optional sections the
 game has. `Game` declares 58 methods and 25 fields, over both limits (§8) by
-the owner's grant (spec D647).
+the owner's temporary lease until v0.8 (spec D647, D650): no new declared
+method, and within the limits before v0.8 closes.
 
 **The views** (chunk 26, spec D612, D630, D638, D643). Each package that
 holds state the coordinator reads has one type `View`, a value with no

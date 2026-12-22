@@ -79,8 +79,8 @@ at is built; it is read only afterwards. Many pointers go in a struct, as
 `durability.Lower`.
 
 **The field.** `Game` is at its ceiling of 25 fields and 58 methods, both
-over the limits by the owner's grant (spec D647), and a ceiling only
-falls. So a new subsystem adds **no field and no method** to `Game`'s
+over the limits by the owner's temporary lease until v0.8 (spec D647,
+D650), and a ceiling only falls. So a new subsystem adds **no field and no method** to `Game`'s
 count:
 
 1. it joins the embedded struct it belongs with in

@@ -2657,3 +2657,12 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   only falls, and systems are held in groups; §6, whoever asks an upward
   question is handed the list of those it asks. §8 is new: the manuals,
   starting with [adding a subsystem](../docs/adding-a-subsystem.md).
+- **D650 (2026-12-22): `sim.Game`'s exception is a temporary lease until
+  v0.8, not a lasting grant; amends D647 (the owner).** 58 methods is
+  still too many for the owner. The lease covers the line as granted, 58
+  declared methods and 25 fields. Until it ends `Game` gains no declared
+  method: a new one goes on another type. Methods promoted from an
+  embedded type are not declared on `Game` and not counted. Before v0.8
+  closes, `Game` is within 40 methods and 20 fields, or the owner rules
+  again. Now in: [roadmap](../docs/roadmap.md) v0.8,
+  [build plan](versions/v0.5.2/build-plan.md) v43, G8, G9.

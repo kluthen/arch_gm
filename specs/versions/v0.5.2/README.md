@@ -6,7 +6,8 @@ held by `traffic`, durability as nine types, the size limits held per
 type. No behaviour, output, API or schema changes.
 
 Status: **built, not released** (2026-12-22): all eleven waves built,
-wave 11 gated and not merged yet, G8 granted for `sim.Game` (spec D647).
+wave 11 gated and not merged yet, G8 granted for `sim.Game` (spec D647), a temporary lease until v0.8
+(spec D650).
 Next: the owner's overall code review and measurements, a fix wave if
 need be, then the release gate with G9. Approved by the owner on
 2026-12-15 (spec D591); `specs/growth.md` stable (spec D648).
