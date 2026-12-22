@@ -169,9 +169,13 @@ else touches its unexported fields, it touches nobody else's, and its files
 neither name nor reach `Game`, `entryGame` or `effectGame` (spec D601,
 D622). A new package starts `done`, which never goes back.
 
-**No check notices a package missing from the table**: unlisted, it is
-held to nothing but the compiler and the view rule. Proof that it is
-listed and passes: `go test ./tools/quality/ownership`, and a reviewer.
+The coverage check fails on a package under `internal/sim/` that no owner
+lists, and prints the records to add; only a package with no state of the
+game takes `exempt internal/sim/<name>` instead. It sees the package, not
+each type and file in it: that the `type` and `files` lists are complete,
+and that the owner is marked `done`, are review's. Proof that it is listed
+and passes: `go test ./tools/quality/ownership` (also a hard check of
+`make quality` and `make quality-chunk`).
 
 ## 7. Its state: the save part
 

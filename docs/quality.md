@@ -101,7 +101,9 @@ above its type's count is printed as one that can fall), and adding a
 line or raising a ceiling is the owner's decision. The report lists the
 types over a limit (`go.types`) but they are not ratchet figures.
 
-Ownership is a test too, `tools/quality/ownership` (`make test-go`): it
+Ownership is a test too, `tools/quality/ownership`, run by `make
+test-go` and, as a hard check with no baseline figure, by `make quality`
+and `make quality-chunk` (the whole tree in both): it
 reads the engine's packages (`internal/sim` and under) with `go/types`
 and fails on a function that reads or writes an unexported field of a
 type owned by another owner, when either owner is marked split or done in
@@ -111,8 +113,27 @@ or done owner's files that names or reaches a value of the coordinator's
 types (the table's `coordinator` record: a method on them, a parameter,
 a field, a variable). The table is a shared list: the owners, the state
 types each owns, the files of free functions each owns, the split and
-done marks, and the coordinator's types. A table that names a type or
-file the code no longer holds fails. `tools/quality/report.test.mjs` tests the ratchet on a
+done marks, the coordinator's types, and the `view` and `exempt` records.
+A table that names a type or file the code no longer holds fails, as does
+a file or type two owners claim.
+
+The coverage check (`coverage.go`) fails on a package under
+`internal/sim` that no owner lists a type or a file of, and prints the
+records to add: unlisted, it would skip the rules above unseen. A package
+that holds no state of the game takes `exempt PKGDIR` instead (today
+`internal/sim/codec`); an exemption of a package that is gone or that an
+owner lists fails.
+
+The view rule (`views.go`, spec D613, D638, D646) holds every method of a
+type named `View` or ending in `View`, and of the types a `view PKGDIR
+TYPE...` record names (the reads that join subsystems): it writes no field
+and assigns through no pointer, itself or through what it calls in its
+package, and returns no pointer to the package's state and no slice or map
+of it. A call through an interface or a function value, a call into
+another package (`slices.Clip` and `slices.Grow` excepted) and a value
+stored into an element or field of a local are not followed.
+
+`tools/quality/report.test.mjs` tests the ratchet on a
 fixture (`make test-web`).
 
 ## The ratchet

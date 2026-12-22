@@ -18,8 +18,14 @@ type  clock internal/sim/clock Clock
 files clock internal/sim/clock/clock.go
 done  clock
 
-# The notice outbox is the one state of the notice package (codec holds none
-# and has no owner).
+# Every package under internal/sim has an owner here or an "exempt" record; the
+# coverage check of make quality fails on one with neither.
+
+# codec is the encoder and the decoder of a saved state's bytes: it holds no
+# state of the game.
+exempt internal/sim/codec
+
+# The notice outbox is the one state of the notice package.
 owner notice
 type  notice internal/sim/notice Outbox
 files notice internal/sim/notice/notice.go

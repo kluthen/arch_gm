@@ -30,6 +30,7 @@
 //	done  NAME                  NAME's package passes; held, and never goes back
 //	coordinator PKGDIR TYPE...  the coordinator's types, which no held owner's file reaches
 //	view  PKGDIR TYPE...        types held to the view rule beside those named for it
+//	exempt PKGDIR...            packages with no state of the game, so no owner (coverage.go)
 package ownership
 
 import (
@@ -69,6 +70,8 @@ type Table struct {
 	Coordinator []string
 	// Views are the types the view rule holds by name, "pkgdir TypeName".
 	Views []string
+	// Exempt are the packages that need no owner.
+	Exempt []string
 }
 
 // coordinatorHolder is a violation's Holder when it reaches the
@@ -102,6 +105,9 @@ func (t *Table) record(f []string) error {
 		return t.recordCoordinator(f)
 	case "view":
 		return t.recordViews(f)
+	case "exempt":
+		t.Exempt = append(t.Exempt, f[1:]...)
+		return nil
 	case "owner":
 		return t.recordOwner(f[1])
 	}

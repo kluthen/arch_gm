@@ -139,6 +139,11 @@ echo "quality: shape (tools/quality/shape)"
 # does not list, or over its ceiling.
 go run ./tools/quality/shape -types tools/quality/type-exceptions.txt cmd internal tools >"$out/shape.json" || exit 1
 
+echo "quality: ownership (tools/quality/ownership)"
+# A hard check, in both forms: a function touching another owner's state, a
+# table naming what is gone, or an engine package the table does not list.
+go test -count=1 ./tools/quality/ownership || exit 1
+
 echo "quality: ESLint (eslint.quality.config.js)"
 (cd web && node_modules/.bin/eslint -c eslint.quality.config.js -f json -o "$out/eslint.json" .)
 [ -s "$out/eslint.json" ] || exit 1
