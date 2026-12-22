@@ -16,8 +16,9 @@ func (m *Monitoring) Encode(e *codec.Encoder) {
 	}
 }
 
-// Decode reads what Encode writes, checking each condition as the engine
-// does, and refusing a rule set twice or past the most a game holds.
+// Decode reads what Encode writes, refusing a rule set twice or past the
+// most a game holds. The conditions are read as text only: CheckRules checks
+// them, once the rest of the state is read.
 func (m *Monitoring) Decode(d *codec.Decoder) {
 	n := d.Count(17)
 	if d.Err() == nil && n > MaxAlertRules {
@@ -33,11 +34,23 @@ func (m *Monitoring) Decode(d *codec.Decoder) {
 			d.Fail("alert rule %q set twice", id)
 			break
 		}
-		cond, err := m.CheckCondition(text, false)
+		m.rules = append(m.rules, alertRule{id: id, cond: Condition{Text: text, Observable: -1}, state: st})
+	}
+}
+
+// CheckRules ends the rules' decoding: it checks each condition Decode read
+// as the engine does when a rule is set, in the player view of the decoded
+// state. It is called once the segments' active flags are read, which the
+// encoding holds after the rules: a rule may watch a segment activated in
+// play.
+func (m *Monitoring) CheckRules(d *codec.Decoder) {
+	for i := range m.rules {
+		r := &m.rules[i]
+		cond, err := m.CheckCondition(r.cond.Text, false)
 		if err != nil {
-			d.Fail("alert rule %q: %v", id, err)
-			break
+			d.Fail("alert rule %q: %v", r.id, err)
+			return
 		}
-		m.rules = append(m.rules, alertRule{id: id, cond: cond, state: st})
+		r.cond = cond
 	}
 }

@@ -167,6 +167,44 @@ func TestContractSegmentActivated(t *testing.T) {
 	}
 }
 
+// A game with an alert rule on a segment an offer activated restores: the
+// rule's observable is in the player view of the state being decoded, though
+// the alerts come before the segments' active flags in the encoding. The
+// restored game keeps the rule and plays on the same.
+//
+// @test-link [[specification_state_encoding]]
+// @test-link [[specification_segment_activation]]
+func TestRuleOnActivatedSegmentRestores(t *testing.T) {
+	g := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
+	acceptDeal(t, g)
+	setRule(g, "won", "bakeries.customers>=1")
+	stepTo(t, g, g.Tick()+60)
+	r := restoreSame(t, g)
+	sameGame(t, r, g)
+	stepTo(t, g, offerTick+3*3600)
+	stepTo(t, r, offerTick+3*3600)
+	if g.Hash() != r.Hash() {
+		t.Fatal("diverged")
+	}
+}
+
+// An encoding with an alert rule on a segment not active is refused.
+//
+// @test-link [[specification_state_encoding]]
+// @test-link [[specification_alert_conditions]]
+func TestRuleOnInactiveSegmentRefused(t *testing.T) {
+	early := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
+	bakeries := market.SeamOf(&early.market).Seg(1)
+	bakeries.ForceActive(true)
+	setRule(early, "won", "bakeries.customers>=1")
+	bakeries.ForceActive(false)
+	stepTo(t, early, 1)
+	_, err := Restore(early.sc, early.set, early.Encode(), early.EncodeOutputs())
+	if err == nil || !strings.Contains(err.Error(), CodeUnknownObservable) {
+		t.Fatalf("a rule on a segment not active: %v, want %s", err, CodeUnknownObservable)
+	}
+}
+
 // A self_serve segment an offer activates has its initial customers at
 // once, counted in won and won_offer, without customers_won; an
 // anniversary-less one bills them on the 1st as present customers. Its
