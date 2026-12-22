@@ -3427,3 +3427,20 @@ at their ceilings. Left: README's open issues lack ISS-013/014 and
   protecting behaviour, weak at projecting the end state. Eight of its
   nine recommendations are the dev team's shared method, not this
   repository.
+
+#### Wave 11: merged (2026-12-22)
+
+- **The owner:** "commit merge push". `v0.5.2-w11` merged into `main`
+  `--no-ff` (d64a203b) and pushed (G3). The wave worktree and branches
+  removed (`v0.5.2-c26-views`, `v0.5.2-c27-own-types` included).
+- **The owner on `growth.md`:** "agreed with the new growth": §4 and
+  §6's two new rules read and agreed (D648's sign-off confirmed on the
+  final text).
+- **After the merge, on the owner's word:** the stale records to a
+  documentalist (the ~45 atoms naming gone `internal/sim` files); a
+  check for a package missing from the ownership table, in `make
+  quality`, to another agent. Tick cost: the owner points to v0.6.1;
+  M1 stays an acceptance item of v0.5.2 (MS §4 item 9) until ruled.
+- **Next:** the owner's overall code review and measurements batch,
+  then a fix wave if need be, then the release gate (G9; M1 best of
+  three; M4; the sweep).
