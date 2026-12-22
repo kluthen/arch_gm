@@ -61,11 +61,12 @@ build: web
 build-go: check-env-go
 	$(GO_BUILD)
 
-# The Go tests run without the webui tag (MS §11.3).
+# The Go tests run without the webui tag (MS §11.3). internal/save takes over
+# 11 minutes under the race detector, past go test's 10-minute default.
 test: test-go test-web
 
 test-go: check-env-go
-	go test -race $(filter-out $(addprefix $(MODULE)/internal/,$(NO_RACE_PKGS)),$(shell go list ./...))
+	go test -race -timeout 30m $(filter-out $(addprefix $(MODULE)/internal/,$(NO_RACE_PKGS)),$(shell go list ./...))
 	$(if $(NO_RACE_PKGS),go test $(addprefix ./internal/,$(NO_RACE_PKGS)))
 
 test-web: web-deps
