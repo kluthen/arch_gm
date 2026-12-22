@@ -3567,3 +3567,29 @@ changes, no drift; `atd lint`, `check`, `audit` clean
 (`specification_objective_mode` flagged BLOATED, a split for later).
 No dependency changed, so no security-advisor check. Wave 12 is ready
 to merge on the owner's word; M1's +7.9 % is with the owner.
+
+### Wave 12 merged (c0c31583), with the issue fixes (2026-12-22)
+
+The owner: "ok approved. merge into main and push." Read as: M1's
+first-server +7.9 % stands until the release gate's idle-host
+re-measure; ISS-017 halts too; the addition to
+`rule_preconditions_depend_on_visible_state` signed off. Merged into
+main after wave 12: ISS-013, 014, 016 (D652), 015, 001 (Playwright
+1.66.0), Node 26.15.1 (D653), the dormant notes (ISS-004, 005, 007),
+the owner's rulings (D654: v0.5.1's release gate waived; D655: O87
+closed), ISS-017 (D656), ISS-019 (an alert rule on a segment an offer
+activated made the snapshot refused, since v0.3; only `make
+whole-game` saw it). Agents' "Claude Code" trailers rewritten to the
+project's. Checks on the merged main, exit codes read: lint, `go test
+-race` (internal/save takes ~12 min under load, past `go test`'s
+10-minute default: `make test-go` timed out once at load 7), test-web,
+quality, check-reports, generate with no diff, and after ISS-019 the
+whole-game Go test (8 cases), `internal/sim/...` and `internal/save`.
+
+Open for the owner: two replacements at once on RAID 1 (one failing
+halts the whole rebuild, the agent's reading in D656); ISS-018 (a disk
+swapped in mid-rebuild counts as rebuilt: halt, restart or refuse).
+For the pre-release review: `specification_state_encoding` should say
+the alert conditions are checked after the optional sections;
+`EventBook`'s comment (chunk 31's obligation). Next: the reviewer over
+every change since a60a58a5, then the release gate.

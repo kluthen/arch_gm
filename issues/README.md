@@ -7,9 +7,9 @@ Tracked problems in arch_gm. Filed and kept with the
 
 | Ref | File | Severity | Status | Summary |
 |---|---|---|---|---|
-| ISS-019 | [ISS-019_20261222_big_deal_snapshot_refused_in_whole_game_check.md](ISS-019_20261222_big_deal_snapshot_refused_in_whole_game_check.md) | Medium | Resolved | The whole-game check of big-deal-solution failed: its snapshot at tick 2937600 was refused, an alert rule on a segment an offer activated |
+| ISS-019 | removed, resolved in 544c6805 | Medium | Resolved | The whole-game check of big-deal-solution failed: its snapshot at tick 2937600 was refused, an alert rule on a segment an offer activated |
 | ISS-018 | [ISS-018_20261222_disk_swapped_mid_rebuild_counts_as_rebuilt.md](ISS-018_20261222_disk_swapped_mid_rebuild_counts_as_rebuilt.md) | Medium | Open | A disk swapped in while a rebuild runs is in sync at its scheduled end, however late it came |
-| ISS-017 | [ISS-017_20261222_rebuild_finishes_onto_a_failed_disk.md](ISS-017_20261222_rebuild_finishes_onto_a_failed_disk.md) | Medium | Resolved | A rebuild whose replacement disk fails runs on and is announced finished, the array still degraded |
+| ISS-017 | removed, resolved in ce01a033 | Medium | Resolved | A rebuild whose replacement disk fails runs on and is announced finished, the array still degraded |
 | ISS-016 | removed, resolved in 9a69f02d | Medium | Resolved | A rebuild ran on to its scheduled end after a disk failure lost the array, `rebuild_failed` hours late |
 | ISS-015 | removed, resolved in c3fe7ab0 | Low | Resolved | A policy editor test counted two estimate requests once on a loaded host (expected 1), then passed: timing-sensitive |
 | ISS-014 | removed, resolved in f5c0a3f7 | Medium | Resolved | A rebuild lost to an unreadable sector marks the array lost without `arrayLostData`: no `data_lost`, unlike a part's failure |
