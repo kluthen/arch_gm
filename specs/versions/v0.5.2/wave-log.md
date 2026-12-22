@@ -3511,3 +3511,37 @@ D621's method. `result.go` gains its `@spec-link`. Only
 `objectives.go`, `result.go` changed.
 
 Figures: 1 agents, 22 tool calls, 1.0M tokens in / 17k out, max context 78k, $0.44 at API prices.
+
+### Wave 12 gate (2026-12-22, at 414355d5)
+
+Coding-executor, verification level wave gate; no fix commits, nothing
+moved. `make lint`, `make quality` (ownership ok, ISS-015 did not
+fail), `make test-race`, `make generate` + `git diff --exit-code`,
+`make check-reports` (8 identical), `doc-ids lint spec`, `doc-get
+--release v0.5.2 lint plan` (32 chunks, 0 unresolved): all pass. M3:
+every exceptions line at its ceiling (`sim.Game` 58/25), nothing to
+lower.
+
+M1 (ns/tick, mean of 3 interleaved rounds, plain builds; M0 a227d13a,
+w11 278a0cd2, w12 414355d5; host load 1–5 from other sessions, round 2
+high for every binary):
+
+| Scenario | M0 | w11 | w12 | vs M0 |
+|---|---|---|---|---|
+| first-server | 359.3 | 381.8 | 387.7 | **+7.9 %** |
+| v04-reference | 1163.6 | 1195.6 | 1170.3 | +0.6 % |
+| api-gateway | 1769.5 | 1837.9 | 1813.3 | +2.5 % |
+| v03-reference | 1165.1 | 1176.9 | 1160.1 | −0.4 % |
+| caps | 80140 | 77990 | 80929 | +1.0 % |
+
+first-server without round 2 +5.0 %, best of three +6.6 %. Layers
+(M0 / w11 / w12 ns/call): queue 43.4 / 62.3 / 53.2, checks 25.6 /
+34.0 / 27.8. Diagnostic over 8 randomized layouts (not D621's method):
+overall M0 416.9, w12 405.1 (−2.8 %); queue +11.5 %, checks +8.7 %.
+Go benchmarks: `BenchmarkTick` M0 337.1 / w11 387.6 / w12 352.9;
+allocations per tick unchanged (0, except caps 1–2). first-server past
+5 % on the plain build goes to the owner (D621); the release gate
+re-measures M1 on an idle host. Raw outputs in the driver's scratchpad.
+
+Figures: 1 agent, 65 tool calls, 80k tokens, about 2 h (mostly waiting
+for load).
