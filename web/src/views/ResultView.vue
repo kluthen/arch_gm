@@ -5,7 +5,6 @@
 // brought, handed by the game screen, with no read; otherwise it reads the
 // game's state, then, for an ended game, its result. Every figure is the
 // result's: the page writes them, never computes one.
-// @spec-link [[user_story_learner_resumes_a_game]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";

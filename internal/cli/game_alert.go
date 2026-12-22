@@ -1,7 +1,6 @@
 package cli
 
 // @spec-link [[api_player_client]]
-// @spec-link [[req_player_cli]]
 
 import (
 	"context"

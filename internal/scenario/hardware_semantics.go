@@ -1,7 +1,6 @@
 package scenario
 
 // @spec-link [[entity_scenario_finding]]
-// @spec-link [[req_sites]]
 
 import (
 	"fmt"

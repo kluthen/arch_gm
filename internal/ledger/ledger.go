@@ -8,9 +8,6 @@
 // does to the game.
 package ledger
 
-// @spec-link [[req_economy]]
-// @spec-link [[req_cash_at_realistic_times]]
-
 import (
 	"fmt"
 	"time"

@@ -1,7 +1,5 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // imageGB is a server's or a database's image size (MS v0.5 §12): its

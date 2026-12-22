@@ -64,7 +64,6 @@ func reread(t *testing.T, d *save.Document) *save.Document {
 }
 
 // @test-link [[specification_session_replay]]
-// @test-link [[req_save_and_replay]]
 // @test-link [[rule_action_stamped_with_current_tick]]
 // @test-link [[rule_alert_actions_are_player_actions]]
 func TestLoadReplaysTheSave(t *testing.T) {
@@ -128,7 +127,6 @@ func TestReplayObserverSeesEveryTick(t *testing.T) {
 // A tampered save fails to load, naming the first diverging day.
 //
 // @test-link [[rule_replay_verifies_checkpoints]]
-// @test-link [[req_save_and_replay]]
 // @test-link [[specification_session_replay]]
 func TestTamperedSaveNamesTheFirstDivergingDay(t *testing.T) {
 	s, d := played(t)

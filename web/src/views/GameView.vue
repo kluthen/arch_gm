@@ -4,7 +4,6 @@
 // each, owns which rail tab is shown and which drawer is open, and gives
 // every component the game's store and the one mode they all read
 // (specification_game_screen_modes).
-// @spec-link [[req_ui_game_screen]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 import { isUnacknowledged } from "../acknowledge";
 import {

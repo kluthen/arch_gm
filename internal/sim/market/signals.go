@@ -1,6 +1,5 @@
 package market
 
-// @spec-link [[req_signals_without_monitoring]]
 // @spec-link [[rule_reputation]]
 
 import (

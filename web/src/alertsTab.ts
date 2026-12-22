@@ -1,4 +1,3 @@
-// @spec-link [[req_ui_alert_rules]]
 // What the Alerts tab keeps while the game screen is open
 // (screens/alert-rules, Layout Tree: One panel, two views; New Rule Form:
 // Draft kept): the view shown and the new rule's draft. The tab's

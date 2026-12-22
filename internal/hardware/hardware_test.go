@@ -43,8 +43,6 @@ func TestEveryKindsModelSpecIsValid(t *testing.T) {
 // The thirteen starting models load from hardware/ and pass the check, with the
 // numbers of MS v0.4 §7.6.
 //
-// @test-link [[req_starting_hardware_catalogue]]
-// @test-link [[req_hardware_catalogue]]
 // @test-link [[module_hardware_catalogue]]
 // @test-link [[rule_failure_rate_presets]]
 func TestStartingCatalogueLoads(t *testing.T) {
@@ -96,7 +94,6 @@ func TestStartingCatalogueLoads(t *testing.T) {
 
 // Each invalid fixture fails with its own message.
 //
-// @test-link [[req_hardware_catalogue]]
 // @test-link [[module_hardware_catalogue]]
 // @test-link [[specification_hardware_kind_registries]]
 func TestInvalidModelsFailWithTheirOwnMessage(t *testing.T) {
@@ -154,7 +151,6 @@ func TestInvalidModelsFailWithTheirOwnMessage(t *testing.T) {
 // A file over 64 KiB is refused before it is read; a directory's invalid
 // file leaves its valid models loaded, the error naming the file.
 //
-// @test-link [[req_hardware_catalogue]]
 // @test-link [[module_hardware_catalogue]]
 func TestCatalogueLimitsAndPartialLoad(t *testing.T) {
 	kinds := partKinds(t)

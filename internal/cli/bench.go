@@ -1,8 +1,5 @@
 package cli
 
-// @spec-link [[req_headless_tools]]
-// @spec-link [[req_performance_budget]]
-
 import (
 	"bufio"
 	"errors"

@@ -9,7 +9,6 @@
 // expected-by instant, nor lets Send go, until that read has answered. It
 // sends open_ticket once; a refusal shows its words and is never resent.
 // The drawer keeps one form open at a time.
-// @spec-link [[req_supplier_interface]]
 // @spec-link [[rule_supplier_kinds]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { sendAction, type ActionEntry } from "../actions";

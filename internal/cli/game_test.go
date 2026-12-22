@@ -116,7 +116,6 @@ func TestGameCommandsResolveTheServer(t *testing.T) {
 // with no other request sent.
 //
 // @test-link [[api_player_client]]
-// @test-link [[req_player_cli]]
 func TestGameCommandsResolveTheGame(t *testing.T) {
 	ts := newTestServer(t, scenariosRoot(t), false, nil)
 	t.Setenv(ServerEnv, ts.base)
@@ -214,7 +213,6 @@ func TestGameCommandsUnderPlayerOnly(t *testing.T) {
 // a refusal is status 1 with its code (its document with --json), a
 // transport failure status 2; no command writes a file.
 //
-// @test-link [[req_player_cli]]
 // @test-link [[api_player_client]]
 // @test-link [[rule_denials_visible_but_blocked]]
 func TestGameCommandsPlayAGame(t *testing.T) {
@@ -327,7 +325,6 @@ func TestGameCommandsPlayAGame(t *testing.T) {
 // target; game state prints the offers, their effects in the server's
 // words, and the cash coming.
 //
-// @test-link [[req_player_cli]]
 // @test-link [[specification_v03_view_documents]]
 func TestGameActAnswersAnOffer(t *testing.T) {
 	path := scenarioWith(t, fewDaysYAML,
@@ -369,7 +366,6 @@ func TestGameActAnswersAnOffer(t *testing.T) {
 // time and most, a doer's delay and cost) and open_ticket's supplier,
 // expected-by instant and cost.
 //
-// @test-link [[req_player_cli]]
 // @test-link [[entity_actions_listing]]
 func TestActionsTextCarriesTheFigures(t *testing.T) {
 	n := func(v int64) *int64 { return &v }

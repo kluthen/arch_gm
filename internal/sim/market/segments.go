@@ -2,7 +2,6 @@ package market
 
 // @spec-link [[specification_segment_minute_pipeline]]
 // @spec-link [[rule_segment_minute_order]]
-// @spec-link [[req_segments_and_journeys]]
 // @spec-link [[rule_reputation]]
 // @spec-link [[module_customer_segment]]
 

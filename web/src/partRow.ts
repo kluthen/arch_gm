@@ -5,7 +5,6 @@
 // delay and cost, a price, a lead time), written and never computed; a null
 // status is "not known", never working.
 // @spec-link [[specification_ui_v04_screen_slots]]
-// @spec-link [[req_ui_sites_and_hardware]]
 import type { ActionEntry } from "./actions";
 import { amount, count, countOf, isZeroAmount, span, wholeNumber } from "./format";
 import { boxLabel } from "./boxes";

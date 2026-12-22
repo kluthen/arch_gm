@@ -1,7 +1,5 @@
 package content
 
-// @spec-link [[req_offers]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // The offer's parameters (MS v0.3 §8.1).

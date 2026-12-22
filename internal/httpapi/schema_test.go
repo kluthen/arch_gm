@@ -67,7 +67,6 @@ func TestSchemaErrorDocumentMatchesSessionError(t *testing.T) {
 // no omniscient-only quantity in the player view.
 //
 // @test-link [[entity_state_document]]
-// @test-link [[req_player_view]]
 // @test-link [[rule_api_grows_by_addition]]
 func TestPlayerStateCarriesNoOmniscientOnlyField(t *testing.T) {
 	generated, err := Schema(registries(t))

@@ -10,7 +10,6 @@
 // or not; an unreachable box and a down one both show "no data", alike.
 // @spec-link [[rule_gauge_shows_last_and_band]]
 // @spec-link [[rule_absent_data_is_data]]
-// @spec-link [[req_ui_sites_and_hardware]]
 import type { State } from "../../api/types.gen";
 import { clockTime, memory, shortTime } from "../../format";
 import type { SiteArray } from "../../hardware";

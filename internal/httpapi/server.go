@@ -8,7 +8,6 @@
 // game quantity.
 package httpapi
 
-// @spec-link [[req_http_api]]
 // @spec-link [[rule_server_loopback_by_default]]
 // @spec-link [[rule_author_mode_server]]
 // @spec-link [[rule_playtest_mode_server]]

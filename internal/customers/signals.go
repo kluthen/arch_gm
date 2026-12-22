@@ -1,6 +1,5 @@
 package customers
 
-// @spec-link [[req_signals_without_monitoring]]
 // @spec-link [[rule_signal_delays_fixed]]
 
 import (

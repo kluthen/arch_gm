@@ -7,7 +7,6 @@
 // known failure the only state they show. The cloud's frame holds its kind
 // tag alone and is no button. Everything is the player view's: a null
 // power or status says nothing on the map (the Site tab says not known).
-// @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_player_location]]
 import type { HardwarePart, Site, SiteInventory } from "../../hardware";
 import { clockTime, localTime } from "../../format";

@@ -5,7 +5,6 @@
 package boxes
 
 // @spec-link [[module_simulation]]
-// @spec-link [[req_box_states]]
 
 import (
 	"fmt"

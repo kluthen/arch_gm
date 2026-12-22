@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[req_headless_tools]]
-
 import (
 	"bufio"
 	"bytes"

@@ -6,7 +6,6 @@
 // range keeps each pixel column's lowest and highest minute. The chart
 // draws samples as they are and computes no game figure: its min, max and
 // last are samples, picked. It changes at once, with no tween (motion.md).
-// @spec-link [[req_ui_performance_targets]]
 import type { HistorySample } from "../api/client";
 
 export type ChartRange = "1h" | "6h" | "24h" | "14d";

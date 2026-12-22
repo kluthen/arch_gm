@@ -42,7 +42,6 @@ func wantKind(t *testing.T, err *ParamError, kind ErrorKind) {
 }
 
 // @test-link [[entity_parameter_specification]]
-// @test-link [[req_scenario_values]]
 func TestIntegerParameter(t *testing.T) {
 	p := Param{Name: "max_queue", Type: Integer, Min: "1", Max: "100000", Doc: "backlog"}
 	v, err := checkOne(t, p, num("500"))
@@ -62,7 +61,6 @@ func TestIntegerParameter(t *testing.T) {
 }
 
 // @test-link [[entity_parameter_specification]]
-// @test-link [[req_scenario_values]]
 func TestDecimalParameter(t *testing.T) {
 	p := Param{Name: "adequacy", Type: Decimal, Min: "0", Max: "1", Doc: "share"}
 	for _, r := range []Raw{num("0.5"), str("0.5")} {
@@ -90,7 +88,6 @@ func TestDecimalParameter(t *testing.T) {
 }
 
 // @test-link [[entity_parameter_specification]]
-// @test-link [[req_scenario_values]]
 func TestMoneyParameter(t *testing.T) {
 	p := Param{Name: "price_per_month", Type: Money, Min: "0", Max: "100000.00", Default: "49.00", Doc: "price"}
 	for text, want := range map[string]money.Amount{
@@ -138,7 +135,6 @@ func TestMoneyParameter(t *testing.T) {
 }
 
 // @test-link [[entity_parameter_specification]]
-// @test-link [[req_scenario_values]]
 func TestDurationParameter(t *testing.T) {
 	secs := Param{Name: "boot_time", Type: Duration, Unit: "s", Min: "5s", Max: "30m", Doc: "boot"}
 	for text, want := range map[string]time.Duration{
@@ -184,7 +180,6 @@ func TestDurationParameter(t *testing.T) {
 }
 
 // @test-link [[entity_parameter_specification]]
-// @test-link [[req_scenario_values]]
 func TestInstantParameter(t *testing.T) {
 	p := Param{Name: "at", Type: Instant, Doc: "when"}
 	v, err := checkOne(t, p, str("2027-01-20T10:30:00Z"))
@@ -206,7 +201,6 @@ func TestInstantParameter(t *testing.T) {
 // back as it reads (MS §10.3, spec D78).
 //
 // @test-link [[entity_parameter_specification]]
-// @test-link [[req_scenario_values]]
 func TestUTCOffsetParameter(t *testing.T) {
 	p := Param{Name: "utc_offset", Type: UTCOffset, Required: true, Doc: "local time"}
 	for text, minutes := range map[string]int{
@@ -259,7 +253,6 @@ func TestUTCOffsetParameter(t *testing.T) {
 }
 
 // @test-link [[entity_parameter_specification]]
-// @test-link [[req_scenario_values]]
 func TestIdentifierParameter(t *testing.T) {
 	p := Param{Name: "box", Type: Identifier, Doc: "a box"}
 	for _, ok := range []string{"app", "db-1", "a", "a" + strings.Repeat("b", 39)} {
@@ -495,7 +488,6 @@ func TestParseDuration(t *testing.T) {
 // gives each end, each within the parameter's range; their order is stage
 // 3's.
 // @test-link [[entity_parameter_specification]]
-// @test-link [[req_scenario_values]]
 // @test-link [[rule_power_cut_event]]
 func TestDurationRangeParameter(t *testing.T) {
 	p := Param{Name: "duration", Type: DurationOrRange, Unit: "s", Min: "1m", Max: "7d", Required: true, Doc: "how long"}

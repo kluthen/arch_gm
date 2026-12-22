@@ -1,7 +1,6 @@
 package cli
 
 // @spec-link [[api_http_server]]
-// @spec-link [[req_headless_tools]]
 // @spec-link [[entity_save_document]]
 // @spec-link [[entity_validation_report]]
 // @spec-link [[specification_state_stream]]

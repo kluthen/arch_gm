@@ -14,8 +14,6 @@
 // player chooses) and scrolled and dragged, never zoomed. Everything it
 // shows is the player view's: a box's state is never shown.
 // @spec-link [[rule_map_nodes_and_lines]]
-// @spec-link [[req_ui_performance_targets]]
-// @spec-link [[req_ui_sites_and_hardware]]
 import {
   computed,
   nextTick,

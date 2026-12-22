@@ -1,6 +1,5 @@
 package live
 
-// @spec-link [[req_blocking_wait]]
 // @spec-link [[specification_player_location_state]]
 
 import (

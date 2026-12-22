@@ -81,7 +81,6 @@ func TestRenewalDrawIsPinned(t *testing.T) {
 // account_lost. Both restore to the same next draw.
 //
 // @test-link [[rule_renewal_outcome]]
-// @test-link [[req_contract_segments]]
 // @test-link [[specification_contract_account_state]]
 // @test-link [[specification_contract_renewal_step]]
 func TestRenewalOutcome(t *testing.T) {

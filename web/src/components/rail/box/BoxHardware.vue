@@ -4,7 +4,6 @@
 // part rows with their listing entries, the free bay's install and
 // "Rebuild array". A remote restart or rebuild that cannot reach the box is
 // worded by the notices, never here.
-// @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_restart_on_a_site_box]]
 // @spec-link [[rule_array_levels_and_states]]
 // @spec-link [[rule_swap_part_action]]

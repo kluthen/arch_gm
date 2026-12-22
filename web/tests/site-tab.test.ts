@@ -10,7 +10,6 @@
 // "More" models with their reason and no order control, the order form
 // sending the count once with the server's price and lead time, its
 // refusal in words; every action absent while watching.
-// @test-link [[req_ui_sites_and_hardware]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";

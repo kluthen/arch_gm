@@ -5,9 +5,6 @@
 // a *TransportError. The client holds no game state and writes no file.
 package client
 
-// @spec-link [[req_player_cli]]
-// @spec-link [[req_engine_api]]
-
 import (
 	"bytes"
 	"context"

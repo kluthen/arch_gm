@@ -2,7 +2,6 @@
 // replay through session and stream without an import cycle.
 package save_test
 
-// @test-link [[req_save_and_replay]]
 // @test-link [[specification_state_stream]]
 // @test-link [[rule_stream_cadence]]
 

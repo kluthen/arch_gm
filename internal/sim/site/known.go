@@ -1,6 +1,5 @@
 package site
 
-// @spec-link [[req_hardware_player_view]]
 // @spec-link [[rule_player_reaches_site_box]]
 
 import (

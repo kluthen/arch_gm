@@ -12,7 +12,6 @@ import (
 // scenario's folder, or "no scenario".
 //
 // @test-link [[module_hardware_catalogue]]
-// @test-link [[req_starting_hardware_catalogue]]
 // @test-link [[rule_published_model_never_changes_meaning]]
 func TestHardwareCheckCommittedCatalogue(t *testing.T) {
 	status, stdout, stderr := run("hardware", "check", "--hardware", "../../hardware", "--scenarios", "../../scenarios")

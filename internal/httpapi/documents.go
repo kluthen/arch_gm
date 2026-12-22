@@ -1,6 +1,5 @@
 package httpapi
 
-// @spec-link [[req_http_api]]
 // @spec-link [[api_author_commands]]
 
 import (

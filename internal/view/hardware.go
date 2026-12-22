@@ -1,8 +1,5 @@
 package view
 
-// @spec-link [[req_hardware_player_view]]
-// @spec-link [[req_supplier_interface]]
-
 import (
 	"fmt"
 	"slices"

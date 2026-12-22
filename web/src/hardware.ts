@@ -6,7 +6,6 @@
 // instant is the server's. A part, a site and a supplier are named by
 // their labels in the view. The inventory's parts are hardware parts,
 // apart from the store's read parts (stores/game.ts's Part).
-// @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { State } from "./api/types.gen";

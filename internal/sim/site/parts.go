@@ -1,6 +1,5 @@
 package site
 
-// @spec-link [[req_parts_and_failures]]
 // @spec-link [[rule_array_levels_and_states]]
 
 import (

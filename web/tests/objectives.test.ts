@@ -3,7 +3,6 @@
 // judged, from its mode as the source gives it, segments, accounts and
 // pushes named without an id.
 // @test-link [[module_ui_words]]
-// @test-link [[req_objective_wording]]
 import { describe, expect, it } from "vitest";
 import {
   listingSegments,

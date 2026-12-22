@@ -77,7 +77,6 @@ func TestShopStartsAsTheScenario(t *testing.T) {
 //
 // @test-link [[rule_unlock_models_offer_effect]]
 // @test-link [[specification_shop_state]]
-// @test-link [[req_offer_effects]]
 func TestUnlockModelsShowsAHiddenModel(t *testing.T) {
 	edits := append(slices.Clone(shopModels), shopEvents(`  - id: vendor
     kind: opportunity

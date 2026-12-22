@@ -6,7 +6,6 @@
 // history, and the ledger, newest first. Every amount is the costs
 // block's, a frame's or a ledger entry's, written by the Formats: the
 // panel adds nothing up. The share bar's lengths are presentation.
-// @spec-link [[req_ui_game_screen]]
 import { computed, useId } from "vue";
 import { amount, currencySymbol, gameInstant, rowTime } from "../../format";
 import { boxOf } from "../../boxes";

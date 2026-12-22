@@ -1,7 +1,6 @@
 package market
 
 // @spec-link [[specification_sim_market_front]]
-// @spec-link [[req_contract_segments]]
 
 import (
 	"fmt"

@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[req_player_cli]]
-
 import (
 	"fmt"
 	"io"

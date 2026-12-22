@@ -4,7 +4,6 @@
 // watch, review, delete), and the scenarios, each one action from its
 // briefing. The games are read again every 5 seconds while the page is
 // visible, replaced in place so the page keeps still.
-// @spec-link [[user_story_learner_resumes_a_game]]
 // @spec-link [[rule_watching_is_read_only]]
 import {
   computed,

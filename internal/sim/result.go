@@ -1,6 +1,5 @@
 package sim
 
-// @spec-link [[req_winning_and_losing]]
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import (

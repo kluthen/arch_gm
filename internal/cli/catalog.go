@@ -1,10 +1,5 @@
 package cli
 
-// @spec-link [[req_generated_references]]
-// @spec-link [[req_headless_tools]]
-// @spec-link [[req_hardware_catalogue]]
-// @spec-link [[user_story_game_master_adds_a_hardware_model]]
-
 import (
 	"encoding/json"
 	"errors"

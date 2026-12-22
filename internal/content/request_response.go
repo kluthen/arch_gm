@@ -1,6 +1,5 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_segment_traits_are_models]]
 // @spec-link [[rule_kind_gives_resources_step_gives_costs]]
 

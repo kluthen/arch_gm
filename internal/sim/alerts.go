@@ -1,7 +1,6 @@
 package sim
 
 // @spec-link [[entity_alert_change]]
-// @spec-link [[req_alert_rules]]
 // @spec-link [[rule_alert_lifecycle]]
 // @spec-link [[rule_notices_are_not_alerts]]
 // @spec-link [[rule_absent_data_is_data]]

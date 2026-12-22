@@ -9,8 +9,6 @@
 // opener. It reads the view and the listing the game screen holds and
 // re-reads nothing of its own; it keeps one New Repair Ticket form open at
 // a time.
-// @spec-link [[req_supplier_interface]]
-// @spec-link [[req_ui_sites_and_hardware]]
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import type { ActionEntry } from "../actions";
 import type { SuppliersRequest } from "../gameScreen";

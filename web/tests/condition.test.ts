@@ -2,7 +2,6 @@
 // v0.1's syntax for every form, the proposed rule id, the words, the
 // default condition and the Watch options. The same table is sent to a
 // real server's parser by tests/e2e/alerts.spec.ts.
-// @test-link [[req_ui_alert_rules]]
 import { describe, expect, it } from "vitest";
 import {
   capitalised,

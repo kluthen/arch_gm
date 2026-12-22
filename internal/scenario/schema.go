@@ -1,7 +1,5 @@
 package scenario
 
-// @spec-link [[req_headless_tools]]
-
 import (
 	"bytes"
 	"encoding/json"

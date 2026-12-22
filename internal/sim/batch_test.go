@@ -156,7 +156,6 @@ func TestNothingBookedAtTheStartInstant(t *testing.T) {
 //
 // @test-link [[rule_cash_checks_on_any_day]]
 // @test-link [[rule_bankruptcy_below_overdraft]]
-// @test-link [[req_cash_at_realistic_times]]
 func TestBankruptcyBetweenTwoFirsts(t *testing.T) {
 	s := defaults()
 	s.start, s.end = "2027-01-20T00:00:00Z", "2027-02-15T00:00:00Z"

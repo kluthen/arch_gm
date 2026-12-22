@@ -9,7 +9,6 @@
 // the row's last part. The panel holds which form is open (one at a time):
 // the row asks for it with update:form. Open repair ticket asks the screen
 // for the Suppliers drawer at a new repair ticket and sends nothing.
-// @spec-link [[req_ui_sites_and_hardware]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import type { ActionEntry } from "../../actions";
 import { distance, gameDate, wait } from "../../format";

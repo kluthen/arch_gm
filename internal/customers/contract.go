@@ -1,7 +1,5 @@
 package customers
 
-// @spec-link [[req_contract_segments]]
-
 import (
 	"time"
 

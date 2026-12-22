@@ -1,7 +1,5 @@
 package site
 
-// @spec-link [[req_hardware_repairs]]
-
 import (
 	"cmp"
 	"fmt"

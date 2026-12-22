@@ -5,8 +5,6 @@
 // caller may have the omniscient view is decided above this package.
 package view
 
-// @spec-link [[req_player_view]]
-// @spec-link [[req_visibility_and_availability]]
 // @spec-link [[rule_hardware_work_shown_on_box]]
 
 import (

@@ -1,6 +1,5 @@
 package session
 
-// @spec-link [[req_save_and_replay]]
 // @spec-link [[specification_state_optional_sections]]
 
 import (

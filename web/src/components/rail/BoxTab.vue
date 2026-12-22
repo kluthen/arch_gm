@@ -16,7 +16,6 @@
 // "Rebuild array"; a remote restart or rebuild that cannot reach the box
 // is worded by the notices, never here, so a box that cannot be reached
 // and a box that is down look alike. An owned box has no hosting charge.
-// @spec-link [[req_ui_game_screen]]
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_ui_offers_exactly_the_listing]]
@@ -25,7 +24,6 @@
 // @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_no_data_never_looks_like_zero]]
-// @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_restart_on_a_site_box]]
 // @spec-link [[rule_rebuild_array_action]]
 // @spec-link [[rule_site_box_never_resized]]

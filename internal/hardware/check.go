@@ -1,6 +1,5 @@
 package hardware
 
-// @spec-link [[req_hardware_catalogue]]
 // @spec-link [[rule_failure_rate_presets]]
 
 import (

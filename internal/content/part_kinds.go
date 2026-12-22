@@ -1,7 +1,5 @@
 package content
 
-// @spec-link [[req_hardware_catalogue]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // partKind is a part kind (MS v0.4 §7.3, §8.1): where its parts are

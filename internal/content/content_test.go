@@ -61,7 +61,6 @@ func traitModel(t testing.TB, s *registry.Set, name string) registry.Entry[regis
 // trait model implementing its trait's interface.
 //
 // @test-link [[module_content]]
-// @test-link [[req_simplest_catalogue]]
 // @test-link [[rule_registry_entry_contract]]
 // @test-link [[api_registry_entry_interfaces]]
 func TestRegisterCompleteCatalogue(t *testing.T) {
@@ -145,7 +144,6 @@ func TestNoticeKinds(t *testing.T) {
 
 // Each component's defaults are MS §11.1's, read into its box spec.
 //
-// @test-link [[req_simplest_catalogue]]
 // @test-link [[api_registry_entry_interfaces]]
 func TestComponentDefaults(t *testing.T) {
 	s := set(t)
@@ -1001,7 +999,6 @@ func TestNetworkOutage(t *testing.T) {
 // filled in; ahead is read with announce ahead only, and required then by
 // stage 3, not by the block.
 //
-// @test-link [[req_marketing_pushes]]
 // @test-link [[rule_push_announcement]]
 // @test-link [[api_registry_entry_interfaces]]
 func TestMarketingPush(t *testing.T) {

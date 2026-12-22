@@ -6,7 +6,6 @@
 // server's, from the rules endpoint, the alert log and the stream's alert
 // messages: the tab decides no alert's state. It never switches the
 // shown tab: the screen passes it what opened it (ui_game_screen_regions).
-// @spec-link [[req_ui_alert_rules]]
 // @spec-link [[rule_alert_lifecycle]]
 // @spec-link [[rule_alerts_listing_fields]]
 // @spec-link [[ui_game_screen_regions]]

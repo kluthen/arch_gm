@@ -1,7 +1,5 @@
 package flow
 
-// @spec-link [[req_flow_model]]
-
 // ErlangCWait returns the mean wait in queue of an M/M/c queue (MS §7.2):
 // c servers, an offered load of a erlangs (0 ≤ a < c) and a service time
 // of d seconds. The probability of waiting comes from the Erlang B

@@ -1,7 +1,5 @@
 package content
 
-// @spec-link [[req_offer_effects]]
-
 import (
 	"fmt"
 	"strings"

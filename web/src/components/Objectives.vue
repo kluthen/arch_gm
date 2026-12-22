@@ -2,7 +2,6 @@
 // The objectives (screens/game, Rail: Objectives), always on screen: each
 // in the briefing's words, numbered as on the briefing, with its status
 // as the frames give it, in a chip with its glyph and word.
-// @spec-link [[req_ui_game_screen]]
 import { computed } from "vue";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";

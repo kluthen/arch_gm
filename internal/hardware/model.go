@@ -5,8 +5,6 @@
 // model's own fields, units and ranges are taken.
 package hardware
 
-// @spec-link [[req_hardware_catalogue]]
-
 import (
 	"time"
 

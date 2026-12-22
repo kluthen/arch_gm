@@ -13,7 +13,6 @@
 // heading, the map's keys leave focus on the map.
 // @spec-link [[rule_business_observables_history]]
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
-// @spec-link [[req_ui_game_screen]]
 import { computed, nextTick, onMounted, useId, useTemplateRef, watch } from "vue";
 import {
   amount,

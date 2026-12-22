@@ -1,7 +1,5 @@
 package content
 
-// @spec-link [[req_sites]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // siteKind is a site kind (MS v0.4 §6.1): whether the site's network is the

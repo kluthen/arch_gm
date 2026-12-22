@@ -13,7 +13,6 @@
 // the free bay's row, and "Rebuild array" sent once with no parameters,
 // none of them under Actions; a reinstall's and a boot's progress line;
 // owned hardware's size and share; and nothing on a cloud box.
-// @test-link [[req_ui_sites_and_hardware]]
 // @test-link [[rule_swap_part_action]]
 // @test-link [[rule_install_part_action]]
 // v0.5: the DISK gauge and its capacity, a NAS's DISK alone, cloud object

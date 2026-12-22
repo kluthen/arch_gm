@@ -1,6 +1,5 @@
 package sim
 
-// @spec-link [[req_box_states]]
 // @spec-link [[specification_box_cause]]
 // @spec-link [[api_hardware_game_surface]]
 // @spec-link [[rule_restart_on_a_site_box]]

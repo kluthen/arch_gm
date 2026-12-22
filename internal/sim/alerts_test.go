@@ -634,7 +634,6 @@ func TestCheckpointAfterTheAlertStep(t *testing.T) {
 
 // @test-link [[specification_state_encoding]]
 // @test-link [[rule_daily_state_checkpoints]]
-// @test-link [[req_alert_rules]]
 func TestAlertStateIsHashed(t *testing.T) {
 	build := func(rules ...[2]string) *Game {
 		g := newGame(t, defaults(), Options{})
@@ -683,7 +682,6 @@ func TestAlertStateIsHashed(t *testing.T) {
 
 // @test-link [[module_alert_engine]]
 // @test-link [[rule_alert_actions_are_player_actions]]
-// @test-link [[req_deterministic_simulation]]
 func TestAlertActionsReplay(t *testing.T) {
 	play := func() (string, []Checkpoint, []AlertChange) {
 		g := crashGame(t, "25m")

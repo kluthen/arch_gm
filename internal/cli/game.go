@@ -1,8 +1,5 @@
 package cli
 
-// @spec-link [[req_player_cli]]
-// @spec-link [[req_blocking_wait]]
-
 import (
 	"context"
 	"errors"

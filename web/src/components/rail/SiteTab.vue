@@ -10,7 +10,6 @@
 // state or power is "not known", never working. The actions are exactly
 // the listing's for this site and its parts; at most one repair or order
 // form is open in the panel.
-// @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { boxInstallEntry, sendAction, siteEntry, type ActionEntry } from "../../actions";

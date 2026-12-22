@@ -7,8 +7,6 @@
 // parameters.
 package customers
 
-// @spec-link [[req_customer_model]]
-
 import (
 	"time"
 

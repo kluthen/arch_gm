@@ -9,8 +9,6 @@
 // holds the documents and their files, and never imports this package.
 package session
 
-// @spec-link [[req_engine_api]]
-// @spec-link [[req_session_operations]]
 // @spec-link [[rule_speed_never_changes_the_game]]
 
 import (

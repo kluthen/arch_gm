@@ -198,7 +198,6 @@ var validatorFixtures = map[string]bool{"conditional-nas-cpu.yaml": true}
 // its expected finding: stage, code, line and path. Every fixture is listed
 // here, and every listed one exists.
 //
-// @test-link [[req_validator]]
 // @test-link [[entity_scenario_finding]]
 // @test-link [[rule_validator_reference_checks]]
 // @test-link [[rule_supported_topology]]
@@ -209,12 +208,9 @@ var validatorFixtures = map[string]bool{"conditional-nas-cpu.yaml": true}
 // @test-link [[rule_scenario_yaml_strict_subset]]
 // @test-link [[rule_scenario_input_bounded]]
 // @test-link [[rule_scenario_folder_layout]]
-// @test-link [[req_contract_segments]]
-// @test-link [[req_offer_effects]]
 // @test-link [[specification_offer_effects_registry]]
 // @test-link [[rule_validator_hardware_checks]]
 // @test-link [[rule_boxes_on_sites]]
-// @test-link [[req_sites]]
 // @test-link [[rule_shared_premises_network_is_the_landlords]]
 // @test-link [[rule_site_box_never_resized]]
 // @test-link [[rule_scenario_hardware_models]]
@@ -337,7 +333,6 @@ func TestIDIsTheFolderName(t *testing.T) {
 // above the RAM of a size it may be resized to is refused.
 //
 // @test-link [[rule_validator_reference_checks]]
-// @test-link [[req_simplest_catalogue]]
 func TestBaseMemoryAgainstRAM(t *testing.T) {
 	reg := standIns(t)
 	equal := edit(t, `size: vm-1}`, `size: vm-1, params: {base_mem_mb: 2048}}`)
@@ -387,7 +382,6 @@ func TestMarketSizeAgainstInitialCustomers(t *testing.T) {
 // journey is reserved, as every observable name: a box or a segment whose id
 // is journey is refused.
 //
-// @test-link [[req_scenario_values]]
 // @test-link [[specification_observable_names]]
 func TestJourneyIsReserved(t *testing.T) {
 	reg := standIns(t)
@@ -423,7 +417,6 @@ func realEntries(t testing.TB) *registry.Set {
 // MS §10.4 example loads, and an objective whose on equals end loads.
 //
 // @test-link [[module_content]]
-// @test-link [[req_simplest_catalogue]]
 func TestRealEntries(t *testing.T) {
 	reg := registry.NewSet()
 	if err := content.Register(reg); err != nil {

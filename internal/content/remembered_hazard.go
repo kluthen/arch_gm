@@ -1,7 +1,5 @@
 package content
 
-// @spec-link [[req_full_customer_model]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"

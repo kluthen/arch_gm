@@ -103,7 +103,6 @@ func checkUIHeaders(t *testing.T, what string, resp *http.Response, cache string
 // immutable. A path that is no file and is not under /v1/ answers the
 // page, so the UI's own routes survive a reload.
 //
-// @test-link [[req_browser_ui]]
 // @test-link [[rule_ui_forbids_framing]]
 // @test-link [[api_http_server]]
 func TestUIServedWithItsHeaders(t *testing.T) {
@@ -142,8 +141,6 @@ func TestUIServedWithItsHeaders(t *testing.T) {
 // "/" and any UI path answer internal/webui's page, with the UI's headers:
 // without the webui tag (a plain go test) the "UI not built" notice, with
 // it the UI's own page.
-//
-// @test-link [[req_browser_ui]]
 func TestUINotBuiltPage(t *testing.T) {
 	h := newHarness(t, Config{}, nil)
 	for _, p := range []string{"/", "/games/few-days-1"} {
@@ -162,7 +159,6 @@ func TestUINotBuiltPage(t *testing.T) {
 // accepted one.
 //
 // @test-link [[rule_host_and_origin_checked]]
-// @test-link [[req_browser_ui]]
 // @test-link [[api_http_server]]
 func TestUIFilesServedAtAnyAddress(t *testing.T) {
 	h := newHarness(t, Config{}, withFakeUI)
@@ -196,7 +192,6 @@ func TestUIFilesServedAtAnyAddress(t *testing.T) {
 // The UI takes GET only: any other method on a UI path is refused 405
 // invalid_request, with the methods it takes.
 //
-// @test-link [[req_browser_ui]]
 // @test-link [[api_http_server]]
 func TestUIOnlyByGet(t *testing.T) {
 	h := newHarness(t, Config{}, withFakeUI)

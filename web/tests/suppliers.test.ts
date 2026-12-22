@@ -9,8 +9,6 @@
 // threads from the server's instants, Show all past three; the drawer's
 // openers (a repair ticket, a new repair ticket with its part chosen); a
 // read-only drawer while watching; and never a customer's support ticket.
-// @test-link [[req_supplier_interface]]
-// @test-link [[req_ui_sites_and_hardware]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";

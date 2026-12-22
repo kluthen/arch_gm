@@ -1,7 +1,6 @@
 package ledger
 
 // @spec-link [[rule_site_box_not_billed_hosting]]
-// @spec-link [[req_economy]]
 
 import (
 	"fmt"

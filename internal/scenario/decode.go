@@ -1,8 +1,5 @@
 package scenario
 
-// @spec-link [[req_scenario_contract]]
-// @spec-link [[req_scenario_structure]]
-
 import (
 	"errors"
 	"fmt"

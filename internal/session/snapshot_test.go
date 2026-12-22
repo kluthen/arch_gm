@@ -114,7 +114,6 @@ func sameSession(t *testing.T, got, want *Session) {
 
 // @test-link [[specification_snapshot_validity]]
 // @test-link [[rule_snapshot_is_a_load_cache]]
-// @test-link [[req_save_and_replay]]
 func TestLoadFromSnapshotEqualsAFullReplay(t *testing.T) {
 	s, d, snap := snapGame(t)
 	path := filepath.Join(t.TempDir(), "game.json")

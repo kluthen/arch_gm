@@ -1,8 +1,6 @@
 package main
 
-// @spec-link [[req_playtest_launcher]]
 // @spec-link [[rule_playtest_mode_server]]
-// @spec-link [[req_playtest]]
 
 import (
 	"bufio"

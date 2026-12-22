@@ -455,7 +455,6 @@ func uniform(st *rng.Stream, lo, hi float64) float64 {
 // [0, max_queue], p_admit, X and the error rate within [0, 1], busy within
 // [0, 1], carried tick to tick on random paths, loads and outages.
 //
-// @test-link [[req_flow_model]]
 // @test-link [[api_flow_step]]
 // @test-link [[rule_saturation_builds_backlog_then_rejects]]
 func TestInvariantsOverSeededInputs(t *testing.T) {
@@ -608,7 +607,6 @@ func chainTree(in *input01, got, want *Output) error {
 //
 // @test-link [[rule_flow_reduces_to_single_class]]
 // @test-link [[specification_flow_call_single_class]]
-// @test-link [[req_flow_model]]
 func TestSingleClassReducesToV01(t *testing.T) {
 	cases := []struct {
 		name string
@@ -727,7 +725,6 @@ func closeTo(a, b float64) bool {
 }
 
 // @test-link [[rule_one_queue_per_box]]
-// @test-link [[req_flow_model]]
 func TestHeavyClassSlowsCheapClass(t *testing.T) {
 	prev := 0.0
 	for _, heavy := range []float64{0, 10, 20, 30} {

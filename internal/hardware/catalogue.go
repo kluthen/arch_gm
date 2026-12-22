@@ -1,7 +1,5 @@
 package hardware
 
-// @spec-link [[req_hardware_catalogue]]
-
 import (
 	"errors"
 	"fmt"

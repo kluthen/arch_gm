@@ -4,7 +4,6 @@
 // the map region's top left. On a site or travelling to one it is a button
 // opening that site; elsewhere, only before the first trip, a plain span.
 // A trip shows its arrival as the map writes a wait, the server's instant.
-// @spec-link [[req_ui_sites_and_hardware]]
 import { clockTime } from "../../format";
 import type { PlayerLocation, Site } from "../../hardware";
 import { fill, messages } from "../../messages";

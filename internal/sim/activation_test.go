@@ -95,7 +95,6 @@ func restoreSame(t *testing.T, g *Game) *Game {
 //
 // @test-link [[specification_segment_activation]]
 // @test-link [[specification_offer_effects_registry]]
-// @test-link [[req_offer_effects]]
 func TestContractSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: firms}, "+cobalt, true, false)
 	firms := market.SeamOf(&g.market).Seg(0)

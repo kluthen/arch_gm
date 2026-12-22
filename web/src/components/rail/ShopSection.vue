@@ -9,7 +9,6 @@
 // sends the count as typed, once, and shows a refusal in words, never
 // resent. The UI multiplies nothing and checks no count: the server's
 // price, lead time and bound are written as sent.
-// @spec-link [[req_ui_sites_and_hardware]]
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { orderOption, sendAction, type ActionEntry } from "../../actions";
 import { amount, leadTime, wholeField } from "../../format";

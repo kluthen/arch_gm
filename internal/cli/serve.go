@@ -2,7 +2,6 @@ package cli
 
 // @spec-link [[rule_actor_follows_from_how_started]]
 // @spec-link [[specification_server_data_directory]]
-// @spec-link [[req_browser_ui]]
 
 import (
 	"context"

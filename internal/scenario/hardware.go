@@ -1,7 +1,5 @@
 package scenario
 
-// @spec-link [[req_sites]]
-
 import (
 	"errors"
 	"fmt"

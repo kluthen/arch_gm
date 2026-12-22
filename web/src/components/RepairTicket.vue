@@ -4,7 +4,6 @@
 // while open, and its thread of dated events. Every instant and the status
 // are the server's; the time left is display only, from the clock. The
 // title is the target of the openers that point at the repair ticket.
-// @spec-link [[req_supplier_interface]]
 import { computed } from "vue";
 import { wait } from "../format";
 import { useGameScreen } from "../gameScreen";

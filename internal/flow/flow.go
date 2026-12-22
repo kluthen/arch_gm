@@ -5,7 +5,6 @@
 // out-of-memory signal.
 package flow
 
-// @spec-link [[req_flow_model]]
 // @spec-link [[rule_more_boxes_changes_nothing_for_old_games]]
 
 import (

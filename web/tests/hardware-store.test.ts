@@ -2,7 +2,6 @@
 // selector looks the server's values up and fills nothing in; a part whose
 // status is null stays null, never working; a part entry of the listing
 // reaches its part only, a site entry its site only.
-// @test-link [[req_ui_sites_and_hardware]]
 import { describe, expect, it } from "vitest";
 import type { Actions, State } from "../src/api/types.gen";
 import {

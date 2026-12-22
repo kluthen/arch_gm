@@ -1,7 +1,5 @@
 package live
 
-// @spec-link [[req_state_stream]]
-
 import (
 	"time"
 

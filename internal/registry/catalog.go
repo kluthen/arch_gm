@@ -1,6 +1,5 @@
 package registry
 
-// @spec-link [[req_generated_references]]
 // @spec-link [[module_registry]]
 
 import (

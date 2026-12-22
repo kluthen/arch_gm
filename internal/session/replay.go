@@ -1,7 +1,5 @@
 package session
 
-// @spec-link [[req_save_and_replay]]
-
 import (
 	"encoding/json"
 	"fmt"

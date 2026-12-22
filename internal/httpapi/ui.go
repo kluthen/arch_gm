@@ -1,7 +1,5 @@
 package httpapi
 
-// @spec-link [[req_browser_ui]]
-
 import (
 	"net/http"
 	"path"

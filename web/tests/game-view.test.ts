@@ -3,7 +3,6 @@
 // rail, notices strip, banners or alert strip, the top bar with the
 // product mark only, the message's first line the page's only h1, and
 // their document titles; Error's Try again goes back to Loading.
-// @test-link [[req_ui_game_screen]]
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";

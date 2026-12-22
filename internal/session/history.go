@@ -1,7 +1,5 @@
 package session
 
-// @spec-link [[req_session_operations]]
-
 import (
 	"fmt"
 	"time"

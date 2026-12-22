@@ -91,7 +91,6 @@ func numbersOutside(v any, path string, allowed map[string]bool) []string {
 // @test-link [[rule_dots_decorative_until_monitored]]
 // @test-link [[rule_data_named_apart_from_box]]
 // @test-link [[rule_disk_gauge_host_metric]]
-// @test-link [[req_player_view]]
 func TestMoreBoxesPlayerView(t *testing.T) {
 	g, sc, _ := moreBoxesGame(t, 3600)
 	d := State(g, sc, Player)

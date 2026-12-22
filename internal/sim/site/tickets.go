@@ -1,7 +1,5 @@
 package site
 
-// @spec-link [[req_supplier_interface]]
-
 import (
 	"fmt"
 	"strconv"

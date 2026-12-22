@@ -113,7 +113,6 @@ func TestCommandTableHasNoDuplicates(t *testing.T) {
 // admitted.
 //
 // @test-link [[rule_scenario_schema_generated]]
-// @test-link [[req_headless_tools]]
 func TestSchemaScenarioIsTheCommittedFile(t *testing.T) {
 	status, stdout, stderr := run("schema", "scenario")
 	if status != 0 {
@@ -167,7 +166,6 @@ func TestSchemaSaveIsTheCommittedFile(t *testing.T) {
 // archgm schema validation-report prints the committed report schema.
 //
 // @test-link [[entity_validation_report]]
-// @test-link [[req_headless_tools]]
 func TestSchemaValidationReportIsTheCommittedFile(t *testing.T) {
 	status, stdout, stderr := run("schema", "validation-report")
 	if status != 0 {
@@ -185,7 +183,6 @@ func TestSchemaValidationReportIsTheCommittedFile(t *testing.T) {
 // archgm schema stream prints the committed stream schema.
 //
 // @test-link [[specification_state_stream]]
-// @test-link [[req_state_stream]]
 func TestSchemaStreamIsTheCommittedFile(t *testing.T) {
 	status, stdout, stderr := run("schema", "stream")
 	if status != 0 {
@@ -215,7 +212,6 @@ func TestSchemaRefusesUnknownDocumentAndMissingArgument(t *testing.T) {
 // archgm catalog prints the committed game master's catalogue by default,
 // and the committed player reference for --audience player.
 //
-// @test-link [[req_generated_references]]
 // @test-link [[specification_generated_references_layout]]
 func TestCatalogPrintsTheCommittedReferences(t *testing.T) {
 	for _, tc := range []struct {
@@ -264,10 +260,6 @@ func TestCatalogPrintsTheCommittedReferences(t *testing.T) {
 // in the registry's order, with its numbers, and a kind without a model
 // says so; kinds.md gives every part kind's fields, units and ranges, the
 // common fields its terms take and its own. JSON gives the same documents.
-//
-// @test-link [[req_generated_references]]
-// @test-link [[req_hardware_catalogue]]
-// @test-link [[user_story_game_master_adds_a_hardware_model]]
 func TestCatalogHardwareWritesModelsAndKinds(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"hdd-4tb-nas.yaml", "isp-pro.yaml", "ups-1500va.yaml"} {
@@ -360,8 +352,6 @@ func TestCatalogHardwareWritesModelsAndKinds(t *testing.T) {
 
 // The hardware-catalogue skill's template is a valid model as it stands,
 // its id its file's name, so a copy starts from a model the check passes.
-//
-// @test-link [[user_story_game_master_adds_a_hardware_model]]
 func TestHardwareCatalogueTemplateValidates(t *testing.T) {
 	status, stdout, stderr := run("hardware", "check", "--hardware", "../../.claude/skills/hardware-catalogue", "--scenarios", t.TempDir())
 	if status != 0 || !strings.Contains(stdout, "1 models, every file valid") {
@@ -372,8 +362,6 @@ func TestHardwareCatalogueTemplateValidates(t *testing.T) {
 // The hardware references are written from a valid catalogue only: an
 // invalid model file is reported and nothing is written; the audience
 // needs --out, which the other audiences refuse.
-//
-// @test-link [[req_hardware_catalogue]]
 func TestCatalogHardwareRefusesAnInvalidCatalogue(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "bad.yaml"), []byte("id: bad\nkind: floppy\nlabel: x\nprice: \"1.00\"\n"), 0o644); err != nil {
@@ -474,7 +462,6 @@ func TestPlayerReferenceSectionsAndWhatItLeavesOut(t *testing.T) {
 // <box>. and <segment>.), under Observables and as an alert condition's
 // form, every action and notice kind, and the wait's offer reason.
 //
-// @test-link [[req_generated_references]]
 // @test-link [[specification_generated_references_layout]]
 func TestPlayerReferenceNamesEveryPlayerEntry(t *testing.T) {
 	_, md, _ := run("catalog", "--audience", "player")

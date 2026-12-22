@@ -112,8 +112,6 @@ const e2eCadence = "1h"
 // cadence, apart from the speed messages and the frames' speed field
 // (MS §21 items 8 and 12).
 //
-// @test-link [[req_player_cli]]
-// @test-link [[req_engine_api]]
 // @test-link [[api_player_client]]
 func TestPlayerCommandsAndAuthorPathGiveTheSameGame(t *testing.T) {
 	root := t.TempDir()

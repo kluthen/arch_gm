@@ -17,7 +17,6 @@ import (
 // length and down after the last arrival, and none is left once the last
 // one's visit is over.
 //
-// @test-link [[req_marketing_pushes]]
 // @test-link [[specification_marketing_push_state]]
 func TestPushVisitors(t *testing.T) {
 	p := push{start: 1000, p: registry.Push{Prospects: 6000, Duration: 24 * time.Hour, VisitLength: 10 * time.Minute}}

@@ -1,6 +1,5 @@
 package live
 
-// @spec-link [[req_live_play]]
 // @spec-link [[rule_no_inactivity_timeout]]
 // @spec-link [[rule_requests_applied_between_batches]]
 

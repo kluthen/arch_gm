@@ -98,7 +98,6 @@ func code(err error) string {
 }
 
 // @test-link [[api_session]]
-// @test-link [[req_session_operations]]
 func TestNewIsTickZero(t *testing.T) {
 	s := newSession(t, fewDays)
 	if s.Tick() != 0 || s.Ended() {
@@ -206,7 +205,6 @@ func TestStepStopsOnAlert(t *testing.T) {
 // minute's start; anything else is refused with unknown_observable.
 //
 // @test-link [[api_session]]
-// @test-link [[req_session_operations]]
 // @test-link [[rule_business_observables_history]]
 func TestHistoryServesEveryPlayerObservable(t *testing.T) {
 	s := newSession(t, firstScenario)

@@ -10,8 +10,6 @@
 // Claude-Code-specific code, and is not linked into archgm.
 package main
 
-// @spec-link [[req_playtest_launcher]]
-
 import (
 	"context"
 	"flag"

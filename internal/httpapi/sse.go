@@ -1,7 +1,5 @@
 package httpapi
 
-// @spec-link [[req_state_stream]]
-
 import (
 	"net/http"
 	"time"

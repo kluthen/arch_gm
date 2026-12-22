@@ -6,7 +6,6 @@
 // server judges the value, the id and the condition, and a refusal shows
 // under the field it concerns. Set rule stays busy until the rule is
 // listed or a refusal arrives. The draft lives in the tab's kept state.
-// @spec-link [[req_ui_alert_rules]]
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError } from "../api/client";

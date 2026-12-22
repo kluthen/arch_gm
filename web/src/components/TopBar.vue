@@ -7,7 +7,6 @@
 // ui_common.css 4.18's classes. Leave game is in the DOM only while this
 // tab plays the game, and disabled while reconnecting; the speed group is
 // absent once the game has ended.
-// @spec-link [[req_ui_game_screen]]
 // @spec-link [[rule_ui_legible_when_projected]]
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 import {

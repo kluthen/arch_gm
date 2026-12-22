@@ -4,7 +4,6 @@
 // (to the load event) and the time to home's heading on screen; M4_RUNS
 // runs (by default 5), median and slowest. Not part of make e2e: see
 // playwright.config.ts beside it.
-// @test-link [[req_ui_performance_targets]]
 import { expect, test } from "../e2e/fixtures";
 
 const runs = Number(process.env.M4_RUNS ?? 5);

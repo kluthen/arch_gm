@@ -16,7 +16,6 @@ const push = "kind: marketing_push\n    target: bakeries\n    timing: {at: \"202
 // keeps them loads. (A contract target and an inactive one have their
 // fixtures.)
 //
-// @test-link [[req_marketing_pushes]]
 // @test-link [[rule_push_announcement]]
 // @test-link [[specification_marketing_push_state]]
 func TestMarketingPushChecks(t *testing.T) {

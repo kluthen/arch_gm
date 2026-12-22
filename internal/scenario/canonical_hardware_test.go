@@ -106,7 +106,6 @@ func TestCanonicalHardwareDefaultsLeftOut(t *testing.T) {
 //
 // @test-link [[rule_scenario_canonical_json]]
 // @test-link [[specification_scenario_hardware_resolution]]
-// @test-link [[req_sites]]
 func TestCanonicalSiteDeparts(t *testing.T) {
 	reg := standIns(t)
 	cat := testCatalogue(t, reg)

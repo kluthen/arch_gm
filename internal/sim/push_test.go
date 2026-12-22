@@ -47,7 +47,6 @@ func playPush(t *testing.T, s spec, big bool) *Game {
 // won.
 //
 // @test-link [[rule_push_conversion_by_service_quality]]
-// @test-link [[req_marketing_pushes]]
 // @test-link [[specification_marketing_push_state]]
 func TestPushConvertsByTheServiceItMet(t *testing.T) {
 	// conversion 0.02: at most 12 sign-ups, whose own load leaves vm-2

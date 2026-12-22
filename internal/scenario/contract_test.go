@@ -33,7 +33,6 @@ func editContract(t *testing.T, old, new string) []byte {
 // defaults in place of the model's. Refused: an account without started,
 // 101 accounts in a segment, a churn or an acquisition block.
 //
-// @test-link [[req_contract_segments]]
 // @test-link [[rule_traits_renewal_and_signals]]
 func TestContractSegmentLoads(t *testing.T) {
 	reg := standIns(t)

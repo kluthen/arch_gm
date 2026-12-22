@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# @test-link [[req_game_image]]
 # @test-link [[rule_server_writes_saves]]
 # @test-link [[rule_server_reloads_unfinished_games]]
 # @test-link [[rule_omniscient_view_author_only]]

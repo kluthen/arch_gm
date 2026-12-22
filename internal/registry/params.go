@@ -1,7 +1,5 @@
 package registry
 
-// @spec-link [[req_scenario_values]]
-
 import (
 	"errors"
 	"fmt"

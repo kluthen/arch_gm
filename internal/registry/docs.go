@@ -1,7 +1,5 @@
 package registry
 
-// @spec-link [[req_generated_references]]
-
 import (
 	"errors"
 	"strings"

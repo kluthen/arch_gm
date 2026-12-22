@@ -1,6 +1,5 @@
 // Home's games list (screens/home, Games): each game offers what the rules
 // allow, and Delete never appears on a game being played.
-// @test-link [[user_story_learner_resumes_a_game]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameSummary } from "../src/api/client";

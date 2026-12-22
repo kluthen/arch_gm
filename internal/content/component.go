@@ -1,7 +1,5 @@
 package content
 
-// @spec-link [[req_simplest_catalogue]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // The component parameters (MS §11.1). The scenario loader keys its stage 3

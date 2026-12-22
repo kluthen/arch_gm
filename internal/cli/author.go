@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[req_author_path]]
-
 import (
 	"errors"
 	"flag"

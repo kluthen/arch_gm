@@ -5,9 +5,7 @@
 // session checks a submitted action against it.
 package avail
 
-// @spec-link [[req_visibility_and_availability]]
 // @spec-link [[rule_rebuild_array_action]]
-// @spec-link [[req_hardware_repairs]]
 
 import (
 	"slices"

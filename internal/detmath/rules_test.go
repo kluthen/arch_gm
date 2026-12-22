@@ -66,7 +66,6 @@ func simulationSet(root string) ([]string, error) {
 // 2 and 4). Map iteration is left to review and to the run-twice test.
 //
 // @test-link [[specification_determinism_rules_test]]
-// @test-link [[req_deterministic_simulation]]
 func TestDeterminismRules(t *testing.T) {
 	simulation, err := simulationSet("..")
 	if err != nil {

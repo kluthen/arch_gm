@@ -87,7 +87,6 @@ exec sleep 300
 // a temporary scenarios folder.
 //
 // @test-link [[specification_playtest_launch]]
-// @test-link [[req_playtest_launcher]]
 // @test-link [[rule_playtest_mode_server]]
 // @test-link [[rule_playtester_plays_blind]]
 func TestSmokeRun(t *testing.T) {

@@ -5,7 +5,6 @@
 // about the condition: the server judges it, and refuses what it cannot
 // read. It parses no condition either: a listed rule is worded from the
 // parts the rules endpoint gives (observable, op, value).
-// @spec-link [[req_ui_alert_rules]]
 import { boxOf } from "./boxes";
 import { columnsOf } from "./components/map/layout";
 import { amount, percent, typedThreshold, wholeNumber } from "./format";

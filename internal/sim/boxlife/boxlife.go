@@ -8,7 +8,6 @@ package boxlife
 //
 // @spec-link [[specification_sim_boxlife]]
 // @spec-link [[specification_sim_boxes_state_route]]
-// @spec-link [[req_box_states]]
 
 import (
 	"fmt"

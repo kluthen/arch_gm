@@ -3,7 +3,6 @@
 // parameters, as the scenarios listing and the game's state give them, and
 // a game's outcome from its reason code, in the short form home's status
 // line shows. The same words wherever an objective is named.
-// @spec-link [[req_objective_wording]]
 // @spec-link [[rule_customer_count_objective_is_a_floor]]
 import { amount, count, failedObjective, objectiveInstant, wholeNumber } from "./format";
 import { fill, messages } from "./messages";

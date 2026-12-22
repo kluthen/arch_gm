@@ -3,7 +3,6 @@
 // status chip and its thread. Every instant, clock and status is the
 // server's, written and never computed; a supplier, a site, a box and a
 // part are named by their labels in the view, looked up by id.
-// @spec-link [[req_supplier_interface]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { State } from "./api/types.gen";
 import { minuteInstant, utcOffset } from "./format";

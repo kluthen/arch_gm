@@ -1,7 +1,6 @@
 package market
 
 // @spec-link [[specification_availability_state]]
-// @spec-link [[req_offers]]
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[specification_segment_activation]]
 

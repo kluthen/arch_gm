@@ -56,7 +56,6 @@ events:
 // offset from the acceptance that resolves to the acceptance plus 30 days,
 // and its canonical JSON loads back to the same scenario and bytes.
 //
-// @test-link [[req_offer_effects]]
 // @test-link [[specification_offer_effects_registry]]
 func TestOfferEffectsLoad(t *testing.T) {
 	reg := realEntries(t)
@@ -106,7 +105,6 @@ func TestOfferEffectsLoad(t *testing.T) {
 // An effect of an unknown kind is refused, its message listing the known
 // kinds.
 //
-// @test-link [[req_offer_effects]]
 // @test-link [[specification_offer_effects_registry]]
 func TestOfferEffectUnknownKind(t *testing.T) {
 	reg := realEntries(t)

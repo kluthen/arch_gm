@@ -5,7 +5,6 @@
 // registry, sim, money and version, never session or anything above it.
 package validate
 
-// @spec-link [[req_validator]]
 // @spec-link [[rule_felt_or_unnoticed_by_ablation]]
 // @spec-link [[rule_event_declares_felt_or_unnoticed]]
 // @spec-link [[rule_validator_accept_run]]

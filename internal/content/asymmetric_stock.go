@@ -2,8 +2,6 @@
 
 package content
 
-// @spec-link [[req_simplest_catalogue]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"

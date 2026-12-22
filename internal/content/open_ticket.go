@@ -1,6 +1,5 @@
 package content
 
-// @spec-link [[req_supplier_interface]]
 // @spec-link [[rule_shared_premises_network_is_the_landlords]]
 
 import "github.com/kluthen/arch_gm/internal/registry"

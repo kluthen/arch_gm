@@ -1,7 +1,5 @@
 package scenario
 
-// @spec-link [[req_scenario_values]]
-
 import (
 	"fmt"
 	"regexp"

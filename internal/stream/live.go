@@ -1,7 +1,5 @@
 package stream
 
-// @spec-link [[req_state_stream]]
-
 import (
 	"sync/atomic"
 	"time"

@@ -271,7 +271,6 @@ func (s *sse) next() (event, error) {
 // to the returned tick repeats no entry.
 //
 // @test-link [[api_http_server]]
-// @test-link [[req_http_api]]
 func TestRoutesAnswerTheirDocuments(t *testing.T) {
 	h := newHarness(t, Config{}, nil)
 	id := h.create()
@@ -373,7 +372,6 @@ func TestRunUntilBoundNotAfterTheGameIsRefused(t *testing.T) {
 
 // A stream opened with Last-Event-ID starts afresh at hello, seq 1.
 //
-// @test-link [[req_state_stream]]
 // @test-link [[api_http_server]]
 func TestStreamStartsAfresh(t *testing.T) {
 	h := newHarness(t, Config{}, nil)
@@ -584,7 +582,6 @@ func TestScenarioByIDOnly(t *testing.T) {
 // @test-link [[rule_author_mode_server]]
 // @test-link [[rule_omniscient_view_author_only]]
 // @test-link [[rule_saves_author_only]]
-// @test-link [[req_access_model]]
 func TestAuthorOperationsNeedAuthor(t *testing.T) {
 	a := newHarness(t, Config{Author: true}, nil)
 	id := a.create()

@@ -4,7 +4,6 @@
 // screen owns which tab is shown: the tab bar asks it, and the panel
 // receives only what opened its tab. Every figure is the server's,
 // written by the Formats; the UI adds nothing up.
-// @spec-link [[req_ui_game_screen]]
 import { isAcknowledged, isUnacknowledged } from "../acknowledge";
 import { computed, ref, useId } from "vue";
 import { amount, wholeNumber } from "../format";

@@ -1,6 +1,5 @@
 package content
 
-// @spec-link [[req_signals_without_monitoring]]
 // @spec-link [[rule_refund_requests]]
 
 import (

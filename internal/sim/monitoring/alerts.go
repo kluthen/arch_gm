@@ -1,6 +1,5 @@
 package monitoring
 
-// @spec-link [[req_alert_rules]]
 // @spec-link [[rule_notices_are_not_alerts]]
 // @spec-link [[rule_absent_data_is_data]]
 // @spec-link [[rule_hardware_health_sensor]]

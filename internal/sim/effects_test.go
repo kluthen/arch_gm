@@ -42,7 +42,6 @@ const allEffects = `{kind: cash, amount: "500.00"}, {kind: unlock_actions, actio
 // 30 days after the acceptance. Each effect carries its sentence.
 //
 // @test-link [[rule_offer_accept_decline_lapse]]
-// @test-link [[req_offer_effects]]
 // @test-link [[specification_offer_effects_registry]]
 // @test-link [[rule_availability_widened_by_offers]]
 // @test-link [[rule_objectives_added_by_offers]]

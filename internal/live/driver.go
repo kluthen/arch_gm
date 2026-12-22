@@ -7,7 +7,6 @@
 // and below the transports, and never imports stream or httpapi.
 package live
 
-// @spec-link [[req_live_play]]
 // @spec-link [[specification_package_dependencies]]
 
 import (

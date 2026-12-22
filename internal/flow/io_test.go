@@ -28,7 +28,6 @@ func dbInput(queries float64) Input {
 
 // @test-link [[specification_flow_io_queue]]
 // @test-link [[rule_disk_io_is_a_queue]]
-// @test-link [[req_flow_model]]
 func TestIOQueueWaitsAndRejects(t *testing.T) {
 	// Below saturation: ρ_io = 400 · 0.002 = 0.8, the M/M/1 wait.
 	in := dbInput(400)
@@ -281,7 +280,6 @@ func TestIOInvalidInputRefused(t *testing.T) {
 //
 // @test-link [[specification_flow_call_tree]]
 // @test-link [[specification_flow_io_queue]]
-// @test-link [[req_flow_model]]
 func TestTreeInvariantsOverSeededInputs(t *testing.T) {
 	for seed := uint64(1); seed <= 20; seed++ {
 		st := rng.New(seed, "flow-tree-invariants")

@@ -6,7 +6,6 @@
 // It is a presentation package: it never imports sim and reads no clock.
 package stream
 
-// @spec-link [[req_state_stream]]
 // @spec-link [[rule_hardware_rev_moves_on_known_change]]
 
 import (

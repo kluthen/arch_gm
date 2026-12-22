@@ -1,7 +1,5 @@
 package scenario
 
-// @spec-link [[req_validator]]
-
 import (
 	"fmt"
 	"maps"

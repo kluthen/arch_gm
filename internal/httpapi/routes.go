@@ -1,8 +1,5 @@
 package httpapi
 
-// @spec-link [[req_http_api]]
-// @spec-link [[req_blocking_wait]]
-
 import (
 	"bytes"
 	"encoding/json"

@@ -5,7 +5,6 @@
 // interfaces and never imports this package.
 package content
 
-// @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_registry_entry_contract]]
 
 import "github.com/kluthen/arch_gm/internal/registry"

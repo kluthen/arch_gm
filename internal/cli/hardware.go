@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[user_story_game_master_adds_a_hardware_model]]
-
 import (
 	"errors"
 	"flag"

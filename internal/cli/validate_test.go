@@ -15,7 +15,6 @@ const (
 // archgm validate: text by default, the report document with --json, flags
 // before or after the file; exit 0 valid, 1 invalid, 2 usage or I/O.
 //
-// @test-link [[req_headless_tools]]
 // @test-link [[module_validate]]
 // @test-link [[rule_validator_report_contents]]
 func TestValidateStatusesAndOutputs(t *testing.T) {

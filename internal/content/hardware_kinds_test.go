@@ -34,7 +34,6 @@ func paramText(p registry.Param) string {
 // fields it takes.
 //
 // @test-link [[specification_hardware_kind_registries]]
-// @test-link [[req_hardware_catalogue]]
 // @test-link [[specification_part_kind_removable_disk]]
 // @test-link [[specification_part_kind_enclosure]]
 // @test-link [[specification_hardware_rate_fields]]
@@ -147,7 +146,6 @@ func TestArrayLevels(t *testing.T) {
 // shared premises' the landlord's.
 //
 // @test-link [[specification_hardware_kind_registries]]
-// @test-link [[req_sites]]
 func TestSiteKinds(t *testing.T) {
 	s := set(t)
 	var got []string

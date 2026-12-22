@@ -8,7 +8,6 @@
 // self, remote hands and contractor, the colo's self and contractor), its
 // summary, one send on confirm, a refusal in words never resent, the
 // listing's re-read, and a line's subscription.
-// @test-link [[req_ui_sites_and_hardware]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, nextTick, ref, type PropType } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";

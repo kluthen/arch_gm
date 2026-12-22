@@ -3,7 +3,6 @@
 // ui-hardware's player view an hour in: the office known and attended, the
 // colo whose power and statuses nobody knows. A null status or power is
 // never said as working or on.
-// @test-link [[req_ui_sites_and_hardware]]
 import { describe, expect, it } from "vitest";
 import { arrayRow, boxName, type MapBox } from "../src/components/map/Box.vue";
 import { chipWords } from "../src/components/map/LocationChip.vue";

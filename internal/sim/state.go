@@ -1,7 +1,6 @@
 package sim
 
 // @spec-link [[specification_event_target_kind]]
-// @spec-link [[req_deterministic_simulation]]
 // @spec-link [[api_entry_state_access]]
 // @spec-link [[specification_offer_speed_wait_and_strides]]
 

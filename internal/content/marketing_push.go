@@ -1,6 +1,5 @@
 package content
 
-// @spec-link [[req_marketing_pushes]]
 // @spec-link [[rule_push_conversion_by_service_quality]]
 // @spec-link [[rule_push_visitors_are_not_customers]]
 

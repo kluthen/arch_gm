@@ -1,7 +1,5 @@
 package live
 
-// @test-link [[req_live_play]]
-
 import (
 	"context"
 	"errors"

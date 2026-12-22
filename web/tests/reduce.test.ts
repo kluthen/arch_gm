@@ -2,7 +2,6 @@
 // a one-minute spike and a short gap survive a coarse range, gaps break
 // the line, a lone minute is a point, the axes round as the design says,
 // and 14 days of minutes reduce well inside the time M3 allows.
-// @test-link [[req_ui_performance_targets]]
 import { describe, expect, it } from "vitest";
 import { axis, linePath, niceStep, reduce } from "../src/chart/reduce";
 

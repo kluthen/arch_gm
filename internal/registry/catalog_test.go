@@ -10,7 +10,6 @@ import (
 // and a parameter table: a list of blocks gives a row per field.
 //
 // @test-link [[specification_generated_references_layout]]
-// @test-link [[req_generated_references]]
 func TestCatalogSectionsEntriesAndParameters(t *testing.T) {
 	s := NewSet()
 	steps := Entry[EventKind]{
@@ -77,7 +76,6 @@ func TestCatalogSectionsEntriesAndParameters(t *testing.T) {
 // A segment kind's own defaults for its trait models' parameters show in
 // its catalogue entry beside the model's, and only there.
 //
-// @test-link [[req_generated_references]]
 // @test-link [[rule_segment_traits_are_models]]
 func TestCatalogShowsKindParamDefaults(t *testing.T) {
 	s := signalsSet(t, []ParamDefault{{Model: "delayed_signals", Param: "ticket_delay", Default: "10m"}})

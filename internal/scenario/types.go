@@ -1,7 +1,5 @@
 package scenario
 
-// @spec-link [[req_scenario_structure]]
-// @spec-link [[req_scenario_contract]]
 // @spec-link [[rule_payroll_last_working_day]]
 // @spec-link [[specification_scenario_caps]]
 

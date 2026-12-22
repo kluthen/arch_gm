@@ -1,7 +1,5 @@
 package stream
 
-// @spec-link [[req_http_api]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/session"

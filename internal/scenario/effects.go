@@ -1,7 +1,5 @@
 package scenario
 
-// @spec-link [[req_offer_effects]]
-
 import (
 	"fmt"
 	"slices"

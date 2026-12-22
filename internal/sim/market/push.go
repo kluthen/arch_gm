@@ -1,6 +1,5 @@
 package market
 
-// @spec-link [[req_marketing_pushes]]
 // @spec-link [[specification_push_prospects_lost_count]]
 
 import (

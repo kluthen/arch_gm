@@ -6,7 +6,6 @@
 // toggle. An answer is sent only from its inline confirmation, once; a
 // card moves to the answered list when the re-read state says so, never
 // before; a refusal shows its words under the card and is never resent.
-// @spec-link [[req_ui_game_screen]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { GameStore } from "../../stores/game";
 

@@ -92,7 +92,6 @@ func str(p *string) string {
 // of the unwatched colo's; the colo's line pays no fee and has no cost row.
 //
 // @test-link [[specification_v04_view_documents]]
-// @test-link [[req_hardware_player_view]]
 // @test-link [[rule_part_shows_its_model_facts]]
 // @test-link [[rule_player_view_costs_block]]
 // @test-link [[rule_player_location]]
@@ -401,7 +400,6 @@ func TestHiddenSizeOutOfThePlayersShop(t *testing.T) {
 // With failure_curve disclosed, each part and each shop model with a
 // curve carries its preset's; without, none does.
 //
-// @test-link [[req_hardware_player_view]]
 // @test-link [[rule_failure_curve_disclosure]]
 func TestFailureCurveDisclosed(t *testing.T) {
 	g, sc := hardwareGame(t, "")
@@ -419,8 +417,6 @@ func TestFailureCurveDisclosed(t *testing.T) {
 }
 
 // A clock in the server's words.
-//
-// @test-link [[req_supplier_interface]]
 func TestClockWords(t *testing.T) {
 	for _, c := range []struct {
 		clock, want string
@@ -449,7 +445,6 @@ func clockOf(clock string, hours int64) hardware.Clock {
 // words and its sites' business hours; a ticket opened on line1 is listed
 // with its instants and its part's label, and stays once closed.
 //
-// @test-link [[req_supplier_interface]]
 // @test-link [[specification_v04_view_documents]]
 func TestSuppliersAndTickets(t *testing.T) {
 	g, sc := hardwareGame(t, "", "  actions: [restart]\n", "  actions: [restart, open_ticket]\n")

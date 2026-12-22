@@ -3,7 +3,6 @@
 // stream had never been cut. It holds only what the server sent: it
 // computes no game figure, availability or condition.
 // @spec-link [[rule_hardware_rev_moves_on_known_change]]
-// @spec-link [[req_player_view]]
 // @spec-link [[specification_ui_v05_store_slices]]
 import { reactive } from "vue";
 import { boxOf } from "../boxes";

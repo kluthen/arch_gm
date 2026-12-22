@@ -75,7 +75,6 @@ func play(t *testing.T) []byte {
 // The same action log stepped twice gives identical saves.
 //
 // @test-link [[api_author_commands]]
-// @test-link [[req_author_path]]
 // @test-link [[rule_step_is_the_only_way_time_moves]]
 func TestAuthorStepsDeterministically(t *testing.T) {
 	first, second := play(t), play(t)
@@ -266,7 +265,6 @@ func TestAuthorGameEndedShowsTheResult(t *testing.T) {
 //
 // @test-link [[specification_command_classes]]
 // @test-link [[rule_player_only_mode]]
-// @test-link [[req_author_path]]
 func TestPlayerOnlyRefusesAuthorAndHeadlessCommands(t *testing.T) {
 	t.Setenv(PlayerOnlyEnv, "1")
 	seen := map[string]bool{}
@@ -657,7 +655,6 @@ func TestAuthorNewRemovesTheSnapshot(t *testing.T) {
 // since set to it repeats no entry.
 //
 // @test-link [[api_author_commands]]
-// @test-link [[req_http_api]]
 func TestAuthorListDocuments(t *testing.T) {
 	path := newGame(t, alertLifecycle)
 	author(t, 0, "alert", path, "set", "app-down", "app.cpu=nodata")

@@ -1,5 +1,4 @@
 # check=skip=FromPlatformFlagConstDisallowed
-# @spec-link [[req_game_image]]
 # @spec-link [[specification_game_image]]
 # @spec-link [[specification_hardware_directory]]
 # The game image (MS §5.7): the whole game, built locally and served with
