@@ -175,7 +175,8 @@ func (g *Game) decodeState(state []byte) error {
 		}
 	}
 
-	// 10. Alerts.
+	// 10. Alerts, their conditions checked below, after the segments' active
+	// flags.
 	g.monitoring.Decode(d)
 
 	// The optional sections the game has, fixed by its scenario when it was
@@ -188,6 +189,9 @@ func (g *Game) decodeState(state []byte) error {
 	}
 	if d.Err() == nil {
 		g.consistency(d)
+	}
+	if d.Err() == nil {
+		g.monitoring.CheckRules(d)
 	}
 	if d.Err() == nil {
 		g.front.Reads().CheckRecovery(d)
