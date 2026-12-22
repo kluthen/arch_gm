@@ -11,7 +11,7 @@
 # Its golang version moves together with go.mod's toolchain line and the
 # game image's build stage, its node version with .node-version, its npm
 # version with web/package.json's engines.npm; make check-env checks them.
-FROM --platform=linux/amd64 node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS node
+FROM --platform=linux/amd64 node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS node
 
 FROM --platform=linux/amd64 golang:1.27.5-trixie@sha256:6fe2543c0b54c17b8b2f76b53fa15c6b4136bcf5bbb2f3f142546d688ca39ae8
 
