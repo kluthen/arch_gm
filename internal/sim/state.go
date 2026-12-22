@@ -181,8 +181,8 @@ type Game struct {
 	status status
 
 	// The subsystems (subsystems.go): the extracted ones named fields (the
-	// boxes: fleet.go; the site hardware: sim/site; the books:
-	// books.go; the market: market.go; monitoring: monitoring.go), the
+	// boxes: sim/boxes; the site hardware: sim/site; the books:
+	// sim/books; the market: sim/market; monitoring: sim/monitoring), the
 	// others embedded, their fields promoted.
 	fleet    boxes.Fleet
 	hardware site.Hardware
