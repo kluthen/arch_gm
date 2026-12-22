@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "apdex-t-below-five-response-times",
     "sha256": "98f3cc4309aa80d13e61c2ab8f8b78279d5c5b49390f05c9320639eb6007953d"

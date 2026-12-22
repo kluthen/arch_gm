@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "data-lost-in-idle-run",
     "sha256": "cc814614454cbed93df882346fb324c2cb4b86f25b3ba6e0346e8505798aada6"

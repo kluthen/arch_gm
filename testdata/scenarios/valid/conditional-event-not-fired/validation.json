@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "conditional-event-not-fired",
     "sha256": "2c36f25b521d353e8abc63ed05962c31506b74901309e912cacccbd7567e10d0"

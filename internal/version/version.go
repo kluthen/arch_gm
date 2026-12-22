@@ -7,6 +7,6 @@ package version
 
 // The versions archgm version prints.
 const (
-	EngineVersion = "0.5.0"
+	EngineVersion = "0.5.2"
 	APIVersion    = "1"
 )

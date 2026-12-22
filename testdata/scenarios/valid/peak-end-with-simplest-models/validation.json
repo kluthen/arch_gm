@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "peak-end-with-simplest-models",
     "sha256": "fe862c743b9ad6b226708e833b95c4a50f8df78031f49ba42d63a14b379aae2b"

@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "felt-event-after-last-billing",
     "sha256": "cd9a98e5fc9fdf6b2ec690400b3078b79c0e50a1e350de23feea007be2b81b54"

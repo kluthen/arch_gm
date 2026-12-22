@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "customer-count-above-start",
     "sha256": "4fe5f78f852a82996012ce129cfef365097b285a13e525f70744863ff0c7f505"

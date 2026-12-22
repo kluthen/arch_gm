@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "v05-backups",
     "sha256": "f5e59658265b34e5b49d1e78351dd3780bbf5805514a14dc3210f75a44e937d5"

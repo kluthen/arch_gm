@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.5.0",
+  "engine": "0.5.2",
   "scenario": {
     "id": "launch-week",
     "sha256": "c45439d47208732ccc2f3b92d3f37257c9bfd70df08460b6bf5b381e0c4af40b"
