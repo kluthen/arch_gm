@@ -4,7 +4,7 @@
 **Ref:** `ISS-015`
 **Date:** 2026-12-22
 **Severity:** Low
-**Status:** Open
+**Status:** Resolved
 **Component:** `web/tests/policy-editor.test.ts`
 **Affects:** `web/src` policy editor (the live estimate), `make quality`, `make test-web`
 **Seen on:** host (AMD Ryzen 5 PRO 8640HS), load average ~10 from parallel Go test runs; `make quality` on branch `quality-owners-coverage` (no change under `web/`), 2026-12-22
@@ -120,3 +120,4 @@ The failing run: `make quality` in `/home/bastien/work/arch_gm-wt/quality-owners
 
 - **2026-12-22**: filed.
 - **2026-12-22**: triage: not reproduced in 26 runs of the test (8 in a row, then 18 in six parallel runs, load ~2.7); kept Open as a lead. Parallel to v0.6 annotated: yes.
+- **2026-12-22**: resolved in 29a4ce45. Cause confirmed: a test bug, not the editor. Editors left mounted by earlier tests kept their real 600 ms rest, which ended inside this test; `enableAutoUnmount` unmounts them. Covered by the same test, `asks at once for the draft as preset`, run with 700 ms of stall before it.
