@@ -4,7 +4,7 @@
 **Ref:** `ISS-017`
 **Date:** 2026-12-22
 **Severity:** Medium
-**Status:** Open
+**Status:** Resolved
 **Component:** `internal/sim/site/rebuild.go` (`Work.endRebuild`)
 **Affects:** `rebuild_finished` and `rebuild_failed` (`internal/content/notice_kinds.go`, `web/src/messages.ts`), `rebuild_array`'s availability
 **Seen on:** branch `iss-016-rebuild-halts-on-disk-failure`, linux/amd64, Go 1.27.5; a temporary test, not committed; the same code on main 3aee5d39
@@ -52,3 +52,13 @@ and the wording (today "failed: the array is lost") are settled.
 ## Change log
 
 - **2026-12-22**: filed.
+- **2026-12-22**: resolved in d43df3a4, after the owner's ruling (spec D656):
+  the failure of a disk the rebuild copies onto halts it on that tick,
+  `rebuild_failed` with the new cause `replacement_failed`, "the
+  replacement disk failed, and the array is still degraded". Of two
+  replacements copied onto at once, either one's failure halts it: our
+  reading, wider than "nothing to copy onto" above. Covered by
+  `TestReplacementFailingMidRebuildHaltsIt` and
+  `TestOneOfTwoReplacementsFailingHaltsTheRebuild`
+  (`internal/sim/rebuild_test.go`) and the UI's row in
+  `web/tests/notices.test.ts`.

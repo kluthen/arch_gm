@@ -237,7 +237,7 @@ notice naming this project's origin stays with every copy.
 
 | Name | Date | Status | Severity | Oneliner |
 |---|---|---|---|---|
-| [a rebuild onto a disk that fails runs on and is announced finished](issues/ISS-017_20261222_rebuild_finishes_onto_a_failed_disk.md) | 2026-12-22 | Open | Medium | On a mirror of two disks, the replacement fails while the rebuild copies onto... |
+| [a disk swapped while a rebuild runs counts as rebuilt at its end](issues/ISS-018_20261222_disk_swapped_mid_rebuild_counts_as_rebuilt.md) | 2026-12-22 | Open | Medium | A disk swapped in while a rebuild runs is in sync at that rebuild's scheduled... |
 | [Removable disks and NAS enclosures cannot be ordered in the browser](issues/ISS-007_20261215_shop_cannot_order_removable_disk_or_nas.md) | 2026-12-15 | Open | Medium | The shop groups models by a hand-kept list of five kinds and drops every othe... |
 | [Behind a TLS proxy the browser's https origin is refused](issues/ISS-005_20261210_https_origin_refused_behind_tls.md) | 2026-12-10 | Open | Medium | The server accepts as `Origin` only `http://` + the public address (or `http:... |
 | [A server exposed beyond loopback has no access control and no limits](issues/ISS-004_20261210_public_server_has_no_access_control.md) | 2026-12-10 | Open | High | The server was designed for one local player on loopback (api.md §"no account... |
