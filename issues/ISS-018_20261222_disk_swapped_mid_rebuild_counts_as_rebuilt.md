@@ -37,6 +37,16 @@ not touch the rebuild in progress; `endRebuild` then calls `syncWorking`,
 which puts every working member in sync, not only those present at the
 rebuild's start.
 
+**A second effect, on a mirror** (seen on `main` and a60a58a5 by the
+pre-release review): swapping the good disk while the other rebuilds gives a
+state `sim.Restore` refuses, "an array beyond its tolerance and not lost".
+`office-server` can reach it. On load, the game is replayed in full.
+
+**A related note:** queueing an image restore and `rebuild_array` on one box
+in one tick, directly in `sim`, now also gives a refused state. A player
+cannot (`already_pending`). `RebuildArray` could recheck for a running
+restore.
+
 ## Spec and intent
 
 - `rule_rebuild_window`: a rebuild lasts the replacement disk's capacity
@@ -55,3 +65,6 @@ onto (a mirror of 3 or 4 disks can have another disk swapped meanwhile).
 ## Change log
 
 - **2026-12-22**: filed.
+- **2026-12-22**: the v0.5.2 pre-release review added the mirror's good disk
+  swapped mid-rebuild (a state `sim.Restore` refuses), and the note on an
+  image restore queued with `rebuild_array`.
