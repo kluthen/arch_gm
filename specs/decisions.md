@@ -2649,3 +2649,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   a type of their own, say) as a fix wave. Now in:
   [build plan](versions/v0.5.2/build-plan.md) v42, G5, G8, G9 and
   Release gate.
+- **D648 (2026-12-22): [growth.md](growth.md) signed off as stable, as
+  the architect revised it (195cbfee); D582 stands: it changes only with
+  the owner's sign-off.** The owner: "you may mark the growth doc as
+  stable", said before the revised text was final. So the owner reads
+  its two new rules once: §4, the coordinator's size has a ceiling that
+  only falls, and systems are held in groups; §6, whoever asks an upward
+  question is handed the list of those it asks. §8 is new: the manuals,
+  starting with [adding a subsystem](../docs/adding-a-subsystem.md).
