@@ -1,0 +1,5 @@
+# The planted fault: two owners claim owned/owned.go.
+owner owned
+owner other
+files owned coverage/owned/owned.go
+files other coverage/owned/owned.go

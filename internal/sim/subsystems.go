@@ -11,9 +11,9 @@ import (
 
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
 // each one's fields in its own struct, embedded in Game until it is
-// extracted (the boxes: fleet.go; the site hardware: sim/site; the
-// books: books.go; the market: market.go; monitoring: monitoring.go). Pointer receivers only; none
-// holds a pointer to the game.
+// extracted (the boxes: sim/boxes; the site hardware: sim/site; the
+// books: sim/books; the market: sim/market; monitoring: sim/monitoring).
+// Pointer receivers only; none holds a pointer to the game.
 
 // durabilityState is the disks' state, the backups' state and the boxes' life.
 type durabilityState struct {
