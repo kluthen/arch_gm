@@ -156,3 +156,19 @@ test.describe("the fixtures", () => {
     expect(wait).toMatchObject({ reason: "ended", status: "ended" });
   });
 });
+
+test.describe("the browser", () => {
+  // Firefox 159 (Playwright 1.65's) crashed the page's content process when
+  // Playwright's own world and the page's both read an element's ARIA
+  // element references, as a named role query then an axe scan do (ISS-001).
+  test("lets a named role query and the page both read element references", async ({ page }) => {
+    await page.setContent('<section aria-labelledby="h"><h2 id="h">Title</h2></section>');
+    const region = page.getByRole("region", { name: "Title" });
+    await expect(region).toHaveCount(1);
+    const labels = await region.evaluateAll((els) =>
+      els.map((e) => e.ariaLabelledByElements?.map((l) => l.id)),
+    );
+    expect(labels).toEqual([["h"]]);
+    await expect(region).toHaveCount(1);
+  });
+});

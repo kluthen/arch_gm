@@ -43,8 +43,8 @@
 # package is build, lint or test tooling. web/go.mod is an empty module that
 # keeps Go out of web/node_modules (no requirement). Node.js runs build and
 # test tooling only (host, devcontainer, CI); no Node reaches the game image.
-# Playwright's browsers (Chromium 159.0.8154.6 rev 1255, Firefox 159.0 rev
-# 1572, from @playwright/test 1.65.2) are downloaded by `npx playwright
+# Playwright's browsers (Chromium 160.0.8195.19 rev 1259, Firefox 162.0 rev
+# 1586, from @playwright/test 1.66.0) are downloaded by `npx playwright
 # install`, outside any lockfile; proposed (pending the owner's answer at
 # G11): test-only, driven against archgm on loopback, not watched by
 # cve-watch, re-checked at every Playwright bump (cve-watch latest
@@ -61,13 +61,13 @@
 # actions/<name> <version>, and the tag's commit on GitHub).
 # No exposure ruling: every entry is exposed (the default).
 schema = 1
-updated = 2026-12-09
+updated = 2026-12-22
 
 [stack]
 languages = ["Go 1.27"]
 runtime = ["Go 1.27 (single static binary, archgm, linux/amd64 GOAMD64=v1)", "Distroless static Debian 13 (game image runtime)"]
 frameworks = ["Vue 3.5 (the web UI, embedded in archgm)", "Tailwind CSS 4.3"]
-tooling = ["golang:1.27.5-trixie image (devcontainer, image build stage)", "node:26.14.0-trixie-slim image (devcontainer: node and npm copied)", "Node.js 26.14 with npm 12.2 (build and test only)", "TypeScript 6.0", "Vite 8.4", "Vitest 5.1", "Playwright 1.65 (Chromium 159, Firefox 159)", "ESLint 10.16", "Docker Engine 29.10 with buildx 0.39 (armenelos)", "Python 3 stdlib script tools/gen-sources.py (docs only, not shipped)"]
+tooling = ["golang:1.27.5-trixie image (devcontainer, image build stage)", "node:26.14.0-trixie-slim image (devcontainer: node and npm copied)", "Node.js 26.14 with npm 12.2 (build and test only)", "TypeScript 6.0", "Vite 8.4", "Vitest 5.1", "Playwright 1.66 (Chromium 160, Firefox 162)", "ESLint 10.16", "Docker Engine 29.10 with buildx 0.39 (armenelos)", "Python 3 stdlib script tools/gen-sources.py (docs only, not shipped)"]
 # Not watched by cve-watch (see the header). Checked 2026-12-08 (gate G3):
 # each commit is its tag's (lightweight tag, on the default branch), each
 # version the latest release, OSV "GitHub Actions" 0 advisories on any version.
