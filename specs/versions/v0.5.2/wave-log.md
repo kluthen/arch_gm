@@ -3545,3 +3545,14 @@ re-measures M1 on an idle host. Raw outputs in the driver's scratchpad.
 
 Figures: 1 agent, 65 tool calls, 80k tokens, about 2 h (mostly waiting
 for load).
+
+### Wave 12 architect review: ON COURSE
+
+No new import, port or package; `sim.Game` 58/25 unchanged (D650);
+`architecture.md` needs no line. Chunk 31's assumption (events only
+appended after the hand-over; an event's announce mode and
+conditionality fixed) holds today: `push`/`when` set only in
+`schedule.newEvent`, one append. Optional follow-up, not blocking:
+state that obligation on `EventBook`'s comment
+(`internal/sim/market/names.go:123`) with the next code change or the
+pre-release review; no dedicated check.
