@@ -7,6 +7,7 @@ Tracked problems in arch_gm. Filed and kept with the
 
 | Ref | File | Severity | Status | Summary |
 |---|---|---|---|---|
+| ISS-019 | [ISS-019_20261222_big_deal_snapshot_refused_in_whole_game_check.md](ISS-019_20261222_big_deal_snapshot_refused_in_whole_game_check.md) | High | Open | The whole-game check of big-deal-solution fails on main: its snapshot at tick 2937600 is refused |
 | ISS-018 | [ISS-018_20261222_disk_swapped_mid_rebuild_counts_as_rebuilt.md](ISS-018_20261222_disk_swapped_mid_rebuild_counts_as_rebuilt.md) | Medium | Open | A disk swapped in while a rebuild runs is in sync at its scheduled end, however late it came |
 | ISS-017 | [ISS-017_20261222_rebuild_finishes_onto_a_failed_disk.md](ISS-017_20261222_rebuild_finishes_onto_a_failed_disk.md) | Medium | Resolved | A rebuild whose replacement disk fails runs on and is announced finished, the array still degraded |
 | ISS-016 | removed, resolved in 9a69f02d | Medium | Resolved | A rebuild ran on to its scheduled end after a disk failure lost the array, `rebuild_failed` hours late |
