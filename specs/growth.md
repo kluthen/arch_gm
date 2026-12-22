@@ -1,9 +1,10 @@
 # Growth: the rules every system follows
 
-Status: draft, for the owner's sign-off (2026-12-15). Owned by the
+Status: stable, signed off by the owner (2026-12-22). Owned by the
 architect, changed only with the owner's sign-off (D582). Every
 structural design is checked against these rules. Names of today's
-packages appear only as examples.
+packages appear only as examples; the steps and files of a change are in
+the manuals (§8). "System" here is the lexicon's *subsystem*.
 
 ## 1. What grows
 
@@ -24,13 +25,18 @@ packages appear only as examples.
 - It never holds the whole game, another system's state, or a pointer
   into another system's storage. Where it needs to name another's
   record, it holds an index the owner gives it.
-- Each package owns one read-only view of itself, which the coordinator
-  embeds so readers keep one entry point. A view has no exported field
-  and no method that changes anything. The package writes it; the
-  coordinator cannot reach state through it. Two views cannot share a
-  method name.
-- The compiler refuses import cycles between packages; that, not
-  review, holds the order of §3.
+- A package whose state is read from outside the engine owns one
+  read-only view of itself. The coordinator embeds the views together, so
+  readers keep one entry point and name only the coordinator's package. A
+  view has no exported field, changes nothing, and hands out no pointer,
+  slice or map of the state. Two views cannot share a method name.
+- A read that joins several systems belongs to none of them: it goes on a
+  read-only type of the coordinator's package made for joins, held to the
+  same rule, never on the coordinator itself.
+- The compiler refuses import cycles between packages, and committed
+  checks hold the rest: which package may import which, who owns which
+  type, that no system's code reaches the coordinator, what a view may do.
+  A new system is entered in those lists as it is created.
 
 ## 3. How systems talk
 
@@ -65,6 +71,10 @@ packages appear only as examples.
 - The coordinator orders the tick's steps, runs the queue, routes the
   facts and holds the save's list. It decides nothing: a condition on
   game state inside it is a rule that belongs lower.
+- The coordinator does not grow with the number of systems: its size has
+  a ceiling that only falls, unless the owner grants otherwise. Systems
+  that belong together are held in one group, a plain structure with a
+  reason of its own and no logic.
 - After each queue entry, its facts are handed on, then derived state
   (reach, layout) is recomputed once, at one known place.
 - Derived work is recomputed only when what it depends on changed; a
@@ -81,7 +91,9 @@ packages appear only as examples.
 - The save is a list of **parts**, each with one owner, written and read
   by that owner. A part writes no header, only its values, so a section
   may be written by several owners in turn without changing a byte.
-- A new part is appended last; no existing part's bytes change.
+- A new part is appended last; no existing part's bytes change. It is
+  there only when the scenario uses its system, so every other game's
+  save and hash stay as they were.
 - Derived values (totals, layout, next instants) are not rebuilt while
   decoding: they are recomputed once, after the last part is read.
 
@@ -97,16 +109,21 @@ load, storage, cost, notices, figures or state of its own. It:
   the flow's source groups at build, in order, and the flow's owner
   holds no list of sources, so a new source changes no existing package;
 - takes disk space, shows figures or answers another upward question by
-  implementing the interface the asking system declares;
+  implementing the interface the asking system declares; whoever asks is
+  handed the list of those it asks, and names none of them;
 - reaches the player through one new port of its own.
 
 What changes when it joins is wiring, never logic: the coordinator's
-build (one field, one constructor), its tick's list of calls, its save
-list (one part, last), its source registrations, the adapter for its
-port; the dependency guard's lists; outside the engine, the scenario's
-block, the content entry and the screen. Worked example: log collection
-(boxes send logs to a collector that keeps them some days, charged per
-GB, dropping logs with a notice when full) joins this way.
+build (its place in a group, which adds no field to the coordinator; one
+constructor), its view among the embedded views, its tick's list of
+calls, its save list (one part, last), its source registrations, the
+adapters for its port and its figures; the checks' lists (dependencies,
+ownership); outside the engine, the scenario's block, the content entry
+and the screen. Worked example: log collection (boxes send logs to a
+collector that keeps them some days, charged per GB and month, dropping
+logs with a notice when full). Where the code does not yet let such a
+join be wiring alone, the manual (§8) names what it opens, and that is
+made joinable first, as a change of its own.
 
 ## 7. What does not fit
 
@@ -119,3 +136,22 @@ that lets any system veto another's decision.
 A **new transition of an owned state** (a new way a box's state
 changes) adds one row to the owner's table of transitions, behind its
 one guarded route, and nothing else.
+
+## 8. The manuals
+
+These rules say what holds; a manual says how one kind of growth is
+done on today's code: the files in order, the check that holds each step
+and the command that proves it. A manual names today's packages and
+changes with the code, in the same commit, without a sign-off; where it
+contradicts a rule here, the rule holds and one of the two is wrong.
+
+| Growth | Manual |
+|---|---|
+| A new system (§6) | [Adding a subsystem](../docs/adding-a-subsystem.md) |
+
+A kind of growth without a manual gets one, beside it in `docs/` and with
+its row here, the first time it is built after this section: a new
+transition of an owned state (§7), a new port or a command on one (§3), a
+new figure and its source (§3), a new kind of equipment, event or action
+entering as content (§1). Until then, the subsystem manual's steps on
+ports, figures and notices serve for those.

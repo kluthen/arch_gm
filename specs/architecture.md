@@ -68,9 +68,10 @@ package under `sim` lists only the ones below it.
   and the part kinds) declared again from the package's.
 - **Under `sim`, the two lowest subsystems** (chunk 11, v0.5.2):
   `sim/boxes` (the `Fleet`, `StateCode` and `DecodeState`; imports
-  `flow`, `scenario`, the codec and the registry) and `sim/books` (the
-  `Books`, its `TickCash`, `Month` and `BillTally`; imports `boxes`, the
-  `ledger`, `scenario` and the codec). `sim` holds them as `Game`'s
+  `detmath`, `flow`, `scenario`, the codec and the registry) and
+  `sim/books` (the `Books`, its `TickCash`, `Month` and `BillTally`;
+  imports `boxes`, the `ledger`, `money`, `scenario` and the codec). `sim`
+  holds them as `Game`'s
   `fleet` and `books` fields and keeps `SensorObservables` and the action
   kinds reachable by an alias and constants declared again. Each has a
   test seam in `force.go`: `Force…` methods, plain assignments for the
@@ -90,9 +91,8 @@ package under `sim` lists only the ones below it.
   `boxlife`, `disks`, `site` and the codec) and `sim/workloads` (the
   `Workloads`, their `Workload` and `ThirdParty`; imports `calendar`,
   `customers`, `detmath`, `flow`, `registry`, `scenario`, the codec and
-  `traffic`). `sim` keeps `pathStep`, `callTree`, `handle` and `group` as
-  aliases of traffic's (`state.go`); `traffic.BackEdge` is named where it
-  is read.
+  `traffic`). `sim` keeps `pathStep` and `handle` as aliases of traffic's
+  (`state.go`) and names the rest in full.
 - **Under `sim`, durability** (chunk 20, v0.5.2): `sim/durability` (the
   `Front`, its nine types, the `View`; imports `calendar`, `detmath`,
   `flow`, `ledger`, `money`, `registry`, `scenario`, `boxes`, `books`,
@@ -1083,6 +1083,13 @@ an invalid one is ignored and the save replayed in full.
 
 ## 7. Extension points
 
+- **A new subsystem:** the steps, files and checks are the manual
+  [adding a subsystem](../docs/adding-a-subsystem.md), the rules
+  [growth.md](growth.md). `Game` is at its ceilings (§3), so it joins an
+  embedded struct, not `Game` itself. Two joins still open an existing
+  package: bytes kept on a box's disk (the list of `disks.Holder`s asked
+  is durability's own, §3.3) and a charge of a new kind (`ledger`,
+  `books.Month`).
 - **The registries:** sixteen in `registry.Set` (components to workload
   drivers), filled by `content.Register`. A new kind is an entry in
   `content` and, where it needs one, a capability interface in
@@ -1138,6 +1145,8 @@ check in `tools/quality/ownership`, with its table
 `tools/quality/ownership/owners.txt`: no function touches an unexported
 field of a type another owner holds, for the owners marked split or done,
 and no declaration in a split or done owner's files names or reaches the
-coordinator's types (its `coordinator` record, spec D622).
+coordinator's types (its `coordinator` record, spec D622); it also holds
+the view types to the view rule (§3, "The views"). A package absent from
+the table is held to nothing but that rule.
 Both lists are shared: a chunk that cuts a type or an owner edits them in
 its own commit.
