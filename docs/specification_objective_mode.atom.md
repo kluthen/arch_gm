@@ -34,7 +34,7 @@ Every objective is judged by one engine rule according to its mode, at an instan
 - Objectives an offer adds take the next indexes (specification_offer_state), judged by the same rule.
 
 ## TECHNICAL INTERFACE
-internal/registry/engine.go: the Objective entry's modes and default, and the judgment's inputs; internal/sim/result.go: the modes applied at the game checks; internal/scenario/types.go and internal/scenario/semantics.go: on and during in the file, the resolved mode and its stage-3 checks; internal/content/customer_count.go, keep_cash_above.go, survive.go, mrr_at_least.go, customers_lost_at_most.go, account_renews.go, push_prospects_lost_at_most.go: each kind's figure; internal/sim/conditions.go: the counts-since section and its presence; internal/sim/objectives.go: the counts; internal/sim/market/push_objective.go: a push objective's period.
+internal/registry/engine.go: the Objective entry's modes and default, and the judgment's inputs; internal/sim/result.go: the game checks; internal/scenario/types.go and internal/scenario/semantics.go: on and during in the file, the resolved mode and its stage-3 checks; internal/content/customer_count.go, keep_cash_above.go, survive.go, mrr_at_least.go, customers_lost_at_most.go, account_renews.go, push_prospects_lost_at_most.go: each kind's figure; internal/sim/conditions.go: the counts-since section and its presence; internal/sim/objectives.go: the modes applied to each objective, and the counts; internal/sim/market/push_objective.go: a push objective's period.
 
 ## EXPECTATION
 - v0.1's three objectives judge on the same ticks with the same results: every golden replay reaches its checkpoints.
