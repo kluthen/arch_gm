@@ -9,7 +9,7 @@
 **Affects:** the UI's every write (`web/src/api/client.ts`), the VPS deployment (`deploy/vps/archgm.caddy`)
 **Seen on:** found reading the code while deploying 6643905 (v0.3) behind Caddy; worked around before it showed
 **Reported by:** found while coding
-**Parallel to v0.6:** after a decision — the owner (or spec-writer) chooses how the scheme is given (a `--public-origin` setting or a scheme on the public address); the fix then touches `internal/httpapi/guards.go` (`newHostCheck`), `internal/cli/serve.go`, `specs/api.md` and `docs/rule_host_and_origin_checked.atom.md`, none of which v0.6 changes; it must not touch the routes or their handlers
+**Parallel to v0.6:** no, dormant until the owner reopens deployment (the owner, 2026-12-22). Then: after a decision — the owner (or spec-writer) chooses how the scheme is given (a `--public-origin` setting or a scheme on the public address); the fix then touches `internal/httpapi/guards.go` (`newHostCheck`), `internal/cli/serve.go`, `specs/api.md` and `docs/rule_host_and_origin_checked.atom.md`, none of which v0.6 changes; it must not touch the routes or their handlers
 
 ---
 
@@ -104,3 +104,4 @@ accepted and with another scheme or host refused.
 
 - **2026-12-10**: filed.
 - **2026-12-22**: triage: still real at main e2a43d36: `newHostCheck` still accepts only `"http://" + public` (`internal/httpapi/guards.go:29`). Parallel to v0.6 annotated: after a decision.
+- **2026-12-22**: the owner's word: dormant until deployment is reopened; the VPS stays as it is until v0.5.2 is tagged.
