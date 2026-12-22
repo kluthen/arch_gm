@@ -2707,7 +2707,8 @@ Architecture doc: §3 (the `pushes` entry)
 
 ### Chunk 32 — The checks layer: judging without a copy
 
-Status: ready
+Status: merged (w12, adff47a4)
+Record: 51f4070c; checks layer 33.8 → 26.2 ns/tick (M0 24.8); plain-build first-server 358.3 → 382.9 vs M0 358.6 (+6.8 %), over 8 randomized layouts 403.1 → 392.0 vs M0 392.5 (code layout, not the change); judge/verdict/periodVerdict one function.
 Wave: 12
 Owner: builder
 Depends on: chunk 31

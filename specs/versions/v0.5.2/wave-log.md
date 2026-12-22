@@ -3493,3 +3493,21 @@ over M0; the checks layer ~34 vs 25 (chunk 32). `main` merged in after
 
 Figures: 1 agents, 32 tool calls, 1.8M tokens in / 20k out, max
 context 96k, $0.59 at API prices.
+
+### Chunk 32 merged (51f4070c, merge adff47a4)
+
+Builder; Done when met: `judgment.cash` and `cashFailed` take
+`*books.TickCash` (no copy); `judge`, `verdict`, `periodVerdict` one
+function `judge`, a tick with nothing to judge makes no call that is
+not inlined (`-gcflags=-m` in the commit); judging still on
+`objectives`, no `Game` method; nothing moved, 0 allocs/op. Figures
+(plain builds, three interleaved rounds, load 1.19–1.53): checks layer
+M0 24.8 / w11 33.5 / base 33.8 / chunk **26.2** ns/tick; `archgm bench`
+first-server overall M0 358.6 / w11 384.6 / base 358.3 / chunk **382.9**
+(+6.8 % vs M0). Over 8 randomized layouts (`-ldflags=-randlayout=1..8`,
+load 1.10–1.77): M0 392.5 / base 403.1 / chunk **392.0**: the plain
+build's jump read as code layout, not the change; a diagnostic, not
+D621's method. `result.go` gains its `@spec-link`. Only
+`objectives.go`, `result.go` changed.
+
+Figures: 1 agents, 22 tool calls, 1.0M tokens in / 17k out, max context 78k, $0.44 at API prices.
