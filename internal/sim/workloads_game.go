@@ -4,9 +4,6 @@ package sim
 // game: the segments the drivers read, the observables, the saved state
 // section.
 //
-// @spec-link [[specification_sim_workloads_api]]
-// @spec-link [[specification_state_workloads_section]]
-// @spec-link [[rule_workloads_beyond_customers]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -41,6 +38,7 @@ func (s gameSegments) ActiveCustomers(i int) float64 {
 }
 
 // buildWorkloads builds the scenario's third parties and workloads.
+// @spec-link [[specification_sim_workloads_api]]
 func buildWorkloads(g *Game) error {
 	ids := make([]string, g.marketView.Segments().Len())
 	for i := range g.marketView.Segments().Len() {
@@ -50,6 +48,7 @@ func buildWorkloads(g *Game) error {
 }
 
 // addWorkloadCallers adds each workload's callers to the boxes' callers.
+// @spec-link [[specification_sim_workloads_api]]
 func addWorkloadCallers(g *Game, callers [][]int) {
 	g.workloads.EachCaller(func(box, from int) { callers[box] = appendNew(callers[box], from) })
 }
@@ -57,6 +56,7 @@ func addWorkloadCallers(g *Game, callers [][]int) {
 // addWorkloadObservables adds, after every other observable, the
 // omniscient-only workload.<id>.rate and .success per workload, then
 // third_party.<id>.lost per third party, in scenario order.
+// @spec-link [[rule_workloads_beyond_customers]]
 func addWorkloadObservables(g *Game, b obsBuilder, src monitoring.Source) {
 	for i := range g.workloads.Len() {
 		id := g.workloads.Workload(i).ID()
@@ -71,6 +71,7 @@ func addWorkloadObservables(g *Game, b obsBuilder, src monitoring.Source) {
 // workloadsSection is the workloads' optional state section, present when
 // the scenario has a workload or a third party; its values are the
 // workloads package's.
+// @spec-link [[specification_state_workloads_section]]
 var workloadsSection = &optionalSection{
 	name: "workloads",
 	present: func(s *scenario.Scenario) bool {

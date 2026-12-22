@@ -9,12 +9,7 @@
 // @spec-link [[req_ui_alert_rules]]
 // @spec-link [[rule_alert_lifecycle]]
 // @spec-link [[rule_alerts_listing_fields]]
-// @spec-link [[rule_alert_actions_are_player_actions]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_accessibility]]
 // @spec-link [[ui_game_screen_regions]]
-// @spec-link [[specification_game_screen_modes]]
 import { isAcknowledged, isUnacknowledged } from "../../acknowledge";
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from "vue";
 import * as api from "../../api/client";
@@ -52,6 +47,7 @@ const ids = {
 };
 
 const names = computed(() => gameNames(model.state));
+// @spec-link [[specification_game_screen_modes]]
 const controls = computed(() => controlsPresent(mode.value));
 const reconnecting = computed(() => mode.value === "reconnecting");
 
@@ -90,6 +86,7 @@ function hintFor(failed: boolean): string | null {
 const rulesHint = computed(() => hintFor(rulesFailed.value));
 const logHint = computed(() => hintFor(logFailed.value));
 
+// @spec-link [[specification_game_screen_modes]]
 function retry(part: "alerts" | "alertLog"): void {
   if (wait.value === null) store.reread(part);
 }
@@ -97,6 +94,7 @@ function retry(part: "alerts" | "alertLog"): void {
 // --- Announcements ---------------------------------------------------------------
 
 const status = ref("");
+// @spec-link [[rule_ui_accessibility]]
 function announce(words: string): void {
   status.value = "";
   void nextTick(() => (status.value = words));
@@ -138,6 +136,7 @@ const focusLost = () => {
 };
 
 /** After a rule leaves: the next rule's id, else the previous one's, else New rule or the heading. */
+// @spec-link [[rule_ui_accessibility]]
 function focusAfterDelete(rule: string, before: readonly string[]): void {
   focusedRule = null;
   const at = before.indexOf(rule);
@@ -257,6 +256,7 @@ const unlisten = store.listen({
 onBeforeUnmount(unlisten);
 
 /** Shows a refused acknowledgement or deletion, unless its control has already gone. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 function refused(rule: string, kind: "ack" | "delete", err: unknown): void {
   const error = requestError(err);
   if (error instanceof Unreachable) {
@@ -273,6 +273,7 @@ function refused(rule: string, kind: "ack" | "delete", err: unknown): void {
   else ruleErrors[rule] = words;
 }
 
+// @spec-link [[rule_alert_actions_are_player_actions]]
 async function acknowledge(rule: string): Promise<void> {
   if (acking[rule] === true || reconnecting.value) return;
   acking[rule] = true;
@@ -299,6 +300,7 @@ async function cancelDelete(rule: string): Promise<void> {
   deleteButtons.get(rule)?.focus();
 }
 
+// @spec-link [[rule_alert_actions_are_player_actions]]
 async function confirmDelete(rule: string): Promise<void> {
   if (deleting[rule] === true || reconnecting.value) return;
   deleting[rule] = true;
@@ -330,6 +332,7 @@ interface Item {
   readonly holdsTerm: boolean;
 }
 
+// @spec-link [[rule_ui_holds_no_rule]]
 const items = computed<Item[]>(() => {
   const clock = model.state?.time ?? null;
   let termShown = false;

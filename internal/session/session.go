@@ -9,14 +9,9 @@
 // holds the documents and their files, and never imports this package.
 package session
 
-// @spec-link [[api_session]]
 // @spec-link [[req_engine_api]]
 // @spec-link [[req_session_operations]]
-// @spec-link [[rule_step_is_the_only_way_time_moves]]
-// @spec-link [[rule_api_errors_have_stable_codes]]
 // @spec-link [[rule_speed_never_changes_the_game]]
-// @spec-link [[rule_end_of_game_result]]
-// @spec-link [[rule_denials_visible_but_blocked]]
 
 import (
 	"encoding/json"
@@ -32,6 +27,7 @@ import (
 
 // The error codes this package raises, with the names of
 // rule_api_errors_have_stable_codes.
+// @spec-link [[rule_api_errors_have_stable_codes]]
 const (
 	CodeGameEnded         = "game_ended"
 	CodeActionUnavailable = "action_unavailable"
@@ -51,6 +47,8 @@ const API = 1
 // Error is a refused operation: a stable code, a message for people, the
 // path of what was refused where it applies, and, for game_ended only,
 // the game's result. A refused operation changes nothing.
+// @spec-link [[rule_api_errors_have_stable_codes]]
+// @spec-link [[rule_denials_visible_but_blocked]]
 type Error struct {
 	Code    string
 	Message string
@@ -71,6 +69,7 @@ func (e *Error) Error() string {
 
 // MarshalJSON writes the error document: {"api": 1, "code", "message",
 // "path" when it applies, "result" for game_ended only}.
+// @spec-link [[rule_api_errors_have_stable_codes]]
 func (e *Error) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		API     int     `json:"api"`
@@ -84,6 +83,7 @@ func (e *Error) MarshalJSON() ([]byte, error) {
 // Result is the end-of-game result as the state document in a view
 // carries it: the player's result and, in the omniscient view, the
 // omniscient part's.
+// @spec-link [[rule_end_of_game_result]]
 type Result struct {
 	view.Result
 	Omniscient *view.OmniscientResult `json:"omniscient,omitempty"`
@@ -99,6 +99,7 @@ type LoadOptions struct {
 }
 
 // Session is one game and what its operations keep beside it.
+// @spec-link [[api_session]]
 type Session struct {
 	set   *registry.Set
 	sc    *scenario.Scenario
@@ -134,6 +135,7 @@ func (p *pending) reset() {
 // New gives the game at tick 0 of a scenario already read and checked by
 // scenario.Load or LoadFile (validator stages 1 to 3) against set, with its
 // save begun and the game_started notice journaled.
+// @spec-link [[api_session]]
 func New(set *registry.Set, sc *scenario.Scenario) (*Session, error) {
 	canonical, err := scenario.Canonical(set, sc)
 	if err != nil {
@@ -237,6 +239,7 @@ func setProgress(inventory []view.Inventory, box string, progress int64) {
 
 // Actions is the actions listing: avail.List's while the game runs and,
 // once it has ended, the empty listing. It is the same in both views.
+// @spec-link [[rule_denials_visible_but_blocked]]
 func (s *Session) Actions(v view.View) avail.Listing {
 	if s.g.Ended() {
 		return avail.Listing{API: avail.API, Tick: s.g.Tick(), Actions: []avail.ListedAction{}}
@@ -257,6 +260,7 @@ func (s *Session) Alerts(v view.View) []view.Alert {
 
 // Result is the end-of-game result in view v, as the state document
 // carries it; false while the game runs.
+// @spec-link [[rule_end_of_game_result]]
 func (s *Session) Result(v view.View) (Result, bool) {
 	d := view.State(s.g, s.sc, v)
 	if d.Result == nil {
@@ -300,12 +304,14 @@ func cloneAction(a save.Action) save.Action {
 // game ends or, with stopOnAlert, when an alert fires. It is the only
 // operation that moves the clock. It runs the simulation in strides that
 // end at every minute's end, so each history sample is taken at its tick.
+// @spec-link [[rule_step_is_the_only_way_time_moves]]
 func (s *Session) Step(ticks int64, stopOnAlert bool) (sim.Stop, error) {
 	return s.StepOn(ticks, sim.StopOn{Alert: stopOnAlert})
 }
 
 // StepOn runs up to ticks ticks as Step does, and stops early on what on
 // names (sim.Game.StepOn): the live driver also stops on an offer opening.
+// @spec-link [[rule_step_is_the_only_way_time_moves]]
 func (s *Session) StepOn(ticks int64, on sim.StopOn) (sim.Stop, error) {
 	if ticks < 1 {
 		return sim.Stop{}, &Error{Code: CodeInvalidParams, Path: "ticks",

@@ -5,7 +5,6 @@ package sim
 // tests name: its types as aliases, its constants and variables declared
 // again from the package's.
 //
-// @spec-link [[specification_sim_site_api]]
 // @spec-link [[module_simulation]]
 
 import "github.com/kluthen/arch_gm/internal/sim/site"
@@ -16,11 +15,14 @@ type (
 	ArrayState = site.ArrayState
 	// PartStatus is one part of the game's part list, as the omniscient view
 	// and the tests read it.
+	// @spec-link [[specification_sim_site_api]]
 	PartStatus = site.PartStatus
 	// ShopModel is a model of the shop, as the player view reads it.
+	// @spec-link [[specification_sim_site_api]]
 	ShopModel = site.ShopModel
 	// OwnAction is the player's own restart or resize in progress on a box,
 	// or their work on a site box's array.
+	// @spec-link [[specification_sim_site_api]]
 	OwnAction = site.OwnAction
 	// Location is the player's place and trip.
 	Location = site.Location

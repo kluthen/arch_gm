@@ -1,7 +1,5 @@
 package validate
 
-// @spec-link [[entity_validation_report]]
-
 import (
 	"bytes"
 	"encoding/json"
@@ -23,6 +21,7 @@ const (
 // Schema is the report's JSON Schema (draft 2020-12), generated from the
 // report's types: what archgm schema validation-report prints and
 // schema/validation-report-v1.schema.json holds.
+// @spec-link [[entity_validation_report]]
 func Schema() ([]byte, error) {
 	str := func(doc string) *jsonschema.Obj { return jsonschema.Describe(doc, "type", "string") }
 	integer := func(doc string) *jsonschema.Obj { return jsonschema.Describe(doc, "type", "integer") }

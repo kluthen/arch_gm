@@ -1,10 +1,5 @@
 package market
 
-// @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_contract_account_state]]
-// @spec-link [[specification_contract_invoices_state]]
-// @spec-link [[specification_segment_activation]]
-
 import (
 	"fmt"
 	"math"
@@ -17,6 +12,7 @@ import (
 
 // accountsSave is the accounts' save: their sections' encoder and decoder,
 // and the checks of what is read.
+// @spec-link [[specification_sim_market_front]]
 type accountsSave struct{ acs *accounts }
 
 // save is the accounts' save.
@@ -26,6 +22,7 @@ func (acs *accounts) save() accountsSave { return accountsSave{acs} }
 // amount below 0, a due instant other than its issue plus the account's
 // payment terms, an issue the game has not reached, or a paying batch
 // already past, in a state at tick tick.
+// @spec-link [[specification_contract_invoices_state]]
 func (sv accountsSave) checkInvoice(inv ledger.Invoice, tick int64) error {
 	if inv.Segment < 0 || inv.Segment >= len(sv.acs.contracts) || sv.acs.contracts[inv.Segment] == nil {
 		return fmt.Errorf("segment %d is no contract segment", inv.Segment)
@@ -49,6 +46,7 @@ func (sv accountsSave) checkInvoice(inv ledger.Invoice, tick int64) error {
 	return nil
 }
 
+// @spec-link [[specification_contract_account_state]]
 func (sv accountsSave) encode(e *encoder) {
 	for _, c := range sv.acs.contracts {
 		if c == nil {
@@ -165,6 +163,7 @@ func (sv accountsSave) decodeSegmentAccounts(i int, d *decoder, tick int64, adde
 // checkAccount checks an account's changing fields against its term's
 // start and the tick the game is at, its invoices issued to tick limit,
 // then rebuilds its renewal tick and its stream.
+// @spec-link [[specification_contract_account_state]]
 func (sv accountsSave) checkAccount(i int, a *account, limit, tick int64) error {
 	c := sv.acs.contracts[i]
 	switch {
@@ -214,6 +213,7 @@ func (sv accountsSave) checkFigures(i int) error {
 // startFirstTerm left it until the game has run its first term's start,
 // then checked as any other, its invoices issued from its first term's
 // start on (spec D244).
+// @spec-link [[specification_segment_activation]]
 func (sv accountsSave) checkBrought(i int, a *account, first, tick int64) error {
 	pristine := a.status == accountActive && a.renewals == 0 && a.term == (customers.Term{}) && a.invoices == 0 &&
 		a.outlook == outlookNone && a.lostTick == -1 && a.cause == causeNone
@@ -257,6 +257,7 @@ func (sv accountsSave) issueLimit(a *account, tick int64) int64 {
 // while the segment waits for an activation), then those offers added,
 // origins as added lists them, each one's first term starting at the tick
 // addedFirst gives.
+// @spec-link [[specification_segment_activation]]
 func (sv accountsSave) checkBroughtAccounts(i int, fileFirst int64, added [][2]int64, addedFirst []int64, tick int64) error {
 	c := sv.acs.contracts[i]
 	file := 0

@@ -5,7 +5,6 @@ package market
 // fields. A handle holds the pointer; the Force methods are plain writes that
 // only test files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_sim_market_api]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -17,6 +16,7 @@ import (
 
 // SegSeam is a segment's handle for the tests: its customers' figures are a
 // copy, State; the rest are its methods.
+// @spec-link [[specification_sim_market_api]]
 type SegSeam struct{ s *segment }
 
 // Seam is segment i's handle.
@@ -29,9 +29,11 @@ func (v SegSeam) ID() string { return v.s.ID }
 func (v SegSeam) State() customers.State { return v.s.State }
 
 // ForceCustomers sets the segment's customers.
+// @spec-link [[specification_sim_market_api]]
 func (v SegSeam) ForceCustomers(n int64) { v.s.Customers = n }
 
 // ForceSatisfaction sets the segment's satisfaction.
+// @spec-link [[specification_sim_market_api]]
 func (v SegSeam) ForceSatisfaction(x float64) { v.s.Satisfaction = x }
 
 // Users is the active accounts' users of a contract segment.

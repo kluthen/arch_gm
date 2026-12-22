@@ -5,7 +5,6 @@
 // one-minute spike survives; a column holding any no-data minute is part
 // of a gap band, so a short gap is never averaged away. Everything here
 // is presentation: where a sample is drawn, never a figure written.
-// @spec-link [[rule_no_data_never_looks_like_zero]]
 // @spec-link [[req_ui_performance_targets]]
 
 /** One column's valued minutes; null when it holds none. */
@@ -47,6 +46,7 @@ const columnStart = (c: number, minutes: number, count: number) =>
  * Reduces minute positions to at most maxColumns columns, in one pass.
  * With no more minutes than columns, each column is one minute.
  */
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 export function reduce(values: readonly (number | null)[], maxColumns: number): Reduced {
   const minutes = values.length;
   const count = Math.max(1, Math.min(minutes, Math.floor(maxColumns)));
@@ -112,6 +112,7 @@ export function reduce(values: readonly (number | null)[], maxColumns: number): 
  * column a vertical stroke from its lowest to its highest minute, joined
  * to the previous column unless a gap lies between them.
  */
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 export function linePath(r: Reduced, x: (c: number) => number, y: (v: number) => number): string {
   const parts: string[] = [];
   let open = false;

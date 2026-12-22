@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[rule_host_metrics_basic_sensor]]
-// @spec-link [[rule_absent_data_is_data]]
-// @spec-link [[module_content]]
-
 import (
 	"math"
 
@@ -21,6 +17,8 @@ func (hostMetricsBasic) Observables() []string { return []string{"cpu", "mem"} }
 // up, and mem, the mean memory ÷ RAM over the same ticks, each as an
 // integer percent rounded half up, mem capped at 100; no data for both when
 // the box was up for none of the minute's ticks.
+// @spec-link [[rule_host_metrics_basic_sensor]]
+// @spec-link [[rule_absent_data_is_data]]
 func (hostMetricsBasic) Sample(m registry.BoxMinute) []registry.Reading {
 	if m.Up <= 0 {
 		return []registry.Reading{{}, {}}
@@ -33,10 +31,12 @@ func (hostMetricsBasic) Sample(m registry.BoxMinute) []registry.Reading {
 }
 
 // percent is a share as an integer percent, rounded half up.
+// @spec-link [[rule_host_metrics_basic_sensor]]
 func percent(share float64) int64 {
 	return int64(math.Floor(share*100 + 0.5))
 }
 
+// @spec-link [[module_content]]
 func hostMetricsBasicEntry() registry.Entry[registry.Sensor] {
 	return registry.Entry[registry.Sensor]{
 		Name:   "host_metrics_basic",

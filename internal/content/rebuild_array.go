@@ -1,8 +1,6 @@
 package content
 
-// @spec-link [[rule_rebuild_array_action]]
 // @spec-link [[rule_lost_array_is_an_outage_only]]
-// @spec-link [[api_registry_entry_interfaces]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -29,17 +27,20 @@ func (rebuildArray) Refuse(v registry.StateView, box int, _ registry.Block) *reg
 }
 
 // OnArray marks it an action on a site box's array.
+// @spec-link [[api_registry_entry_interfaces]]
 func (rebuildArray) OnArray() {}
 
 // Available when no rebuild or reinstall of the player's is in progress on
 // the box: one in progress runs to its scheduled end, but a rebuild halted
 // by a disk's failure, that loses its array or is of a disk it copies onto,
 // and announced.
+// @spec-link [[rule_rebuild_array_action]]
 func (rebuildArray) Available(ownWorkInProgress bool) bool { return !ownWorkInProgress }
 
 // Apply starts a rebuild or a reinstall, or fails with the reason: what
 // the array needs is hidden state, so it is the outcome, never the
 // precondition.
+// @spec-link [[rule_rebuild_array_action]]
 func (rebuildArray) Apply(g registry.Game, box int, _ registry.Block) { g.RebuildArray(box) }
 
 func rebuildArrayEntry() registry.Entry[registry.Action] {

@@ -1,8 +1,6 @@
 package live
 
-// @spec-link [[module_live_driver]]
 // @spec-link [[req_state_stream]]
-// @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
 	"time"
@@ -17,6 +15,7 @@ import (
 // (internal/stream) is the observer the server attaches for each
 // subscriber; live never imports it. A game with no observer calls none,
 // and steps without stopping after every tick.
+// @spec-link [[module_live_driver]]
 type Observer interface {
 	// Attach is called once, when the observer is added, with the game as
 	// it stands.
@@ -49,14 +48,15 @@ type Reason string
 
 // The reasons, as the live log and the stream's speed messages give them.
 const (
-	ReasonJoin     Reason = "join"          // the player joined: running at x1
-	ReasonLeave    Reason = "leave"         // the player left: stopped
-	ReasonShutdown Reason = "shutdown"      // the server left the game on a normal shutdown
-	ReasonPlayer   Reason = "player"        // the player changed the speed
-	ReasonAlert    Reason = "alert"         // an alert fired: the drop to x1
-	ReasonOffer    Reason = "offer"         // an offer opened: the drop to x1, held by nothing
-	ReasonUntil    Reason = "until_reached" // a run-until bound was reached: back to x1
-	ReasonEnded    Reason = "ended"         // the game ended
+	ReasonJoin     Reason = "join"     // the player joined: running at x1
+	ReasonLeave    Reason = "leave"    // the player left: stopped
+	ReasonShutdown Reason = "shutdown" // the server left the game on a normal shutdown
+	ReasonPlayer   Reason = "player"   // the player changed the speed
+	ReasonAlert    Reason = "alert"    // an alert fired: the drop to x1
+	// @spec-link [[specification_offer_speed_wait_and_strides]]
+	ReasonOffer Reason = "offer"         // an offer opened: the drop to x1, held by nothing
+	ReasonUntil Reason = "until_reached" // a run-until bound was reached: back to x1
+	ReasonEnded Reason = "ended"         // the game ended
 	// ReasonLeaseExpired: no stream held the join's lease for LeaseExpiry,
 	// so the server left the game.
 	ReasonLeaseExpired Reason = "lease_expired"

@@ -10,14 +10,7 @@
 // openers (a repair ticket, a new repair ticket with its part chosen); a
 // read-only drawer while watching; and never a customer's support ticket.
 // @test-link [[req_supplier_interface]]
-// @test-link [[rule_repair_ticket_statuses]]
-// @test-link [[rule_open_ticket_action]]
-// @test-link [[rule_supplier_kinds]]
-// @test-link [[rule_repair_clocks]]
 // @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[specification_ui_v04_screen_slots]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[specification_ui_v04_store_slices]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -195,6 +188,8 @@ afterEach(() => {
 });
 
 describe("the Suppliers drawer's cards", () => {
+  // @test-link [[rule_supplier_kinds]]
+  // @test-link [[rule_repair_clocks]]
   it("shows one card per supplier in the view's order, each in the server's words", async () => {
     const { screen } = screenFor(hardwareState());
     const w = mountDrawer(screen);
@@ -232,6 +227,7 @@ describe("the Suppliers drawer's cards", () => {
     expect(w.get("h2").element).toBe(document.activeElement);
   });
 
+  // @test-link [[rule_supplier_kinds]]
   it("shows a clock with no business hours, and an unknown kind as sent", () => {
     const s = hardwareState();
     s.suppliers = [
@@ -308,6 +304,8 @@ describe("the New Repair Ticket form", () => {
     expect(vendorCard.find("[data-part='no-ticket']").exists()).toBe(false);
   });
 
+  // @test-link [[rule_open_ticket_action]]
+  // @test-link [[specification_ui_v04_screen_slots]]
   it("sends open_ticket once, about only when chosen, and says so", async () => {
     const posted = serve();
     const { screen, rereads } = screenFor(hardwareState());
@@ -344,6 +342,7 @@ describe("the New Repair Ticket form", () => {
     expect(posted[1]).toEqual({ kind: "open_ticket", target: "line2", params: {} });
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("shows a refusal in words and keeps the form, never resending", async () => {
     const posted = serve(() =>
       json({ error: { code: "action_unavailable", message: "not now" } }, 409),
@@ -360,6 +359,7 @@ describe("the New Repair Ticket form", () => {
     expect(card(w, "vendor:support-nbd").find("form").exists()).toBe(true);
   });
 
+  // @test-link [[specification_ui_v04_store_slices]]
   it("reads the listing as it opens and shows that read's expected-by, never the one held", async () => {
     const posted = serve();
     const { screen, listingReads } = screenFor(hardwareState(), entries, { holdListing: true });
@@ -509,6 +509,7 @@ describe("repair tickets", () => {
     known_incident_at: "2027-01-04T17:00:00Z",
   });
 
+  // @test-link [[rule_repair_ticket_statuses]]
   it("words each status chip from the server's status", () => {
     expect(ticketChip({ status: "open", closed: null }).text).toBe("OPEN");
     expect(ticketChip({ status: "resolved", closed: clock })).toMatchObject({

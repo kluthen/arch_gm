@@ -6,8 +6,6 @@
 // visible, replaced in place so the page keeps still.
 // @spec-link [[user_story_learner_resumes_a_game]]
 // @spec-link [[rule_watching_is_read_only]]
-// @spec-link [[rule_tab_holds_its_game_by_lease]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 import {
   computed,
   nextTick,
@@ -155,6 +153,7 @@ function chip(g: GameSummary) {
 }
 
 /** Whether this tab plays the game: it holds the game's lease, and a lease holds it. */
+// @spec-link [[rule_tab_holds_its_game_by_lease]]
 function mine(g: GameSummary): boolean {
   return g.status === "running" && g.leased && store.isMine(g.id);
 }
@@ -210,6 +209,7 @@ function statusLine(g: GameSummary): Words {
 // --- Refusals -----------------------------------------------------------
 
 /** A refusal's words; a forbidden_origin gives way to Wrong address. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 function words(err: ApiError, context: RefusalContext): FieldWords | null {
   const shown = fieldWords(err, context);
   if (shown === "wrong-address") {

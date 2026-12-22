@@ -1,12 +1,11 @@
 package cli
 
-// @spec-link [[api_author_commands]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
+// @spec-link [[api_author_commands]]
 var authorAlertCommand = command{
 	group:   "author",
 	name:    "alert",
@@ -15,6 +14,7 @@ var authorAlertCommand = command{
 	run:     runAuthorAlert,
 }
 
+// @spec-link [[api_author_commands]]
 func runAuthorAlert(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	asJSON := fs.Bool("json", false, "print the documents instead of short text")

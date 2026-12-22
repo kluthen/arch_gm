@@ -5,10 +5,7 @@
 // delay and cost, a price, a lead time), written and never computed; a null
 // status is "not known", never working.
 // @spec-link [[specification_ui_v04_screen_slots]]
-// @spec-link [[rule_part_shows_its_model_facts]]
-// @spec-link [[rule_who_acts_on_a_repair]]
 // @spec-link [[req_ui_sites_and_hardware]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import type { ActionEntry } from "./actions";
 import { amount, count, countOf, isZeroAmount, span, wholeNumber } from "./format";
 import { boxLabel } from "./boxes";
@@ -90,6 +87,7 @@ type Facts = Pick<
  * provider on the landlord's line, no fee when it pays none); null for a
  * power supply, a switch and any other kind.
  */
+// @spec-link [[rule_part_shows_its_model_facts]]
 export function modelFigures(facts: Facts, currency: string, landlords = false): string | null {
   const figures: string[] = [];
   switch (facts.kind) {
@@ -115,6 +113,7 @@ function diskFigures(facts: Facts, figures: string[]): void {
 }
 
 /** An internet line's figures, onto figures: its class, its provider, its fee. */
+// @spec-link [[rule_part_shows_its_model_facts]]
 function lineFigures(facts: Facts, currency: string, landlords: boolean, figures: string[]): void {
   if (facts.class !== undefined) figures.push(p.classes[facts.class] ?? facts.class);
   if (facts.provider !== undefined && !landlords) figures.push(facts.provider);
@@ -124,6 +123,7 @@ function lineFigures(facts: Facts, currency: string, landlords: boolean, figures
 }
 
 /** A status chip: "● WORKING", "◆ FAILED", "? NOT KNOWN" for null, never working. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function statusChip(status: string | null): { readonly cls: string; readonly text: string } {
   if (status === "working") return { cls: "chip-ok", text: p.status.working as string };
   if (status === "failed") return { cls: "chip-crit", text: p.status.failed as string };
@@ -200,6 +200,7 @@ export function withArticle(label: string): string {
 }
 
 /** A doer's who: "You, on site", "You, after travelling", "Remote hands", "Contractor", an unknown one as sent. */
+// @spec-link [[rule_who_acts_on_a_repair]]
 export function doerWho(by: string, onSite: boolean): string {
   if (by === "self") return onSite ? r.selfOnSite : r.selfAway;
   return r.who[by] ?? by;

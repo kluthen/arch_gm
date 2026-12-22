@@ -3,8 +3,6 @@
 // Alert slot): the dialog's backdrop covers the alert strip, so the dialog
 // carries the firing, unacknowledged alerts itself, each with its
 // Acknowledge, no "Rules", and "+n more firing" as plain text.
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import { computed, watch } from "vue";
 import { useAcknowledge, isUnacknowledged } from "../acknowledge";
 import { gameNames, ruleWords } from "../condition";
@@ -47,6 +45,7 @@ const more = computed(() => Math.max(0, firing.value.length - shown.value.length
 const steady = new Set<string>(firing.value.map((a) => a.rule));
 
 const money = (decimal: string) => amount(decimal, props.currency);
+// @spec-link [[rule_ui_holds_no_rule]]
 function observedWords(rule: Rule): string {
   const v = rule.observed;
   if (v === null) return messages.data.noData;
@@ -57,6 +56,7 @@ const firedWords = (rule: Rule) =>
   model.state === null ? null : shortTime(rule.since, model.state.time);
 const holds = (rule: Rule) => model.state?.held_by.includes(rule.rule) ?? false;
 
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const { acking, ackError, acknowledge } = useAcknowledge(
   { model, store },
   () => props.reconnecting,
@@ -70,6 +70,7 @@ watch(
 );
 </script>
 
+<!-- @spec-link [[rule_ui_shows_refusals_in_words]] -->
 <template>
   <div v-if="shown.length > 0" class="dialog-alert-slot">
     <div

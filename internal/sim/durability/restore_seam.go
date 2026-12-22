@@ -5,7 +5,6 @@ package durability
 // The forces are a test seam (spec D611): each is a plain write that only test
 // files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_durability_api]]
 
 import (
 	"fmt"
@@ -18,6 +17,7 @@ import (
 // read and set of it, its mode and its phase by their names, read from the
 // record and the phase and leg state split off it (restore_state.go); the
 // rest travels with it unread.
+// @spec-link [[specification_durability_api]]
 type RestoreRec struct {
 	Box                  int
 	Test                 bool
@@ -122,4 +122,5 @@ func (rc *recovery) ReinstallSeconds(i int) int64 { return rc.reinstallSeconds(i
 
 // RestoreSeam is the restores' read and force methods, on a type of their own
 // so that the restores' method count holds.
+// @spec-link [[specification_durability_api]]
 type RestoreSeam struct{ *restores }

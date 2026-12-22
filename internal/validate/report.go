@@ -1,10 +1,6 @@
 package validate
 
-// @spec-link [[entity_validation_report]]
-// @spec-link [[rule_validator_report_contents]]
 // @spec-link [[module_validate]]
-// @spec-link [[rule_validator_report_per_segment]]
-// @spec-link [[rule_validator_accept_run]]
 
 import (
 	"bytes"
@@ -32,6 +28,7 @@ const (
 
 // Report is the validator's verdict and what it measured
 // (entity_validation_report). Its fields' order is the JSON's key order.
+// @spec-link [[entity_validation_report]]
 type Report struct {
 	Format   string          `json:"format"`
 	Version  int             `json:"version"`
@@ -132,6 +129,7 @@ type HealthySegment struct {
 }
 
 // ReportAccept is an offer's accept run, beside the idle run.
+// @spec-link [[rule_validator_accept_run]]
 type ReportAccept struct {
 	Outcome   string `json:"outcome"`
 	Reason    string `json:"reason"`
@@ -182,6 +180,7 @@ func (o *Outcome) at(t int64) string {
 }
 
 // Report is the outcome's report document.
+// @spec-link [[rule_validator_report_contents]]
 func (o *Outcome) Report() *Report {
 	r := &Report{
 		Format: ReportFormat, Version: ReportVersion, Engine: version.EngineVersion,
@@ -275,6 +274,7 @@ func (o *Outcome) loads() []ReportLoad {
 // renewals pairs the healthy and the idle runs' renewals by account and
 // rank: the healthy run's in the order decided, then those only the idle
 // run decided.
+// @spec-link [[rule_validator_report_per_segment]]
 func (o *Outcome) renewals() []ReportRenewal {
 	var out []ReportRenewal
 	at := map[string]int{}
@@ -364,6 +364,7 @@ func loadLines(line func(format string, args ...any), loads []ReportLoad) {
 
 // Encode is the report as it is written: keys in the type's order,
 // indented by two spaces, HTML escaping off, a final newline.
+// @spec-link [[entity_validation_report]]
 func Encode(r *Report) ([]byte, error) {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
@@ -416,6 +417,7 @@ func WriteFile(path string, r *Report) (err error) {
 
 // WriteText writes the report as readable lines: the same content as the
 // JSON, instants in UTC and in each segment's local time.
+// @spec-link [[rule_validator_report_contents]]
 func (o *Outcome) WriteText(w io.Writer) error {
 	r := o.Report()
 	var b strings.Builder

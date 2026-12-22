@@ -5,8 +5,6 @@
 // screen places it and its openers; opening it moves focus to its heading;
 // Close or Escape in it emits close, and the game screen gives focus back
 // to the opener. An Escape a term tip takes first does not reach it.
-// @spec-link [[rule_ui_reads_player_view_only]]
-// @spec-link [[specification_ui_v04_store_slices]]
 import { computed, onMounted, useId, useTemplateRef } from "vue";
 import type { State } from "../api/types.gen";
 import { messages } from "../messages";
@@ -25,6 +23,7 @@ const emit = defineEmits<{ close: [] }>();
 const b = messages.briefing;
 const headingId = useId();
 const heading = useTemplateRef<HTMLHeadingElement>("heading");
+// @spec-link [[rule_ui_reads_player_view_only]]
 const scenario = computed(() =>
   props.game === null
     ? null
@@ -39,6 +38,7 @@ const scenario = computed(() =>
 onMounted(() => heading.value?.focus());
 </script>
 
+<!-- @spec-link [[specification_ui_v04_store_slices]] -->
 <template>
   <div
     id="drawer-briefing"

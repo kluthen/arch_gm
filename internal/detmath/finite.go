@@ -1,7 +1,5 @@
 package detmath
 
-// @spec-link [[module_detmath]]
-
 import (
 	"fmt"
 	"math"
@@ -23,6 +21,7 @@ func (e *NonFiniteError) Error() string {
 // IsFinite reports whether v is neither a NaN nor an infinity. A hot loop
 // tests it before building a quantity's name for CheckFinite, so the name
 // is only built when the check fails.
+// @spec-link [[module_detmath]]
 func IsFinite(v float64) bool {
 	return !math.IsNaN(v) && !math.IsInf(v, 0)
 }
@@ -30,6 +29,7 @@ func IsFinite(v float64) bool {
 // CheckFinite returns a *NonFiniteError naming the tick, the layer and the
 // quantity when v is a NaN or an infinity, and nil otherwise. Each layer
 // calls it on its outputs and returns the error, which ends the run.
+// @spec-link [[module_detmath]]
 func CheckFinite(tick int64, layer, quantity string, v float64) error {
 	if !IsFinite(v) {
 		return &NonFiniteError{Tick: tick, Layer: layer, Quantity: quantity, Value: v}

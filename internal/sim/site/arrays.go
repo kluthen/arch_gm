@@ -1,9 +1,5 @@
 package site
 
-// @spec-link [[specification_hardware_state_section]]
-// @spec-link [[rule_array_levels_and_states]]
-// @spec-link [[specification_sim_site_front]]
-
 import (
 	"fmt"
 	"slices"
@@ -15,6 +11,7 @@ import (
 
 // ArrayState is a box's array state (MS v0.4 §8.3), given back by the
 // state, never encoded.
+// @spec-link [[rule_array_levels_and_states]]
 type ArrayState string
 
 // The array states this change gives back; rebuilding is the rebuild's own.
@@ -38,6 +35,7 @@ type hwArray struct {
 // their level, which members are in sync and whether they are lost, and what
 // they give: their state, rates and capacity. The members are parts: it
 // reads the parts and the shop.
+// @spec-link [[specification_sim_site_front]]
 type Arrays struct {
 	parts *Parts
 	shop  *Shop
@@ -47,6 +45,7 @@ type Arrays struct {
 }
 
 // newArrays makes the arrays, reading the parts and the shop.
+// @spec-link [[specification_sim_site_front]]
 func newArrays(parts *Parts, shop *Shop) *Arrays { return &Arrays{parts: parts, shop: shop} }
 
 // build makes each site box's array at its level, its members in sync.
@@ -83,6 +82,7 @@ func (r *Arrays) tolerates(i int) int {
 }
 
 // state is box i's array state, empty for a box with no site.
+// @spec-link [[rule_array_levels_and_states]]
 func (r *Arrays) state(i int) ArrayState {
 	if !r.parts.SiteBox(i) {
 		return ""
@@ -108,6 +108,7 @@ func (r *Arrays) ArrayHasFailedDisk(i int) bool {
 // partFailed follows part i's failure: a disk that takes the array's
 // members out of service beyond its tolerance loses the array. It reports
 // whether the data is lost now, not already.
+// @spec-link [[rule_array_levels_and_states]]
 func (r *Arrays) partFailed(i int) (lost bool) {
 	if r.parts.Kind(i) != KindDisk {
 		return false
@@ -245,6 +246,7 @@ func (r *Arrays) RemakeArray(i int) {
 
 // encode writes, per site box, in scenario order, whether its array is lost
 // and per disk whether it is in sync.
+// @spec-link [[specification_hardware_state_section]]
 func (r *Arrays) encode(e *codec.Encoder) {
 	for i := range r.all {
 		if !r.parts.SiteBox(i) {
@@ -259,6 +261,7 @@ func (r *Arrays) encode(e *codec.Encoder) {
 
 // decode reads each array's lost flag and its disks' sync flags, refusing
 // an array beyond its tolerance that is not lost.
+// @spec-link [[specification_hardware_state_section]]
 func (r *Arrays) decode(d *codec.Decoder) {
 	for i := range r.all {
 		if !r.parts.SiteBox(i) {

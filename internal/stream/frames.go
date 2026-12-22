@@ -1,11 +1,6 @@
 package stream
 
-// @spec-link [[specification_state_stream]]
-// @spec-link [[specification_added_observable_names]]
-// @spec-link [[specification_v03_stream_additions]]
 // @spec-link [[rule_business_observables_history]]
-// @spec-link [[rule_frames_carry_span_aggregates]]
-// @spec-link [[rule_stream_cadence]]
 // @spec-link [[specification_session_replay]]
 
 import (
@@ -72,6 +67,7 @@ type series struct {
 // time, a whole number of seconds, or none by game time when cadence is 0;
 // it hands each message to emit, in order. Any other cadence panics: the
 // callers check it first.
+// @spec-link [[rule_stream_cadence]]
 func NewCutter(v view.View, cadence time.Duration, emit func(Message)) *Cutter {
 	if cadence < 0 || cadence%time.Second != 0 {
 		panic(fmt.Sprintf("stream: cadence %v is not a whole number of seconds", cadence))
@@ -93,6 +89,8 @@ func (c *Cutter) Send(m Message) {
 // readings s holds then.
 func (c *Cutter) Start(s *session.Session) { c.start(s, s.Tick()) }
 
+// @spec-link [[specification_added_observable_names]]
+// @spec-link [[specification_v03_stream_additions]]
 func (c *Cutter) start(s *session.Session, tick int64) {
 	c.started, c.from, c.at = true, tick, tick
 	d := s.State(c.v)
@@ -144,6 +142,8 @@ func startOf(d view.Document) string {
 // sends the end. Fed without Start, it starts the stream at the tick
 // before, the one s was at before the tick ran. It must be fed after every
 // tick, or minute samples are missed; after the end it does nothing.
+// @spec-link [[specification_state_stream]]
+// @spec-link [[rule_stream_cadence]]
 func (c *Cutter) Feed(s *session.Session) {
 	if !c.started {
 		c.start(s, s.Tick()-1)
@@ -186,6 +186,8 @@ func (c *Cutter) Close(s *session.Session) {
 
 // frame sends the current span's frame, ending at the tick s is at, and
 // starts the next span there.
+// @spec-link [[specification_state_stream]]
+// @spec-link [[specification_v03_stream_additions]]
 func (c *Cutter) frame(s *session.Session) {
 	d := s.State(c.v)
 	f := &Frame{
@@ -221,6 +223,7 @@ func (c *Cutter) frame(s *session.Session) {
 
 // figureValue is a business figure's value as a frame carries it: money
 // as a decimal string, like mrr; a count as an integer.
+// @spec-link [[specification_v03_stream_additions]]
 func figureValue(unit string, v float64) any {
 	if unit == "money" {
 		return money.Amount(int64(v)).Display()
@@ -238,6 +241,7 @@ func closeAll(ss []series) map[string]Aggregate {
 
 // closeReadings closes the boxes' readings, each with its samples without
 // data: its minutes without data.
+// @spec-link [[rule_frames_carry_span_aggregates]]
 func closeReadings(ss []series) map[string]Reading {
 	out := make(map[string]Reading, len(ss))
 	for i := range ss {
@@ -252,6 +256,7 @@ func closeReadings(ss []series) map[string]Reading {
 // entries, the notices, the alert changes, each in journal order. An
 // action accepted for the tick the game is at has not applied yet: it
 // goes with the next tick.
+// @spec-link [[specification_state_stream]]
 func (c *Cutter) journal(s *session.Session) {
 	now := s.Tick()
 	var d *view.Document // read once, for the first box action
@@ -308,6 +313,7 @@ type aggregator struct {
 	latestData    bool
 }
 
+// @spec-link [[rule_frames_carry_span_aggregates]]
 func (a *aggregator) add(v float64, data bool) {
 	a.n++
 	a.latest, a.latestData = v, data
@@ -326,6 +332,7 @@ func (a *aggregator) add(v float64, data bool) {
 
 // close is the span's aggregate, and starts the next span. A span without
 // a sample repeats the latest one, with samples 0.
+// @spec-link [[rule_frames_carry_span_aggregates]]
 func (a *aggregator) close() Aggregate {
 	out := Aggregate{Samples: a.n}
 	switch {

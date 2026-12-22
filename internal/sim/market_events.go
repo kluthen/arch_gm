@@ -4,7 +4,6 @@ package sim
 // the coordinator's side of the market's two ports (market.EventBook,
 // market.Reads), each over the game's own state.
 //
-// @spec-link [[specification_sim_market_api]]
 
 import "github.com/kluthen/arch_gm/internal/sim/market"
 
@@ -14,6 +13,7 @@ var _ market.EventBook = (*schedule)(nil)
 
 func (s *schedule) Len() int { return len(s.events) }
 
+// @spec-link [[specification_sim_market_api]]
 func (s *schedule) Event(i int) market.Event {
 	e := &s.events[i]
 	return market.Event{
@@ -36,9 +36,11 @@ func (s *schedule) OccurrenceID(i, n int) string { return OccurrenceID(s.events[
 var _ market.Reads = (*validatorReads)(nil)
 
 // AddRenewal records a renewal as it was decided.
+// @spec-link [[specification_sim_market_api]]
 func (r *validatorReads) AddRenewal(d RenewalDraw) { r.renewals = append(r.renewals, d) }
 
 // AddPushWon adds won customers to the push event at index event.
+// @spec-link [[specification_sim_market_api]]
 func (r *validatorReads) AddPushWon(event, won int64) {
 	if r.pushWon == nil {
 		r.pushWon = map[int64]int64{}

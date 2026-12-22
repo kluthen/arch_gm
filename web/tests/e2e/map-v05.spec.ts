@@ -3,8 +3,6 @@
 // the six-box map along the call depth with its third party under the
 // segments, the box form the fit chose and the player's own, and the
 // drawing scrolled and dragged, never zoomed.
-// @test-link [[rule_map_laid_out_from_architecture]]
-// @test-link [[rule_map_nodes_and_lines]]
 // @test-link [[rule_dots_decorative_until_monitored]]
 // @test-link [[ui_game_screen_regions]]
 import type { Page } from "@playwright/test";
@@ -30,6 +28,8 @@ async function x(page: Page, id: string): Promise<number> {
 }
 
 test.describe("the map for more boxes", () => {
+  // @test-link [[rule_map_laid_out_from_architecture]]
+  // @test-link [[rule_map_nodes_and_lines]]
   test("lays the boxes out by call depth, the third party under the segments", async ({ page }) => {
     await start(page);
     await expect(box(page, "api-gateway-1")).toBeVisible();

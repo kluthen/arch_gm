@@ -3,7 +3,6 @@
 // Server Unreachable; screens/game, Banners: Unreachable banner), in the
 // page's banner slot: a full-width region before the page's main, present
 // only with the banner.
-// @spec-link [[rule_ui_shows_connection_loss]]
 import { computed } from "vue";
 import { fill, messages } from "../messages";
 import type { WatchState } from "../unreachable";
@@ -14,11 +13,13 @@ const emit = defineEmits<{ retry: [] }>();
 
 const u = messages.unreachable;
 const text = computed(() => fill(u.text, { address: window.location.host }));
+// @spec-link [[rule_ui_shows_connection_loss]]
 const next = computed(() =>
   props.watch.trying ? u.trying : fill(u.next, { seconds: props.watch.secondsLeft }),
 );
 </script>
 
+<!-- @spec-link [[rule_ui_shows_connection_loss]] -->
 <template>
   <div v-if="watch.down" role="region" :aria-label="u.region">
     <AppBanner tone="crit" glyph="◆" :lead="u.lead">

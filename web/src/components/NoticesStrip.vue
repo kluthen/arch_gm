@@ -8,10 +8,7 @@
 // offer's arrival or lapse, whose deadline runs in game time. An offer's
 // arrival links to the offer in the Offers tab; a hardware notice to its
 // site or box, a repair ticket's to the Suppliers drawer at the ticket.
-// @spec-link [[ui_game_screen_regions]]
-// @spec-link [[rule_alerts_and_notices_never_look_alike]]
 // @spec-link [[rule_ui_reads_player_view_only]]
-// @spec-link [[specification_ui_notice_wording]]
 import {
   computed,
   nextTick,
@@ -101,6 +98,7 @@ const shown = ref(page);
 const fresh = ref(new WeakSet<NoticeRow>());
 const freshCount = ref(0);
 
+// @spec-link [[specification_ui_notice_wording]]
 const rows = computed(() => {
   const ctx = context.value;
   if (ctx === null) return [];
@@ -150,6 +148,7 @@ const announcement = ref("");
 // and read out when it is critical. Rows the journal's reads bring are
 // not news.
 const unlisten = store.listen({
+  // @spec-link [[rule_alerts_and_notices_never_look_alike]]
   message(message) {
     if (message.type !== "notice") return;
     const row = model.notices.at(-1);
@@ -213,6 +212,7 @@ function focusPanelHeading(): void {
  * Open site selects the site, Open box the box, each showing its tab with
  * focus on its heading; Open in Suppliers opens the drawer at the ticket.
  */
+// @spec-link [[specification_ui_notice_wording]]
 function follow(link: NoticeLink, event: MouseEvent): void {
   switch (link.kind) {
     case "site":
@@ -241,6 +241,7 @@ onBeforeUnmount(() => {
 });
 </script>
 
+<!-- @spec-link [[ui_game_screen_regions]] -->
 <template>
   <section ref="root" class="notices" data-region="notices-strip" aria-labelledby="notices-heading">
     <div class="notices-head">

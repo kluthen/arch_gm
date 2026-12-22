@@ -1,11 +1,7 @@
 package httpapi
 
 // @spec-link [[api_http_server]]
-// @spec-link [[entity_state_document]]
 // @spec-link [[entity_actions_listing]]
-// @spec-link [[rule_api_errors_have_stable_codes]]
-// @spec-link [[specification_v03_view_documents]]
-// @spec-link [[rule_open_box_state_and_upcoming_kind]]
 
 import (
 	"bytes"
@@ -39,7 +35,8 @@ var (
 	units        = []string{"percent", "count", "money", "number"}
 	speedTargets = []string{"1", "10", "100", "1000", "10000", "max"}
 	alertStates  = []string{"firing", "resolved", "acknowledged", "deleted"}
-	errorCodes   = []string{
+	// @spec-link [[rule_api_errors_have_stable_codes]]
+	errorCodes = []string{
 		"action_unavailable", "invalid_params", "already_pending", "not_joined", "already_joined",
 		"invalid_speed", "speed_held", "game_ended", "invalid_condition", "unknown_observable",
 		"rule_exists", "too_many_rules", "no_such_rule", "not_firing", "view_forbidden",
@@ -53,6 +50,7 @@ var (
 // errorDocument is the document session.Error marshals to (its
 // MarshalJSON), described here because the error type has no JSON fields
 // of its own.
+// @spec-link [[rule_api_errors_have_stable_codes]]
 type errorDocument struct {
 	API     int             `json:"api"`
 	Code    string          `json:"code"`
@@ -759,6 +757,9 @@ func nullable(kv []any) []any {
 func oneOfStrings(values []string) []any { return []any{"type", "string", "enum", values} }
 
 // overrides are the fields whose schema says more than their Go type.
+// @spec-link [[entity_state_document]]
+// @spec-link [[specification_v03_view_documents]]
+// @spec-link [[rule_open_box_state_and_upcoming_kind]]
 var overrides = map[string][]any{
 	"httpapi.GameRef.api":               apiConst(),
 	"httpapi.Listing.api":               apiConst(),

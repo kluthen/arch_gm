@@ -5,11 +5,6 @@
 // the screen (show a tab, open a drawer). The mode is derived here and
 // nowhere else; a component reads it, never the store's statuses, to show
 // or remove its controls.
-// @spec-link [[specification_game_screen_modes]]
-// @spec-link [[ui_game_screen_regions]]
-// @spec-link [[rule_watching_is_read_only]]
-// @spec-link [[rule_tab_holds_its_game_by_lease]]
-// @spec-link [[specification_ui_v04_screen_slots]]
 import { inject, type ComputedRef, type InjectionKey, type Ref } from "vue";
 import { messages } from "./messages";
 import type { SpeedTracker } from "./speed";
@@ -31,6 +26,9 @@ export type ModeInputs = Pick<GameModel, "status" | "connection" | "lease" | "st
  * - watching: every other case (another client plays the game, it waits
  *   for its player, this tab has left or lost it, the screen loads).
  */
+// @spec-link [[specification_game_screen_modes]]
+// @spec-link [[rule_watching_is_read_only]]
+// @spec-link [[rule_tab_holds_its_game_by_lease]]
 export function gameMode(m: ModeInputs): Mode {
   if (m.connection === "ended" || m.status === "ended" || m.state?.status === "ended") {
     return "ended";
@@ -51,6 +49,7 @@ export function gameMode(m: ModeInputs): Mode {
  * when it reads: connected, in Game left, and in an ended game whatever
  * the connection's status.
  */
+// @spec-link [[specification_game_screen_modes]]
 export function tryAgainWait(m: ModeInputs): string | null {
   if (gameMode(m) === "ended") return null;
   switch (m.connection) {
@@ -68,6 +67,8 @@ export function tryAgainWait(m: ModeInputs): string | null {
 export type MapViewName = "boxes" | "lanes";
 
 /** Whether the controls that change the game are in the DOM (enabled or not). */
+// @spec-link [[specification_game_screen_modes]]
+// @spec-link [[rule_watching_is_read_only]]
 export function controlsPresent(mode: Mode): boolean {
   return mode === "playing" || mode === "reconnecting";
 }
@@ -77,6 +78,7 @@ export function controlsPresent(mode: Mode): boolean {
  * offer. The first one is labelled "Site" and shows the Site tab while a
  * site is selected, "Box" otherwise: one tab, one stored value.
  */
+// @spec-link [[ui_game_screen_regions]]
 export const TABS = ["box", "costs", "customers", "offers", "alerts"] as const;
 export type Tab = (typeof TABS)[number];
 
@@ -114,6 +116,7 @@ export type Drawer = "briefing" | "glossary" | "suppliers";
  * supplier with a part chosen, its form open (a part row's Open repair
  * ticket), which sends nothing.
  */
+// @spec-link [[specification_ui_v04_screen_slots]]
 export type SuppliersRequest =
   | { readonly at: "top" }
   | { readonly at: "ticket"; readonly ticket: string }
@@ -133,6 +136,7 @@ export interface GameScreen {
   /** Where the Suppliers drawer was last asked to open. */
   readonly suppliers: Readonly<Ref<SuppliersRequest>>;
   /** Shows a tab: what a component asks instead of switching it itself. */
+  // @spec-link [[ui_game_screen_regions]]
   showTab(request: TabRequest): void;
   /**
    * Opens a drawer, or closes it when it is the open one; Escape or
@@ -144,6 +148,7 @@ export interface GameScreen {
    * open: only the Suppliers button closes it. A component asks; it never
    * opens a drawer itself.
    */
+  // @spec-link [[specification_ui_v04_screen_slots]]
   openSuppliers(request: SuppliersRequest, opener: HTMLElement | null): void;
   /** Leave game: sends leave once, then goes to the games list (or the result). */
   leave(): Promise<void>;

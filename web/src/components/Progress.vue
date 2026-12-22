@@ -5,11 +5,11 @@
 // Bar: Clock). Its fill is the share of game time elapsed between two
 // server instants: presentation, drawn, never written. It moves only as
 // game time moves, with no animation of its own (motion.md).
-// @spec-link [[rule_ui_accessibility]]
 import { computed } from "vue";
 
 defineOptions({ name: "ProgressLine" });
 
+// @spec-link [[rule_ui_accessibility]]
 const props = defineProps<{
   /** Where it starts, in game time (a tick, or an instant's milliseconds). */
   from: number;
@@ -36,6 +36,7 @@ const share = computed(() => {
 const fillStyle = computed(() => ({ width: `${share.value * 100}%` }));
 </script>
 
+<!-- @spec-link [[rule_ui_accessibility]] -->
 <template>
   <div
     class="progress"

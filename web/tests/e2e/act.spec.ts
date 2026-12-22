@@ -8,10 +8,6 @@
 // there that gets no answer saying it was not sent), and no actions while
 // watching. Each screen is scanned with axe; the fixtures fail any test
 // whose page reports a Content-Security-Policy violation.
-// @test-link [[req_ui_game_screen]]
-// @test-link [[rule_resize_price_shown_first]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[rule_ui_offers_exactly_the_listing]]
 // @test-link [[rule_ui_reads_player_view_only]]
 import type { Page, Request } from "@playwright/test";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
@@ -61,6 +57,7 @@ function countActions(page: Page): { count: () => number; bodies: unknown[] } {
 }
 
 test.describe("the Box tab", () => {
+  // @test-link [[req_ui_game_screen]]
   test("shows the selected box's details, and none once deselected", async ({ page }) => {
     await start(page, "ui-quiet");
     await select(page, "App server");
@@ -86,6 +83,7 @@ test.describe("the Box tab", () => {
     await expect(page.locator('[data-box-tab="none"]')).toBeVisible();
   });
 
+  // @test-link [[req_ui_game_screen]]
   test("sends restart on one click and shows its progress", async ({ page }) => {
     await start(page, "ui-quiet");
     const sent = countActions(page);
@@ -104,6 +102,7 @@ test.describe("the Box tab", () => {
     await scan(page);
   });
 
+  // @test-link [[rule_resize_price_shown_first]]
   test("shows both sizes before a resize, sends nothing on Cancel, then resizes", async ({
     page,
   }) => {
@@ -165,6 +164,7 @@ test.describe("the Box tab", () => {
     await expect(tab(page).getByRole("button", { name: "Restart App server" })).toBeVisible();
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   test("shows a refused action in words and never resends it", async ({ page }) => {
     await start(page, "ui-quiet");
     const sent = countActions(page);
@@ -194,6 +194,8 @@ test.describe("the Box tab", () => {
     await scan(page);
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
   test("moves focus to a refusal's words when its control leaves, and back when it returns", async ({
     page,
   }) => {
@@ -288,6 +290,7 @@ test.describe("the Box tab", () => {
     await expect(dialog).toBeVisible();
   });
 
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
   test("offers no actions while watching", async ({ page, cli }) => {
     json(await cli("new", "ui-quiet", "--json"));
     json(await cli("join", "--game", "ui-quiet-1", "--json"));

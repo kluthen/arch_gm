@@ -1,7 +1,6 @@
 package site
 
 // @spec-link [[specification_hardware_state_section]]
-// @spec-link [[specification_sim_site_front]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -12,12 +11,14 @@ import (
 // disks of a box, the rate of a site's lines, the gear of a site, a UPS's
 // runtime, a part's model. It holds no state: it reads the parts and the
 // shop's models.
+// @spec-link [[specification_sim_site_front]]
 type Inventory struct {
 	parts *Parts
 	shop  *Shop
 }
 
 // newInventory makes the inventory, reading the parts and the shop.
+// @spec-link [[specification_sim_site_front]]
 func newInventory(parts *Parts, shop *Shop) *Inventory { return &Inventory{parts: parts, shop: shop} }
 
 // Model is the id of part i's current model; ModelLabel is its label.

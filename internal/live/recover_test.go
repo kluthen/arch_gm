@@ -1,6 +1,5 @@
 package live
 
-// @test-link [[rule_server_reloads_unfinished_games]]
 // @test-link [[req_live_play]]
 
 import (
@@ -39,6 +38,7 @@ func (l *logSink) text() string {
 // it answers ErrFailed without hanging, its observers are closed, its
 // files stay as last written until it is deleted, and a restart reloads its
 // save.
+// @test-link [[rule_server_reloads_unfinished_games]]
 func TestPanicEndsItsGameNotTheServer(t *testing.T) {
 	data := t.TempDir()
 	st := newSetup(t, data, noEvents)

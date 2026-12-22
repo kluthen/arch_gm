@@ -5,16 +5,7 @@ package disks
 // holds growing by its writes and capped at its disk, the disk gauge, and
 // cloud object storage's stored GB-days billed on the 1st.
 //
-// @spec-link [[specification_sim_disks]]
-// @spec-link [[specification_sim_disks_api]]
-// @spec-link [[rule_disk_io_is_a_queue]]
-// @spec-link [[rule_disk_full_rejects_writes]]
-// @spec-link [[rule_disk_gauge_host_metric]]
-// @spec-link [[rule_object_storage_kind]]
-// @spec-link [[rule_cloud_storage_billing]]
 // @spec-link [[rule_step_memory_cost]]
-// @spec-link [[specification_state_io_backlog_section]]
-// @spec-link [[specification_state_data_section]]
 // @spec-link [[specification_scenario_box_data]]
 
 import (
@@ -40,6 +31,8 @@ const KBPerGB = 1024 * 1024
 // stored totals' through AskHolders (holder.go). It holds, from Build, the
 // boxes and the site hardware, which it reads; nothing below calls it.
 // ioBox, dataAt and clouds are fixed by the scenario.
+// @spec-link [[specification_sim_disks]]
+// @spec-link [[specification_sim_disks_api]]
 type Disks struct {
 	// backups tells that a backup can run: the scenario declares policies
 	// or makes a policy action available or unlockable.
@@ -110,6 +103,7 @@ func (d *Disks) Build(fleet *boxes.Fleet, hw *site.Hardware, sc *scenario.Scenar
 
 // KeepIO keeps box i's I/O backlog after the tick's flow: its queue's
 // when it serves and carries an I/O class, else none.
+// @spec-link [[specification_state_io_backlog_section]]
 func (d *Disks) KeepIO(i int, o *flow.BoxOutput) {
 	if d.ioBox[i] && o.Serves {
 		d.ioBacklog[i] = o.IOBacklog
@@ -120,6 +114,7 @@ func (d *Disks) KeepIO(i int, o *flow.BoxOutput) {
 
 // DropIO drops box i's I/O backlog with its processor's, when it changes
 // state.
+// @spec-link [[specification_state_io_backlog_section]]
 func (d *Disks) DropIO(i int) { d.ioBacklog[i] = 0 }
 
 // AddWritten adds kb KB, written at box i by one class of the tick's flow,
@@ -135,6 +130,8 @@ func (d *Disks) AddWritten(i int, kb float64) {
 // them, capped at its box's capacity less the copies kept there, a cap
 // that stops its growth and never shrinks it below its size at the
 // minute's start; the writes start again from 0.
+// @spec-link [[rule_disk_full_rejects_writes]]
+// @spec-link [[specification_state_data_section]]
 func (d *Disks) GrowData(t int64) error {
 	for k := range d.data {
 		x := &d.data[k]
@@ -154,6 +151,7 @@ func (d *Disks) GrowData(t int64) error {
 // CloseStorageDay adds, at each 00:00 UTC after the start (start is the
 // game's first instant), the day just ended to each cloud object storage
 // box's month: what it stores now, in GB.
+// @spec-link [[rule_cloud_storage_billing]]
 func (d *Disks) CloseStorageDay(t, start int64) {
 	if t <= 0 || (start+t)%calendar.SecondsPerDay != 0 {
 		return
@@ -169,6 +167,7 @@ func (d *Disks) SetDataGB(k int, gb float64) { d.data[k].gb = gb }
 // StorageBills are the month's storage lines, one per cloud object
 // storage box in scenario order, its GB-days so far at its size's price;
 // the month then starts again from 0.
+// @spec-link [[rule_cloud_storage_billing]]
 func (d *Disks) StorageBills() []ledger.StorageBill {
 	var out []ledger.StorageBill
 	for n, i := range d.clouds {
@@ -242,6 +241,8 @@ func (d *Disks) BackupsCanRun() bool { return d.backups }
 // no I/O queue to size (the flow reads the capacity only for an I/O
 // class), so it is given none; the fullness of its disk is read only when
 // writes says a write class calls it, the one class it rejects.
+// @spec-link [[rule_disk_io_is_a_queue]]
+// @spec-link [[rule_object_storage_kind]]
 func (d *Disks) Input(i int, writes bool, fb *flow.Box) {
 	prof := d.boxes.Profile(i)
 	if !prof.IO {
@@ -261,6 +262,7 @@ func (d *Disks) Input(i int, writes bool, fb *flow.Box) {
 
 // IoRates is box i's I/O capacity for the tick: a cloud size's iops and
 // mb_s; a site box's array's (arrayRates).
+// @spec-link [[rule_disk_io_is_a_queue]]
 func (d *Disks) IoRates(i int) (iops, mbs float64) {
 	if !d.site.Parts().SiteBox(i) {
 		z := d.boxes.CurrentSize(i)
@@ -273,6 +275,7 @@ func (d *Disks) IoRates(i int) (iops, mbs float64) {
 // site box's array's (arrayCapacityGB); a cloud database's
 // size's disk; cloud object storage's is unbounded, as is a box with no
 // disk space.
+// @spec-link [[rule_object_storage_kind]]
 func (d *Disks) CapacityGB(i int) (float64, bool) {
 	prof := d.boxes.Profile(i)
 	switch {
@@ -297,6 +300,7 @@ func (d *Disks) UsedGB(i int) float64 {
 
 // Full tells whether box i's disk is full: bounded, and its use at its
 // capacity. Its write classes are then rejected; reads go on.
+// @spec-link [[rule_disk_full_rejects_writes]]
 func (d *Disks) Full(i int) bool {
 	c, ok := d.CapacityGB(i)
 	return ok && d.UsedGB(i) >= c
@@ -305,6 +309,7 @@ func (d *Disks) Full(i int) bool {
 // Observable tells whether box i has a disk gauge: it holds data, is a
 // NAS, whose array bounds what it stores, or is a database when a backup
 // can run, since copies may be kept there.
+// @spec-link [[rule_disk_gauge_host_metric]]
 func (d *Disks) Observable(i int) bool {
 	return d.dataAt[i] >= 0 || (d.boxes.Stores(i) && d.site.Parts().SiteBox(i)) || (d.backups && d.boxes.Profile(i).Data)
 }
@@ -313,6 +318,7 @@ func (d *Disks) Observable(i int) bool {
 // in use at the last minute's end, never above 100, and whether it has data:
 // none when its basic metrics have none for that minute (the box down all of
 // it).
+// @spec-link [[rule_disk_gauge_host_metric]]
 func (d *Disks) Gauge(i int) (percent int64, ok bool) {
 	if r := d.boxes.Readings(i); len(r) == 0 || !r[0].Data {
 		return 0, false

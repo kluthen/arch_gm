@@ -32,8 +32,6 @@
 
 package detmath
 
-// @spec-link [[module_detmath]]
-
 import "math"
 
 // Exp returns e**x, the base-e exponential of x. The models call it, never
@@ -48,6 +46,7 @@ import "math"
 //
 // Very large values overflow to 0 or +Inf.
 // Very small values underflow to 1.
+// @spec-link [[module_detmath]]
 func Exp(x float64) float64 {
 	return exp(x)
 }
@@ -128,6 +127,7 @@ func Exp(x float64) float64 {
 // compiler will convert from decimal to binary accurately enough
 // to produce the hexadecimal values shown.
 
+// @spec-link [[module_detmath]]
 func exp(x float64) float64 {
 	const (
 		Ln2Hi = 6.93147180369123816490e-01
@@ -167,6 +167,7 @@ func exp(x float64) float64 {
 }
 
 // exp1 returns e**r × 2**k where r = hi - lo and |r| ≤ ln(2)/2.
+// @spec-link [[module_detmath]]
 func expmulti(hi, lo float64, k int) float64 {
 	const (
 		P1 = 1.66666666666666657415e-01  /* 0x3FC55555; 0x55555555 */

@@ -6,13 +6,6 @@ package durability
 // closed segments and shrink as section 14.1 moves them. When its target
 // cannot be reached, the segments pile up on the source's disk.
 //
-// @spec-link [[rule_continuous_backup]]
-// @spec-link [[rule_broken_backup]]
-// @spec-link [[rule_ransomware_event]]
-// @spec-link [[rule_region_outage_event]]
-// @spec-link [[rule_backup_notices]]
-// @spec-link [[specification_sim_transfers]]
-// @spec-link [[specification_state_durability_section]]
 
 import (
 	"fmt"
@@ -176,6 +169,7 @@ func (ss *shipping) stop(id string) {
 
 // way settles a standing transfer's way this tick: blocked when it fails,
 // said once when shipping stops.
+// @spec-link [[rule_backup_notices]]
 func (ss *shipping) way(x *transfer, reason string) {
 	s := &(*ss.list)[ss.list.index(x.Policy())]
 	s.blocked = reason != ""
@@ -188,6 +182,7 @@ func (ss *shipping) way(x *transfer, reason string) {
 
 // asked is a standing transfer's asked rate: none while its way is blocked,
 // else at most what waits.
+// @spec-link [[specification_sim_transfers]]
 func (ss *shipping) asked(x *transfer, asked float64) float64 {
 	if (*ss.list)[ss.list.index(x.Policy())].blocked {
 		return 0
@@ -199,6 +194,8 @@ func (ss *shipping) asked(x *transfer, asked float64) float64 {
 // is shipped whole, the window's end moving to its close, a broken
 // backup's segment (broken, the losses') broken; the KB go to the day's log
 // at the target.
+// @spec-link [[rule_continuous_backup]]
+// @spec-link [[specification_sim_transfers]]
 func (ss *shipping) ship(x *transfer, kb float64, t int64, broken bool) {
 	s := &(*ss.list)[ss.list.index(x.Policy())]
 	if s.blocked {
@@ -232,6 +229,7 @@ func (ss *shipping) ship(x *transfer, kb float64, t int64, broken bool) {
 // breakSegment adds the segment shipped whole last, the minute ending at
 // the window's end, to the log's broken ranges, joined to the one before it
 // when they touch (MS v0.5 §17).
+// @spec-link [[rule_broken_backup]]
 func (s *shipState) breakSegment() {
 	from := s.shipped - secondsPerMinute + 1
 	if n := len(s.broken); n > 0 && s.broken[n-1][1] >= from-1 {
@@ -243,6 +241,7 @@ func (s *shipState) breakSegment() {
 
 // shipped closes the tick's shipping: a stopped policy whose way is back
 // and whose waiting segments are all shipped has caught up, and says so.
+// @spec-link [[rule_backup_notices]]
 func (ss *shipping) shipped() {
 	if len(*ss.list) == 0 {
 		return
@@ -261,6 +260,7 @@ func (ss *shipping) shipped() {
 // closeSegments closes, at the end of the minute t ends, each continuous
 // policy's log segment, its data's writes of the minute, and drops the
 // days of log past their retention.
+// @spec-link [[rule_continuous_backup]]
 func (ss *shipping) closeSegments(t int64) error {
 	if len(*ss.list) == 0 {
 		return nil
@@ -306,6 +306,7 @@ func (s *shipState) logGB() float64 {
 // close of the last log segment shipped whole, over the broken ones, which
 // the tool hides as an unusable copy is: a restore or test crossing one
 // fails (MS v0.5 §14.2, §17); ok false while there is none.
+// @spec-link [[rule_continuous_backup]]
 func (ss *shipping) window(id string) (from, to time.Time, ok bool) {
 	k := ss.list.index(id)
 	if k < 0 {
@@ -332,6 +333,7 @@ func (ss *shipping) window(id string) (from, to time.Time, ok bool) {
 	return ss.clock.Instant(start), ss.clock.Instant(end), true
 }
 
+// @spec-link [[specification_state_durability_section]]
 func (ss *shipping) encode(e *encoder) {
 	e.Int(int64(len(*ss.list)))
 	for _, s := range *ss.list {
@@ -360,6 +362,7 @@ func (ss *shipping) encode(e *encoder) {
 // decode reads what encode writes: one log per continuous policy, in the
 // policies' order, each with its standing transfer; refusing a figure
 // negative or not finite.
+// @spec-link [[specification_state_durability_section]]
 func (ss *shipping) decode(d *decoder) {
 	var want []string
 	for _, p := range *ss.policies {
@@ -403,6 +406,7 @@ func decodeShip(d *decoder) shipState {
 
 // checkShip refuses a log not of the policy wanted, with a figure negative
 // or not finite, or without its standing transfer.
+// @spec-link [[specification_state_durability_section]]
 func (ss *shipping) checkShip(d *decoder, s shipState, want string) {
 	bad := slices.ContainsFunc(s.waiting, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }) ||
 		slices.ContainsFunc(s.log, func(l logDay) bool { return !detmath.IsFinite(l.kb) || l.kb < 0 })
@@ -424,6 +428,7 @@ func (ss *shipping) checkShip(d *decoder, s shipState, want string) {
 // shipped is lost, but the segments closed within the policy's object lock
 // before the attack, the log then starting at the oldest of them (the whole
 // shipped log without a lock). It tells whether any log was touched.
+// @spec-link [[rule_ransomware_event]]
 func (ss *shipping) ransom() bool {
 	touched := false
 	for k := range *ss.list {
@@ -474,6 +479,7 @@ func (ss *shipping) keepLogFrom(s *shipState, keep int64) {
 // region applies a region outage with data_lost to the continuous
 // policies' logs (MS v0.5 §17): a log shipped to a cloud target and one
 // waiting at a cloud source are lost whole. It tells whether any was.
+// @spec-link [[rule_region_outage_event]]
 func (ss *shipping) region() bool {
 	cloud := func(i int) bool { return ss.hardware.Power().Place(i) == outside }
 	touched := false

@@ -1,14 +1,6 @@
 package sim
 
-// @spec-link [[specification_observable_names]]
-// @spec-link [[specification_signal_observables]]
-// @spec-link [[rule_signals_are_business_observables]]
 // @spec-link [[rule_alert_conditions_on_signals]]
-// @spec-link [[specification_added_observable_names]]
-// @spec-link [[api_game_reads]]
-// @spec-link [[rule_observables_granted_by_sensors]]
-// @spec-link [[rule_omniscient_customer_observables]]
-// @spec-link [[specification_v03_stream_additions]]
 
 import (
 	"slices"
@@ -108,6 +100,7 @@ var (
 		{"lost_other", UnitCount, obsSegLostOther},
 	}
 	// v0.3's, per segment: the remembered satisfaction and its memories.
+	// @spec-link [[rule_omniscient_customer_observables]]
 	memoryObservables = []obsSuffix{
 		{"remembered", UnitNumber, obsSegRemembered}, {"worst", UnitNumber, obsSegWorst},
 		{"grievances", UnitNumber, obsSegGrievances},
@@ -119,6 +112,7 @@ const journeyPrefix = "journey"
 
 // observableSocial is the company's mentions of the last 60 minutes, a
 // reserved identifier.
+// @spec-link [[rule_signals_are_business_observables]]
 const observableSocial = "social"
 
 // obsBuilder lists the game's observables: each one is added with the
@@ -133,6 +127,7 @@ type obsBuilder struct {
 	src   sources
 }
 
+// @spec-link [[specification_observable_names]]
 func (b obsBuilder) add(src monitoring.Source, name string, unit Unit, grant string, kind obsKind, idx, at int) {
 	b.mon.Add(ObservableInfo{Name: name, Unit: unit, Grant: grant}, src, monitoring.Ref{Kind: int(kind), Idx: idx, At: at})
 }
@@ -147,6 +142,9 @@ func (b obsBuilder) addSeg(seg int, src monitoring.Source, name string, unit Uni
 // granted by their sensors; then the omniscient-only ones, without a
 // grant. The sensors' readings are integer percents: v0.1's one sensor,
 // host_metrics_basic, grants cpu and mem in percent.
+// @spec-link [[specification_observable_names]]
+// @spec-link [[specification_added_observable_names]]
+// @spec-link [[specification_v03_stream_additions]]
 func buildObservables(g *Game) {
 	g.monitoring.Open(func(seg int) bool { return g.marketView.Segments().Seg(seg).Active() })
 	src := sourcesOf(g)
@@ -198,6 +196,7 @@ func buildObservables(g *Game) {
 
 // addBoxObservables adds each box's sensor observables, then its
 // omniscient-only ones.
+// @spec-link [[rule_observables_granted_by_sensors]]
 func (b obsBuilder) addBoxObservables() {
 	src := b.src
 	for i := range b.fleet.Count() {
@@ -225,6 +224,9 @@ func (b obsBuilder) addBoxObservables() {
 // addSegmentObservables adds v0.3's names, after every existing one
 // (specification_added_observable_names), and the signals, business figures
 // (specification_signal_observables).
+// @spec-link [[specification_signal_observables]]
+// @spec-link [[specification_added_observable_names]]
+// @spec-link [[rule_omniscient_customer_observables]]
 func (b obsBuilder) addSegmentObservables() {
 	src := b.src
 	segs := b.mk.Segments()
@@ -260,6 +262,7 @@ func (b obsBuilder) addSegmentObservables() {
 // kind on the sites the sensor covers: the parts the scenario lists, the
 // site boxes, the sites, each in its list's order. A part installed in
 // play has none (spec D369).
+// @spec-link [[rule_observables_granted_by_sensors]]
 func (b obsBuilder) addHardwareObservables() {
 	r := b.hw
 	src := b.src.hardware
@@ -309,6 +312,7 @@ func (b obsBuilder) hardwareIndex(on registry.TargetKind, id string) int {
 }
 
 // SegmentStatus is one segment as a view shows it (MS v0.3 §11.1 item 2).
+// @spec-link [[api_game_reads]]
 type SegmentStatus struct {
 	ID            string
 	Customers     int64
@@ -332,4 +336,5 @@ type SegmentStatus struct {
 }
 
 // BoxStatus is a box's whole state, for the omniscient view.
+// @spec-link [[api_game_reads]]
 type BoxStatus = boxes.BoxStatus

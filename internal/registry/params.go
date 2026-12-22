@@ -1,6 +1,5 @@
 package registry
 
-// @spec-link [[entity_parameter_specification]]
 // @spec-link [[req_scenario_values]]
 
 import (
@@ -104,6 +103,7 @@ func (t Type) String() string {
 // Param declares one parameter of a registry entry. Min, Max and Default are
 // written as a scenario writes the value ("5s", "0.5", "100000") and read by
 // the same parser, so a bound or a default reads exactly as the file would.
+// @spec-link [[entity_parameter_specification]]
 type Param struct {
 	Name string // snake_case, unique in its specification
 	Type Type
@@ -616,6 +616,7 @@ var (
 // minutes (00 to 59), from -12:00 to +14:00; "-00:00" is refused, "+00:00"
 // being the one way to write zero. An offset past the bounds is an error
 // wrapping a range error.
+// @spec-link [[entity_parameter_specification]]
 func ParseUTCOffset(text string) (int, error) {
 	m := utcOffsetSyntax.FindStringSubmatch(text)
 	if m == nil {

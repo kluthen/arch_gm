@@ -2,8 +2,6 @@ package sim
 
 // @spec-link [[specification_alert_conditions]]
 // @spec-link [[rule_alert_condition_forms]]
-// @spec-link [[rule_conditional_timing]]
-// @spec-link [[specification_conditional_event_state]]
 
 import (
 	"fmt"
@@ -17,6 +15,7 @@ import (
 // ConditionalError is a conditional event whose condition the game cannot
 // judge: an observable it does not have, or a value that does not fit the
 // observable's unit. Event is the event's index in the scenario.
+// @spec-link [[specification_conditional_event_state]]
 type ConditionalError struct {
 	Event int
 	Err   *ConditionError
@@ -27,6 +26,7 @@ func (e *ConditionalError) Error() string {
 }
 
 // The when timing's parameters the simulation reads.
+// @spec-link [[rule_conditional_timing]]
 const (
 	timingObservable = "observable"
 	timingOp         = "op"
@@ -38,6 +38,7 @@ const (
 // for each event with a when timing, in file order, without a length, its
 // count of consecutive minute ends held and its due tick, -1 until
 // triggered.
+// @spec-link [[specification_conditional_event_state]]
 var conditionalSection = &optionalSection{
 	name: "conditional_events",
 	present: func(s *scenario.Scenario) bool {

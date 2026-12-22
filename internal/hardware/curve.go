@@ -1,8 +1,5 @@
 package hardware
 
-// @spec-link [[specification_part_failure_draw]]
-// @spec-link [[rule_part_failure_drawn_once_at_install]]
-
 import (
 	"math"
 	"time"
@@ -23,6 +20,7 @@ const maxSeconds = float64(1 << 62)
 
 // Hazard is a band's hazard per year: −ln(1 − rate/100) for a rate in
 // percent a year (afr), the rate itself for outages a year (per_year).
+// @spec-link [[specification_part_failure_draw]]
 func Hazard(rate float64, perYear bool) float64 {
 	if perYear {
 		return rate
@@ -37,6 +35,8 @@ func Hazard(rate float64, perYear bool) float64 {
 // and false when the sum never reaches E (a last band of hazard 0) or the
 // failure falls beyond maxSeconds. perYear says the curve's rates are
 // outages a year.
+// @spec-link [[specification_part_failure_draw]]
+// @spec-link [[rule_part_failure_drawn_once_at_install]]
 func TimeToFailure(curve Curve, perYear bool, age int64, u float64) (int64, bool) {
 	e := -math.Log(1 - u)
 	sum := 0.0

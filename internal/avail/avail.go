@@ -5,22 +5,9 @@
 // session checks a submitted action against it.
 package avail
 
-// @spec-link [[module_availability]]
-// @spec-link [[entity_actions_listing]]
-// @spec-link [[rule_availability_three_layers]]
-// @spec-link [[rule_preconditions_depend_on_visible_state]]
-// @spec-link [[rule_unavailable_actions_absent]]
-// @spec-link [[rule_resize_action]]
 // @spec-link [[req_visibility_and_availability]]
-// @spec-link [[rule_listing_target_kind]]
-// @spec-link [[rule_availability_widened_by_offers]]
-// @spec-link [[specification_offer_answer_actions]]
-// @spec-link [[specification_availability_state]]
 // @spec-link [[rule_rebuild_array_action]]
-// @spec-link [[api_hardware_listing_options]]
-// @spec-link [[rule_who_acts_on_a_repair]]
 // @spec-link [[req_hardware_repairs]]
-// @spec-link [[rule_open_ticket_action]]
 
 import (
 	"slices"
@@ -43,6 +30,7 @@ const sizeParam = "size"
 
 // Listing is the actions listing (entity_actions_listing). Its fields are in
 // the JSON's key order.
+// @spec-link [[entity_actions_listing]]
 type Listing struct {
 	API        int            `json:"api"`
 	Tick       int64          `json:"tick"`
@@ -52,6 +40,7 @@ type Listing struct {
 
 // ListedAction is one action the player may take now, with the choices its
 // parameters take.
+// @spec-link [[entity_actions_listing]]
 type ListedAction struct {
 	Kind       string                 `json:"kind"`
 	Target     string                 `json:"target"`
@@ -176,6 +165,7 @@ type Supplier struct {
 const costIncluded = "included"
 
 // The target kinds of a listed action (MS v0.3 §11, MS v0.4 §10).
+// @spec-link [[rule_listing_target_kind]]
 const (
 	TargetBox   = "box"
 	TargetOffer = "offer"
@@ -241,6 +231,13 @@ type Option struct {
 // box's current size, which offers are open and, for a hardware action,
 // what the player can see of the hardware (the location and trip, the
 // sites' doers, the parts' suppliers and open tickets).
+// @spec-link [[module_availability]]
+// @spec-link [[rule_availability_three_layers]]
+// @spec-link [[rule_preconditions_depend_on_visible_state]]
+// @spec-link [[rule_unavailable_actions_absent]]
+// @spec-link [[rule_availability_widened_by_offers]]
+// @spec-link [[specification_offer_answer_actions]]
+// @spec-link [[specification_availability_state]]
 func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	l := Listing{API: API, Tick: g.Tick(), Actions: []ListedAction{}}
 	kinds := g.AvailableActions()
@@ -423,6 +420,7 @@ func usableModels(g *sim.Game, ma registry.ModelAction, tk registry.TargetKind, 
 
 // ticketTerms gives a ticket action's entry its supplier, expected_by and
 // cost, 0.00 included; false when no supplier covers the part.
+// @spec-link [[rule_open_ticket_action]]
 func ticketTerms(g *sim.Game, i int, a *ListedAction) bool {
 	s, by, supplied := g.TicketTerms(i)
 	if !supplied {
@@ -437,6 +435,7 @@ func ticketTerms(g *sim.Game, i int, a *ListedAction) bool {
 // hardwareParams fills a hardware entry's parameters: by when it takes
 // hands (false when it does and no doer is available), model from the
 // usable choices, an enum's values, any other by its type.
+// @spec-link [[rule_who_acts_on_a_repair]]
 func hardwareParams(g *sim.Game, params registry.Spec, a *ListedAction, hands bool, doers []sim.Doer,
 	modelled bool, choices []registry.ModelChoice) bool {
 	for _, p := range params {
@@ -472,6 +471,7 @@ func enumOptions(values []string) []Option {
 // modelOptions are the model choices as a model enum's values, each with
 // the shop's label, price and lead time now, and its most count when it
 // has one.
+// @spec-link [[api_hardware_listing_options]]
 func modelOptions(g *sim.Game, choices []registry.ModelChoice) []Option {
 	shop := g.Shop()
 	out := make([]Option, 0, len(choices))
@@ -493,6 +493,8 @@ func modelOptions(g *sim.Game, choices []registry.ModelChoice) []Option {
 }
 
 // doerOptions are the doers as a by enum's values.
+// @spec-link [[api_hardware_listing_options]]
+// @spec-link [[rule_who_acts_on_a_repair]]
 func doerOptions(doers []sim.Doer) []Option {
 	out := make([]Option, len(doers))
 	for k, d := range doers {
@@ -574,6 +576,8 @@ func isArrayAction(a registry.Action) bool {
 
 // Find gives the listed action of that kind on that target, or false; a
 // policy action, listed with an empty target, is found on any.
+// @spec-link [[module_availability]]
+// @spec-link [[rule_unavailable_actions_absent]]
 func (l Listing) Find(kind, target string) (ListedAction, bool) {
 	for _, a := range l.Actions {
 		if a.Kind == kind && (a.Target == target || a.TargetKind == TargetPolicy) {
@@ -599,6 +603,7 @@ func label(entry registry.Entry[registry.Action], tk registry.TargetKind, target
 
 // sizes is the enum of the allowed sizes, in that list's order, without the
 // box's current size.
+// @spec-link [[rule_resize_action]]
 func sizes(sc *scenario.Scenario, allowed []string, current string) []Option {
 	var out []Option
 	for _, id := range allowed {
@@ -622,6 +627,7 @@ func sizes(sc *scenario.Scenario, allowed []string, current string) []Option {
 //
 // @spec-link [[rule_resize_offer_shows_disk_usage]]
 // @spec-link [[specification_v05_view_documents]]
+// @spec-link [[rule_resize_action]]
 func diskInUse(g *sim.Game, sc *scenario.Scenario, i int, id string, values []Option) *DiskInUse {
 	k, ok := g.Lookup(id + "." + sim.DiskMetric)
 	if !ok {

@@ -5,8 +5,6 @@
 // a line skipping columns passes a waypoint in each; a line whose calls
 // only run back is an arc; sites are packed into band rows; the same
 // inputs always give the same coordinates.
-// @test-link [[rule_map_laid_out_from_architecture]]
-// @test-link [[specification_ui_map_layout_inputs]]
 import { describe, expect, it } from "vitest";
 import {
   arrowPath,
@@ -109,6 +107,7 @@ function sixBoxes(sites = true): Architecture {
 }
 
 describe("columns by call depth", () => {
+  // @test-link [[rule_map_laid_out_from_architecture]]
   it("puts each box one column after the deepest box that calls it", () => {
     const cols = columnsOf(sixBoxes(false)).map((c) => c.ids);
     expect(cols).toEqual([
@@ -162,6 +161,8 @@ describe("columns by call depth", () => {
 });
 
 describe("the six-box map", () => {
+  // @test-link [[rule_map_laid_out_from_architecture]]
+  // @test-link [[specification_ui_map_layout_inputs]]
   it("draws the same map for the same inputs", () => {
     expect(layOut(sixBoxes(), heights, metrics)).toEqual(
       layOut(structuredClone(sixBoxes()), heights, metrics),
@@ -211,6 +212,7 @@ describe("the six-box map", () => {
     expect(skip?.tag).toBeDefined();
   });
 
+  // @test-link [[specification_ui_map_layout_inputs]]
   it("packs the office and the cloud into two band rows, each frame one rectangle", () => {
     const l = layOut(sixBoxes(), heights, metrics);
     const office = frame(l, "office");

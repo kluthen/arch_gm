@@ -1,10 +1,6 @@
 package market
 
-// @spec-link [[specification_sim_market_front]]
 // @spec-link [[specification_segment_minute_pipeline]]
-// @spec-link [[specification_state_gates_section]]
-// @spec-link [[rule_inactive_segment]]
-// @spec-link [[rule_reputation]]
 
 import (
 	"math"
@@ -16,6 +12,7 @@ import (
 
 // segmentsSave is the segments' save: their sections' encoders and decoders,
 // the outputs' last minutes, and the checks of what is read.
+// @spec-link [[specification_sim_market_front]]
 type segmentsSave struct{ ss *segments }
 
 // save is the segments' save.
@@ -144,6 +141,7 @@ func (sv segmentsSave) encodeActive(e *encoder) {
 
 // decodeActive reads the active flags, each segment telling tr whether its
 // trees are on.
+// @spec-link [[rule_inactive_segment]]
 func (sv segmentsSave) decodeActive(d *decoder, tr *traffic.Traffic) {
 	for i := range sv.ss.list {
 		s := &sv.ss.list[i]
@@ -185,6 +183,7 @@ func (sv segmentsSave) decodeMemories(d *decoder) {
 
 // buildReputation starts the company's reputation from the block
 // customers.reputation, its defaults when the scenario has none.
+// @spec-link [[rule_reputation]]
 func (ss *segments) buildReputation() *customers.Reputation {
 	b := ss.sc.Customers.Reputation
 	if b == nil {
@@ -253,6 +252,7 @@ func (sv segmentsSave) decodeAnniversary(d *decoder) {
 
 // encodeBlocked writes the current minute's blocked requests of each
 // journey that requires another, per segment then file order.
+// @spec-link [[specification_state_gates_section]]
 func (sv segmentsSave) encodeBlocked(e *encoder) {
 	for i := range sv.ss.list {
 		for _, j := range sv.ss.list[i].journeys {
@@ -265,6 +265,7 @@ func (sv segmentsSave) encodeBlocked(e *encoder) {
 
 // decodeBlocked reads what encodeBlocked writes, refusing a count negative
 // or not finite.
+// @spec-link [[specification_state_gates_section]]
 func (sv segmentsSave) decodeBlocked(d *decoder) {
 	for i := range sv.ss.list {
 		js := sv.ss.list[i].journeys

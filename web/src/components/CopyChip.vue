@@ -4,11 +4,10 @@
 // time, "○ UNTESTED", "◆ FAILED TEST". The outcome of the last test and
 // nothing more: an untested copy is never "OK", and no chip says whether a
 // copy is usable.
-// @spec-link [[rule_restore_test]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import { computed } from "vue";
 import { copyChip } from "../durability/restores";
 
+// @spec-link [[rule_ui_holds_no_rule]]
 const props = defineProps<{
   /** The outcome of the copy's last test. */
   test: "untested" | "proved" | "failed";
@@ -18,6 +17,7 @@ const props = defineProps<{
   id?: string;
 }>();
 
+// @spec-link [[rule_restore_test]]
 const chip = computed(() => copyChip(props.test, props.proved ?? null));
 </script>
 

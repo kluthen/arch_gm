@@ -1,8 +1,6 @@
 package content
 
-// @spec-link [[specification_hardware_kind_registries]]
 // @spec-link [[req_sites]]
-// @spec-link [[module_content]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -10,9 +8,12 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // company's own.
 type siteKind struct{ ownsNetwork bool }
 
+// @spec-link [[specification_hardware_kind_registries]]
 func (k siteKind) OwnsNetwork() bool { return k.ownsNetwork }
 
 // siteKindEntries are v0.4's site kinds, in the order of MS v0.4 §6.1.
+// @spec-link [[specification_hardware_kind_registries]]
+// @spec-link [[module_content]]
 func siteKindEntries() []registry.Entry[registry.SiteKind] {
 	const values = "None: the site's traits are written on the site."
 	entry := func(name string, owns bool, summary, teaches, whenToUse, sees string) registry.Entry[registry.SiteKind] {

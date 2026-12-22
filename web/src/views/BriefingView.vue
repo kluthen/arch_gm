@@ -3,9 +3,6 @@
 // Game): a scenario's title, dates, briefing and objectives, and Start the
 // game, which creates the game and joins it with a lease in one step for
 // the player. Backing out leaves no game: nothing is created before Start.
-// @spec-link [[rule_game_created_only_on_start]]
-// @spec-link [[rule_ui_reads_player_view_only]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[rule_scenarios_listing]]
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
@@ -31,6 +28,7 @@ const model = store.model;
 
 const found = computed(() => model.scenarios.find((s) => s.id === props.scenario));
 /** The objectives' scenario: its dates, currency, and the segments they may name. */
+// @spec-link [[rule_ui_reads_player_view_only]]
 const objectiveScenario = computed(() =>
   found.value === undefined
     ? undefined
@@ -94,6 +92,7 @@ const startButton = useTemplateRef<HTMLButtonElement>("startButton");
 const backToGames = useTemplateRef<HTMLAnchorElement>("backToGames");
 
 /** A refusal's words; a forbidden_origin gives way to Wrong address. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 function words(err: ApiError, context: RefusalContext): FieldWords | null {
   const shown = fieldWords(err, context);
   if (shown === "wrong-address") {
@@ -103,6 +102,7 @@ function words(err: ApiError, context: RefusalContext): FieldWords | null {
   return shown;
 }
 
+// @spec-link [[rule_game_created_only_on_start]]
 async function start(): Promise<void> {
   if (starting.value) return;
   startError.value = null;
@@ -161,6 +161,7 @@ async function start(): Promise<void> {
   startButton.value?.focus();
 }
 
+// @spec-link [[rule_game_created_only_on_start]]
 function back(event: MouseEvent): void {
   if (starting.value) {
     // No leaving between the create and the join.

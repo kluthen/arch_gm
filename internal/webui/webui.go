@@ -9,8 +9,6 @@
 // fallback of a non-asset path to the page are the HTTP server's.
 package webui
 
-// @spec-link [[module_webui]]
-
 import (
 	"io"
 	"io/fs"
@@ -23,6 +21,7 @@ import (
 // Handler returns the handler answering a request with the file its path
 // names, "/" naming the page, with that file's content type; a path naming
 // no file is answered not found.
+// @spec-link [[module_webui]]
 func Handler() http.Handler {
 	return http.HandlerFunc(serveFile)
 }
@@ -30,6 +29,7 @@ func Handler() http.Handler {
 // Has reports whether the URL path p names one of the UI's files ("/"
 // naming the page), so that the HTTP server can tell an asset from one of
 // the UI's own routes.
+// @spec-link [[module_webui]]
 func Has(p string) bool {
 	name, ok := fileName(p)
 	if !ok {
@@ -58,6 +58,7 @@ func fileName(p string) (string, bool) {
 	return name, true
 }
 
+// @spec-link [[module_webui]]
 func serveFile(w http.ResponseWriter, r *http.Request) {
 	name, ok := fileName(r.URL.Path)
 	if !ok {

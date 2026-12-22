@@ -5,8 +5,6 @@ package market
 // back_edges sections write, and the check of the pushes offers started
 // against the offers read after them.
 //
-// @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_marketing_push_state]]
 
 import (
 	"math"
@@ -54,6 +52,8 @@ func (ps *pushes) checkOffers(d *decoder, tick int64) {
 // encode writes each segment's customers won from pushes, then the running
 // pushes, length-prefixed, each its origin (kind, index, occurrence),
 // segment, start tick, accumulator, E_p and XE_p.
+// @spec-link [[specification_sim_market_front]]
+// @spec-link [[specification_marketing_push_state]]
 func (ps *pushes) encode(e *encoder) {
 	for i := range ps.segs.Len() {
 		e.Int(ps.segs.seg(i).WonPush())
@@ -71,6 +71,8 @@ func (ps *pushes) encode(e *encoder) {
 	}
 }
 
+// @spec-link [[specification_sim_market_front]]
+// @spec-link [[specification_marketing_push_state]]
 func (ps *pushes) decode(d *decoder, tick int64) {
 	if !ps.decodeWonPush(d) {
 		return
@@ -107,6 +109,7 @@ func (ps *pushes) decodeWonPush(d *decoder) bool {
 // decodePush reads the next running push, in a state at tick tick: started
 // by its origin on its segment, running, its accumulator and integrals in
 // range, after the pushes read before it in start order.
+// @spec-link [[specification_marketing_push_state]]
 func (ps *pushes) decodePush(d *decoder, tick int64) (push, bool) {
 	var p push
 	p.origin.kind = PushOriginKind(d.Enum(uint8(OriginOffer)+1, "push origin"))

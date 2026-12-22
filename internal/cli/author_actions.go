@@ -1,6 +1,5 @@
 package cli
 
-// @spec-link [[api_author_commands]]
 // @spec-link [[req_player_cli]]
 
 import (
@@ -15,6 +14,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
+// @spec-link [[api_author_commands]]
 var authorActionsCommand = command{
 	group:   "author",
 	name:    "actions",
@@ -23,6 +23,7 @@ var authorActionsCommand = command{
 	run:     runAuthorActions,
 }
 
+// @spec-link [[api_author_commands]]
 func runAuthorActions(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	asJSON := fs.Bool("json", false, "print the actions listing instead of short text")
@@ -43,6 +44,7 @@ func runAuthorActions(c command, args []string, e *env) int {
 // writeActions prints the action listing in short text: each entry's
 // label, its parameters' choices with each option's figures, and a repair
 // ticket's supplier, expected-by instant and cost.
+// @spec-link [[api_author_commands]]
 func writeActions(w io.Writer, l avail.Listing) {
 	fmt.Fprintf(w, "actions at tick %d:\n", l.Tick)
 	for _, act := range l.Actions {

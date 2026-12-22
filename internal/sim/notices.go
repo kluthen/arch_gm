@@ -1,7 +1,5 @@
 package sim
 
-// @spec-link [[entity_notice]]
-// @spec-link [[rule_notice_kinds]]
 // @spec-link [[rule_box_changes_unannounced]]
 // @spec-link [[rule_churn_counted_by_cause]]
 
@@ -40,6 +38,7 @@ const (
 
 // NoticeKinds lists the notice kinds the simulation emits, in the order of
 // MS §11.7, then v0.3's.
+// @spec-link [[rule_notice_kinds]]
 var NoticeKinds = []NoticeKind{
 	NoticeGameStarted, NoticeCustomersLost, NoticeCustomersWon, NoticeBilling, NoticeActionStarted,
 	NoticeActionCompleted, NoticeObjectiveMet, NoticeObjectiveFailed, NoticeGameEnded,
@@ -64,6 +63,7 @@ type (
 	// Field is one of a notice's fields: its name and its value as text.
 	Field = notice.Field
 	// Notice is a player-visible, tick-stamped message (entity_notice).
+	// @spec-link [[entity_notice]]
 	Notice = notice.Notice
 )
 
@@ -82,6 +82,7 @@ const (
 
 // TakeNotices returns the notices emitted since the last call, in emission
 // order, and empties the outbox.
+// @spec-link [[entity_notice]]
 func (g *Game) TakeNotices() []Notice { return g.outbox.Take() }
 
 func intText(v int64) string { return strconv.FormatInt(v, 10) }

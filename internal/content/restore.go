@@ -1,10 +1,6 @@
 package content
 
-// @spec-link [[rule_restore_button]]
-// @spec-link [[rule_restore_modes]]
-// @spec-link [[rule_restore_test]]
 // @spec-link [[specification_sim_restore]]
-// @spec-link [[rule_bringing_a_box_back]]
 // @spec-link [[specification_sim_recovery_record]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
@@ -27,14 +23,19 @@ func (restore) Available(bool) bool { return true }
 func (restore) OnData() {}
 
 // Apply starts the restore, or fails the action with the reason.
+// @spec-link [[rule_restore_button]]
 func (restore) Apply(g registry.Game, box int, p registry.Block) { g.Restore(box, p) }
 
 // Refuse is the state's refusal of the restore, as the simulation checks
 // it: box_down, restore_running, hardware_work and no_room on their path.
+// @spec-link [[rule_restore_button]]
 func (restore) Refuse(v registry.StateView, box int, p registry.Block) *registry.Refusal {
 	return v.CheckRestore(box, p)
 }
 
+// @spec-link [[rule_restore_modes]]
+// @spec-link [[rule_restore_test]]
+// @spec-link [[rule_bringing_a_box_back]]
 func restoreEntry() registry.Entry[registry.Action] {
 	return registry.Entry[registry.Action]{
 		Name: "restore",

@@ -1,4 +1,3 @@
-// @spec-link [[specification_sim_losses]]
 // @spec-link [[rule_loss_shock_on_customers]]
 
 // Package customers holds the customer segments (MS §8, §11.2): a segment's
@@ -8,12 +7,7 @@
 // parameters.
 package customers
 
-// @spec-link [[module_customer_segment]]
-// @spec-link [[entity_customer_minute_inputs]]
 // @spec-link [[req_customer_model]]
-// @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[rule_slow_layers_read_minute_integrals]]
-// @spec-link [[rule_remembered_satisfaction]]
 
 import (
 	"time"
@@ -33,6 +27,9 @@ const MinTraffic = 1e-9
 // MinuteInputs is what the customer model reads at the end of each minute,
 // the flow's integrals over its sixty ticks (MS §7.4). The simulation fills
 // it; a later input is a new field, read by the models that need it.
+// @spec-link [[specification_sim_losses]]
+// @spec-link [[entity_customer_minute_inputs]]
+// @spec-link [[rule_slow_layers_read_minute_integrals]]
 type MinuteInputs struct {
 	E    float64 // offered requests
 	XE   float64 // request-weighted Apdex sum
@@ -48,6 +45,7 @@ type MinuteInputs struct {
 }
 
 // HasTraffic reports whether anyone used the service in the minute.
+// @spec-link [[entity_customer_minute_inputs]]
 func (in MinuteInputs) HasTraffic() bool { return in.E >= MinTraffic }
 
 // Apdex is the minute's Apdex as customers felt it, XE / E. Meaningful only
@@ -84,6 +82,7 @@ type State struct {
 
 // Models is a segment's model for each trait with behaviour. The journey
 // and the billing are data the flow and the ledger read.
+// @spec-link [[rule_segment_traits_are_models]]
 type Models struct {
 	Activity     Activity
 	Satisfaction Satisfaction
@@ -93,6 +92,7 @@ type Models struct {
 
 // Segment is one customer segment: its state, its fixed UTC offset and its
 // trait models.
+// @spec-link [[module_customer_segment]]
 type Segment struct {
 	ID        string
 	UTCOffset int // minutes east of UTC
@@ -123,6 +123,7 @@ func New(id string, initialCustomers int64, utcOffset int, m Models) *Segment {
 // Recall sets the remembered satisfaction from the rest of the state, as
 // the satisfaction model reads it: at the start, and once a state is
 // restored.
+// @spec-link [[rule_remembered_satisfaction]]
 func (s *Segment) Recall() {
 	s.Remembered = s.models.Satisfaction.Remembered(&s.State)
 }
@@ -142,6 +143,7 @@ type MinuteResult struct {
 // Minute runs the customer model at the end of the minute that tick ends:
 // satisfaction, then churn, then acquisition. Customers won count from the
 // next tick. A non-finite result is a bug and ends the run.
+// @spec-link [[module_customer_segment]]
 func (s *Segment) Minute(tick int64, in MinuteInputs) (MinuteResult, error) {
 	s.SatisfactionMinute(in)
 	lost := s.ChurnMinute(in)

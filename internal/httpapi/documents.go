@@ -1,11 +1,7 @@
 package httpapi
 
-// @spec-link [[api_http_server]]
 // @spec-link [[req_http_api]]
 // @spec-link [[api_author_commands]]
-// @spec-link [[rule_games_listing_fields]]
-// @spec-link [[rule_journals_resume_exactly]]
-// @spec-link [[rule_alerts_listing_fields]]
 
 import (
 	"encoding/json"
@@ -24,6 +20,7 @@ import (
 // and archgm schema api describes them all. Every document carries "api".
 
 // API is the API's version, the engine API's.
+// @spec-link [[api_http_server]]
 const API = session.API
 
 // GameRef is a game named in a response: POST /v1/games's and DELETE
@@ -40,6 +37,7 @@ type Listing struct {
 }
 
 // GameEntry is a game in the listing.
+// @spec-link [[rule_games_listing_fields]]
 type GameEntry struct {
 	ID       string      `json:"id"`
 	Scenario ScenarioRef `json:"scenario"`
@@ -55,6 +53,7 @@ type GameEntry struct {
 // CreatedLayout is the games listing's creation time: RFC 3339, UTC, to
 // the nanosecond, so the times of games created in one second still order
 // them.
+// @spec-link [[rule_games_listing_fields]]
 const CreatedLayout = "2006-01-02T15:04:05.000000000Z"
 
 // ScenarioRef is a scenario named in the listing.
@@ -147,6 +146,7 @@ func (d AlertsDocument) Rules() []view.Alert {
 // rule, rule, condition and state, then its condition's parts, whether
 // its alert is acknowledged, the observable's value now and since when
 // the alert is in its state.
+// @spec-link [[rule_alerts_listing_fields]]
 type AlertRule struct {
 	view.Alert
 	Observable   string `json:"observable"`
@@ -231,6 +231,7 @@ func (tl Timeline) At(tick int64) string {
 }
 
 // NoticeEntries are the notices emitted at or after tick since.
+// @spec-link [[rule_journals_resume_exactly]]
 func NoticeEntries(s *session.Session, tl Timeline, since int64) []NoticeEntry {
 	out := []NoticeEntry{}
 	first := s.NoticesFirst(since)
@@ -247,6 +248,7 @@ func Notices(s *session.Session, tl Timeline, since int64) NoticesDocument {
 }
 
 // Ledger is the ledger journal from tick since.
+// @spec-link [[rule_journals_resume_exactly]]
 func Ledger(s *session.Session, tl Timeline, since int64) LedgerDocument {
 	out := []LedgerEntry{}
 	first := s.LedgerFirst(since)
@@ -258,6 +260,7 @@ func Ledger(s *session.Session, tl Timeline, since int64) LedgerDocument {
 }
 
 // AlertLog is the alert log from tick since.
+// @spec-link [[rule_journals_resume_exactly]]
 func AlertLog(s *session.Session, tl Timeline, since int64) AlertLogDocument {
 	out := []AlertEntry{}
 	first := s.AlertLogFirst(since)
@@ -270,6 +273,7 @@ func AlertLog(s *session.Session, tl Timeline, since int64) AlertLogDocument {
 
 // AlertLimit is the alert rules a game holds at most
 // (rule_alerts_listing_fields).
+// @spec-link [[rule_alerts_listing_fields]]
 const AlertLimit = 32
 
 // Alerts is the alert rules in view v, each read from the session: its
@@ -278,6 +282,7 @@ const AlertLimit = 32
 // name is not in v), and since when the alert is in
 // its state: the tick of the rule's last change in the alert log, or of
 // its setting when its alert has not changed since.
+// @spec-link [[rule_alerts_listing_fields]]
 func Alerts(s *session.Session, v view.View) AlertsDocument {
 	tl := TimelineOf(s)
 	since := map[string]int64{}

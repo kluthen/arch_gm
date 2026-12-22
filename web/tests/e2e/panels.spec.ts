@@ -7,12 +7,6 @@
 // Customers tab at that segment. Each screen is scanned with axe; the
 // fixtures fail any test whose page reports a Content-Security-Policy
 // violation.
-// @test-link [[rule_player_view_costs_block]]
-// @test-link [[rule_ui_holds_no_rule]]
-// @test-link [[rule_ui_reads_player_view_only]]
-// @test-link [[rule_business_observables_history]]
-// @test-link [[req_ui_game_screen]]
-// @test-link [[ui_game_screen_regions]]
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import type { Ledger, State } from "../../src/api/types.gen";
 import { expect, expectAccessible, test } from "./fixtures";
@@ -64,11 +58,15 @@ async function scan(page: Page): Promise<void> {
 }
 
 /** No word of the screen names satisfaction: it is hidden, as in the API. */
+// @test-link [[rule_ui_reads_player_view_only]]
 async function expectNoSatisfaction(page: Page): Promise<void> {
   expect(await page.locator("body").innerText()).not.toMatch(/satisf/i);
 }
 
 test.describe("the Costs tab", () => {
+  // @test-link [[rule_player_view_costs_block]]
+  // @test-link [[rule_ui_holds_no_rule]]
+  // @test-link [[ui_game_screen_regions]]
   test("shows the costs block as sent, the selected box marked, and an empty ledger", async ({
     page,
   }) => {
@@ -194,6 +192,9 @@ test.describe("the Costs tab", () => {
 });
 
 test.describe("the Customers tab", () => {
+  // @test-link [[rule_ui_holds_no_rule]]
+  // @test-link [[rule_business_observables_history]]
+  // @test-link [[req_ui_game_screen]]
   test("shows customers, segments, MRR, cash and the overdraft as sent", async ({ page }) => {
     await start(page, "ui-quiet");
     await tab(page, "Customers").click();
@@ -263,6 +264,7 @@ test.describe("the Customers tab", () => {
     await expect(figure(page, "customers")).toHaveText(String(after.customers));
   });
 
+  // @test-link [[ui_game_screen_regions]]
   test("opens at the segment clicked on the map", async ({ page }) => {
     await start(page, "ui-quiet");
     await tab(page, "Costs").click();

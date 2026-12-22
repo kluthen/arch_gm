@@ -1,8 +1,5 @@
 package content
 
-// @spec-link [[rule_power_cut_event]]
-// @spec-link [[rule_event_declares_felt_or_unnoticed]]
-// @spec-link [[rule_event_target_and_expect_by_kind]]
 // @spec-link [[api_hardware_game_surface]]
 // @spec-link [[rule_box_changes_unannounced]]
 
@@ -12,17 +9,22 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // power for its duration.
 type powerCut struct{}
 
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (powerCut) Target() registry.TargetKind { return registry.TargetSite }
 
+// @spec-link [[rule_event_declares_felt_or_unnoticed]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (powerCut) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire cuts the site's power; a cut during a cut has an effect only when
 // it ends later.
+// @spec-link [[rule_power_cut_event]]
 func (powerCut) Fire(g registry.Game, site int, p registry.Block) bool {
 	return g.CutPower(site, value(p, paramDuration, registry.DurationOrRange).Range)
 }
 
 // durationParam is a power cut's or a network outage's duration.
+// @spec-link [[rule_power_cut_event]]
 func durationParam(doc string) registry.Param {
 	return registry.Param{Name: paramDuration, Type: registry.DurationOrRange, Unit: "s", Min: "1m", Max: "7d", Required: true, Doc: doc}
 }

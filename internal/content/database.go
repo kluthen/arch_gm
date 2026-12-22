@@ -1,7 +1,6 @@
 package content
 
 // @spec-link [[req_simplest_catalogue]]
-// @spec-link [[module_content]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -30,6 +29,7 @@ func reinstallTime() registry.Param {
 }
 
 // database is the component `database` (MS §11.1).
+// @spec-link [[module_content]]
 func database() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Name: "database",

@@ -1,10 +1,5 @@
 package sim
 
-// @spec-link [[specification_state_encoding]]
-// @spec-link [[rule_daily_state_checkpoints]]
-// @spec-link [[specification_state_optional_sections]]
-// @spec-link [[rule_state_encoded_only_when_present]]
-
 import (
 	"crypto/sha256"
 	"encoding/hex"
@@ -49,6 +44,7 @@ type optionalSection struct {
 // fixed registration order. A change that adds state registers its section
 // at the end of the list, never elsewhere, so the sections already there
 // keep their place.
+// @spec-link [[specification_state_optional_sections]]
 var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection,
 	backgroundSection, conditionalSection, signalsSection, accountsSection, pushesSection, sinceSection, invoicesSection,
 	offersSection, availabilitySection, pushLostSection, hardwareSection, gatesSection, backEdgesSection, workloadsSection,
@@ -56,6 +52,8 @@ var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection,
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.
+// @spec-link [[specification_state_optional_sections]]
+// @spec-link [[rule_state_encoded_only_when_present]]
 func buildOptional(g *Game) {
 	for _, sec := range optionalSections {
 		if sec.present(g.sc) || (sec.presentIn != nil && sec.presentIn(g)) {
@@ -78,12 +76,16 @@ func (g *Game) Encode() []byte {
 
 // Hash is the state hash: sha256: then the SHA-256 of the encoding in 64
 // lowercase hexadecimal digits.
+// @spec-link [[specification_state_encoding]]
+// @spec-link [[rule_daily_state_checkpoints]]
 func (g *Game) Hash() string {
 	g.encode()
 	sum := sha256.Sum256(g.enc.Bytes())
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
+// @spec-link [[specification_state_encoding]]
+// @spec-link [[rule_state_encoded_only_when_present]]
 func (g *Game) encode() {
 	e := &g.enc
 	e.Reset()

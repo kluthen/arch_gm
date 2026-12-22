@@ -22,7 +22,6 @@
 // @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_unavailable_actions_absent]]
 // @spec-link [[rule_resize_price_shown_first]]
-// @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_no_data_never_looks_like_zero]]
@@ -112,6 +111,7 @@ function onEscape(event: KeyboardEvent): void {
   deselect();
 }
 
+// @spec-link [[rule_ui_holds_no_rule]]
 const rulesLine = computed(() => {
   const all = rules.value;
   if (all.length === 0) return null;

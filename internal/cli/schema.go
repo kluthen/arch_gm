@@ -1,9 +1,7 @@
 package cli
 
-// @spec-link [[module_cli_commands]]
 // @spec-link [[api_http_server]]
 // @spec-link [[req_headless_tools]]
-// @spec-link [[rule_scenario_schema_generated]]
 // @spec-link [[entity_save_document]]
 // @spec-link [[entity_validation_report]]
 // @spec-link [[specification_state_stream]]
@@ -23,6 +21,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/validate"
 )
 
+// @spec-link [[module_cli_commands]]
 var schemaCommand = command{
 	name:    "schema",
 	usage:   "<api|scenario|save|stream|validation-report>",
@@ -31,6 +30,7 @@ var schemaCommand = command{
 }
 
 // schemas are the documents archgm schema prints, by name.
+// @spec-link [[rule_scenario_schema_generated]]
 var schemas = map[string]func(*registry.Set) ([]byte, error){
 	"api":               httpapi.Schema,
 	"scenario":          scenario.Schema,
@@ -39,6 +39,7 @@ var schemas = map[string]func(*registry.Set) ([]byte, error){
 	"validation-report": func(*registry.Set) ([]byte, error) { return validate.Schema() },
 }
 
+// @spec-link [[module_cli_commands]]
 func runSchema(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	if err := fs.Parse(args); err != nil {

@@ -1,9 +1,6 @@
 package content
 
 // @spec-link [[rule_ledger_append_only]]
-// @spec-link [[rule_new_ledger_entry_kinds]]
-// @spec-link [[module_content]]
-// @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -18,6 +15,9 @@ type ledgerEntryKind struct{}
 // @spec-link [[rule_cloud_storage_billing]]
 // @spec-link [[rule_egress_charged]]
 // @spec-link [[rule_removable_media_and_courier]]
+// @spec-link [[rule_new_ledger_entry_kinds]]
+// @spec-link [[module_content]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 	const (
 		whenToUse = "The engine books it; a scenario never names it."

@@ -11,9 +11,6 @@
 // unpressed and unavailable, with the reason as its tip and description
 // (motion.md, Reduced Motion). It changes nothing in the game, so it is
 // there in every mode. The legend lists what the map shows and nothing else.
-// @spec-link [[rule_dots_decorative_until_monitored]]
-// @spec-link [[rule_on_screen_definitions_from_lexicon]]
-// @spec-link [[specification_ui_map_layout_inputs]]
 import { messages } from "../../messages";
 import type { MapViewName } from "../../gameScreen";
 import ControlTip from "../ControlTip.vue";
@@ -46,6 +43,9 @@ const emit = defineEmits<{
 const k = messages.map.key;
 </script>
 
+<!-- @spec-link [[rule_dots_decorative_until_monitored]] -->
+<!-- @spec-link [[rule_on_screen_definitions_from_lexicon]] -->
+<!-- @spec-link [[specification_ui_map_layout_inputs]] -->
 <template>
   <div class="map-key map-bar">
     <p v-if="view === 'lanes'" class="map-bar-legend">

@@ -1,8 +1,6 @@
 // Acknowledging an alert, and the "acknowledged" test: the one request
 // flow every alert slot uses (strip, speed popover, dialogs), and the one
 // reading of a rule's state.
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import { onBeforeUnmount, ref, type Ref } from "vue";
 import * as api from "./api/client";
 import { Unreachable, requestError } from "./api/client";
@@ -15,9 +13,11 @@ import type { GameStore } from "./stores/game";
 type RuleState = { readonly state: string; readonly acknowledged: boolean };
 
 /** A rule firing that nobody has acknowledged: the server's own flag, read. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export const isUnacknowledged = (r: RuleState): boolean => r.state === "firing" && !r.acknowledged;
 
 /** A rule acknowledged: its state, or the firing flag the server sets. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export const isAcknowledged = (r: RuleState): boolean =>
   r.state === "acknowledged" || r.acknowledged;
 
@@ -66,6 +66,7 @@ export interface Acknowledging {
  * reconnecting, a lost request told once the rules are read again, any other
  * refusal in words under the row.
  */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 export function useAcknowledge(
   screen: { model: { id: string }; store: GameStore },
   reconnecting: () => boolean,

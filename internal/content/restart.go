@@ -1,10 +1,5 @@
 package content
 
-// @spec-link [[rule_restart_action]]
-// @spec-link [[rule_restart_on_a_site_box]]
-// @spec-link [[api_registry_entry_interfaces]]
-// @spec-link [[api_entry_state_access]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // restart is the action `restart` (MS §11.3).
@@ -17,17 +12,23 @@ var _ registry.RecoveryExcluded = restart{}
 // restoring (MS v0.5 §15.5).
 //
 // @spec-link [[rule_encrypted_box_cannot_run]]
+// @spec-link [[rule_restart_action]]
 func (restart) NotOnRecovery() {}
 
 // Available when no restart or resize of the player's is in progress on the
 // box, whatever else its state: up, down and restarting after running out
 // of memory look the same to the player.
+// @spec-link [[api_registry_entry_interfaces]]
 func (restart) Available(ownActionInProgress bool) bool { return !ownActionInProgress }
 
 // Apply puts the box restarting for its boot time; it comes up with an
 // empty backlog. An out-of-memory restart or an auto-recovery under way is
 // replaced. A site box that does not answer the player is left as it is,
 // the action failed as unreachable whatever the cause.
+// @spec-link [[rule_restart_action]]
+// @spec-link [[rule_restart_on_a_site_box]]
+// @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[api_entry_state_access]]
 func (restart) Apply(g registry.Game, box int, _ registry.Block) {
 	if !g.Answers(box) {
 		g.ActionFailed(box, registry.ReasonUnreachable)

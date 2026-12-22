@@ -3,9 +3,6 @@
 // progress, a refusal and the control that sent it, and the focus moves
 // between them. BoxTab.vue builds it once and provides it; each part reads it.
 // Code moved from BoxTab.vue with its logic unchanged; the UI holds no rule.
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[ui_game_screen_regions]]
 import { computed, inject, nextTick, provide, ref, useId, watch } from "vue";
 import type { InjectionKey, Ref } from "vue";
@@ -42,6 +39,7 @@ export function elRef(target: Ref<HTMLElement | null>): (el: unknown) => void {
 type Screen = ReturnType<typeof useGameScreen>;
 
 /** The selected box, and the figures every part reads from it. */
+// @spec-link [[rule_ui_holds_no_rule]]
 function useSelection(screen: Screen) {
   const { model, mode } = screen;
   // --- The box ----------------------------------------------------------------------
@@ -216,6 +214,8 @@ function useHardware({ boxId, state }: Selection) {
 }
 
 /** The listing's entries, a refusal, and the focus between them; the resize dialog's state. */
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 function useActions(
   screen: Screen,
   id: string,

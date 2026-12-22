@@ -1,8 +1,6 @@
 package scenario
 
 // @spec-link [[specification_scenario_policies]]
-// @spec-link [[rule_policy_targets]]
-// @spec-link [[rule_policy_kinds]]
 
 import (
 	"slices"
@@ -78,6 +76,7 @@ func (s *Scenario) PolicyChoices(reg *registry.Set, policies []PolicyRef) []Poli
 	return out
 }
 
+// @spec-link [[rule_policy_kinds]]
 func (w policyWorld) choice(what string, policies []PolicyRef) PolicyChoice {
 	c := PolicyChoice{What: what, Source: w.follow(what), Kinds: []string{registry.PolicyFull}, Methods: []string{registry.MethodImage}}
 	if prefix, _, _ := registry.SplitRef(what, registry.WhatData); prefix != "" {
@@ -100,6 +99,7 @@ func (w policyWorld) choice(what string, policies []PolicyRef) PolicyChoice {
 // targets are the targets set_policy accepts, in the design's order: object
 // storage boxes, database boxes other than the source (own), the source's
 // own box, then removable.<box> for every site box.
+// @spec-link [[rule_policy_targets]]
 func (w policyWorld) targets(own int) []string {
 	var stores, databases []string
 	for i, b := range w.s.Architecture.Boxes {

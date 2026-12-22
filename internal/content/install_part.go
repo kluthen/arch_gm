@@ -1,11 +1,6 @@
 package content
 
-// @spec-link [[rule_install_part_action]]
-// @spec-link [[rule_who_acts_on_a_repair]]
 // @spec-link [[specification_spares_and_orders_state]]
-// @spec-link [[api_hardware_action_entries]]
-// @spec-link [[api_hardware_listing_options]]
-// @spec-link [[rule_listing_target_kind]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -27,11 +22,14 @@ func (installPart) Apply(registry.Game, int, registry.Block) {
 }
 
 // Targets are a box (a power supply) and a site (a switch, a UPS, a line).
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[rule_listing_target_kind]]
 func (installPart) Targets() []registry.TargetKind {
 	return []registry.TargetKind{registry.TargetBox, registry.TargetSite}
 }
 
 // AvailableOn a box or a site with a model to install in a free place.
+// @spec-link [[api_hardware_action_entries]]
 func (a installPart) AvailableOn(v registry.HardwareView, kind registry.TargetKind, target int) bool {
 	return len(a.ModelChoices(v, kind, target)) > 0
 }
@@ -45,6 +43,8 @@ func (a installPart) AvailableOn(v registry.HardwareView, kind registry.TargetKi
 //
 // @spec-link [[specification_part_kind_enclosure]]
 // @spec-link [[specification_part_kind_removable_disk]]
+// @spec-link [[rule_install_part_action]]
+// @spec-link [[api_hardware_listing_options]]
 func (installPart) ModelChoices(v registry.HardwareView, kind registry.TargetKind, target int) []registry.ModelChoice {
 	site := v.SiteOf(kind, target)
 	if site < 0 {
@@ -68,6 +68,7 @@ func (installPart) ModelChoices(v registry.HardwareView, kind registry.TargetKin
 
 // HandsFree for a line: its provider installs it, and a by given with it
 // is refused (invalid_params), on every site.
+// @spec-link [[rule_who_acts_on_a_repair]]
 func (installPart) HandsFree(v registry.HardwareView, p registry.Block) bool {
 	return isLine(v, p[registry.ParamModel].Text)
 }
@@ -85,6 +86,8 @@ func isLine(v registry.HardwareView, model string) bool {
 
 // ApplyOn installs the spare, by the doer the simulation resolved, or
 // subscribes the line, which the simulation hands over with no doer.
+// @spec-link [[rule_install_part_action]]
+// @spec-link [[api_hardware_action_entries]]
 func (installPart) ApplyOn(g registry.Game, kind registry.TargetKind, target int, p registry.Block) {
 	model := p[registry.ParamModel].Text
 	if _, hands := p[registry.ParamBy]; !hands {

@@ -3,8 +3,6 @@ package sim
 // The back_edges section: the coordinator's list of its four parts
 // (MS v0.5.2 §11.2), traffic's and the market's in turn.
 //
-// @spec-link [[specification_state_back_edges_section]]
-// @spec-link [[rule_circular_dependencies]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -20,6 +18,8 @@ import (
 // journeys' back edges, 0 at its start; then each workload's back edges,
 // in scenario then step order. The values are traffic's, its groups in
 // that order.
+// @spec-link [[specification_state_back_edges_section]]
+// @spec-link [[rule_circular_dependencies]]
 var backEdgesSection = &optionalSection{
 	name: "back_edges",
 	present: func(s *scenario.Scenario) bool {

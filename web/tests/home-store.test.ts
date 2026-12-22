@@ -1,5 +1,4 @@
 // The home store (chunk 6b).
-// @test-link [[entity_ui_home_store]]
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameSummary } from "../src/api/client";
 import type { Listing, Scenarios } from "../src/api/types.gen";
@@ -46,6 +45,7 @@ afterEach(() => {
 });
 
 describe("the home store", () => {
+  // @test-link [[entity_ui_home_store]]
   it("orders games being played, then waiting, then ended; latest created first, then id", () => {
     const games = [
       game("e", "ended", "05"),
@@ -57,6 +57,7 @@ describe("the home store", () => {
     expect([...games].sort(byHomeOrder).map((g) => g.id)).toEqual(["r3", "r1", "r2", "s", "e"]);
   });
 
+  // @test-link [[entity_ui_home_store]]
   it("reads the games every 5 seconds while visible, never while hidden", async () => {
     const { store, page, listGames, listScenarios } = home([]);
     store.enter();
@@ -78,6 +79,7 @@ describe("the home store", () => {
     expect(listGames).toHaveBeenCalledTimes(5);
   });
 
+  // @test-link [[entity_ui_home_store]]
   it("replaces games in place by id, and keeps them when a read fails", async () => {
     const { store, listGames } = home([
       [game("a", "running", "01"), game("b", "stopped", "02")],

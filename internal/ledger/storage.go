@@ -1,6 +1,5 @@
 package ledger
 
-// @spec-link [[rule_cloud_storage_billing]]
 // @spec-link [[specification_state_data_section]]
 
 import (
@@ -27,6 +26,7 @@ type StorageBill struct {
 // storage books one storage entry per bill, in the order given: the
 // month's mean stored size, its GB-days over the days of the month just
 // ended, times the price, rounded down to the micro-unit.
+// @spec-link [[rule_cloud_storage_billing]]
 func (l *Ledger) storage(tick int64, bills []StorageBill) {
 	days := float64(l.monthSeconds(tick-1) / secondsPerDay)
 	for _, b := range bills {
@@ -40,6 +40,7 @@ func (l *Ledger) storage(tick int64, bills []StorageBill) {
 // storageCharge is mean GB at the price per GB-month, rounded down to the
 // micro-unit. It panics on a figure negative or not finite, or past the
 // int64 range, which the scenario's ranges keep far away.
+// @spec-link [[rule_cloud_storage_billing]]
 func storageCharge(meanGB float64, price money.Amount) money.Amount {
 	c := math.Floor(meanGB * float64(price))
 	if math.IsNaN(c) || c < 0 || c >= math.MaxInt64 {

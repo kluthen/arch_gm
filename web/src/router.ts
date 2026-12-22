@@ -3,7 +3,6 @@
 // and followed by Back and Forward. The server answers any path outside
 // /v1/ that names none of the UI's files with the UI's page, so the path
 // in the address bar is always the one to show.
-// @spec-link [[ui_app_routes]]
 import { readonly, shallowReactive, type Component } from "vue";
 import BriefingView from "./views/BriefingView.vue";
 import GameView from "./views/GameView.vue";
@@ -47,6 +46,7 @@ function segment(raw: string | undefined): string | null {
 }
 
 /** The route a path names: /, /scenarios/{id}, /games/{id}, /games/{id}/result. */
+// @spec-link [[ui_app_routes]]
 export function matchPath(pathname: string): Route {
   if (pathname === "/") {
     return { name: "home" };
@@ -148,6 +148,7 @@ export function navigate(path: string, options: { replace?: boolean } = {}): voi
 }
 
 /** Back and Forward: the address bar has moved; the page follows once the guard ran. */
+// @spec-link [[ui_app_routes]]
 function popped(): void {
   guarded(follow);
 }
@@ -183,6 +184,7 @@ export function startRouter(): () => void {
  * refusal: every request from this address would be refused, so nothing
  * is tried again.
  */
+// @spec-link [[ui_app_routes]]
 export function showWrongAddress(): void {
   state.wrongAddress = true;
 }

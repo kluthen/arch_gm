@@ -4,9 +4,6 @@
 // uses math/rand or any system random source.
 package rng
 
-// @spec-link [[module_rng]]
-// @spec-link [[rule_seeded_random_streams]]
-
 import (
 	"hash/fnv"
 	"math/bits"
@@ -22,6 +19,8 @@ type Stream struct {
 // draw) under the scenario's seed: its state is the first four outputs of
 // SplitMix64 seeded with seed XOR FNV-1a-64(key). SplitMix64's output is a
 // bijection of its counter, so the four words are never all zero.
+// @spec-link [[module_rng]]
+// @spec-link [[rule_seeded_random_streams]]
 func New(seed uint64, key string) *Stream {
 	sm := seed ^ fnv1a64(key)
 	var st Stream
@@ -50,6 +49,7 @@ func splitMix64(state *uint64) uint64 {
 
 // Uint64 returns the stream's next 64-bit output (Blackman and Vigna's
 // xoshiro256starstar.c).
+// @spec-link [[module_rng]]
 func (st *Stream) Uint64() uint64 {
 	s := &st.s
 	result := bits.RotateLeft64(s[1]*5, 7) * 9
@@ -72,6 +72,7 @@ func (st *Stream) Uint64n(n uint64) uint64 {
 	return bounded(st.Uint64, n)
 }
 
+// @spec-link [[module_rng]]
 func bounded(next func() uint64, n uint64) uint64 {
 	if n == 0 {
 		panic("rng: Uint64n(0)")

@@ -5,9 +5,6 @@
 // created, unless another client joined it first (already_joined), so no
 // game is left behind. Each request is sent once; the words and the move
 // that follow are the screen's.
-// @spec-link [[rule_game_created_only_on_start]]
-// @spec-link [[rule_tab_holds_its_game_by_lease]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 import * as api from "./api/client";
 import { ApiError, requestError } from "./api/client";
 import { keepLease } from "./api/stream";
@@ -49,6 +46,7 @@ export type StartOutcome =
   | { kind: "left-behind"; game: string; error?: ApiError };
 
 /** Keeps the lease a join with a lease answered. */
+// @spec-link [[rule_tab_holds_its_game_by_lease]]
 function keep(status: GameStatus, requests: StartRequests): void {
   if (status.lease !== undefined) {
     requests.keepLease(status.id, status.lease);
@@ -57,6 +55,8 @@ function keep(status: GameStatus, requests: StartRequests): void {
 }
 
 /** Creates a game of the scenario and joins it with a lease. */
+// @spec-link [[rule_game_created_only_on_start]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 export async function startGame(
   scenario: string,
   requests: StartRequests = defaults,
@@ -101,6 +101,7 @@ export type ResumeOutcome =
   | { kind: "unreachable" };
 
 /** Joins a waiting game with a lease, from home's Resume. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 export async function resumeGame(
   game: string,
   requests: StartRequests = defaults,

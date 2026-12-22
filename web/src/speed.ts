@@ -5,10 +5,6 @@
 // state and the speed messages list, less any whose alert message has
 // since ended its hold; the UI never decides on its own that an alert
 // holds the speed.
-// @spec-link [[rule_held_speeds_shown_held]]
-// @spec-link [[rule_speed_ladder]]
-// @spec-link [[rule_offer_drops_speed_to_x1]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import { reactive, readonly } from "vue";
 import type { StreamMessage } from "./api/types.gen";
 import { gameInstant, shortTime } from "./format";
@@ -16,6 +12,7 @@ import { fill, messages } from "./messages";
 import type { GameModel, GameStore } from "./stores/game";
 
 /** The ladder's targets, as the server writes them, slowest first. */
+// @spec-link [[rule_speed_ladder]]
 export const LADDER = ["1", "10", "100", "1000", "10000"] as const;
 export type LadderTarget = (typeof LADDER)[number];
 
@@ -28,6 +25,7 @@ const LADDER_RATE: Readonly<Record<LadderTarget, number>> = {
   "10000": 10000,
 };
 
+// @spec-link [[rule_speed_ladder]]
 export function isLadder(target: string | null): target is LadderTarget {
   return target !== null && (LADDER as readonly string[]).includes(target);
 }
@@ -127,6 +125,8 @@ export class SpeedTracker {
     return this.store.model;
   }
 
+  // @spec-link [[rule_held_speeds_shown_held]]
+  // @spec-link [[rule_ui_holds_no_rule]]
   private stateRead(): void {
     const state = this.game.state;
     if (state === null) return;
@@ -168,6 +168,7 @@ export class SpeedTracker {
     }
   }
 
+  // @spec-link [[rule_offer_drops_speed_to_x1]]
   private speed(m: StreamMessage & { type: "speed" }): void {
     const before = this.model.target;
     const heldBefore = this.model.held;
@@ -222,6 +223,7 @@ export class SpeedTracker {
     return rows.at(-1)?.time ?? null;
   }
 
+  // @spec-link [[rule_held_speeds_shown_held]]
   private holdEnded(rule: string, how: string, time: string): void {
     const at = this.model.held.indexOf(rule);
     const releasedNow = at >= 0;

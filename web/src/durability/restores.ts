@@ -1,7 +1,5 @@
 // Restores, copies and carried media (screens/box-details, Backups; screens/backup-policy), split from the
 // durability slice. Every figure is the server's; nothing here computes one.
-// @spec-link [[specification_ui_v05_durability_slices]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import type { Actions, State } from "../api/types.gen";
 import { shortTime } from "../format";
 import { boxLabel, boxOf } from "../boxes";
@@ -29,6 +27,7 @@ export type OfferedWhat = RestoreOffer["whats"][number];
 export type OfferedCopy = OfferedWhat["copies"][number];
 
 /** The listing's restore entry on a box; undefined when not offered. */
+// @spec-link [[specification_ui_v05_durability_slices]]
 export function restoreEntry(listing: Actions | null, box: string): PolicyEntry | undefined {
   return listing?.actions.find(
     (a) =>
@@ -91,6 +90,7 @@ export function copyChip(
  * test of its policy that the outcomes keep: the server's figure, never
  * worked out here; null when the outcomes no longer hold it.
  */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function provedTime(view: View, c: { policy: string; what: string }): string | null {
   const outcomes = view.durability?.restore_outcomes ?? [];
   for (let i = outcomes.length - 1; i >= 0; i--) {
@@ -269,6 +269,7 @@ function runningLine(
   return fill(b.restoreLine, { what, copy: named, ...figures });
 }
 
+// @spec-link [[specification_ui_v05_durability_slices]]
 export function restoreProgress(view: View, r: Restore, clock: string): RestoreProgress {
   const figures = {
     phase: messages.box.phases[r.phase] ?? r.phase,

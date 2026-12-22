@@ -1,6 +1,5 @@
 package content
 
-// @spec-link [[rule_workload_drivers]]
 // @spec-link [[rule_workloads_beyond_customers]]
 // @spec-link [[specification_scenario_workloads]]
 // @spec-link [[module_content]]
@@ -37,6 +36,7 @@ type scheduledRate struct {
 	at, every, runsFor int64 // Unix seconds, seconds, seconds
 }
 
+// @spec-link [[rule_workload_drivers]]
 func (s scheduledRate) At(now time.Time, _ registry.SegmentReads) float64 {
 	since := now.Unix() - s.at
 	if since < 0 || since%s.every >= s.runsFor {
@@ -90,6 +90,7 @@ type perActiveRate struct {
 	rate     float64
 }
 
+// @spec-link [[rule_workload_drivers]]
 func (r perActiveRate) At(_ time.Time, c registry.SegmentReads) float64 {
 	n := 0.0
 	for _, s := range r.segments {
@@ -138,6 +139,7 @@ type steadyArrivals struct {
 	follows string // empty: constant
 }
 
+// @spec-link [[rule_workload_drivers]]
 func (r steadyArrivals) At(_ time.Time, c registry.SegmentReads) float64 {
 	if r.follows == "" {
 		return r.rate

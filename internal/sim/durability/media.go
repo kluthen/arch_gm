@@ -1,4 +1,3 @@
-// @spec-link [[rule_removable_media_and_courier]]
 package durability
 
 // The removable disks (MS v0.5.2 §8: media, removable disks and who carries
@@ -43,6 +42,7 @@ func (ms *media) bind(lo Lower, list *mediumList, ps *policyList, cs *copyList) 
 func (m medium) plain() bool { return m.at == -1 && m.policy == "" && m.to == noTrip }
 
 // home tells whether the disk is in its box and no courier carries it.
+// @spec-link [[rule_removable_media_and_courier]]
 func (m medium) home() bool { return m.at == -1 && m.to == noTrip }
 
 // byPart orders a disk by its index in the part list.
@@ -76,6 +76,7 @@ const noTrip = -2
 // the copy it holds, by its policy and point in time (policy "" for none);
 // and the courier trip carrying it, its destination (a site, −1 back to
 // its box, noTrip for none) and its arrival tick.
+// @spec-link [[rule_removable_media_and_courier]]
 type medium struct {
 	part    int
 	at      int

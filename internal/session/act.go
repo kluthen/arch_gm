@@ -1,17 +1,5 @@
 package session
 
-// @spec-link [[api_session]]
-// @spec-link [[rule_one_action_per_box_or_rule_per_tick]]
-// @spec-link [[rule_alert_actions_are_player_actions]]
-// @spec-link [[rule_action_stamped_with_current_tick]]
-// @spec-link [[rule_unavailable_actions_absent]]
-// @spec-link [[rule_denials_visible_but_blocked]]
-// @spec-link [[rule_offer_answer_actions]]
-// @spec-link [[specification_offer_answer_actions]]
-// @spec-link [[api_hardware_action_entries]]
-// @spec-link [[api_hardware_listing_options]]
-// @spec-link [[rule_who_acts_on_a_repair]]
-
 import (
 	"bytes"
 	"encoding/json"
@@ -45,6 +33,13 @@ import (
 // tick (already_pending). A refused action changes
 // nothing and is not logged. params are raw JSON values, as a save holds
 // them; an optional parameter left out stays out of the log.
+// @spec-link [[api_session]]
+// @spec-link [[rule_one_action_per_box_or_rule_per_tick]]
+// @spec-link [[rule_action_stamped_with_current_tick]]
+// @spec-link [[rule_unavailable_actions_absent]]
+// @spec-link [[rule_denials_visible_but_blocked]]
+// @spec-link [[rule_offer_answer_actions]]
+// @spec-link [[specification_offer_answer_actions]]
 func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (int64, error) {
 	if err := s.checkRunning(); err != nil {
 		return 0, err
@@ -100,6 +95,8 @@ func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (i
 // left out, takes the listed default doer, its first value; any other
 // optional parameter left out stays out. It gives the checked block the
 // simulation applies.
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[rule_who_acts_on_a_repair]]
 func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params map[string]json.RawMessage) (registry.Block, *Error) {
 	for _, name := range slices.Sorted(maps.Keys(params)) {
 		if _, ok := listed[name]; !ok {
@@ -190,6 +187,7 @@ func (s *Session) checkPolicy(listed avail.ListedAction, target string, block re
 // checkHandsFree refuses a by given to a modelled action whose model needs
 // no hands (install_part of an internet line, which its provider
 // installs), whether or not the entry lists by for its other models.
+// @spec-link [[api_hardware_action_entries]]
 func (s *Session) checkHandsFree(impl registry.Action, block registry.Block, params map[string]json.RawMessage) *Error {
 	ma, ok := impl.(registry.ModelAction)
 	if _, given := params[registry.ParamBy]; !ok || !given || !ma.HandsFree(s.g, block) {
@@ -199,6 +197,7 @@ func (s *Session) checkHandsFree(impl registry.Action, block registry.Block, par
 }
 
 // checkEnum refuses a value of a listed enum that is not one of its ids.
+// @spec-link [[api_hardware_listing_options]]
 func checkEnum(name string, choice avail.ParamChoice, r registry.Raw) *Error {
 	if choice.Type != registry.Enum.String() ||
 		(r.Kind == registry.RawString && slices.ContainsFunc(choice.Values, func(z avail.Option) bool { return z.ID == r.Text })) {
@@ -212,6 +211,7 @@ func checkEnum(name string, choice avail.ParamChoice, r registry.Raw) *Error {
 }
 
 // checkCount refuses a count above the chosen model's max_count.
+// @spec-link [[api_hardware_listing_options]]
 func checkCount(block registry.Block, listed map[string]avail.ParamChoice) *Error {
 	count, ok := block[registry.ParamCount]
 	if !ok {
@@ -379,6 +379,7 @@ func (s *Session) AlertAck(rule string) (int64, error) {
 
 // checkRunning refuses any action on an ended game with game_ended,
 // carrying the player view's result.
+// @spec-link [[rule_denials_visible_but_blocked]]
 func (s *Session) checkRunning() *Error {
 	if !s.g.Ended() {
 		return nil
@@ -402,6 +403,7 @@ func (s *Session) checkAlert(rule string) error {
 	return nil
 }
 
+// @spec-link [[rule_one_action_per_box_or_rule_per_tick]]
 func (s *Session) checkPending(rule string) error {
 	if s.pending.rules[rule] {
 		return &Error{Code: CodeAlreadyPending, Path: "rule",
@@ -426,6 +428,8 @@ func (s *Session) rule(id string) (sim.AlertStatus, bool) {
 
 // queueAlert queues a checked alert action and logs it, stamped with the
 // tick the game is at, which it returns.
+// @spec-link [[rule_alert_actions_are_player_actions]]
+// @spec-link [[rule_action_stamped_with_current_tick]]
 func (s *Session) queueAlert(a sim.AlertAction) int64 {
 	n := s.g.Tick()
 	s.g.QueueAlert(a)

@@ -5,10 +5,6 @@ package durability
 // transfers, the continuous policies' logs and the removable disks; the
 // later groups of the section are written by the mechanics that fill them.
 //
-// @spec-link [[specification_state_durability_section]]
-// @spec-link [[specification_scenario_policies]]
-// @spec-link [[rule_backup_policy]]
-// @spec-link [[rule_set_policy_action]]
 // @spec-link [[rule_saves_resume_with_backups_in_flight]]
 // @spec-link [[rule_state_encoded_only_when_present]]
 
@@ -31,6 +27,7 @@ import (
 // by side (MS v0.5.2 §8), the front's: its policies in creation order, the
 // starting state's first; its copies in the order they were made; the
 // transfers in progress in their visiting order, with their book.
+// @spec-link [[specification_state_durability_section]]
 type records struct {
 	policies  policyList
 	copies    copyList
@@ -118,6 +115,7 @@ type SiteAsks interface {
 // it calls down to and its asks (the front's), then takes the starting
 // state's policies and their copies: each copy full, a chain of its own, its
 // size the file's or that of what it protects at the start.
+// @spec-link [[specification_scenario_policies]]
 func (f *Front) Build(lo Lower, site SiteAsks) {
 	f.lo = lo
 	rec := &f.records
@@ -196,6 +194,7 @@ func (f *Front) BackupNow(id string, t int64) {
 // Resave applies set_policy's checked parameters b to policy id, as the
 // action does in the queue phase: a re-save ends the revealed broken backups
 // on what the policy protects (the losses'), once the policies applied it.
+// @spec-link [[rule_set_policy_action]]
 func (f *Front) Resave(id string, b registry.Block) {
 	if what := f.policies.apply(id, b); what != "" {
 		f.losses.endBroken(what)
@@ -227,6 +226,7 @@ func (f *Front) Move(t int64) error {
 // reinstalls due; each policy due at t starts a run, the ones whose run is
 // still in progress skipped and reported so; the restore tests due; and
 // each transfer's way settled. The run Phase's layout follows (runPhase).
+// @spec-link [[rule_backup_policy]]
 func (f *Front) Phase(t int64) {
 	f.lo.Boxlife.EndRegionOutage(t)
 	f.losses.settleDue(t)

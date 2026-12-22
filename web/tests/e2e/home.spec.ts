@@ -4,13 +4,6 @@
 // delete dialog, and home's states (no games, no scenarios, unreachable).
 // Each screen is scanned with axe, and the fixtures fail any test whose
 // page reports a Content-Security-Policy violation.
-// @test-link [[user_story_learner_resumes_a_game]]
-// @test-link [[rule_game_created_only_on_start]]
-// @test-link [[rule_watching_is_read_only]]
-// @test-link [[rule_tab_holds_its_game_by_lease]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[rule_objective_on_or_during]]
-// @test-link [[rule_objective_push_prospects_lost_at_most]]
 // @test-link [[specification_ui_connection_reads]]
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
@@ -87,6 +80,8 @@ test.describe("home", () => {
     });
   });
 
+  // @test-link [[user_story_learner_resumes_a_game]]
+  // @test-link [[rule_watching_is_read_only]]
   test("lists the games with what each allows, and never Delete on one being played", async ({
     page,
     cli,
@@ -121,6 +116,9 @@ test.describe("home", () => {
     expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   });
 
+  // @test-link [[user_story_learner_resumes_a_game]]
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   test("resumes a waiting game, and words a resume someone else beat", async ({ page, cli }) => {
     json(await cli("new", "ui-quiet", "--json"));
     json(await cli("new", "ui-locked", "--json"));
@@ -167,6 +165,7 @@ test.describe("home", () => {
     await expect(mine.getByRole("button", { name: /Delete/ })).toHaveCount(0);
   });
 
+  // @test-link [[user_story_learner_resumes_a_game]]
   test("deletes a game after confirming, and only one nobody plays", async ({ page, cli }) => {
     json(await cli("new", "ui-quiet", "--json"));
     json(await cli("new", "ui-quiet", "--json"));
@@ -379,6 +378,7 @@ test.describe("home", () => {
 });
 
 test.describe("the briefing", () => {
+  // @test-link [[rule_game_created_only_on_start]]
   test("shows a scenario's briefing, and backing out of it leaves no game", async ({
     page,
     request,
@@ -411,6 +411,7 @@ test.describe("the briefing", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_objective_on_or_during]]
   test("names several segments and words objectives with their instant or period", async ({
     page,
   }) => {
@@ -439,6 +440,7 @@ test.describe("the briefing", () => {
     await expect(rail.nth(1).locator(".chip")).toHaveText("○ Pending", { ignoreCase: true });
   });
 
+  // @test-link [[rule_objective_push_prospects_lost_at_most]]
   test("names a push by its segment, over the launch until it is announced, then its dates", async ({
     page,
   }) => {
@@ -473,6 +475,7 @@ test.describe("the briefing", () => {
     await expect(push).not.toContainText("over the launch");
   });
 
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   test("starts a game: created, joined with a lease, at x1", async ({ page, cli }) => {
     await page.goto("/scenarios/ui-quiet");
     await page.getByRole("button", { name: "Start the game" }).click();
@@ -485,6 +488,8 @@ test.describe("the briefing", () => {
     });
   });
 
+  // @test-link [[rule_game_created_only_on_start]]
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   test("deletes the game it created when the join is refused", async ({ page, request }) => {
     await page.route("**/v1/games/*/join", (route) =>
       route.fulfill({
@@ -505,6 +510,7 @@ test.describe("the briefing", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_game_created_only_on_start]]
   test("leaves the game to the client that joined it first", async ({ page, cli, request }) => {
     await page.route("**/v1/games/*/join", async (route) => {
       const id = /\/v1\/games\/([^/]+)\/join$/.exec(new URL(route.request().url()).pathname)![1]!;

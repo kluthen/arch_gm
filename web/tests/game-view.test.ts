@@ -4,7 +4,6 @@
 // product mark only, the message's first line the page's only h1, and
 // their document titles; Error's Try again goes back to Loading.
 // @test-link [[req_ui_game_screen]]
-// @test-link [[ui_game_screen_regions]]
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
@@ -33,6 +32,7 @@ function openStream(): Response {
 }
 
 /** Checks the bare frame: the message in the map region, nothing else. */
+// @test-link [[ui_game_screen_regions]]
 function expectBare(wrapper: VueWrapper, heading: string): void {
   expect(wrapper.find(".layout-game-body").attributes("data-frame")).toBe("bare");
   for (const region of ["rail", "notices-strip", "banners", "alert-strip"]) {
@@ -61,6 +61,7 @@ describe("the game screen without a game", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  // @test-link [[ui_game_screen_regions]]
   it("shows Game not found bare, with its h1 and title, focusing nothing after a page load", async () => {
     window.history.replaceState(null, "", "/games/g9");
     vi.stubGlobal(
@@ -78,6 +79,7 @@ describe("the game screen without a game", () => {
     wrapper.unmount();
   });
 
+  // @test-link [[ui_game_screen_regions]]
   it("shows the opening read's Error bare; Try again goes back to Loading, then focuses the h1", async () => {
     window.history.replaceState(null, "", "/games/g9");
     let stateReads = 0;

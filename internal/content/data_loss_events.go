@@ -3,11 +3,6 @@ package content
 // The data-loss events (MS v0.5 §17): data_deleted, ransomware,
 // region_outage and backup_broken.
 //
-// @spec-link [[rule_data_deleted_event]]
-// @spec-link [[rule_ransomware_event]]
-// @spec-link [[rule_region_outage_event]]
-// @spec-link [[rule_broken_backup]]
-// @spec-link [[rule_slow_corruption]]
 // @spec-link [[rule_event_declares_felt_or_unnoticed]]
 // @spec-link [[rule_event_target_and_expect_by_kind]]
 
@@ -28,10 +23,12 @@ func (dataDeleted) Target() registry.TargetKind { return registry.TargetData }
 func (dataDeleted) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire loses the share of the target data.
+// @spec-link [[rule_data_deleted_event]]
 func (dataDeleted) Fire(g registry.Game, data int, p registry.Block) bool {
 	return g.DeleteData(data, value(p, paramShare, registry.Decimal).Decimal, noticed(p))
 }
 
+// @spec-link [[rule_data_deleted_event]]
 func dataDeletedEntry() registry.Entry[registry.EventKind] {
 	return registry.Entry[registry.EventKind]{
 		Name: "data_deleted",
@@ -59,6 +56,7 @@ func dataDeletedEntry() registry.Entry[registry.EventKind] {
 }
 
 // noticed reads data_deleted's noticed: true when absent.
+// @spec-link [[rule_slow_corruption]]
 func noticed(p registry.Block) bool {
 	v, ok := p[paramNoticed]
 	return !ok || v.Bool
@@ -72,6 +70,7 @@ func (ransomware) Target() registry.TargetKind { return registry.TargetNone }
 func (ransomware) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire lets the attacker in.
+// @spec-link [[rule_ransomware_event]]
 func (ransomware) Fire(g registry.Game, _ int, _ registry.Block) bool { return g.Ransomware() }
 
 func ransomwareEntry() registry.Entry[registry.EventKind] {
@@ -101,6 +100,7 @@ func (regionOutage) Target() registry.TargetKind { return registry.TargetNone }
 func (regionOutage) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire starts the outage of the cloud region.
+// @spec-link [[rule_region_outage_event]]
 func (regionOutage) Fire(g registry.Game, _ int, p registry.Block) bool {
 	return g.RegionOutage(value(p, paramDuration, registry.DurationOrRange).Range, p[paramDataLost].Bool)
 }
@@ -134,6 +134,7 @@ func (backupBroken) Target() registry.TargetKind { return registry.TargetBackup 
 func (backupBroken) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire breaks the backups of the target.
+// @spec-link [[rule_broken_backup]]
 func (backupBroken) Fire(g registry.Game, target int, _ registry.Block) bool {
 	return g.BreakBackup(target)
 }

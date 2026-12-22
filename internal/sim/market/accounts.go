@@ -1,10 +1,5 @@
 package market
 
-// @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_contract_account_state]]
-// @spec-link [[specification_contract_invoices_state]]
-// @spec-link [[rule_contract_invoicing]]
-// @spec-link [[specification_segment_activation]]
 // @spec-link [[req_contract_segments]]
 
 import (
@@ -56,6 +51,7 @@ var causeNames = map[lossCause]string{causeUnhappy: customers.CauseUnhappy, caus
 
 // account is one contract account (specification_contract_account_state):
 // its fixed fields read from its origin, and its changing fields.
+// @spec-link [[specification_contract_account_state]]
 type account struct {
 	// origin is where the account comes from: event −1 and its index among
 	// the file's accounts of its segment, or an offer's event and effect
@@ -105,6 +101,7 @@ type decidedRenewal struct {
 // accounts is the market's contract accounts: each contract segment's
 // accounts, their terms, renewals, invoices and receivables. It reads the
 // segments it serves and hands them their figures; it holds no game.
+// @spec-link [[specification_sim_market_front]]
 type accounts struct {
 	// contracts are the contract segments' accounts, by segment index, nil
 	// for a segment that is no contract.
@@ -129,6 +126,7 @@ type accounts struct {
 }
 
 // Open hands the accounts their ports.
+// @spec-link [[specification_sim_market_front]]
 func (acs *accounts) open(segs *segments, sc *scenario.Scenario, c clock, b *books.Books, out *noticeOutbox, reads Reads) {
 	acs.segs, acs.sc, acs.clock, acs.books, acs.out, acs.reads = segs, sc, c, b, out, reads
 	acs.nextContract = -1
@@ -156,6 +154,7 @@ func streamKey(segment, account string) string { return "renewal:" + segment + "
 // with its stream, in its current term at the start. A segment inactive at
 // the start has its accounts waiting, their term's start 0 until an
 // activation sets it.
+// @spec-link [[specification_contract_account_state]]
 func (acs *accounts) buildContract(i int, id string, kind registry.AccountKind, p registry.Block, renewal customers.Renewal) {
 	c := &contract{renewal: renewal}
 	active := acs.segs.seg(i).Active()
@@ -180,6 +179,7 @@ func (acs *accounts) buildContract(i int, id string, kind registry.AccountKind, 
 }
 
 // nextMidnight is the tick of the first 00:00 UTC strictly after tick t.
+// @spec-link [[specification_segment_activation]]
 func (acs *accounts) nextMidnight(t int64) int64 {
 	y, mo, d := acs.clock.Instant(t).Date()
 	return acs.clock.TicksTo(time.Date(y, mo, d+1, 0, 0, 0, 0, time.UTC))
@@ -187,6 +187,7 @@ func (acs *accounts) nextMidnight(t int64) int64 {
 
 // startFirstTerm sets a brought account's first term to start at tick at:
 // listed active, waiting until then.
+// @spec-link [[specification_segment_activation]]
 func (acs *accounts) startFirstTerm(a *account, at int64) {
 	a.spec.Started = acs.clock.Instant(at)
 	a.termStart, a.waiting = at, true
@@ -194,6 +195,7 @@ func (acs *accounts) startFirstTerm(a *account, at int64) {
 }
 
 // renewalTick is the tick of an account's current term's renewal.
+// @spec-link [[specification_contract_account_state]]
 func (acs *accounts) renewalTick(a *account) int64 {
 	return acs.clock.TicksTo(customers.RenewalInstant(acs.clock.Instant(a.termStart), a.spec.TermMonths))
 }
@@ -218,6 +220,7 @@ func (acs *accounts) issuedBy(a *account, limit int64) int64 {
 
 // invoice is invoice k of an account's current term, the account at index
 // account of the segment at index segment.
+// @spec-link [[rule_contract_invoicing]]
 func (acs *accounts) invoice(segment, account int, a *account, k int64) ledger.Invoice {
 	term := acs.term(a)
 	return ledger.Invoice{
@@ -248,6 +251,7 @@ func (acs *accounts) buildInvoices() {
 
 // issueInvoices issues, at tick t, the invoices of an account's current
 // term whose issue instant has come, in the open list.
+// @spec-link [[specification_contract_invoices_state]]
 func (acs *accounts) issueInvoices(segment, account int, a *account, t int64) {
 	for n := acs.term(a).Invoices(); a.invoices < n; a.invoices++ {
 		inv := acs.invoice(segment, account, a, a.invoices)
@@ -274,6 +278,7 @@ type Receivable struct {
 	Due     time.Time
 }
 
+// @spec-link [[specification_contract_invoices_state]]
 func (acs *accounts) receivables() []Receivable {
 	var out []Receivable
 	for _, inv := range acs.books.Invoices().List() {

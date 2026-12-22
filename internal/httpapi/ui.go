@@ -1,9 +1,6 @@
 package httpapi
 
 // @spec-link [[req_browser_ui]]
-// @spec-link [[rule_ui_forbids_framing]]
-// @spec-link [[rule_no_ui_on_playtest_server]]
-// @spec-link [[api_http_server]]
 
 import (
 	"net/http"
@@ -27,6 +24,7 @@ func builtUI() uiFiles { return uiFiles{has: webui.Has, handler: webui.Handler()
 // uiHeaders are the headers of every UI response (MS §6): a
 // Content-Security-Policy with no unsafe-* source, and both framing bans,
 // frame-ancestors and X-Frame-Options for older browsers.
+// @spec-link [[rule_ui_forbids_framing]]
 var uiHeaders = [][2]string{
 	{"Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; " +
 		"font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; " +
@@ -59,6 +57,8 @@ func apiPath(p string) bool {
 // server that is not a playtest server. A playtest server serves no UI: a
 // path outside /v1/ is answered as a path no route matches, 404, so the UI
 // is hidden there rather than refused.
+// @spec-link [[rule_no_ui_on_playtest_server]]
+// @spec-link [[api_http_server]]
 func (s *Server) servesUI(r *http.Request) bool {
 	return s.cfg.Playtest == "" && !apiPath(r.URL.Path)
 }
@@ -70,6 +70,8 @@ func (s *Server) servesUI(r *http.Request) bool {
 // page, so the UI's own routes survive a reload. Every response carries
 // the UI's headers; the page and any unhashed file are revalidated, a
 // hashed asset cached for good.
+// @spec-link [[rule_ui_forbids_framing]]
+// @spec-link [[api_http_server]]
 func (s *Server) serveUI(w http.ResponseWriter, r *http.Request) {
 	for _, h := range uiHeaders {
 		w.Header().Set(h[0], h[1])

@@ -1,14 +1,8 @@
 package cli
 
-// @spec-link [[api_http_server]]
-// @spec-link [[rule_server_loopback_by_default]]
-// @spec-link [[rule_author_mode_server]]
-// @spec-link [[rule_playtest_mode_server]]
 // @spec-link [[rule_actor_follows_from_how_started]]
 // @spec-link [[specification_server_data_directory]]
 // @spec-link [[req_browser_ui]]
-// @spec-link [[rule_no_ui_on_playtest_server]]
-// @spec-link [[specification_hardware_directory]]
 
 import (
 	"context"
@@ -69,6 +63,10 @@ func runServe(c command, args []string, e *env) int {
 // anything is bound, for --author with --playtest, --playtest without
 // --max-games of at least 1 or the other way round, or a --playtest id
 // that names no scenario.
+// @spec-link [[api_http_server]]
+// @spec-link [[rule_author_mode_server]]
+// @spec-link [[rule_playtest_mode_server]]
+// @spec-link [[specification_hardware_directory]]
 func serveFlags(c command, args []string, e *env) (serveOptions, int, bool) {
 	fs := newFlags(c, e)
 	var o serveOptions
@@ -111,6 +109,9 @@ func serveFlags(c command, args []string, e *env) (serveOptions, int, bool) {
 // done, then shuts down: no new connection, every running game left and
 // saved with the reason shutdown, every open stream closed, the requests
 // in flight finished. ready, when set, is told the bound address.
+// @spec-link [[api_http_server]]
+// @spec-link [[rule_no_ui_on_playtest_server]]
+// @spec-link [[specification_hardware_directory]]
 func serve(ctx context.Context, o serveOptions, e *env, ready func(addr string)) int {
 	logger := log.New(e.stderr, "archgm serve: ", log.LstdFlags)
 	d, err := live.Open(live.Options{Set: registries(), Scenarios: o.scenarios, Hardware: o.hardware, Data: o.data, Logf: logger.Printf})
@@ -176,6 +177,7 @@ func uiLine(public string) string {
 }
 
 // loopback reports whether address addr is a loopback one.
+// @spec-link [[rule_server_loopback_by_default]]
 func loopback(addr string) bool {
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {

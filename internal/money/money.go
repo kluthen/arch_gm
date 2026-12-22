@@ -3,10 +3,6 @@
 // away from zero to two decimals, and pro-rated in integers.
 package money
 
-// @spec-link [[module_money]]
-// @spec-link [[rule_money_exact_micro_units]]
-// @spec-link [[rule_hosting_prorated_to_the_second]]
-
 import (
 	"errors"
 	"fmt"
@@ -17,6 +13,7 @@ import (
 
 // Amount is a sum of money in micro-units, one millionth of the currency
 // unit.
+// @spec-link [[module_money]]
 type Amount int64
 
 // MicrosPerUnit is the number of micro-units in one unit of the currency.
@@ -24,6 +21,7 @@ const MicrosPerUnit = 1_000_000
 
 // The ranges of MS §9.1. Within them every product the engine forms fits in
 // an int64: a size's price times the seconds of a 31-day month, for one.
+// @spec-link [[rule_money_exact_micro_units]]
 const (
 	// A size's price_per_month is at most 1,000,000.00.
 	MaxSizePricePerMonth Amount = 1_000_000 * MicrosPerUnit
@@ -48,6 +46,8 @@ var (
 // "0.0125", exactly into micro-units, and refuses it unless lo <= amount <=
 // hi. The text is an optional minus sign, digits, and optionally a point
 // and at most six digits: no plus sign, exponent, spaces or separators.
+// @spec-link [[module_money]]
+// @spec-link [[rule_money_exact_micro_units]]
 func Parse(text string, lo, hi Amount) (Amount, error) {
 	digits, negative := strings.CutPrefix(text, "-")
 	whole, frac, hasPoint := strings.Cut(digits, ".")
@@ -139,6 +139,8 @@ func (a Amount) exact() string {
 // whole month costs exactly the price, whatever its length. It panics on a
 // negative price, on seconds outside [0, secondsInMonth], or on a month
 // without seconds.
+// @spec-link [[module_money]]
+// @spec-link [[rule_hosting_prorated_to_the_second]]
 func Prorate(pricePerMonth Amount, secondsUsed, secondsInMonth int64) Amount {
 	if pricePerMonth < 0 || secondsInMonth <= 0 || secondsUsed < 0 || secondsUsed > secondsInMonth {
 		panic(fmt.Sprintf("money: Prorate(%d, %d, %d)", pricePerMonth, secondsUsed, secondsInMonth))

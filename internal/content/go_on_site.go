@@ -1,9 +1,6 @@
 package content
 
-// @spec-link [[rule_go_on_site_action]]
 // @spec-link [[rule_player_location]]
-// @spec-link [[api_hardware_action_entries]]
-// @spec-link [[rule_listing_target_kind]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -22,9 +19,12 @@ func (goOnSite) Apply(registry.Game, int, registry.Block) {
 }
 
 // Targets is a site.
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[rule_listing_target_kind]]
 func (goOnSite) Targets() []registry.TargetKind { return []registry.TargetKind{registry.TargetSite} }
 
 // AvailableOn a site when the player is not travelling and not on it.
+// @spec-link [[rule_go_on_site_action]]
 func (goOnSite) AvailableOn(v registry.HardwareView, _ registry.TargetKind, site int) bool {
 	_, travelling := v.Trip()
 	return !travelling && v.PlayerSite() != site
@@ -32,6 +32,8 @@ func (goOnSite) AvailableOn(v registry.HardwareView, _ registry.TargetKind, site
 
 // ApplyOn starts the trip: the travel cost booked now, the player on the
 // site after its travel time.
+// @spec-link [[rule_go_on_site_action]]
+// @spec-link [[api_hardware_action_entries]]
 func (goOnSite) ApplyOn(g registry.Game, _ registry.TargetKind, site int, _ registry.Block) {
 	g.GoOnSite(site)
 }

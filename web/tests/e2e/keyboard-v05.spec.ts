@@ -7,10 +7,6 @@
 // drawn, the Tab order, where focus lands on open and returns on close and
 // Escape, and that the task completes.
 // @test-link [[ui_game_screen_regions]]
-// @test-link [[rule_backup_policy]]
-// @test-link [[rule_restore_button]]
-// @test-link [[rule_resize_offer_shows_disk_usage]]
-// @test-link [[rule_lanes_exist_without_monitoring]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
@@ -185,6 +181,7 @@ const panel = (page: Page): Locator => page.locator(".lanes-panel");
 const viewSwitch = (page: Page): Locator => bar(page).getByRole("group", { name: "Map view" });
 
 test.describe("H1: the lanes view and panel", () => {
+  // @test-link [[rule_lanes_exist_without_monitoring]]
   test("switches to Lanes with the switch, reads the panel's order and returns to Boxes", async ({
     page,
   }) => {
@@ -236,6 +233,7 @@ test.describe("H1: the lanes view and panel", () => {
     await expect(map(page).locator("path.map-line").first()).toBeVisible();
   });
 
+  // @test-link [[rule_lanes_exist_without_monitoring]]
   test("Enter and Space toggle a route with focus kept, Escape hides it, the colour switch works", async ({
     page,
   }) => {
@@ -448,6 +446,7 @@ test.describe("H1: the Box tab's disk and data", () => {
 });
 
 test.describe("H1: the resize offer", () => {
+  // @test-link [[rule_resize_offer_shows_disk_usage]]
   async function toResize(page: Page): Promise<{ review: Locator; size: Locator }> {
     await start(page, "ui-more-boxes");
     await selectBox(page, "db-main-1", "Main database");
@@ -515,6 +514,7 @@ async function toBackups(page: Page): Promise<void> {
 }
 
 test.describe("H1: the policy editor", () => {
+  // @test-link [[rule_backup_policy]]
   test("creates and saves a policy by keyboard, focus on Name, then on the new row", async ({
     page,
   }) => {
@@ -673,6 +673,7 @@ test.describe("H1: the policy editor", () => {
     await expect(rows.nth(0).locator("[data-dest-down]")).toBeFocused();
   });
 
+  // @test-link [[rule_backup_policy]]
   test("Delete policy… asks with focus on Keep it; Escape closes the ask, then the dialog", async ({
     page,
   }) => {
@@ -798,6 +799,7 @@ test.describe("H1: the restore dialog", () => {
     await expect(button).toBeFocused();
   });
 
+  // @test-link [[rule_restore_button]]
   test("starts a restore into this box with Enter, focus on the progress line", async ({
     page,
   }) => {
@@ -814,6 +816,7 @@ test.describe("H1: the restore dialog", () => {
     await expect(line).toBeFocused();
   });
 
+  // @test-link [[rule_restore_button]]
   test("starts a test into the spare database with the arrows; focus returns to Restore…", async ({
     page,
   }) => {

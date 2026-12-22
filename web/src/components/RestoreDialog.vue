@@ -8,12 +8,7 @@
 // is the listing's restore entry and the state's copies: it holds no rule,
 // the server refuses what is not possible, in words, and an untested copy's
 // usability is never shown.
-// @spec-link [[rule_restore_button]]
-// @spec-link [[rule_restore_modes]]
-// @spec-link [[rule_restore_test]]
 // @spec-link [[rule_restoring_box_state]]
-// @spec-link [[specification_ui_v05_durability_slices]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, onMounted, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import { boxLabel, boxOf } from "../boxes";
@@ -67,6 +62,7 @@ const cancelEl = useTemplateRef<HTMLButtonElement>("cancelEl");
 
 // The dialog keeps the choices it opened with: the listing re-read while it
 // is open changes nothing here, and the server refuses what is no longer possible.
+// @spec-link [[specification_ui_v05_durability_slices]]
 const offer: RestoreOffer = JSON.parse(
   JSON.stringify(props.entry.restore ?? { whats: [], reinstall: false }),
 ) as RestoreOffer;
@@ -105,6 +101,7 @@ const whatLine = (id: string) =>
 // --- Into -----------------------------------------------------------------------------
 
 const imageWhatIsUp = computed(() => what.value.startsWith("image.") && !bringBack);
+// @spec-link [[rule_restore_test]]
 const tests = computed(() => offered.value?.tests ?? []);
 const intoChoices = computed(() => [...(imageWhatIsUp.value ? [] : [props.box]), ...tests.value]);
 const into = ref<string>(props.box);
@@ -115,6 +112,8 @@ watch(
   },
   { immediate: true },
 );
+// @spec-link [[rule_restore_button]]
+// @spec-link [[rule_restore_test]]
 const isTest = computed(() => !bringBack && into.value !== props.box);
 
 // --- Copies ---------------------------------------------------------------------------
@@ -230,6 +229,7 @@ const windowWords = computed(() => {
 
 // --- Mode -----------------------------------------------------------------------------
 
+// @spec-link [[rule_restore_modes]]
 const modes = computed<string[]>(() =>
   (offered.value?.modes ?? []).filter((x) => x === "full" || x === "partial"),
 );
@@ -265,6 +265,7 @@ const proved = computed(() => {
     : provedTime(view.value, { policy: b.policy, what: what.value });
 });
 /** What the restore does to the box, by its kind: the sentence's first half. */
+// @spec-link [[rule_restore_modes]]
 const effect = computed(() => {
   const v = { box: boxName.value, time: copyTime.value, what: whatWordsOf(what.value) };
   const image = what.value.startsWith("image.");
@@ -323,6 +324,7 @@ const errors = reactive<Record<string, FieldWords | undefined>>({});
 const errorEls = reactive<Record<string, HTMLElement | null>>({});
 
 /** The fieldset a refusal's path names; the others, and none, are the form's. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 function fieldFor(path: string | undefined): string {
   const name = (path ?? "").replace(/^params\./, "");
   if (name === "policy" || name === "from" || name === "copy" || name === "at") return "copy";
@@ -331,6 +333,7 @@ function fieldFor(path: string | undefined): string {
   return "general";
 }
 
+// @spec-link [[rule_restore_button]]
 function params(): Record<string, string> {
   if (reinstall) return { what: imageWhat };
   const w = what.value;
@@ -355,6 +358,7 @@ function params(): Record<string, string> {
   };
 }
 
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function send(): Promise<void> {
   if (busy.value || props.reconnecting || !sendShown.value) return;
   if (pit.value && !inWindow.value) {

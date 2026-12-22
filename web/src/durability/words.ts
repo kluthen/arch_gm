@@ -1,7 +1,5 @@
 // Words and formatting (screens/box-details, Backups; screens/backup-policy), split from the
 // durability slice. Every figure is the server's; nothing here computes one.
-// @spec-link [[specification_ui_v05_durability_slices]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import type { State } from "../api/types.gen";
 import { fieldNumber, shortTime } from "../format";
 import { boxLabel } from "../boxes";
@@ -58,6 +56,7 @@ export function everyWords(text: string): string {
 }
 
 /** A server duration in seconds, in the Duration form: "6 h 40 min", "3 d 2 h", "under 1 min". */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function duration(seconds: number): string {
   const { d, h, m: min } = dayParts(seconds);
   if (d > 0) return h > 0 ? fill(m.durDaysHours, { d, h }) : fill(m.durDays, { d });
@@ -67,6 +66,7 @@ export function duration(seconds: number): string {
 }
 
 /** An amount of data in GB as the server sent it, with thousands separators: "1.2 GB", "1,450 GB". */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function dataSize(gb: number): string {
   return fill(messages.box.gigabytes, {
     n: gb.toLocaleString("en-US", { maximumFractionDigits: 3 }),
@@ -74,6 +74,7 @@ export function dataSize(gb: number): string {
 }
 
 /** The summary sentence of a policy, in the editor's words (screens/box-details, Policy Rows). */
+// @spec-link [[specification_ui_v05_durability_slices]]
 export function summary(view: View, policy: Policy): string {
   const s = policy.settings;
   const parts: string[] = [m.kinds[s.kind]];
@@ -161,6 +162,7 @@ export function lastRun(view: View, policy: Policy, clock: string): RunLine | nu
 }
 
 /** A run's "Reported" cell: the tool's result as it reported it, never more. */
+// @spec-link [[specification_ui_v05_durability_slices]]
 export function reportedWords(view: View, policy: Policy, r: Report): string {
   const words = m.reported[r.outcome] ?? r.outcome;
   if (r.outcome !== "failed") return words;

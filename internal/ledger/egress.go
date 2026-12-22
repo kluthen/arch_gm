@@ -1,7 +1,5 @@
 package ledger
 
-// @spec-link [[rule_egress_charged]]
-
 import (
 	"fmt"
 	"math"
@@ -15,6 +13,7 @@ const KindEgress EntryKind = "egress"
 
 // The egress price: a GB leaving the cloud for a site, after the calendar
 // month's free GB. One price for the ledger and the policy's estimate.
+// @spec-link [[rule_egress_charged]]
 const (
 	EgressPerGB  money.Amount = 90_000
 	EgressFreeGB float64      = 100
@@ -24,6 +23,7 @@ const (
 // used GB of its free ones: the charge, rounded down to the micro-unit, the
 // GB charged, and the free GB used after. It panics on a figure negative
 // or not finite, which the simulation's checks keep away.
+// @spec-link [[rule_egress_charged]]
 func EgressCharge(gb, used float64) (charge money.Amount, charged, after float64) {
 	if !(gb >= 0) || !(used >= 0) || math.IsInf(gb, 0) || math.IsInf(used, 0) {
 		panic(fmt.Sprintf("ledger: egress of %v GB, %v free used", gb, used))
@@ -37,6 +37,7 @@ func EgressCharge(gb, used float64) (charge money.Amount, charged, after float64
 // Egress books gb leaving the cloud from the subject, given the month's
 // free GB used so far: one egress entry, a zero amount within the free GB,
 // its cash checks, and the free GB used after.
+// @spec-link [[rule_egress_charged]]
 func (l *Ledger) Egress(tick int64, subject string, gb, used float64) (Entry, float64, []Failure) {
 	charge, charged, after := EgressCharge(gb, used)
 	e, failures := l.Book(tick, KindEgress, subject,

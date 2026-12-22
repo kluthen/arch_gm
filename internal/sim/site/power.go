@@ -1,13 +1,8 @@
 package site
 
-// @spec-link [[specification_site_power_state]]
-// @spec-link [[rule_site_power_and_ups]]
 // @spec-link [[rule_power_cut_event]]
-// @spec-link [[rule_site_box_states]]
 // @spec-link [[rule_seeded_random_streams]]
 // @spec-link [[rule_box_changes_unannounced]]
-// @spec-link [[api_hardware_game_surface]]
-// @spec-link [[specification_sim_site_front]]
 
 import (
 	"fmt"
@@ -52,6 +47,7 @@ const Outside = -1
 // sitePower is a site's power and network state: its power, and the ticks
 // the cut in progress ends, its battery runs out and the network outage in
 // progress ends, each −1 for none.
+// @spec-link [[specification_site_power_state]]
 type sitePower struct {
 	power      PowerState
 	cutEnd     int64
@@ -62,6 +58,7 @@ type sitePower struct {
 // Power is the sites' power and network state (specification_site_power_state)
 // and where each box stands: which site's power it depends on. It reads the
 // parts (a UPS, a power supply, an array).
+// @spec-link [[specification_sim_site_front]]
 type Power struct {
 	parts  *Parts
 	arrays *Arrays
@@ -83,6 +80,7 @@ type Power struct {
 
 // newPower makes the power, reading the parts, the arrays and the inventory
 // and recording facts in log.
+// @spec-link [[specification_sim_site_front]]
 func newPower(parts *Parts, arrays *Arrays, inv *Inventory, log *factLog) *Power {
 	return &Power{parts: parts, arrays: arrays, inv: inv, log: log}
 }
@@ -182,6 +180,7 @@ func (p *Power) SitePowered(i int) bool {
 // GearPowered tells whether site k's switches and internet lines are
 // powered: with mains power, or on battery where the UPS feeds them, an
 // office's; a shared site's are the landlord's, off for the whole cut.
+// @spec-link [[rule_site_power_and_ups]]
 func (p *Power) GearPowered(k int) bool {
 	switch p.sites[k].power {
 	case PowerOn:
@@ -195,6 +194,7 @@ func (p *Power) GearPowered(k int) bool {
 // Runs tells whether box i's hardware lets it run: a box with no site
 // always; a site box with its site powering its boxes, a working power
 // supply and its array not lost.
+// @spec-link [[rule_site_box_states]]
 func (p *Power) Runs(i int) bool {
 	if !p.parts.SiteBox(i) {
 		return true
@@ -205,6 +205,7 @@ func (p *Power) Runs(i int) bool {
 // HardwareCause is why site box i is down for its hardware: array_lost when
 // its array is lost, else part when every one of its power supplies has
 // failed, else power when its site is off, else crash.
+// @spec-link [[rule_site_box_states]]
 func (p *Power) HardwareCause(i int) string {
 	if !p.parts.SiteBox(i) {
 		return CauseCrash
@@ -252,6 +253,9 @@ func (p *Power) outageRunning(k int) bool { return p.sites[k].outageEnd >= 0 }
 // progress: on battery with a working UPS, full, its battery running out
 // after its runtime; off without one. During a cut: its end moved to the
 // later of the two, with an effect only when it moves.
+// @spec-link [[specification_site_power_state]]
+// @spec-link [[rule_site_power_and_ups]]
+// @spec-link [[api_hardware_game_surface]]
 func (p *Power) CutPower(k int, dur, t int64) bool {
 	st := &p.sites[k]
 	end := t + dur
@@ -287,6 +291,7 @@ func (p *Power) PowerOff(k int) {
 // its facts: power back for each box on it, in scenario order (boxlife boots
 // each that is not up, going back down at its boot's end if a part it needs
 // has failed).
+// @spec-link [[rule_site_power_and_ups]]
 func (p *Power) PowerReturns(k int) {
 	st := &p.sites[k]
 	wasOff := st.power == PowerOff
@@ -304,6 +309,7 @@ func (p *Power) PowerReturns(k int) {
 // StartOutage starts a network outage at site k from tick t for dur
 // seconds; during one, its end moved to the later of the two, with an
 // effect only when it moves.
+// @spec-link [[api_hardware_game_surface]]
 func (p *Power) StartOutage(k int, dur, t int64) bool {
 	st := &p.sites[k]
 	end := t + dur

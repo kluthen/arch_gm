@@ -1,9 +1,5 @@
 package cli
 
-// @spec-link [[api_author_commands]]
-// @spec-link [[specification_v03_view_documents]]
-// @spec-link [[specification_v04_view_documents]]
-
 import (
 	"fmt"
 	"io"
@@ -22,6 +18,7 @@ var authorStateCommand = command{
 	run:     runAuthorState,
 }
 
+// @spec-link [[api_author_commands]]
 func runAuthorState(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	asJSON := fs.Bool("json", false, "print the state document instead of short text")
@@ -48,6 +45,7 @@ func runAuthorState(c command, args []string, e *env) int {
 // writeState prints the state document in short text, its times in UTC
 // and in the segments' local times. It prints only what the document
 // carries: the business signals (tickets, social) are read with history.
+// @spec-link [[specification_v03_view_documents]]
 func writeState(w io.Writer, z localTimes, d view.Document) {
 	fmt.Fprintf(w, "tick %d, %s: %s (ends %s)\n", d.Tick, z.at(d.Time), d.Status, z.at(d.End))
 	fmt.Fprintf(w, "customers %d, MRR %s, cash %s, unbilled %s\n", d.Customers, d.MRR, d.Cash, d.Unbilled)
@@ -114,6 +112,7 @@ func writeAccounts(w io.Writer, z localTimes, segment string, accounts []view.Ac
 
 // writeOffers prints every offer that has opened: its status, its
 // deadline or its answer, and each effect in the server's words.
+// @spec-link [[specification_v03_view_documents]]
 func writeOffers(w io.Writer, z localTimes, offers []view.Offer) {
 	for _, o := range offers {
 		fmt.Fprintf(w, "offer %s (%s): %s, %s", o.ID, o.Category, o.Title, o.Status)
@@ -140,6 +139,7 @@ func indent(text string) string {
 
 // writeCash prints the open invoices and the cash movements of the next
 // 30 days.
+// @spec-link [[specification_v03_view_documents]]
 func writeCash(w io.Writer, z localTimes, r view.Receivables, upcoming []view.Upcoming) {
 	if len(r.Invoices) > 0 {
 		fmt.Fprintf(w, "receivables %s:\n", r.Total)
@@ -179,6 +179,7 @@ func sortedKeys[V any](m map[string]V) []string {
 // player is, each site's inventory, the shop, the service fees, the
 // suppliers and the repair tickets, as the state document gives them;
 // nothing without one.
+// @spec-link [[specification_v04_view_documents]]
 func writeHardware(w io.Writer, z localTimes, d view.Document) {
 	if d.Player == nil {
 		return
@@ -231,6 +232,7 @@ func writeHardware(w io.Writer, z localTimes, d view.Document) {
 
 // writeSuppliers prints the suppliers, each with its clock and what it
 // covers, and every repair ticket with its instants.
+// @spec-link [[specification_v04_view_documents]]
 func writeSuppliers(w io.Writer, z localTimes, d view.Document) {
 	if d.Suppliers != nil {
 		for _, s := range *d.Suppliers {
@@ -257,6 +259,7 @@ func writeSuppliers(w io.Writer, z localTimes, d view.Document) {
 }
 
 // writeInventory prints a site's power, parts, arrays, spares and orders.
+// @spec-link [[specification_v04_view_documents]]
 func writeInventory(w io.Writer, z localTimes, inv view.Inventory) {
 	switch {
 	case inv.Power == nil:

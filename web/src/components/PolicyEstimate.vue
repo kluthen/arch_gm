@@ -5,10 +5,6 @@
 // shows what the server answered and compares two server durations for the
 // verdicts; nothing here computes a figure, and nothing hidden is shown (no
 // write rate, no copy's usability, no other transfer's share of a line).
-// @spec-link [[rule_policy_estimate]]
-// @spec-link [[rule_estimate_reveals_nothing_hidden]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[specification_ui_v05_durability_slices]]
 import { computed, useId } from "vue";
 import {
   checks,
@@ -40,6 +36,7 @@ const p = messages.policy;
 const headId = useId();
 
 /** The answer the lines show: the latest, or the last kept while a newer one is awaited. */
+// @spec-link [[specification_ui_v05_durability_slices]]
 const lines = computed(() => {
   const e = props.estimate;
   return e.kind === "ready" || e.kind === "loading" ? e.lines : null;
@@ -48,6 +45,8 @@ const pending = computed(() => props.estimate.kind === "loading");
 const opening = computed(() => props.estimate.kind === "loading" && lines.value === null);
 const late = useLateLoading(pending);
 
+// @spec-link [[rule_policy_estimate]]
+// @spec-link [[rule_estimate_reveals_nothing_hidden]]
 const shown = computed(() =>
   lines.value === null
     ? []
@@ -61,6 +60,8 @@ interface TierLine {
   readonly key: "rpo" | "rto";
   readonly check: Check;
 }
+// @spec-link [[rule_policy_estimate]]
+// @spec-link [[rule_ui_holds_no_rule]]
 const tierChecks = computed<TierLine[]>(() => {
   if (lines.value === null) return [];
   const c = checks(lines.value, props.tier);

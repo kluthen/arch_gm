@@ -9,7 +9,6 @@
 // build includes this package, so the engine cannot be built elsewhere.
 package detmath
 
-// @spec-link [[module_detmath]]
-
 // Platform is the one target the engine builds for.
+// @spec-link [[module_detmath]]
 const Platform = "linux/amd64 at GOAMD64=v1"

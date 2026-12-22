@@ -6,12 +6,6 @@
 // read. It parses no condition either: a listed rule is worded from the
 // parts the rules endpoint gives (observable, op, value).
 // @spec-link [[req_ui_alert_rules]]
-// @spec-link [[rule_alert_condition_forms]]
-// @spec-link [[specification_alert_conditions]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_alert_conditions_on_signals]]
-// @spec-link [[rule_hardware_health_sensor]]
-// @spec-link [[specification_ui_v04_store_slices]]
 import { boxOf } from "./boxes";
 import { columnsOf } from "./components/map/layout";
 import { amount, percent, typedThreshold, wholeNumber } from "./format";
@@ -71,6 +65,7 @@ export interface NamedGame {
  * The game's names: its boxes in the map's order (its box columns, each
  * top to bottom), its segments, and its sites and the inventory's parts.
  */
+// @spec-link [[specification_ui_v04_store_slices]]
 export function gameNames(game: NamedGame | null): GameNames {
   if (game === null) return { boxes: [], segments: [], currency: "USD" };
   const order = columnsOf(game)
@@ -113,6 +108,7 @@ const MONEY = ["mrr", "cash", "unbilled"] as const;
 type Money = (typeof MONEY)[number];
 
 /** observable reads a name of the hello's list against the game's boxes and segments. */
+// @spec-link [[rule_alert_conditions_on_signals]]
 export function observable(name: string, names: GameNames): Observable {
   if (name === "customers") return { name, kind: "customers" };
   if (name === "social") return { name, kind: "signal", signal: "mentions" };
@@ -145,6 +141,7 @@ export function observable(name: string, names: GameNames): Observable {
  * `<box>.array` for a box of the architecture, `<site>.power` for a site
  * of the state; null for any other name.
  */
+// @spec-link [[rule_hardware_health_sensor]]
 function hardwareObservable(
   name: string,
   head: string,
@@ -181,6 +178,7 @@ function hardwareObservable(
 }
 
 /** The operators the Condition field offers: "has no data" for a box metric or hardware only. */
+// @spec-link [[rule_alert_condition_forms]]
 export function opsFor(o: Observable): readonly Op[] {
   return o.kind === "box-metric" || o.kind === "hardware"
     ? OPS
@@ -211,6 +209,8 @@ export function opAfterChoice(o: Observable, current: Op | ""): Op {
 }
 
 /** The raw condition: {observable}{operator}{value}, the value trimmed and nothing else changed. */
+// @spec-link [[rule_alert_condition_forms]]
+// @spec-link [[specification_alert_conditions]]
 export function compose(observableName: string, op: Op, value: string): string {
   return op === "=nodata" ? `${observableName}=nodata` : `${observableName}${op}${value.trim()}`;
 }
@@ -406,6 +406,7 @@ export function unitOf(o: Observable): Unit {
 }
 
 /** A value in its unit: "92%", "7", "$84.20", "⊘ no data"; never a zero for no data. */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function valueWords(unit: Unit, value: number | string | null, currency: string): string {
   if (value === null) return messages.data.noData;
   if (typeof value === "string") return unit === "money" ? moneyValue(value, currency) : value;
@@ -451,6 +452,7 @@ export interface WatchGroup {
  * by raw name. A segment's observable whose segment the state does not
  * hold yet is offered nowhere.
  */
+// @spec-link [[specification_ui_v04_store_slices]]
 export function watchGroups(observables: readonly string[], names: GameNames): WatchGroup[] {
   const read = observables.map((n) => observable(n, names));
   const groups: WatchGroup[] = [];

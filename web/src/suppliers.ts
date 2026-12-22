@@ -4,9 +4,6 @@
 // server's, written and never computed; a supplier, a site, a box and a
 // part are named by their labels in the view, looked up by id.
 // @spec-link [[req_supplier_interface]]
-// @spec-link [[rule_supplier_kinds]]
-// @spec-link [[rule_repair_ticket_statuses]]
-// @spec-link [[rule_repair_clocks]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { State } from "./api/types.gen";
 import { minuteInstant, utcOffset } from "./format";
@@ -23,6 +20,7 @@ type View = Pick<State, "boxes" | "sites" | "inventory" | "suppliers" | "tickets
 const asSent = (value: string) => value.replaceAll("_", " ");
 
 /** A supplier's kind tag: "LANDLORD", "ISP", "VENDOR", another kind as sent in capitals. */
+// @spec-link [[rule_supplier_kinds]]
 export function kindTag(kind: string): string {
   return s.kinds[kind] ?? asSent(kind).toUpperCase();
 }
@@ -72,6 +70,7 @@ function partAtSite(view: View, part: string): string {
  * term, so that the card marks it), any other kind its parts, or its
  * sites when it gives none.
  */
+// @spec-link [[rule_supplier_kinds]]
 export function coversWords(
   view: View,
   supplier: Pick<Supplier, "kind" | "covers">,
@@ -117,6 +116,7 @@ export function coversWords(
  * it covers several. Null when the view gives none (a clock that counts
  * every hour).
  */
+// @spec-link [[rule_repair_clocks]]
 export function businessHoursWords(view: View, hours: Supplier["business_hours"]): string | null {
   if (hours === undefined || hours.length === 0) return null;
   const words = hours.map((h) => {
@@ -150,6 +150,7 @@ export function ticketsOf(
 }
 
 /** A repair ticket's status chip, from its status and whether it has closed. */
+// @spec-link [[rule_repair_ticket_statuses]]
 export function ticketChip(ticket: Pick<RepairTicket, "status" | "closed">): {
   cls: string;
   glyph: string;
@@ -184,6 +185,7 @@ export interface ThreadEvent {
  * what was reported), Expected by, Known incident when it became one,
  * Closed by its status.
  */
+// @spec-link [[rule_repair_ticket_statuses]]
 export function threadOf(view: View, ticket: RepairTicket, clock: string): ThreadEvent[] {
   const event = (
     kind: ThreadEvent["event"],

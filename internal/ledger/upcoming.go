@@ -1,9 +1,5 @@
 package ledger
 
-// @spec-link [[rule_cash_timing_in_view]]
-// @spec-link [[specification_contract_invoices_state]]
-// @spec-link [[rule_hardware_ledger_entry_kinds]]
-
 import (
 	"fmt"
 
@@ -60,6 +56,7 @@ type ComingGroups struct {
 // ComingFee is a service fee billed on each 1st after From: a line
 // subscribed in play pays from the first 1st after its installation tick;
 // any other fee has From 0, every 1st of the game being after it.
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 type ComingFee struct {
 	ServiceFee
 	From int64
@@ -67,6 +64,7 @@ type ComingFee struct {
 
 // ComingInvoice is a contract invoice to be paid: open, or of a current
 // term and not yet issued.
+// @spec-link [[specification_contract_invoices_state]]
 type ComingInvoice struct {
 	Account, Label string
 	Amount         money.Amount
@@ -75,6 +73,7 @@ type ComingInvoice struct {
 
 // Upcoming is one cash movement due in the next 30 days that the company
 // knows of (MS v0.3 §9.6).
+// @spec-link [[rule_cash_timing_in_view]]
 type Upcoming struct {
 	Tick     int64     // the batch's tick, a 00:00 UTC; its date is the row's
 	Kind     EntryKind // subscription_revenue, invoice_payment, recurring_expense, service_fee or hosting_charge
@@ -96,6 +95,7 @@ type Upcoming struct {
 // day. A movement of zero is no movement and has no row, nor is one that
 // rounds to 0.00 (a box's hosting of under half a cent). Without day-level
 // cash only the 1sts have a batch. The rows are computed, never stored.
+// @spec-link [[rule_cash_timing_in_view]]
 func (l *Ledger) Upcoming(c Coming) []Upcoming {
 	var rows []Upcoming
 	add := func(b int64, kind EntryKind, subject, label string, amount money.Amount, estimate bool) {

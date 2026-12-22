@@ -5,7 +5,6 @@ package market
 // own copies of two text helpers, and what the market reads of the game's
 // events and writes for the validator.
 //
-// @spec-link [[specification_sim_market_api]]
 
 import (
 	"slices"
@@ -95,6 +94,7 @@ type RenewalDraw struct {
 
 // Reads is what the market writes for the validator: the coordinator's, handed
 // to the market once.
+// @spec-link [[specification_sim_market_api]]
 type Reads interface {
 	// AddRenewal records a renewal as it was decided.
 	AddRenewal(d RenewalDraw)
@@ -122,6 +122,7 @@ type Event struct {
 
 // EventBook is the scenario's events, in file order, as the coordinator keeps
 // them: the market reads them where they stand.
+// @spec-link [[specification_sim_market_api]]
 type EventBook interface {
 	Len() int
 	Event(i int) Event

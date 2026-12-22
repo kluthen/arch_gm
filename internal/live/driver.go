@@ -7,11 +7,8 @@
 // and below the transports, and never imports stream or httpapi.
 package live
 
-// @spec-link [[module_live_driver]]
 // @spec-link [[req_live_play]]
-// @spec-link [[rule_new_game_waits_for_its_player]]
 // @spec-link [[specification_package_dependencies]]
-// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"
@@ -87,6 +84,7 @@ var scenarioID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
 
 // Open starts a driver: with a data directory, it reloads every
 // unfinished save there, each game stopped until its player joins.
+// @spec-link [[module_live_driver]]
 func Open(opt Options) (*Driver, error) {
 	if opt.Set == nil {
 		return nil, errors.New("live: no registry set")
@@ -106,6 +104,7 @@ func Open(opt Options) (*Driver, error) {
 
 // catalogue reads the hardware catalogue for a scenario load; an invalid
 // model file is reported and left out.
+// @spec-link [[specification_hardware_directory]]
 func (d *Driver) catalogue() (*hardware.Catalogue, error) {
 	cat, faults, err := scenario.ReadCatalogue(d.opt.Set, d.opt.Hardware)
 	for _, f := range faults {
@@ -116,6 +115,8 @@ func (d *Driver) catalogue() (*hardware.Catalogue, error) {
 
 // Create creates a game of the scenario id names, read from the scenarios
 // root: stopped at tick 0, waiting for its player.
+// @spec-link [[rule_new_game_waits_for_its_player]]
+// @spec-link [[specification_hardware_directory]]
 func (d *Driver) Create(id string) (*Game, error) {
 	if !scenarioID.MatchString(id) {
 		return nil, fmt.Errorf("%w: %q is not a scenario id", ErrNoScenario, id)
@@ -147,6 +148,7 @@ type BrokenScenario struct {
 // scenario.yaml. It gives those that load (validator stages 1 to 3) in id
 // order, and those that do not with their error. ids, when not empty,
 // limits the reading to those ids.
+// @spec-link [[specification_hardware_directory]]
 func (d *Driver) Scenarios(ids ...string) ([]*scenario.Scenario, []BrokenScenario, error) {
 	if len(ids) == 0 {
 		entries, err := os.ReadDir(d.opt.Scenarios)
@@ -204,6 +206,7 @@ func (d *Driver) CreateSave(doc *save.Document) (*Game, error) {
 
 // add holds session s as a new game, stopped, with the next id of its
 // scenario, its save written.
+// @spec-link [[rule_new_game_waits_for_its_player]]
 func (d *Driver) add(s *session.Session) (*Game, error) {
 	d.mu.Lock()
 	if d.closed {
@@ -281,6 +284,7 @@ func (d *Driver) Delete(id string) error {
 // signal: every running game is left, its save written and the leave
 // logged with the reason shutdown; then every game's goroutine ends, and
 // any later request on a game is refused with ErrShutdown.
+// @spec-link [[module_live_driver]]
 func (d *Driver) Shutdown() {
 	d.mu.Lock()
 	d.closed = true

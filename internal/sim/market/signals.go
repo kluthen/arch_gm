@@ -1,11 +1,6 @@
 package market
 
-// @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_signal_delay_lines]]
 // @spec-link [[req_signals_without_monitoring]]
-// @spec-link [[rule_support_tickets_notice]]
-// @spec-link [[rule_social_spike]]
-// @spec-link [[rule_refund_requests]]
 // @spec-link [[rule_reputation]]
 
 import (
@@ -31,6 +26,7 @@ const (
 // lines (tickets and mentions, their windows, the support tickets and the
 // refund requests) and the company's mentions. It reads the segments it
 // serves and damages the reputation on a spike; it holds no game.
+// @spec-link [[specification_sim_market_front]]
 type signals struct {
 	// lines are the segments' delay lines, by segment index, nil under
 	// signals none.
@@ -50,6 +46,7 @@ type signals struct {
 }
 
 // Open hands the signals their ports.
+// @spec-link [[specification_sim_market_front]]
 func (sg *signals) open(segs *segments, c clock, b *books.Books, out *noticeOutbox) {
 	sg.segs, sg.clock, sg.books, sg.out = segs, c, b, out
 }
@@ -91,6 +88,7 @@ func (sg *signals) ticketsLastHour(i int) int64 {
 
 // requestRefunds has segment i's unhappy leavers ask for refunds, due
 // refund_delay after the minute's end, when it has delay lines.
+// @spec-link [[rule_refund_requests]]
 func (sg *signals) requestRefunds(i int, unhappy, t int64) {
 	if l := sg.lines[i]; l != nil {
 		l.RequestRefunds(unhappy, t+1+l.RefundDelaySeconds())
@@ -104,6 +102,9 @@ func (sg *signals) requestRefunds(i int, unhappy, t int64) {
 // checked for a spike, which damages the reputation at once, and the
 // refund requests due by the minute's end are booked. Under signals none
 // it does nothing.
+// @spec-link [[specification_signal_delay_lines]]
+// @spec-link [[rule_social_spike]]
+// @spec-link [[rule_refund_requests]]
 func (sg *signals) stage(i int, t int64, in customers.MinuteInputs) {
 	sig := sg.lines[i]
 	if sig == nil {
@@ -143,6 +144,7 @@ func (sg *signals) population(i int) float64 { return float64(sg.segs.seg(i).peo
 // baseline15 is the company's baseline of mentions for 15 minutes: every
 // active delayed_signals segment's n · baseline_mentions_per_hour / 4, at
 // this point of the minute.
+// @spec-link [[rule_social_spike]]
 func (sg *signals) baseline15() float64 {
 	var sum float64
 	for i, l := range sg.lines {
@@ -162,6 +164,7 @@ func refundDescription(n int64, each money.Amount) string {
 
 // supportTickets emits support_tickets: the tickets from a segment since
 // the previous such notice, counted from the minute since, at tick t.
+// @spec-link [[rule_support_tickets_notice]]
 func (sg *signals) supportTickets(t int64, segment string, count, since int64) {
 	at := sg.clock.Instant(since * secondsPerMinute)
 	what := "support tickets"
@@ -175,6 +178,7 @@ func (sg *signals) supportTickets(t int64, segment string, count, since int64) {
 
 // socialSpike emits social_spike with the company's mentions of the last 15
 // minutes, at tick t.
+// @spec-link [[rule_social_spike]]
 func (sg *signals) socialSpike(t, mentions int64) {
 	sg.out.Notify(t, NoticeSocialSpike, notice.Warning,
 		fmt.Sprintf("Social media spike: %d mentions of the company in the last 15 minutes.", mentions),
@@ -209,6 +213,7 @@ func HasDelayedSignals(s *scenario.Scenario) bool {
 // scenario's), their accumulators, its tickets window, its support_tickets
 // state, its refund accumulator and its refund requests (length-prefixed);
 // then the company's mentions window and its last spike's tick.
+// @spec-link [[specification_signal_delay_lines]]
 func (sg *signals) encode(e *encoder) {
 	for _, sig := range sg.lines {
 		if sig == nil {

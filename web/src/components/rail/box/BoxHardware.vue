@@ -4,15 +4,10 @@
 // part rows with their listing entries, the free bay's install and
 // "Rebuild array". A remote restart or rebuild that cannot reach the box is
 // worded by the notices, never here.
-// @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_restart_on_a_site_box]]
-// @spec-link [[rule_rebuild_array_action]]
-// @spec-link [[rule_hardware_work_shown_on_box]]
 // @spec-link [[rule_array_levels_and_states]]
 // @spec-link [[rule_swap_part_action]]
-// @spec-link [[rule_install_part_action]]
-// @spec-link [[specification_ui_v04_screen_slots]]
 import { computed, nextTick, ref, watch } from "vue";
 import { shortTime, wait as waitFor } from "../../../format";
 import { useGameScreen } from "../../../gameScreen";
@@ -81,6 +76,8 @@ function openSite(): void {
  * chip says; else the array's own rebuild where the inventory gives it.
  * Gone under a known loss.
  */
+// @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[rule_hardware_work_shown_on_box]]
 const rebuild = computed(() => {
   const s = state.value;
   const arr = array.value;
@@ -133,6 +130,7 @@ const firstOfKind = computed(() => {
   );
 });
 
+// @spec-link [[rule_install_part_action]]
 const freeBay = computed(() => {
   const s = siteId.value;
   const x = boxId.value;
@@ -157,6 +155,8 @@ watch(
 );
 </script>
 
+<!-- @spec-link [[rule_rebuild_array_action]] -->
+<!-- @spec-link [[specification_ui_v04_screen_slots]] -->
 <template>
   <div v-if="site && box" class="panel stack-lg" data-part="hardware">
     <h3 class="panel-head">{{ b.hardware }}</h3>

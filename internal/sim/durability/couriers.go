@@ -5,9 +5,7 @@ package durability
 // carry_to, each written disk is carried to that site by a courier, at the
 // site's travel time and cost, and rests there, offline.
 //
-// @spec-link [[rule_removable_media_and_courier]]
 // @spec-link [[specification_part_kind_removable_disk]]
-// @spec-link [[specification_state_durability_section]]
 
 import (
 	"slices"
@@ -86,6 +84,7 @@ func (ms *media) removable(i int) []int { return ms.hardware.Inventory().Removab
 // their box, with the room for it, a blank one first, else the one holding
 // the oldest copy, the part list's order breaking ties. With no disk in the
 // box, the target is unreachable; with none large enough, full.
+// @spec-link [[rule_removable_media_and_courier]]
 func (ms *media) choose(i int, gb float64) (int, string) {
 	best, home := -1, false
 	var bestPoint int64
@@ -126,6 +125,7 @@ func (ms *media) write(part int, policy string, point int64) {
 // carryRun sends, at t, the courier of each disk the run of policy made at
 // point wrote, when the policy carries to a site (MS v0.5 §14.3): at the
 // run's end, so that no later target reads a disk on its way.
+// @spec-link [[rule_removable_media_and_courier]]
 func (ms *media) carryRun(policy string, point, t int64) {
 	k := ms.policies.index(policy)
 	if k < 0 {
@@ -189,6 +189,7 @@ func (ms *media) arrivals(t int64) {
 // rotateBack brings back to its box, at t, the disk with the oldest copy
 // (a blank one first) resting at the site disk m just reached, other than
 // m, when m's box has no disk in it nor coming back.
+// @spec-link [[rule_removable_media_and_courier]]
 func (ms *media) rotateBack(m medium, t int64) {
 	box := ms.hardware.Parts().At(m.part)
 	back := -1
@@ -231,6 +232,7 @@ func (ms *media) diskCopy(m medium) int {
 	})
 }
 
+// @spec-link [[specification_state_durability_section]]
 func (ms *media) encode(e *encoder) {
 	site := func(k int) string {
 		if k < 0 {
@@ -262,6 +264,7 @@ func (ms *media) encode(e *encoder) {
 // decode reads what encode writes, refusing a part that is no removable
 // disk or given twice, a site the scenario does not hold, a copy the section
 // does not hold, and a trip landed before now.
+// @spec-link [[specification_state_durability_section]]
 func (ms *media) decode(d *decoder) {
 	n := d.Count(8)
 	for range n {

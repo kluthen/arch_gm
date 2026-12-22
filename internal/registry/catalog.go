@@ -1,7 +1,6 @@
 package registry
 
 // @spec-link [[req_generated_references]]
-// @spec-link [[specification_generated_references_layout]]
 // @spec-link [[module_registry]]
 
 import (
@@ -56,6 +55,7 @@ type CatalogParam struct {
 
 // Catalog is the game master's catalogue: one section per registry, in the
 // set's order.
+// @spec-link [[specification_generated_references_layout]]
 func (s *Set) Catalog() []CatalogSection {
 	return []CatalogSection{
 		{"Components", CatalogOf(s.Components)},
@@ -193,6 +193,7 @@ func rangeText(p Param) string {
 // CatalogMarkdown renders the catalogue's sections: a level-2 section per
 // registry, a level-3 section per entry with its documentation and its
 // parameter table.
+// @spec-link [[specification_generated_references_layout]]
 func CatalogMarkdown(sections []CatalogSection) string {
 	var b strings.Builder
 	for _, s := range sections {

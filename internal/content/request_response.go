@@ -2,8 +2,6 @@ package content
 
 // @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
-// @spec-link [[rule_journey_call_tree]]
 // @spec-link [[rule_kind_gives_resources_step_gives_costs]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
@@ -27,6 +25,7 @@ func (requestResponse) Journeys(p registry.Block) []registry.Journey {
 
 // readJourney reads a journey's request_response parameters, which
 // journey_mix's journeys share: its steps a call tree.
+// @spec-link [[rule_journey_call_tree]]
 func readJourney(p registry.Block) registry.Journey {
 	return registry.Journey{
 		RequestsPerCustomerPerSecond: value(p, "requests_per_customer_per_second", registry.Decimal).Decimal,
@@ -39,6 +38,7 @@ func readJourney(p registry.Block) registry.Journey {
 
 // journeyParams are request_response's parameters, which each of
 // journey_mix's journeys takes too.
+// @spec-link [[rule_journey_call_tree]]
 func journeyParams() registry.Spec {
 	return registry.Spec{
 		{Name: "requests_per_customer_per_second", Type: registry.Decimal, Unit: "requests per second", Min: "0", Max: "1000", Required: true,
@@ -53,6 +53,7 @@ func journeyParams() registry.Spec {
 	}
 }
 
+// @spec-link [[module_content]]
 func requestResponseEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name:   modelRequestResponse,

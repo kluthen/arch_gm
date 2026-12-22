@@ -1,10 +1,5 @@
 package ledger
 
-// @spec-link [[module_ledger]]
-// @spec-link [[rule_hosting_prorated_to_the_second]]
-// @spec-link [[rule_box_billed_in_every_state]]
-// @spec-link [[rule_site_box_not_billed_hosting]]
-
 import (
 	"fmt"
 	"slices"
@@ -53,6 +48,10 @@ func (m *Meters) Owned(box int) bool { return m.boxes[box].owned }
 // tick: its current size, or during a resize the new one, whatever its
 // state. The flow phase calls it once per box per tick; for an owned box
 // it counts nothing.
+// @spec-link [[module_ledger]]
+// @spec-link [[rule_hosting_prorated_to_the_second]]
+// @spec-link [[rule_box_billed_in_every_state]]
+// @spec-link [[rule_site_box_not_billed_hosting]]
 func (m *Meters) Add(box int, size string) {
 	b := &m.boxes[box]
 	if b.owned {
@@ -92,6 +91,8 @@ func (m *Meters) Usage(box int) []SizeSeconds {
 // first use, as Usage gave them: a restored game's (sim.Restore). The
 // caller checks the sizes are distinct, their seconds positive, and an
 // owned box's usage empty; Restore panics on an owned box with usage.
+// @spec-link [[module_ledger]]
+// @spec-link [[rule_site_box_not_billed_hosting]]
 func (m *Meters) Restore(box int, usage []SizeSeconds) {
 	b := &m.boxes[box]
 	if b.owned && len(usage) > 0 {
@@ -102,6 +103,7 @@ func (m *Meters) Restore(box int, usage []SizeSeconds) {
 }
 
 // reset restarts every meter for a new month.
+// @spec-link [[module_ledger]]
 func (m *Meters) reset() {
 	for i := range m.boxes {
 		m.boxes[i].sizes = m.boxes[i].sizes[:0]

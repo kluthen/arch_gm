@@ -10,18 +10,7 @@
 // "More" models with their reason and no order control, the order form
 // sending the count once with the server's price and lead time, its
 // refusal in words; every action absent while watching.
-// @test-link [[specification_ui_v04_screen_slots]]
 // @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_hardware_status_known_only_where_someone_looks]]
-// @test-link [[rule_shop_lists_what_can_be_bought_now]]
-// @test-link [[rule_battery_ends_shown]]
-// @test-link [[rule_go_on_site_action]]
-// @test-link [[rule_order_part_action]]
-// @test-link [[rule_swap_part_action]]
-// @test-link [[rule_install_part_action]]
-// @test-link [[rule_who_acts_on_a_repair]]
-// @test-link [[rule_ui_offers_exactly_the_listing]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -275,6 +264,7 @@ describe("the Site tab's head and help", () => {
 });
 
 describe("where the player is", () => {
+  // @test-link [[rule_go_on_site_action]]
   it("says the player is elsewhere and sends go_on_site once, at once", async () => {
     const posted = serve();
     const { wrapper, rereads } = mountTab(hardwareState(), "office");
@@ -295,6 +285,7 @@ describe("where the player is", () => {
     expect(document.activeElement).toBe(wrapper.get('[data-part="where-line"]').element);
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("shows a refused trip's words under the button and does not resend", async () => {
     const posted = serve(() =>
       json({ error: { code: "action_unavailable", message: "not now" } }, 409),
@@ -363,6 +354,7 @@ describe("power, network and boxes", () => {
     expect(wrapper.find('[data-part="no-ups"]').exists()).toBe(false);
   });
 
+  // @test-link [[rule_hardware_status_known_only_where_someone_looks]]
   it("shows what is not known on the unattended colo as not known, never as working", () => {
     const { wrapper } = mountTab(hardwareState(), "colo");
     expect(text(wrapper.get('[data-part="power-state"] .chip'))).toBe("? NOT KNOWN");
@@ -379,6 +371,7 @@ describe("power, network and boxes", () => {
     expect(wrapper.text()).not.toContain("WORKING");
   });
 
+  // @test-link [[rule_battery_ends_shown]]
   it("shows a site on battery with the server's battery end", () => {
     const s = hardwareState();
     const office = s.inventory?.[0];
@@ -414,6 +407,11 @@ describe("power, network and boxes", () => {
     expect(lost.find('[data-part="array-work"]').exists()).toBe(false);
   });
 
+  // @test-link [[specification_ui_v04_screen_slots]]
+  // @test-link [[rule_swap_part_action]]
+  // @test-link [[rule_install_part_action]]
+  // @test-link [[rule_who_acts_on_a_repair]]
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
   it("routes the listing's entries to their rows and keeps one form open", async () => {
     serve();
     const { wrapper } = mountTab(hardwareState(), "office");
@@ -478,6 +476,7 @@ describe("spares, orders and repair tickets", () => {
     );
   });
 
+  // @test-link [[specification_ui_v04_screen_slots]]
   it("lists the open repair tickets on this site's parts, newest first, each opening the drawer", async () => {
     const s = hardwareState();
     const ticket = (id: string, part: string, opened: string, closed: string | null) => ({
@@ -526,6 +525,7 @@ describe("spares, orders and repair tickets", () => {
 });
 
 describe("the shop", () => {
+  // @test-link [[rule_shop_lists_what_can_be_bought_now]]
   it("lists this site's shown models by kind, never a support contract, and the rest under More", async () => {
     const { wrapper } = mountTab(hardwareState(), "office");
     expect(text(wrapper.get('[data-part="shop"] h3'))).toBe("Buy parts for The office");
@@ -558,6 +558,7 @@ describe("the shop", () => {
     expect(more.find("button").exists()).toBe(false);
   });
 
+  // @test-link [[rule_shop_lists_what_can_be_bought_now]]
   it("lists no network gear for shared premises: the server lists no such site for it", () => {
     const { wrapper } = mountTab(hardwareState(), "colo");
     expect(wrapper.findAll('[data-part="shop"] h4').map((h) => h.text())).toEqual([
@@ -567,6 +568,7 @@ describe("the shop", () => {
     ]);
   });
 
+  // @test-link [[rule_order_part_action]]
   it("orders a count once with the server's price and lead time", async () => {
     const posted = serve();
     const { wrapper, rereads } = mountTab(hardwareState(), "office");
@@ -596,6 +598,7 @@ describe("the shop", () => {
     );
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("shows a refused order's words, keeps the form and never resends", async () => {
     const posted = serve(() =>
       json({ error: { code: "invalid_params", message: "count: at most 10" } }, 422),

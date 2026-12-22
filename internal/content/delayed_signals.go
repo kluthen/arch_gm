@@ -1,10 +1,7 @@
 package content
 
 // @spec-link [[req_signals_without_monitoring]]
-// @spec-link [[rule_signal_delays_fixed]]
 // @spec-link [[rule_refund_requests]]
-// @spec-link [[rule_traits_renewal_and_signals]]
-// @spec-link [[module_content]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -28,12 +25,15 @@ const (
 // tickets, mentions and refund requests, each after its fixed delay.
 type delayedSignals struct{}
 
+// @spec-link [[rule_traits_renewal_and_signals]]
 func (delayedSignals) Trait() string { return registry.TraitSignals }
 
 // Signals marks the model as a signals model.
 func (delayedSignals) Signals() {}
 
 // DelayedSignals gives the delay lines' parameters.
+// @spec-link [[rule_signal_delays_fixed]]
+// @spec-link [[module_content]]
 func (delayedSignals) DelayedSignals(p registry.Block) customers.SignalsParams {
 	return customers.SignalsParams{
 		TicketDelay:             value(p, paramTicketDelay, registry.Duration).Duration,
@@ -46,6 +46,9 @@ func (delayedSignals) DelayedSignals(p registry.Block) customers.SignalsParams {
 	}
 }
 
+// @spec-link [[rule_signal_delays_fixed]]
+// @spec-link [[rule_traits_renewal_and_signals]]
+// @spec-link [[module_content]]
 func delayedSignalsEntry() registry.Entry[registry.TraitModel] {
 	d := customers.DefaultSignalsParams()
 	return registry.Entry[registry.TraitModel]{

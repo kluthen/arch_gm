@@ -5,9 +5,6 @@
 // words, the lanes through a selected box, the colour switch, and the
 // keyboard's way through the panel. No number of any lane's traffic is on
 // the screen.
-// @test-link [[rule_dots_decorative_until_monitored]]
-// @test-link [[rule_lanes_exist_without_monitoring]]
-// @test-link [[ui_game_screen_regions]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -69,6 +66,7 @@ test.describe("the lanes view", () => {
     await expect(map(page).locator("path.map-line").first()).toBeVisible();
   });
 
+  // @test-link [[rule_dots_decorative_until_monitored]]
   test("draws the strands in the legend's groups at one width, with no number", async ({
     page,
   }) => {
@@ -103,6 +101,7 @@ test.describe("the lanes view", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_lanes_exist_without_monitoring]]
   test("lists the lanes by source, each reading 'not monitored'", async ({ page }) => {
     await openLanes(page);
     await expect(panel(page).getByRole("heading", { name: "Lanes" })).toBeVisible();
@@ -124,6 +123,7 @@ test.describe("the lanes view", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_lanes_exist_without_monitoring]]
   test("shows one route at a time, on the map and in words", async ({ page }) => {
     await openLanes(page);
     const checkout = panel(page).getByRole("button", { name: "Show route of Bakeries, Checkout" });
@@ -182,6 +182,7 @@ test.describe("the lanes view", () => {
     await expect(map(page).locator('path.lane-strand[data-route="true"]')).toHaveCount(0);
   });
 
+  // @test-link [[ui_game_screen_regions]]
   test("narrows to the lanes through a selected box, and Show all deselects it", async ({
     page,
   }) => {

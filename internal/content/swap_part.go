@@ -1,11 +1,5 @@
 package content
 
-// @spec-link [[rule_swap_part_action]]
-// @spec-link [[rule_who_acts_on_a_repair]]
-// @spec-link [[api_hardware_action_entries]]
-// @spec-link [[api_hardware_listing_options]]
-// @spec-link [[rule_listing_target_kind]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // swapPart is the action `swap_part` (MS v0.4 §10): a spare from the
@@ -23,17 +17,22 @@ func (swapPart) Apply(registry.Game, int, registry.Block) {
 }
 
 // Targets is a part.
+// @spec-link [[api_hardware_action_entries]]
+// @spec-link [[rule_listing_target_kind]]
 func (swapPart) Targets() []registry.TargetKind { return []registry.TargetKind{registry.TargetPart} }
 
 // AvailableOn a part with a spare to put in its place and no swap of it
 // waiting for the player's arrival. Whether it failed is not read: a
 // working part may be swapped too.
+// @spec-link [[rule_swap_part_action]]
 func (a swapPart) AvailableOn(v registry.HardwareView, kind registry.TargetKind, part int) bool {
 	return !v.Awaiting(kind, part) && len(a.ModelChoices(v, kind, part)) > 0
 }
 
 // ModelChoices are the spares at the part's site of its kind; for a disk,
 // at least as large as the one it replaces.
+// @spec-link [[rule_swap_part_action]]
+// @spec-link [[api_hardware_listing_options]]
 func (swapPart) ModelChoices(v registry.HardwareView, kind registry.TargetKind, part int) []registry.ModelChoice {
 	site := v.SiteOf(kind, part)
 	models := v.Models()
@@ -53,16 +52,20 @@ func (swapPart) ModelChoices(v registry.HardwareView, kind registry.TargetKind, 
 }
 
 // HandsFree: a swap always needs hands.
+// @spec-link [[rule_who_acts_on_a_repair]]
 func (swapPart) HandsFree(registry.HardwareView, registry.Block) bool { return false }
 
 // ApplyOn swaps the part for the spare, by the doer the simulation
 // resolved.
+// @spec-link [[rule_swap_part_action]]
+// @spec-link [[api_hardware_action_entries]]
 func (swapPart) ApplyOn(g registry.Game, _ registry.TargetKind, part int, p registry.Block) {
 	g.SwapPart(part, p[registry.ParamModel].Text, p[registry.ParamBy].Text)
 }
 
 // byParam is the doer of a repair needing hands (MS v0.4 §9.2), optional:
 // left out, the listing's default doer.
+// @spec-link [[rule_who_acts_on_a_repair]]
 var byParam = registry.Param{Name: registry.ParamBy, Type: registry.Enum,
 	Values: []string{registry.DoerSelf, registry.DoerRemoteHands, registry.DoerContractor},
 	Doc: "Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, " +

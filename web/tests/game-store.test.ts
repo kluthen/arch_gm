@@ -10,14 +10,6 @@
 // v0.4's (a selection of a box or a site, the listing's site and part
 // entries, the re-reads of the hardware notices, of a trip and of
 // hardware_rev).
-// @test-link [[entity_ui_game_store]]
-// @test-link [[specification_ui_v03_store_slices]]
-// @test-link [[specification_ui_v04_store_slices]]
-// @test-link [[specification_ui_v05_store_slices]]
-// @test-link [[rule_hardware_rev_moves_on_known_change]]
-// @test-link [[specification_ui_connection_reads]]
-// @test-link [[rule_ui_rereads_journals_on_connect]]
-// @test-link [[rule_ui_holds_no_rule]]
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { ESLint } from "eslint";
@@ -288,6 +280,8 @@ function strip(rows: object[]): object[] {
 }
 
 /** expectFinal checks the store against the stream's last frame and journals. */
+// @test-link [[entity_ui_game_store]]
+// @test-link [[rule_ui_rereads_journals_on_connect]]
 function expectFinal(store: GameStore, messages: StreamMessage[]) {
   const m = store.model;
   const of = (type: string) => messages.filter((x) => x.type === type);
@@ -435,6 +429,8 @@ describe("the game store on the golden streams", () => {
     });
   }
 
+  // @test-link [[specification_ui_connection_reads]]
+  // @test-link [[rule_ui_rereads_journals_on_connect]]
   it("drops stream messages a read already holds, buffered while it was in flight", async () => {
     const messages = golden("out-of-memory");
     const server = new GoldenServer(messages);
@@ -854,6 +850,7 @@ describe("a failed part's read with no connection", () => {
 });
 
 describe("money", () => {
+  // @test-link [[rule_ui_holds_no_rule]]
   it("is never computed outside format.ts", async () => {
     const eslint = new ESLint({ cwd: process.cwd() });
     const lint = async (code: string, file: string) =>
@@ -962,6 +959,7 @@ describe("v0.3's re-reads", () => {
     expect(calls.getGame).toBe(2);
   });
 
+  // @test-link [[specification_ui_connection_reads]]
   it("coalesces: a burst while the state is read leads to exactly one more read once it lands", async () => {
     const server = new GoldenServer(golden("resize"));
     const answers: (() => void)[] = [];
@@ -1026,6 +1024,7 @@ describe("v0.4's re-reads", () => {
     },
   );
 
+  // @test-link [[rule_hardware_rev_moves_on_known_change]]
   it("then reads them again when a frame's hardware_rev moves, and not while it stays", async () => {
     const { server, calls } = await connected();
     const [first, same, moved, still] = frames(3, 3, 4, 4);
@@ -1115,6 +1114,7 @@ describe("v0.4's re-reads", () => {
 });
 
 describe("v0.4's slices", () => {
+  // @test-link [[specification_ui_v04_store_slices]]
   it("selects a box or a site, one at a time", () => {
     const store = storeOn(new GoldenServer(golden("resize")));
     store.selectBox("app");
@@ -1126,6 +1126,7 @@ describe("v0.4's slices", () => {
     expect(store.model).toMatchObject({ selectedBox: null, selectedSite: null });
   });
 
+  // @test-link [[specification_ui_v04_store_slices]]
   it("routes the listing's site and part entries by their target kind", () => {
     const entry = (kind: string, target: string, target_kind: string) => ({
       kind,
@@ -1173,6 +1174,7 @@ describe("v0.3's slices", () => {
     },
   ] as unknown as State["segments"];
 
+  // @test-link [[specification_ui_v03_store_slices]]
   it("finds an account by its segment and id, a lost one included", () => {
     expect(accountOf({ segments }, "firms", "hartley")?.label).toBe("Hartley Group");
     expect(accountOf({ segments }, "firms", "acme")?.status).toBe("active");
@@ -1180,6 +1182,7 @@ describe("v0.3's slices", () => {
     expect(accountOf(null, "firms", "acme")).toBeUndefined();
   });
 
+  // @test-link [[specification_ui_v03_store_slices]]
   it("reads a segment's MRR from the state until a frame carries it, a signal not yet known before", () => {
     const state = { segments } as unknown as State;
     expect(segmentMrr({ frame: null, state }, "firms")).toBe("3000.00");
@@ -1209,6 +1212,7 @@ describe("v0.3's slices", () => {
     expect(openOffers(null)).toEqual([]);
   });
 
+  // @test-link [[specification_ui_v03_store_slices]]
   it("splits the actions listing by target kind: an offer's answers never reach the Box tab", () => {
     const entry = (kind: string, target: string, target_kind: string) => ({
       kind,
@@ -1340,6 +1344,7 @@ describe("v0.5's slices", () => {
     return store;
   }
 
+  // @test-link [[specification_ui_v05_store_slices]]
   it("holds ui-more-boxes's lanes, third parties, data names and disk readings as sent", async () => {
     const store = await onMoreBoxes(true);
     const state = store.model.state;
@@ -1351,12 +1356,14 @@ describe("v0.5's slices", () => {
     expect(boxDiskReading(state, "db-main-1")).toBe(50);
   });
 
+  // @test-link [[specification_ui_v05_store_slices]]
   it("holds the resize offer's marks as the listing sent them", async () => {
     const store = await onMoreBoxes(true);
     expect(store.model.actions).toEqual(uiMoreBoxesListing);
     expect(markedSizes(store.model.actions, "db-main-1").map((s) => s.id)).toEqual(["db-1"]);
   });
 
+  // @test-link [[specification_ui_v05_store_slices]]
   it("holds none in a game without them, and reads as before", async () => {
     const store = await onMoreBoxes(false);
     expect(store.model.state?.lanes).toBeUndefined();

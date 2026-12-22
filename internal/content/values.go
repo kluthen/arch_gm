@@ -1,8 +1,5 @@
 package content
 
-// @spec-link [[module_content]]
-// @spec-link [[api_registry_entry_interfaces]]
-
 import (
 	"fmt"
 	"strconv"
@@ -13,6 +10,8 @@ import (
 
 // value is the parameter name of a checked block, of type t. The loader
 // filled in every default, so a missing or mistyped value is a bug.
+// @spec-link [[module_content]]
+// @spec-link [[api_registry_entry_interfaces]]
 func value(p registry.Block, name string, t registry.Type) registry.Value {
 	v, ok := p[name]
 	if !ok {
@@ -25,6 +24,7 @@ func value(p registry.Block, name string, t registry.Type) registry.Value {
 }
 
 // hours reads a checked list of 24 decimals, one per local hour.
+// @spec-link [[module_content]]
 func hours(p registry.Block, name string) [24]float64 {
 	items := value(p, name, registry.List).Items
 	if len(items) != 24 {
@@ -41,6 +41,7 @@ func hours(p registry.Block, name string) [24]float64 {
 // whole seconds, largest unit first ("1h", "3d", "1h30m"). It stays apart
 // from registry.DurationText on purpose: a default is positive and has no
 // milliseconds, and anything else is a bug the panic names.
+// @spec-link [[module_content]]
 func durationText(d time.Duration) string {
 	if d <= 0 || d%time.Second != 0 {
 		panic(fmt.Sprintf("content: default duration %s is not a positive whole number of seconds", d))

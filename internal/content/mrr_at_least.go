@@ -1,10 +1,5 @@
 package content
 
-// @spec-link [[rule_objective_mrr_at_least]]
-// @spec-link [[rule_guidance_mrr_at_least_floor_unless_offer]]
-// @spec-link [[rule_objective_on_or_during]]
-// @spec-link [[api_registry_entry_interfaces]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -15,14 +10,19 @@ import (
 type mrrAtLeast struct{}
 
 // Modes: on and during, on the end by default.
+// @spec-link [[rule_objective_on_or_during]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (mrrAtLeast) Modes() registry.ObjectiveModes {
 	return registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}
 }
 
 // CashFloor: mrr_at_least is not judged on cash.
+// @spec-link [[api_registry_entry_interfaces]]
 func (mrrAtLeast) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
 
 // Holds: the MRR, its segment's when it names one, at least amount.
+// @spec-link [[rule_objective_mrr_at_least]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (mrrAtLeast) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	mrr := in.MRR
 	if id, ok := p["segment"]; ok {
@@ -32,6 +32,7 @@ func (mrrAtLeast) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	return mrr >= value(p, "amount", registry.Money).Money
 }
 
+// @spec-link [[rule_guidance_mrr_at_least_floor_unless_offer]]
 func mrrAtLeastEntry() registry.Entry[registry.Objective] {
 	return registry.Entry[registry.Objective]{
 		Name: "mrr_at_least",

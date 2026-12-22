@@ -1,8 +1,6 @@
 package scenario
 
 // @spec-link [[req_scenario_values]]
-// @spec-link [[rule_scenario_format_version]]
-// @spec-link [[rule_real_utc_calendar]]
 
 import (
 	"fmt"
@@ -16,9 +14,11 @@ import (
 )
 
 // FormatName is the format every scenario file names first (MS §10.2).
+// @spec-link [[rule_scenario_format_version]]
 const FormatName = "archgm/scenario"
 
 // Versions are the format versions this engine reads, oldest first.
+// @spec-link [[rule_scenario_format_version]]
 var Versions = []int64{1}
 
 // ReservedNames are the identifiers no id may take: they are observable
@@ -31,6 +31,7 @@ const MaxSeed = 1<<53 - 1
 
 // MaxSpan is the longest a scenario may run, from start to end: 366 days
 // (MS §12.1).
+// @spec-link [[rule_real_utc_calendar]]
 const MaxSpan = calendar.MaxDays * 24 * time.Hour
 
 // currencySyntax is an ISO 4217 code's form; which codes are accepted is
@@ -43,10 +44,12 @@ var currencySyntax = regexp.MustCompile(`^[A-Z]{3}$`)
 // parameters so that the decoder checks them and the schema describes them
 // from one declaration. The ranges are MS §9.1's and §11.1's.
 var (
-	pID        = registry.Param{Name: "id", Type: registry.Identifier, Required: true, Doc: "The id, unique in its block; boxes and segments share one namespace."}
-	pRef       = registry.Param{Name: "ref", Type: registry.Identifier, Required: true, Doc: "The id of what it refers to."}
-	pSeed      = registry.Param{Name: "seed", Type: registry.Integer, Min: "0", Max: strconv.Itoa(MaxSeed), Required: true, Doc: "The seed every random draw derives from."}
-	pStart     = registry.Param{Name: "start", Type: registry.Instant, Required: true, Doc: "The first instant of the game, on a whole minute."}
+	pID   = registry.Param{Name: "id", Type: registry.Identifier, Required: true, Doc: "The id, unique in its block; boxes and segments share one namespace."}
+	pRef  = registry.Param{Name: "ref", Type: registry.Identifier, Required: true, Doc: "The id of what it refers to."}
+	pSeed = registry.Param{Name: "seed", Type: registry.Integer, Min: "0", Max: strconv.Itoa(MaxSeed), Required: true, Doc: "The seed every random draw derives from."}
+	// @spec-link [[rule_real_utc_calendar]]
+	pStart = registry.Param{Name: "start", Type: registry.Instant, Required: true, Doc: "The first instant of the game, on a whole minute."}
+	// @spec-link [[rule_real_utc_calendar]]
 	pEnd       = registry.Param{Name: "end", Type: registry.Instant, Required: true, Doc: "The instant the game ends (exclusive), on a whole minute."}
 	pVCPU      = registry.Param{Name: "vcpu", Type: registry.Integer, Min: "1", Max: "64", Required: true, Unit: "vCPU", Doc: "Virtual CPUs."}
 	pRAM       = registry.Param{Name: "ram_mb", Type: registry.Integer, Min: "256", Max: "1048576", Required: true, Unit: "MB", Doc: "Memory, in MB."}

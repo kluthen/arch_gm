@@ -8,12 +8,7 @@ package boxlife
 //
 // @spec-link [[specification_sim_boxlife]]
 // @spec-link [[specification_sim_boxes_state_route]]
-// @spec-link [[specification_sim_recovery_record]]
 // @spec-link [[req_box_states]]
-// @spec-link [[rule_restoring_box_state]]
-// @spec-link [[rule_encrypted_box_cannot_run]]
-// @spec-link [[specification_sim_fact_routing]]
-// @spec-link [[specification_sim_flow_marks]]
 
 import (
 	"fmt"
@@ -43,6 +38,7 @@ const (
 // recovery in progress (none, an image restore or a reinstall), the state the
 // box had before it, and, for a reinstall, the tick it started and the tick
 // it ends.
+// @spec-link [[specification_sim_recovery_record]]
 type recoveryState struct {
 	encrypted bool
 	kind      RecoveryKind
@@ -208,6 +204,7 @@ const (
 // when it was down for want of a power supply, unpowered, and now can run,
 // which, the player's own swap having made the change, returns "the swap
 // booted the box".
+// @spec-link [[specification_sim_fact_routing]]
 func (l *Boxlife) Settle(i int, unpowered, swap bool, t int64) Settled {
 	switch st := l.boxes.State(i); {
 	case st == registry.BoxRestoring:
@@ -227,6 +224,8 @@ func (l *Boxlife) Settle(i int, unpowered, swap bool, t int64) Settled {
 
 // PowerBack boots box i at tick t, its site's power back: restarting for its
 // boot time unless it is up, restoring or encrypted.
+// @spec-link [[rule_encrypted_box_cannot_run]]
+// @spec-link [[specification_sim_fact_routing]]
 func (l *Boxlife) PowerBack(i int, t int64) {
 	if st := l.boxes.State(i); st == registry.BoxUp || st == registry.BoxRestoring || l.Encrypted(i) {
 		return
@@ -237,6 +236,7 @@ func (l *Boxlife) PowerBack(i int, t int64) {
 // ReinstallEnded boots box i at tick t, its array's reinstall ended, when it
 // is down and can run, and tells the site hardware when the boot ends: the
 // reinstall's last step.
+// @spec-link [[specification_sim_fact_routing]]
 func (l *Boxlife) ReinstallEnded(i int, t int64) {
 	if l.boxes.State(i) != registry.BoxDown || !l.Runs(i) {
 		return
@@ -248,6 +248,7 @@ func (l *Boxlife) ReinstallEnded(i int, t int64) {
 
 // Runs tells whether box i can run: an encrypted box never can, tested
 // before the rest; then the hardware's say, always for a box with no site.
+// @spec-link [[rule_encrypted_box_cannot_run]]
 func (l *Boxlife) Runs(i int) bool {
 	if l.Encrypted(i) {
 		return false
@@ -264,6 +265,7 @@ func (l *Boxlife) Serves(i int) bool {
 // FlowServes tells whether box i is in the flow's service this tick: it
 // Serves, or it is restoring, serving only the restore's classes (MS v0.5
 // §15.5; the others are marked unreached).
+// @spec-link [[rule_restoring_box_state]]
 func (l *Boxlife) FlowServes(i int) bool {
 	st := l.boxes.State(i)
 	return (st == registry.BoxUp || st == registry.BoxRestoring) && l.ReachedByCallers(i)
@@ -287,6 +289,7 @@ func (l *Boxlife) RegionBlocks(i int) bool {
 // HasPower tells whether box i has its power: a box with no site always; a
 // site box with its site on and a working power supply. A restoring box is
 // judged by it alone (MS v0.5 §15.5).
+// @spec-link [[rule_restoring_box_state]]
 func (l *Boxlife) HasPower(i int) bool {
 	return !l.site.Parts().SiteBox(i) || (l.site.Power().SitePowered(i) && l.site.Parts().Powered(i))
 }
@@ -307,6 +310,7 @@ func (l *Boxlife) Restoring(i int) bool { return l.boxes.State(i) == registry.Bo
 
 // Rev is the revision of the boxes' states, the recovery records and the
 // region's outage: what boxlife answers may differ only once it moved.
+// @spec-link [[specification_sim_flow_marks]]
 func (l *Boxlife) Rev() uint64 { return l.rev }
 
 // The recovery records.
@@ -463,6 +467,7 @@ func (l *Boxlife) EncodeRecovery(e *codec.Encoder) {
 // state out of range, a recovery on a box that has no image (hasImage), a
 // recovery that begins from a state other than down, and a reinstall that
 // ends before it starts.
+// @spec-link [[specification_sim_recovery_record]]
 func (l *Boxlife) DecodeRecovery(d *codec.Decoder, hasImage func(i int) bool) {
 	l.rec = make([]recoveryState, l.boxes.Count())
 	l.rev++

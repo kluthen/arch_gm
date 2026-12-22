@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[api_author_commands]]
-// @spec-link [[rule_stepping_runs_past_alerts]]
 // @spec-link [[rule_step_is_the_only_way_time_moves]]
 
 import (
@@ -11,6 +9,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
+// @spec-link [[api_author_commands]]
 var authorAdvanceCommand = command{
 	group:   "author",
 	name:    "advance",
@@ -22,6 +21,8 @@ var authorAdvanceCommand = command{
 // runAuthorAdvance runs the duration, written as a scenario's (MS §10.3),
 // in whole seconds, whatever fires; it stops early only when the game
 // ends. A zero duration is refused by the session's step (invalid_params).
+// @spec-link [[api_author_commands]]
+// @spec-link [[rule_stepping_runs_past_alerts]]
 func runAuthorAdvance(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	asJSON := fs.Bool("json", false, "print the documents instead of short text")

@@ -1,7 +1,5 @@
 package registry
 
-// @test-link [[entity_parameter_specification]]
-
 import (
 	"strings"
 	"testing"

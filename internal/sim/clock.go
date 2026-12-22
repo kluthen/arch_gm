@@ -8,10 +8,6 @@
 // registries' interfaces and never imports the package that holds them.
 package sim
 
-// @spec-link [[module_simulation]]
-// @spec-link [[rule_tick_is_one_game_second]]
-// @spec-link [[rule_real_utc_calendar]]
-
 import (
 	"time"
 
@@ -20,6 +16,7 @@ import (
 )
 
 // MaxTicks is the most ticks a game may have: 366 days (MS §6.1).
+// @spec-link [[rule_real_utc_calendar]]
 const MaxTicks = clk.MaxTicks
 
 // The clock's units, as the game's code reads them.
@@ -29,9 +26,12 @@ const (
 )
 
 // clock is a game's calendar, the one package clock holds.
+// @spec-link [[rule_tick_is_one_game_second]]
 type clock = clk.Clock
 
 // newClock checks the scenario's span and builds the clock.
+// @spec-link [[module_simulation]]
+// @spec-link [[rule_real_utc_calendar]]
 func newClock(start, end time.Time) (clock, error) { return clk.New(start, end) }
 
 // endsMinute reports whether tick t ends a minute.

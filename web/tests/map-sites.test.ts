@@ -4,8 +4,6 @@
 // colo whose power and statuses nobody knows. A null status or power is
 // never said as working or on.
 // @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_player_location]]
-// @test-link [[rule_battery_ends_shown]]
 import { describe, expect, it } from "vitest";
 import { arrayRow, boxName, type MapBox } from "../src/components/map/Box.vue";
 import { chipWords } from "../src/components/map/LocationChip.vue";
@@ -64,6 +62,7 @@ describe("a frame head", () => {
     );
   });
 
+  // @test-link [[rule_battery_ends_shown]]
   it("says a battery's end, the server's instant, and opens with Last known when not current", () => {
     const battery: SiteInventory = {
       ...officeInv,
@@ -79,6 +78,7 @@ describe("a frame head", () => {
 describe("the location chip", () => {
   const player = uiHardware.player;
 
+  // @test-link [[rule_player_location]]
   it("says elsewhere before the first trip, and opens no site", () => {
     expect(chipWords(player, uiHardware.sites, clock, false)).toEqual({
       where: "elsewhere",
@@ -88,6 +88,7 @@ describe("the location chip", () => {
     });
   });
 
+  // @test-link [[rule_player_location]]
   it("says a trip and its arrival, the server's instant", () => {
     const trip = { ...player, travelling: "office", arriving: "2027-01-04T01:40:00Z" };
     expect(chipWords(trip, uiHardware.sites, clock, false)).toEqual({
@@ -101,6 +102,7 @@ describe("the location chip", () => {
     );
   });
 
+  // @test-link [[rule_player_location]]
   it("says the site the player is on, Last known while not current", () => {
     const on = { ...player, site: "office" };
     const words = chipWords(on, uiHardware.sites, clock, true);

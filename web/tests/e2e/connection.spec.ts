@@ -8,9 +8,6 @@
 // screen without a game, Game not found and the opening read's Error
 // (screens/game, Without a Game). The fixtures fail any test whose page
 // reports a Content-Security-Policy violation.
-// @test-link [[rule_ui_shows_connection_loss]]
-// @test-link [[specification_game_screen_modes]]
-// @test-link [[rule_tab_holds_its_game_by_lease]]
 import { createServer, request, type Server as HttpServer } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import type { Page } from "@playwright/test";
@@ -90,6 +87,9 @@ const option = (page: Page, name: string) =>
   page.getByRole("group", { name: "Speed" }).getByRole("button", { name, exact: true });
 
 test.describe("the connection", () => {
+  // @test-link [[rule_ui_shows_connection_loss]]
+  // @test-link [[specification_game_screen_modes]]
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   test("is shown lost at once, retried, and back with the game still played", async ({
     page,
     server,
@@ -155,6 +155,7 @@ test.describe("the connection", () => {
     }
   });
 
+  // @test-link [[specification_game_screen_modes]]
   test("lets a failed part's Try again wait only for a connection on its way", async ({
     page,
     server,
@@ -211,6 +212,7 @@ test.describe("the connection", () => {
     }
   });
 
+  // @test-link [[specification_game_screen_modes]]
   test("reads the state again from a failed opening read's Try again", async ({ page }) => {
     let failState = true;
     await page.route(/\/v1\/games\/ui-quiet-1$/, (route) =>

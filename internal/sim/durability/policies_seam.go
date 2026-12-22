@@ -5,12 +5,12 @@ package durability
 // fields. The forces are a test seam (spec D611): each is a plain write that
 // only test files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_durability_api]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // PolicyRec is a policy as its records keep it: its id and its settings; its
 // time saved and its run reports travel with it unread.
+// @spec-link [[specification_durability_api]]
 type PolicyRec struct {
 	ID  string
 	Set registry.PolicySettings
@@ -31,6 +31,7 @@ func (r PolicyRec) state() policyState {
 func (ps *policies) Index(id string) int { return ps.list.index(id) }
 
 // Recs are the policies' records, in creation order.
+// @spec-link [[specification_durability_api]]
 func (ps *policies) Recs() []PolicyRec {
 	out := make([]PolicyRec, len(*ps.list))
 	for k, p := range *ps.list {
@@ -40,6 +41,7 @@ func (ps *policies) Recs() []PolicyRec {
 }
 
 // ForceEdit has edit change policy k's record.
+// @spec-link [[specification_durability_api]]
 func (ps *policies) ForceEdit(k int, edit func(*PolicyRec)) {
 	r := policyRec((*ps.list)[k])
 	edit(&r)

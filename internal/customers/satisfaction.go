@@ -1,15 +1,4 @@
-// @spec-link [[specification_sim_losses]]
-// @spec-link [[rule_zero_loss_changes_nothing]]
-// @spec-link [[rule_loss_shock_on_customers]]
-
 package customers
-
-// @spec-link [[module_customer_segment]]
-// @spec-link [[rule_satisfaction_falls_fast_recovers_slowly]]
-// @spec-link [[rule_no_traffic_no_satisfaction_change]]
-// @spec-link [[rule_remembered_satisfaction]]
-// @spec-link [[rule_worst_episode_remembered]]
-// @spec-link [[rule_grievance_per_incident]]
 
 import (
 	"math"
@@ -23,6 +12,7 @@ import (
 // update at the end of each minute, and the remembered satisfaction R it
 // gives from the state (MS v0.3 §7.1), which the models of v0.3 and the
 // validator read.
+// @spec-link [[module_customer_segment]]
 type Satisfaction interface {
 	Initial() float64
 	Minute(st *State, in MinuteInputs)
@@ -80,11 +70,16 @@ func (m *AsymmetricStock) Initial() float64 { return m.p.Initial }
 func (m *AsymmetricStock) Adequacy() float64 { return m.p.Adequacy }
 
 // Remembered is the stock itself: under asymmetric_stock, R = S.
+// @spec-link [[rule_remembered_satisfaction]]
 func (m *AsymmetricStock) Remembered(st *State) float64 { return st.Satisfaction }
 
 // Minute moves the stock toward the minute's Apdex, a minute without
 // traffic leaving it untouched; then each loss settled in the minute, in
 // order, takes S ← S · (1 − b/2), read with traffic or not (MS v0.5 §19).
+// @spec-link [[specification_sim_losses]]
+// @spec-link [[rule_zero_loss_changes_nothing]]
+// @spec-link [[rule_loss_shock_on_customers]]
+// @spec-link [[rule_no_traffic_no_satisfaction_change]]
 func (m *AsymmetricStock) Minute(st *State, in MinuteInputs) {
 	m.move(st, in)
 	for _, b := range in.Losses {
@@ -95,6 +90,8 @@ func (m *AsymmetricStock) Minute(st *State, in MinuteInputs) {
 }
 
 // move is the stock's move toward the minute's Apdex.
+// @spec-link [[rule_satisfaction_falls_fast_recovers_slowly]]
+// @spec-link [[rule_no_traffic_no_satisfaction_change]]
 func (m *AsymmetricStock) move(st *State, in MinuteInputs) {
 	if !in.HasTraffic() {
 		return
@@ -176,6 +173,11 @@ func (m *PeakEnd) Initial() float64 { return m.p.Stock.Initial }
 // the minute, in order, with traffic or not: the stock takes S ← S · (1 −
 // b/2), the worst episode rises to max(P, b), not scaled by who was there,
 // and one grievance is added (MS v0.5 §19).
+// @spec-link [[specification_sim_losses]]
+// @spec-link [[rule_zero_loss_changes_nothing]]
+// @spec-link [[rule_loss_shock_on_customers]]
+// @spec-link [[rule_worst_episode_remembered]]
+// @spec-link [[rule_grievance_per_incident]]
 func (m *PeakEnd) Minute(st *State, in MinuteInputs) {
 	st.Worst *= m.worstKeep
 	st.Grievances *= m.grievanceKeep
@@ -191,6 +193,8 @@ func (m *PeakEnd) Minute(st *State, in MinuteInputs) {
 
 // traffic is the minute's own service: the stock's move, the worst episode
 // and the incident.
+// @spec-link [[rule_worst_episode_remembered]]
+// @spec-link [[rule_grievance_per_incident]]
 func (m *PeakEnd) traffic(st *State, in MinuteInputs) {
 	if !in.HasTraffic() {
 		return
@@ -212,6 +216,7 @@ func (m *PeakEnd) traffic(st *State, in MinuteInputs) {
 
 // Remembered is R = clamp((1 − ω) · S + ω · (1 − P) − γ · max(0, G −
 // patience), 0, 1).
+// @spec-link [[rule_remembered_satisfaction]]
 func (m *PeakEnd) Remembered(st *State) float64 {
 	w := m.p.WorstWeight
 	r := (1-w)*st.Satisfaction + w*(1-st.Worst) -

@@ -3,9 +3,6 @@ package durability
 // What the view, the listing and the result read of the durability state
 // (MS v0.5 §21): reads only, nothing here changes the game.
 //
-// @spec-link [[specification_v05_durability_view]]
-// @spec-link [[rule_restore_button]]
-// @spec-link [[rule_policy_estimate]]
 
 import (
 	"fmt"
@@ -204,6 +201,7 @@ type RestoreChoices struct {
 
 // RestoreChoices are box i's restore choices, empty for a box with neither
 // data nor recovery to offer.
+// @spec-link [[specification_v05_durability_view]]
 func (v View) RestoreChoices(i int) RestoreChoices {
 	f := v.f
 	var c RestoreChoices
@@ -282,6 +280,7 @@ func (v View) offeredWindows(what string) []RestoreWindow {
 // testBoxes are the boxes that can take a test of data of gb GB held by box
 // i: of its kind, up, with nothing restoring on them and the room, never
 // the source.
+// @spec-link [[rule_restore_button]]
 func (v View) testBoxes(i int, gb float64) []string {
 	lo := v.f.lo
 	var out []string
@@ -319,6 +318,7 @@ func (v View) Data() []DataInfo {
 // PolicyChoices are what set_policy accepts now (MS v0.5 §21.3, D542): per
 // what the player may protect, its kinds, methods, targets and test boxes,
 // from the scenario's own checks and the policies the game holds.
+// @spec-link [[specification_v05_durability_view]]
 func (v View) PolicyChoices() []scenario.PolicyChoice {
 	f := v.f
 	refs := make([]scenario.PolicyRef, len(f.records.policies))
@@ -330,6 +330,7 @@ func (v View) PolicyChoices() []scenario.PolicyChoice {
 
 // PolicySourceMBs is the source disk's rate of a policy on what, the figure
 // the estimate shows as its source_mb_s; false for no source.
+// @spec-link [[rule_policy_estimate]]
 func (v View) PolicySourceMBs(what string) (float64, bool) {
 	src := v.f.estimates.sourceBox(what, 0)
 	if src < 0 {

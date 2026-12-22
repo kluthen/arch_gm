@@ -1,15 +1,9 @@
 package site
 
-// @spec-link [[specification_site_reachability]]
-// @spec-link [[rule_site_box_serves_when_reachable]]
-// @spec-link [[rule_player_reaches_site_box]]
-// @spec-link [[rule_network_outage_event]]
 // @spec-link [[rule_down_box_fails_every_request]]
 // @spec-link [[rule_box_changes_unannounced]]
 // @spec-link [[api_hardware_game_surface]]
 // @spec-link [[specification_site_power_state]]
-// @spec-link [[rule_reach_per_call]]
-// @spec-link [[specification_sim_site_front]]
 
 import "github.com/kluthen/arch_gm/internal/sim/boxes"
 
@@ -23,6 +17,7 @@ const (
 // one place reaches another, each box's reach flag and the reach's revision
 // (specification_site_reachability). It reads the parts, the power and the
 // player's place.
+// @spec-link [[specification_sim_site_front]]
 type Reach struct {
 	inv    *Inventory
 	power  *Power
@@ -42,6 +37,7 @@ type Reach struct {
 
 // newReach makes the reach, reading the inventory, the power and the player's
 // place.
+// @spec-link [[specification_sim_site_front]]
 func newReach(inv *Inventory, power *Power, player *Player) *Reach {
 	return &Reach{inv: inv, power: power, player: player}
 }
@@ -55,6 +51,8 @@ func (r *Reach) open(callers [][]int) { r.callers = callers }
 
 // replan sets each box's reach flag, whether one of its callers reaches it
 // or it has none, once the boxes' callers are known; the revision moves.
+// @spec-link [[specification_site_reachability]]
+// @spec-link [[rule_site_box_serves_when_reachable]]
 func (r *Reach) replan() {
 	if r.callers == nil {
 		return
@@ -79,6 +77,9 @@ func (r *Reach) replan() {
 // §7.5): a cloud box always; a site box on S needs internal(S) from a
 // caller on S and online(S) from any other. A caller on a site cut off
 // never takes a cloud box down.
+// @spec-link [[specification_site_reachability]]
+// @spec-link [[rule_site_box_serves_when_reachable]]
+// @spec-link [[rule_reach_per_call]]
 func (r *Reach) CallReaches(from, to int) bool {
 	k := r.power.Place(to)
 	switch {
@@ -109,6 +110,7 @@ func (r *Reach) Reached(i int) bool {
 // Reaches tells whether a call from a place reaches another, each a site's
 // index or outside: within one site, internal(S); otherwise every site
 // crossed, the caller's and the callee's, online.
+// @spec-link [[rule_player_reaches_site_box]]
 func (r *Reach) Reaches(from, to int) bool {
 	if from != Outside && from == to {
 		return r.Internal(from)
@@ -124,6 +126,7 @@ func (r *Reach) Internal(k int) bool {
 
 // Online tells whether site k reaches the outside: internal(k), one of its
 // lines works, and no network outage is in progress.
+// @spec-link [[rule_network_outage_event]]
 func (r *Reach) Online(k int) bool {
 	return r.Internal(k) && r.gearWorks(k, KindLine, false) && !r.power.outageRunning(k)
 }
@@ -149,6 +152,8 @@ type Reacher interface {
 // hardware: a box with no site always; a site box on S when the player is
 // on S and internal(S), elsewhere and online(S), or on another site T and
 // online(S) and online(T).
+// @spec-link [[specification_site_reachability]]
+// @spec-link [[rule_player_reaches_site_box]]
 func (r *Reach) PlayerReaches(i int) bool {
 	if r.power.Place(i) == Outside {
 		return true

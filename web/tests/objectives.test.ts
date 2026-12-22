@@ -3,12 +3,7 @@
 // judged, from its mode as the source gives it, segments, accounts and
 // pushes named without an id.
 // @test-link [[module_ui_words]]
-// @test-link [[rule_objective_on_or_during]]
 // @test-link [[req_objective_wording]]
-// @test-link [[rule_ui_customer_count_words]]
-// @test-link [[rule_ui_account_renews_words]]
-// @test-link [[rule_customer_count_objective_is_a_floor]]
-// @test-link [[rule_objective_push_prospects_lost_at_most]]
 import { describe, expect, it } from "vitest";
 import {
   listingSegments,
@@ -44,6 +39,7 @@ describe("an objective in words", () => {
     });
   });
 
+  // @test-link [[rule_objective_on_or_during]]
   it("words a customer count on a day, at a time of day, in a segment, over a period", () => {
     const words = (params: object, mode?: Partial<ObjectiveSpec>) =>
       text(objective("customer_count", params, mode));
@@ -69,6 +65,8 @@ describe("an objective in words", () => {
     expect(words({ at_least: 8 }, whole)).toBe("Keep at least 8 customers throughout the game");
   });
 
+  // @test-link [[rule_ui_customer_count_words]]
+  // @test-link [[rule_customer_count_objective_is_a_floor]]
   it("words a customer count as a floor of the start it counts against, from of and floor", () => {
     const words = (params: object, mode: Partial<ObjectiveSpec>) =>
       text(objective("customer_count", params, { on: END, ...mode }));
@@ -146,6 +144,7 @@ describe("an objective in words", () => {
     );
   });
 
+  // @test-link [[rule_ui_account_renews_words]]
   it("words an account's renewal by its label from the source, held or not, never by its id", () => {
     const renews = (
       mode: Partial<ObjectiveSpec>,
@@ -187,12 +186,14 @@ describe("an objective in words", () => {
       over: { from: "2027-01-20T14:00:00Z", to: "2027-01-23T14:00:00Z" },
     };
 
+    // @test-link [[rule_objective_push_prospects_lost_at_most]]
     it("names the push by its segment, over the launch before the push is announced", () => {
       expect(push({ push: "launch", at_most: 10 })).toEqual({
         text: "Lose at most 10 of the Bakeries marketing push's prospects to poor service over the launch",
       });
     });
 
+    // @test-link [[rule_objective_push_prospects_lost_at_most]]
     it("words it over the push's period once announced, never as the whole game", () => {
       expect(push({ push: "launch", at_most: 10 }, announced)).toEqual({
         text:

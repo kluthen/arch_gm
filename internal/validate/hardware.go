@@ -1,11 +1,5 @@
 package validate
 
-// @spec-link [[rule_validator_hardware_warnings]]
-// @spec-link [[rule_validator_runs_with_hardware]]
-// @spec-link [[rule_validator_report_contents]]
-// @spec-link [[module_validate]]
-// @spec-link [[entity_validation_report]]
-
 import (
 	"slices"
 	"strconv"
@@ -30,12 +24,14 @@ const (
 
 // ReportHardware is what a scenario with hardware adds to the report: the
 // idle run's drawn failures, in the order they happened.
+// @spec-link [[entity_validation_report]]
 type ReportHardware struct {
 	Failures []ReportFailure `json:"failures"`
 }
 
 // ReportFailure is a part's drawn failure in the idle run: its instant, the
 // part and its effect then.
+// @spec-link [[entity_validation_report]]
 type ReportFailure struct {
 	Time   string `json:"time"`
 	Part   string `json:"part"`
@@ -44,6 +40,8 @@ type ReportFailure struct {
 
 // hardwareReport is the report's hardware block, nil without a hardware
 // block in the scenario.
+// @spec-link [[rule_validator_runs_with_hardware]]
+// @spec-link [[rule_validator_report_contents]]
 func (o *Outcome) hardwareReport() *ReportHardware {
 	if o.Scenario.Hardware == nil {
 		return nil
@@ -90,6 +88,8 @@ func scenarioParts(s *scenario.Scenario) []placedPart {
 
 // hardwareWarnings adds a valid scenario's hardware warnings, in the order
 // of MS v0.4 §14; none without a hardware block.
+// @spec-link [[rule_validator_hardware_warnings]]
+// @spec-link [[module_validate]]
 func (o *Outcome) hardwareWarnings(add func(code, format string, args ...any)) {
 	s := o.Scenario
 	if s.Hardware == nil {
@@ -105,6 +105,7 @@ func (o *Outcome) hardwareWarnings(add func(code, format string, args ...any)) {
 
 // unrepairableWarnings warns of each part that fails in the idle run with
 // no route to replace or repair it.
+// @spec-link [[rule_validator_hardware_warnings]]
 func (o *Outcome) unrepairableWarnings(parts []placedPart, add func(code, format string, args ...any)) {
 	s := o.Scenario
 	byID := map[string]placedPart{}
@@ -124,6 +125,7 @@ func (o *Outcome) unrepairableWarnings(parts []placedPart, add func(code, format
 // pricedSizeWarnings warns of each site box whose size has a price that is
 // never charged: a monthly price, or a NAS's price per GB-month (MS v0.5
 // §11.5).
+// @spec-link [[rule_validator_hardware_warnings]]
 func pricedSizeWarnings(s *scenario.Scenario, add func(code, format string, args ...any)) {
 	for _, b := range s.Architecture.Boxes {
 		if b.Site == "" {

@@ -5,8 +5,6 @@ package traffic
 // back_edges sections write group by group; the type keeps its methods to
 // the plan.
 //
-// @spec-link [[specification_state_gates_section]]
-// @spec-link [[specification_state_back_edges_section]]
 
 import (
 	"math"
@@ -16,6 +14,7 @@ import (
 
 // EncodeSuccesses writes, for each gate tree of group g in its order, its
 // success of the previous tick.
+// @spec-link [[specification_state_gates_section]]
 func EncodeSuccesses(t *Traffic, e *codec.Encoder, g Group) {
 	for _, h := range t.groups[g] {
 		if ts := &t.trees[h]; ts.gate {
@@ -26,6 +25,7 @@ func EncodeSuccesses(t *Traffic, e *codec.Encoder, g Group) {
 
 // DecodeSuccesses reads what EncodeSuccesses writes, refusing a success out
 // of [0, 1], what naming it; false when the save is refused.
+// @spec-link [[specification_state_gates_section]]
 func DecodeSuccesses(t *Traffic, d *codec.Decoder, g Group, what string) bool {
 	for _, h := range t.groups[g] {
 		ts := &t.trees[h]
@@ -46,6 +46,7 @@ func DecodeSuccesses(t *Traffic, d *codec.Decoder, g Group, what string) bool {
 
 // EncodeBacks writes, for each tree of group g in its order, each of its
 // back-edge steps' value in step order.
+// @spec-link [[specification_state_back_edges_section]]
 func EncodeBacks(t *Traffic, e *codec.Encoder, g Group) {
 	for _, h := range t.groups[g] {
 		ts := &t.trees[h]
@@ -59,6 +60,7 @@ func EncodeBacks(t *Traffic, e *codec.Encoder, g Group) {
 
 // DecodeBacks reads what EncodeBacks writes, refusing a value negative or
 // not finite; false when the save is refused.
+// @spec-link [[specification_state_back_edges_section]]
 func DecodeBacks(t *Traffic, d *codec.Decoder, g Group) bool {
 	for _, h := range t.groups[g] {
 		ts := &t.trees[h]

@@ -1,11 +1,6 @@
 package market
 
 // @spec-link [[module_simulation]]
-// @spec-link [[specification_segment_minute_pipeline]]
-// @spec-link [[specification_offer_state]]
-// @spec-link [[specification_contract_account_state]]
-// @spec-link [[specification_marketing_push_state]]
-// @spec-link [[specification_sim_market_front]]
 
 import (
 	"time"
@@ -35,6 +30,7 @@ import (
 // the front's commands and the read-only views it returns (market_views.go),
 // the tests through the seam (SeamOf, market_seam.go). The front's own state
 // is none, and what a type holds stays its own.
+// @spec-link [[specification_sim_market_front]]
 type Market struct {
 	sig  signals
 	segs segments
@@ -45,6 +41,7 @@ type Market struct {
 
 // Open hands each type its ports (the events excepted, built later) and
 // reads from the scenario whether a push can start.
+// @spec-link [[specification_sim_market_front]]
 func (m *Market) Open(sc *scenario.Scenario, set *registry.Set, c clock, b *books.Books, out *noticeOutbox, reads Reads) {
 	m.segs.open(sc, set, c, out, HasPushes(sc))
 	m.sig.open(&m.segs, c, b, out)
@@ -103,6 +100,7 @@ func (m *Market) AddMinute(t int64, tr *traffic.Traffic) error {
 func (m *Market) RecordMinute() { m.segs.recordMinute() }
 
 // ResetMinute empties the segments' and the pushes' minute integrals.
+// @spec-link [[specification_segment_minute_pipeline]]
 func (m *Market) ResetMinute() {
 	m.segs.resetMinute()
 	m.psh.resetMinute()
@@ -118,15 +116,18 @@ func (m *Market) PlanContract() { m.acc.planContract() }
 func (m *Market) BuildInvoices() { m.acc.buildInvoices() }
 
 // ContractStep runs the contract step at tick t.
+// @spec-link [[specification_contract_account_state]]
 func (m *Market) ContractStep(t int64) { m.acc.contractStep(t) }
 
 // AddAccount adds account a to segment seg, the effect of offer event's
 // effect, at tick tick.
+// @spec-link [[specification_contract_account_state]]
 func (m *Market) AddAccount(seg int, a registry.Account, event, effect, tick int64) {
 	m.acc.addAccount(seg, a, event, effect, tick)
 }
 
 // Announce announces the push of event seq, occurrence gen, at tick t.
+// @spec-link [[specification_marketing_push_state]]
 func (m *Market) Announce(seq, gen int, t int64) { m.psh.announce(seq, gen, t) }
 
 // BuildLost builds the counted pushes' prospects not won.
@@ -135,6 +136,7 @@ func (m *Market) BuildLost() { m.psh.buildLost() }
 // StartPush puts a push on the running list from tick t, its copies of its
 // segment's journeys added to the flow's plan in group, and announces it
 // when announced at_start.
+// @spec-link [[specification_marketing_push_state]]
 func (m *Market) StartPush(o PushOrigin, segment int, p registry.Push, t int64, tr *traffic.Traffic, group traffic.Group) {
 	m.psh.addTrees(m.psh.start(o, segment, p, t), tr, group)
 	m.psh.startedAtStart(t)
@@ -142,6 +144,7 @@ func (m *Market) StartPush(o PushOrigin, segment int, p registry.Push, t int64, 
 
 // EndPushes takes the pushes no visitor is left of at tick t off the list,
 // their copies out of tr's plan.
+// @spec-link [[specification_marketing_push_state]]
 func (m *Market) EndPushes(t int64, tr *traffic.Traffic) { m.psh.finish(t, tr) }
 
 // ReceiveOffer counts the answer of the event's offer from origin i, n at
@@ -150,12 +153,15 @@ func (m *Market) ReceiveOffer(i int, n, tick int64) (int, bool) { return m.ofr.r
 
 // AnswerOffer answers open offer k at tick: accepted or declined, whether it
 // goes on to its effects.
+// @spec-link [[specification_offer_state]]
 func (m *Market) AnswerOffer(k int, accept bool, tick int64) bool {
 	return m.ofr.answer(k, accept, tick)
 }
 
 // OfferAccepted takes the next acceptance rank for offer k's effects.
+// @spec-link [[specification_offer_state]]
 func (m *Market) OfferAccepted(k int, tick int64) { m.ofr.accepted(k, tick) }
 
 // LapseOffers closes the offers open at their deadline at tick t.
+// @spec-link [[specification_offer_state]]
 func (m *Market) LapseOffers(t int64) { m.ofr.lapse(t) }

@@ -3,10 +3,6 @@
 package content
 
 // @spec-link [[req_full_customer_model]]
-// @spec-link [[rule_remembered_satisfaction]]
-// @spec-link [[rule_worst_episode_remembered]]
-// @spec-link [[rule_grievance_per_incident]]
-// @spec-link [[module_content]]
 
 import (
 	"strconv"
@@ -39,6 +35,10 @@ func peakEndParams(p registry.Block) customers.PeakEndParams {
 	}
 }
 
+// @spec-link [[rule_remembered_satisfaction]]
+// @spec-link [[rule_worst_episode_remembered]]
+// @spec-link [[rule_grievance_per_incident]]
+// @spec-link [[module_content]]
 func peakEndEntry() registry.Entry[registry.TraitModel] {
 	d := customers.DefaultPeakEndParams()
 	stock := asymmetricStockEntry().Params

@@ -3,8 +3,6 @@
 package content
 
 // @spec-link [[req_simplest_catalogue]]
-// @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -16,6 +14,7 @@ import (
 // check on the names rise_time and fall_time.
 type asymmetricStock struct{}
 
+// @spec-link [[rule_segment_traits_are_models]]
 func (asymmetricStock) Trait() string { return registry.TraitSatisfaction }
 
 // Satisfaction builds the model and gives its adequacy.
@@ -24,6 +23,7 @@ func (asymmetricStock) Satisfaction(p registry.Block) (customers.Satisfaction, f
 	return customers.NewAsymmetricStock(params), params.Adequacy
 }
 
+// @spec-link [[module_content]]
 func asymmetricStockParams(p registry.Block) customers.AsymmetricStockParams {
 	return customers.AsymmetricStockParams{
 		Initial:  value(p, "initial", registry.Decimal).Decimal,
@@ -33,6 +33,7 @@ func asymmetricStockParams(p registry.Block) customers.AsymmetricStockParams {
 	}
 }
 
+// @spec-link [[module_content]]
 func asymmetricStockEntry() registry.Entry[registry.TraitModel] {
 	d := customers.DefaultAsymmetricStockParams()
 	return registry.Entry[registry.TraitModel]{

@@ -5,11 +5,11 @@ package durability
 // The forces are a test seam (spec D611): each is a plain write that only test
 // files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_durability_api]]
 
 import "fmt"
 
 // LossStateRec is one loss of a data as its records keep it.
+// @spec-link [[specification_durability_api]]
 type LossStateRec struct {
 	Tick                                int64
 	Share                               float64
@@ -20,6 +20,7 @@ type LossStateRec struct {
 
 // ShockRec is a loss's shock for the customers' next minute: the data and the
 // share b of its satisfaction.
+// @spec-link [[specification_durability_api]]
 type ShockRec struct {
 	Data int
 	B    float64
@@ -108,4 +109,5 @@ func (ls LossSeam) Facts(k int) string { return fmt.Sprintf("%+v", (*ls.loss)[k]
 
 // LossSeam is the losses' read and force methods, on a type of their own so
 // that the losses' method count holds.
+// @spec-link [[specification_durability_api]]
 type LossSeam struct{ *losses }

@@ -1,11 +1,5 @@
 package httpapi
 
-// @spec-link [[api_http_server]]
-// @spec-link [[rule_scenarios_listing]]
-// @spec-link [[rule_playtest_mode_server]]
-// @spec-link [[specification_v03_view_documents]]
-// @spec-link [[specification_v04_view_documents]]
-
 import (
 	"errors"
 	"io/fs"
@@ -25,6 +19,7 @@ type ScenariosDocument struct {
 
 // ScenarioEntry is a scenario as a player may know it before starting it,
 // and nothing else of it: no event, no game master's notes, no seed.
+// @spec-link [[rule_scenarios_listing]]
 type ScenarioEntry struct {
 	ID         string               `json:"id"`
 	Title      string               `json:"title"`
@@ -44,6 +39,9 @@ type ScenarioEntry struct {
 }
 
 // ScenarioEntryOf is scenario sc as the scenarios listing gives it.
+// @spec-link [[rule_scenarios_listing]]
+// @spec-link [[specification_v03_view_documents]]
+// @spec-link [[specification_v04_view_documents]]
 func ScenarioEntryOf(sc *scenario.Scenario) ScenarioEntry {
 	segments, accounts := view.ScenarioSegments(sc)
 	e := ScenarioEntry{ID: sc.ID, Title: sc.Title, Start: sc.Start.UTC().Format(time.RFC3339),
@@ -58,6 +56,9 @@ func ScenarioEntryOf(sc *scenario.Scenario) ScenarioEntry {
 // scenarios answers the scenarios that load under the scenarios root, a
 // playtest server's own only; each that does not load is logged with its
 // error.
+// @spec-link [[api_http_server]]
+// @spec-link [[rule_scenarios_listing]]
+// @spec-link [[rule_playtest_mode_server]]
 func (s *Server) scenarios(w http.ResponseWriter, r *http.Request) error {
 	var ids []string
 	if s.cfg.Playtest != "" {

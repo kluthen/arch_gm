@@ -1,8 +1,6 @@
 // Every refusal in words (flows/connection, Refusals in Words): each code
 // of the API's error list has its design words, or the unknown refusal's
 // where the design says so; an unknown code shows the server's message.
-// @test-link [[module_ui_words]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -45,6 +43,7 @@ describe("the API's error list", () => {
     expect(codes.length).toBe(31);
   });
 
+  // @test-link [[module_ui_words]]
   it("is worded code by code, and nothing else is", () => {
     expect(Object.keys(wordings).sort()).toEqual([...codes].sort());
   });
@@ -231,6 +230,7 @@ describe("each code's words", () => {
     ["playtest_limit", {}, undefined, unknown(msg, "playtest_limit")],
   ];
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it.each(cases)("%s %o at %s", (code, context, path, expected) => {
     expect(refuse(code, context, path)).toEqual(expected);
   });
@@ -241,6 +241,7 @@ describe("each code's words", () => {
 });
 
 describe("the unknown refusal", () => {
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("shows the server's message and the code, for a code not in the list", () => {
     expect(refusalWords({ code: "no_such_thing", message: "nothing here" })).toEqual(
       unknown("nothing here", "no_such_thing"),
@@ -270,6 +271,7 @@ describe("the unknown refusal", () => {
 });
 
 describe("values in words", () => {
+  // @test-link [[module_ui_words]]
   it("are filled as text, once, and never read again", () => {
     expect(refuse("no_such_rule", { rule: "<b>{rule}</b>" })).toEqual(
       words("Rule <b>{rule}</b> no longer exists."),

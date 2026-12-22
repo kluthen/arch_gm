@@ -3,11 +3,9 @@
 // selectors the store and the modules of `durability/` read (words,
 // editor, estimate, restores, requests). Every figure is the server's;
 // nothing here computes a game figure.
-// @spec-link [[specification_ui_v05_durability_slices]]
 // @spec-link [[specification_v05_durability_view]]
 // @spec-link [[rule_policy_estimate]]
 // @spec-link [[rule_estimate_reveals_nothing_hidden]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import type { Actions, FrameMessage, PolicyEstimate, State } from "./api/types.gen";
 
 export type View = Pick<State, "boxes"> &
@@ -38,6 +36,7 @@ function siteOfBox(view: View, box: string): string | undefined {
 // --- The slice -----------------------------------------------------------------
 
 /** The state's durability block as sent; null in a game without one. */
+// @spec-link [[specification_ui_v05_durability_slices]]
 export function durability(state: Pick<State, "durability"> | null): Durability | null {
   return state?.durability ?? null;
 }
@@ -48,6 +47,8 @@ export function durability(state: Pick<State, "durability"> | null): Durability 
  * frame says moves; a run that began or ended since the last read of the
  * state shows when the state is read again.
  */
+// @spec-link [[specification_ui_v05_durability_slices]]
+// @spec-link [[rule_ui_holds_no_rule]]
 export function applyDurability(
   held: Durability | undefined,
   frame: NonNullable<FrameMessage["durability"]> | undefined,
@@ -132,6 +133,8 @@ export function copies(state: Pick<State, "durability"> | null): readonly Copy[]
 }
 
 /** The listing's set_policy entry, listed once for any policy; undefined when not offered. */
+// @spec-link [[specification_ui_v05_durability_slices]]
+// @spec-link [[rule_ui_holds_no_rule]]
 export function setPolicyEntry(listing: Actions | null): PolicyEntry | undefined {
   return listing?.actions.find((a) => a.kind === "set_policy");
 }

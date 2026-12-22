@@ -4,9 +4,7 @@
 // cannot be told from a close, and the server leaves the game 30 seconds
 // after the tab's stream closed. A tab that does not play the game never
 // sends a leave.
-// @spec-link [[rule_leave_is_the_only_stop]]
 // @spec-link [[rule_closing_the_browser_leaves_the_game]]
-// @spec-link [[rule_tab_holds_its_game_by_lease]]
 import * as api from "./api/client";
 import { ApiError, requestError } from "./api/client";
 import { forgetLease } from "./api/stream";
@@ -19,6 +17,7 @@ import { forgetLease } from "./api/stream";
 const joined = new Set<string>();
 
 /** markJoined notes a join with a lease this tab's join step just made. */
+// @spec-link [[rule_tab_holds_its_game_by_lease]]
 export function markJoined(id: string): void {
   joined.add(id);
 }
@@ -42,6 +41,7 @@ export interface LeaveRequests {
 const defaults: LeaveRequests = { leaveGame: api.leaveGame, forgetLease };
 
 /** Sends leave once and forgets the lease, waiting at most LEAVE_WAIT_MS for the answer. */
+// @spec-link [[rule_leave_is_the_only_stop]]
 export async function leaveGame(
   id: string,
   requests: LeaveRequests = defaults,

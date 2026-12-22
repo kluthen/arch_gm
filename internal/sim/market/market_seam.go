@@ -8,7 +8,6 @@ package market
 // tests' reach and returns values; the Force methods are plain writes only
 // test files call.
 //
-// @spec-link [[specification_sim_market_api]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -17,9 +16,11 @@ import (
 )
 
 // MarketSeam is the market's handle for the tests.
+// @spec-link [[specification_sim_market_api]]
 type MarketSeam struct{ m *Market }
 
 // SeamOf is the market's seam, the one entry to its handles and forces.
+// @spec-link [[specification_sim_market_api]]
 func SeamOf(m *Market) MarketSeam { return MarketSeam{m} }
 
 // SegCount is the number of segments.
@@ -102,6 +103,7 @@ func (v MarketSeam) ForceSpike() { v.m.segs.spikeReputation() }
 // ForcePipelineTrace has each stage of a segment's minute call f with the
 // segment's id and the stage's name before it runs; the returned function
 // puts the stages back. The pipeline's table is shared by every game.
+// @spec-link [[specification_sim_market_api]]
 func (v MarketSeam) ForcePipelineTrace(f func(segID, stage string)) (restore func()) {
 	saved := segmentPipeline
 	for i := range segmentPipeline {

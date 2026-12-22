@@ -1,14 +1,9 @@
 package content
 
-// @spec-link [[rule_catalogue_change_event]]
-// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
-// @spec-link [[rule_event_declares_felt_or_unnoticed]]
-// @spec-link [[specification_shop_state]]
-// @spec-link [[rule_event_target_and_expect_by_kind]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // The shop's marks (MS v0.4 §11), as the scenario's.
+// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
 const (
 	shopShown  = "shown"
 	shopMore   = "more"
@@ -30,12 +25,18 @@ const (
 // reason it gives.
 type catalogueChange struct{}
 
+// @spec-link [[rule_catalogue_change_event]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (catalogueChange) Target() registry.TargetKind { return registry.TargetNone }
 
+// @spec-link [[rule_event_declares_felt_or_unnoticed]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 func (catalogueChange) Expects() []string { return []string{expectUnnoticed} }
 
 // Fire sets the fields given on the model; it has an effect whatever they
 // were before.
+// @spec-link [[rule_catalogue_change_event]]
+// @spec-link [[specification_shop_state]]
 func (catalogueChange) Fire(g registry.Game, _ int, p registry.Block) bool {
 	var c registry.ModelChange
 	if _, ok := p[paramPrice]; ok {

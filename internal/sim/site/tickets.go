@@ -1,14 +1,6 @@
 package site
 
-// @spec-link [[specification_suppliers_and_tickets_state]]
 // @spec-link [[req_supplier_interface]]
-// @spec-link [[rule_supplier_kinds]]
-// @spec-link [[rule_open_ticket_action]]
-// @spec-link [[rule_repair_ticket_statuses]]
-// @spec-link [[rule_repair_clocks]]
-// @spec-link [[rule_shared_premises_network_is_the_landlords]]
-// @spec-link [[rule_hardware_notice_kinds]]
-// @spec-link [[specification_sim_site_front]]
 
 import (
 	"fmt"
@@ -25,6 +17,7 @@ import (
 
 // The supplier kinds (MS v0.4 §12.2), each equal to its registry entry's
 // name, in the order the suppliers are derived.
+// @spec-link [[rule_supplier_kinds]]
 const (
 	SupplierLandlord = "landlord"
 	SupplierISP      = "isp"
@@ -36,6 +29,7 @@ const kindSupport = "support_contract"
 
 // The notice kinds of the repair tickets (MS v0.4 §12.2), each equal to
 // its registry entry's name.
+// @spec-link [[rule_hardware_notice_kinds]]
 const (
 	NoticeTicketOpened   notice.Kind = "ticket_opened"
 	NoticeTicketUpdated  notice.Kind = "ticket_updated"
@@ -85,6 +79,7 @@ type hwTicket struct {
 // the repair tickets (specification_suppliers_and_tickets_state): each
 // ticket's clock, its status and its closing. It reads the parts, the power
 // and the shop.
+// @spec-link [[specification_sim_site_front]]
 type Tickets struct {
 	parts  *Parts
 	arrays *Arrays
@@ -106,6 +101,7 @@ type Tickets struct {
 
 // newTickets makes the tickets, reading the parts, the arrays, the inventory,
 // the power and the shop, and recording facts in log.
+// @spec-link [[specification_sim_site_front]]
 func newTickets(parts *Parts, arrays *Arrays, inv *Inventory, power *Power, shop *Shop, log *factLog) *Tickets {
 	return &Tickets{parts: parts, arrays: arrays, inv: inv, power: power, shop: shop, log: log}
 }
@@ -121,6 +117,7 @@ func (t *Tickets) hand(sc *scenario.Scenario, c clock.Clock) {
 // support contract model a box uses, in the models' order; then one isp
 // per line model first used by a part installed during play, in
 // installation order.
+// @spec-link [[specification_suppliers_and_tickets_state]]
 func (t *Tickets) deriveSuppliers() {
 	t.suppliers = nil
 	for k, st := range t.block.Sites {
@@ -188,6 +185,8 @@ func (t *Tickets) supplierOf(kind string, m int) int {
 // PartSupplier is part i's supplier, −1 for none: the landlord for a
 // shared site's switch or line, else the isp for a line, else the vendor
 // of the support contract of the part's box.
+// @spec-link [[rule_supplier_kinds]]
+// @spec-link [[rule_shared_premises_network_is_the_landlords]]
 func (t *Tickets) PartSupplier(i int) int {
 	place, at := t.parts.placeOf(i)
 	kind := t.parts.Kind(i)
@@ -213,6 +212,7 @@ func (t *Tickets) PartSupplier(i int) int {
 
 // Supplied tells whether part i has a supplier: what open_ticket's
 // precondition reads.
+// @spec-link [[rule_open_ticket_action]]
 func (t *Tickets) Supplied(i int) bool { return t.on && t.PartSupplier(i) >= 0 }
 
 // TicketOpen tells whether a ticket on part i is not closed yet, a known
@@ -228,6 +228,7 @@ func (t *Tickets) TicketOpen(i int) bool {
 
 // ticketEnd is the end of supplier sp's clock started at tick from, on
 // part i's site: in that site's business hours and offset.
+// @spec-link [[rule_repair_clocks]]
 func (t *Tickets) ticketEnd(sp, i int, from int64) int64 {
 	st := &t.block.Sites[t.power.TargetSite(registry.TargetPart, i)]
 	bh := hardware.BusinessHours{From: st.BusinessHours.From, To: st.BusinessHours.To, Offset: st.UTCOffset}
@@ -337,6 +338,7 @@ func TicketID(n int) string { return "ticket-" + strconv.Itoa(n+1) }
 // OpenTicket opens a ticket on part i with its supplier at tick tick,
 // expected by its clock's end; the listing offers it only on a part with a
 // supplier and no ticket open.
+// @spec-link [[rule_open_ticket_action]]
 func (t *Tickets) OpenTicket(i int, about string, tick int64) {
 	sp := t.PartSupplier(i)
 	if sp < 0 || t.TicketOpen(i) {
@@ -362,6 +364,7 @@ func (t *Tickets) OpenTicket(i int, about string, tick int64) {
 
 // ticketFields are a ticket notice's fields: the ticket, its supplier's
 // id, kind and label, the part and its label, and the status.
+// @spec-link [[rule_hardware_notice_kinds]]
 func (t *Tickets) ticketFields(n int) []notice.Field {
 	tk := &t.list[n]
 	sp := &t.suppliers[tk.supplier]
@@ -404,6 +407,7 @@ func (t *Tickets) ticketNext(n int) int64 {
 // known incident, any other closes it no_fault_found; a known incident
 // closes once its outage has
 // ended, the outages' ends applying first in the tick.
+// @spec-link [[rule_repair_ticket_statuses]]
 func (t *Tickets) apply(tick, n int64) {
 	tk := &t.list[n]
 	switch {
@@ -416,6 +420,7 @@ func (t *Tickets) apply(tick, n int64) {
 }
 
 // clockEnds ends ticket n's clock at tick.
+// @spec-link [[rule_repair_ticket_statuses]]
 func (t *Tickets) clockEnds(n int, tick int64) {
 	tk := &t.list[n]
 	switch {
@@ -503,6 +508,7 @@ const ticketBytes = 6*8 + 2
 // decode derives the suppliers again from the part list read, then reads
 // what encode writes at tick now, refusing an index, a code or a tick out of
 // range, and a second ticket not closed on one part.
+// @spec-link [[specification_suppliers_and_tickets_state]]
 func (t *Tickets) decode(d *codec.Decoder, now int64) {
 	t.deriveSuppliers()
 	t.list = nil

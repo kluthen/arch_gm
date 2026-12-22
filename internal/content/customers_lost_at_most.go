@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[rule_objective_customers_lost_at_most]]
-// @spec-link [[rule_objective_on_or_during]]
-// @spec-link [[api_registry_entry_interfaces]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -24,6 +20,7 @@ type customersLostAtMost struct{}
 
 // Modes: on and during, during the whole game by default, on counting from
 // the start.
+// @spec-link [[rule_objective_on_or_during]]
 func (customersLostAtMost) Modes() registry.ObjectiveModes {
 	return registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring, OnFromStart: true}
 }
@@ -33,6 +30,8 @@ func (customersLostAtMost) CashFloor(registry.Block) (money.Amount, bool) { retu
 
 // Count is the customers lost since the start for its cause, in its
 // segment when it names one, else in every segment.
+// @spec-link [[rule_objective_customers_lost_at_most]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (customersLostAtMost) Count(in registry.ObjectiveInputs, p registry.Block) int64 {
 	id, one := p["segment"]
 	cause := value(p, "cause", registry.Enum).Text
@@ -52,6 +51,8 @@ func (customersLostAtMost) Count(in registry.ObjectiveInputs, p registry.Block) 
 }
 
 // Holds: at most count lost inside its period.
+// @spec-link [[rule_objective_customers_lost_at_most]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (c customersLostAtMost) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	return c.Count(in, p)-in.Since <= value(p, "count", registry.Integer).Int
 }

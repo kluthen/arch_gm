@@ -6,7 +6,6 @@
 // success. Beyond --backup-rows-initial rows a table shows its rest on
 // request. A deleted policy's row has the copies alone.
 // @spec-link [[specification_v05_durability_view]]
-// @spec-link [[specification_ui_v05_durability_slices]]
 // @spec-link [[rule_backup_policy]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
@@ -67,6 +66,7 @@ watch(
 );
 
 /** The copies this policy made, newest first; the order the state lists is oldest first. */
+// @spec-link [[specification_ui_v05_durability_slices]]
 const made = computed(() =>
   [...copies(state.value)].filter((c) => c.policy === props.id).reverse(),
 );

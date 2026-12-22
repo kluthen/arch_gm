@@ -1,8 +1,5 @@
 package stream
 
-// @spec-link [[specification_state_stream]]
-// @spec-link [[rule_slow_subscriber_dropped]]
-
 import (
 	"errors"
 	"sync"
@@ -27,12 +24,15 @@ type Subscriber struct {
 
 // NewSubscriber is a subscriber whose buffer holds size messages, at
 // least 1.
+// @spec-link [[rule_slow_subscriber_dropped]]
 func NewSubscriber(size int) *Subscriber {
 	return &Subscriber{ch: make(chan Message, max(size, 1))}
 }
 
 // Send offers message m without waiting. It reports false when the
 // subscriber is closed, or is dropped now because its buffer is full.
+// @spec-link [[specification_state_stream]]
+// @spec-link [[rule_slow_subscriber_dropped]]
 func (s *Subscriber) Send(m Message) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

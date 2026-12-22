@@ -8,9 +8,6 @@
 // trip, from elsewhere to travelling to on the office. Each screen is
 // scanned with axe; the fixtures fail any test whose page reports a
 // Content-Security-Policy violation.
-// @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_player_location]]
-// @test-link [[rule_map_laid_out_from_architecture]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
 
@@ -54,6 +51,8 @@ async function scan(page: Page): Promise<void> {
 }
 
 test.describe("sites on the map", () => {
+  // @test-link [[req_ui_sites_and_hardware]]
+  // @test-link [[rule_map_laid_out_from_architecture]]
   test("frames each site's boxes with its gear", async ({ page, cli }) => {
     // The game is the CLI's; the browser watches it.
     json(await cli("new", "ui-hardware", "--json"));
@@ -110,6 +109,9 @@ test.describe("sites on the map", () => {
     await scan(page);
   });
 
+  // @test-link [[req_ui_sites_and_hardware]]
+  // @test-link [[rule_player_location]]
+  // @test-link [[rule_map_laid_out_from_architecture]]
   test("draws the cloud and a site with no box, and follows the player on a trip", async ({
     page,
     cli,

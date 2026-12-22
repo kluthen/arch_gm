@@ -5,13 +5,6 @@
 // says so, a refusal in the offer's words, the read-only modes; the
 // Offers tab badge, the "Read the offer" link and the offer notices read
 // aloud; the speed's offer reason; the initial tab.
-// @test-link [[rule_ui_offers_exactly_the_listing]]
-// @test-link [[rule_offer_answer_actions]]
-// @test-link [[rule_offer_accept_decline_lapse]]
-// @test-link [[rule_offer_drops_speed_to_x1]]
-// @test-link [[rule_ui_shows_refusals_in_words]]
-// @test-link [[rule_watching_is_read_only]]
-// @test-link [[ui_game_screen_regions]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, reactive, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -265,6 +258,7 @@ describe("the offers' words and order", () => {
     expect(statusLine(lapsed)).toBe("Lapsed Thu 2027-02-04 · 09:00:00 UTC, unanswered");
   });
 
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("words an answer's refusals as the offer's", () => {
     const op = { op: "offer-answer" } as const;
     expect(fieldWords({ code: "action_unavailable", message: "x" }, op)).toEqual({
@@ -322,6 +316,7 @@ describe("the Offers tab", () => {
     ]);
   });
 
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
   it("offers exactly the listing's answers: one, or none", async () => {
     const { screen, model } = screenFor([hartley]);
     model.actions = listing([answer("decline_offer", "big-deal")]);
@@ -404,6 +399,8 @@ describe("the Offers tab", () => {
     expect(w.findAll('[data-part="offers-open"] .offer-card')).toHaveLength(1);
   });
 
+  // @test-link [[rule_offer_answer_actions]]
+  // @test-link [[rule_ui_shows_refusals_in_words]]
   it("shows a refusal under the buttons, never resends, and moves it with a closed card", async () => {
     const { posts } = serve(() =>
       json({ api: 1, code: "action_unavailable", message: "offer big-deal is closed" }, 409),
@@ -487,6 +484,7 @@ describe("the Offers tab", () => {
     expect(card.get('[data-part="offer-effects"] p').text()).toBe("Not applied:");
   });
 
+  // @test-link [[rule_watching_is_read_only]]
   it.each([
     ["watching", { lease: null }],
     ["ended", { status: "ended" as const, connection: "ended" as const }],
@@ -532,6 +530,7 @@ describe("the Offers tab", () => {
 });
 
 describe("offers on the game screen", () => {
+  // @test-link [[ui_game_screen_regions]]
   it("badges the Offers tab with the open offers, outlined, named in words", async () => {
     const answered = offer({ id: "old", status: "declined", answered: "2027-01-04T09:00:00Z" });
     const { screen, model } = screenFor([hartley, kiosk, answered]);
@@ -550,6 +549,8 @@ describe("offers on the game screen", () => {
     expect(tab.attributes("aria-label")).toBeUndefined();
   });
 
+  // @test-link [[rule_offer_accept_decline_lapse]]
+  // @test-link [[ui_game_screen_regions]]
   it("links an offer notice to its offer and reads an arrival and a lapse aloud", async () => {
     const { screen, model, store, shown } = screenFor([hartley]);
     model.parts.notices = { status: "loaded" };
@@ -632,6 +633,7 @@ describe("the speed's offer reason", () => {
   const words = (t: SpeedTracker) =>
     t.state.line === null ? null : reasonWords(t.state.line, "2027-01-04T03:30:00Z");
 
+  // @test-link [[rule_offer_drops_speed_to_x1]]
   it("drops to x1 with its own line, nothing held, until the next speed change", () => {
     const { t, speed } = tracker();
     speed({ target: "max", until: "2027-02-01T00:00:00Z" });

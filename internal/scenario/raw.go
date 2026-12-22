@@ -1,7 +1,5 @@
 package scenario
 
-// @spec-link [[module_hardware_catalogue]]
-
 import (
 	"fmt"
 
@@ -12,6 +10,7 @@ import (
 // under the reader's rules (Read) and gives it as the registry reads a
 // parameter block: every value with its line. A key that is not a scalar is
 // refused.
+// @spec-link [[module_hardware_catalogue]]
 func ReadRaw(data []byte) (registry.Raw, error) {
 	n, err := Read(data)
 	if err != nil {

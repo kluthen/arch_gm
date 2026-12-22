@@ -1,6 +1,3 @@
-// @spec-link [[module_alert_engine]]
-// @spec-link [[specification_sim_monitoring_source]]
-
 // Package monitoring holds the alert engine and the observables' list: the
 // rules, the evaluation of their conditions, the list and its lookup. It
 // reads a figure through a Source and imports no subsystem.
@@ -10,12 +7,14 @@ import "fmt"
 
 // Ref says which figure of a source an observable is: what the source's own
 // numbering makes of Kind, Idx and At. monitoring never reads them.
+// @spec-link [[specification_sim_monitoring_source]]
 type Ref struct{ Kind, Idx, At int }
 
 // Source answers for the figures of one subsystem. Read is the figure Ref
 // names once ticks 0 … at−1 have run; player says whether the player view
 // holds it (no data where the player cannot reach the figure) or the
 // omniscient one.
+// @spec-link [[specification_sim_monitoring_source]]
 type Source interface {
 	Read(r Ref, at int64, player bool) Value
 }
@@ -32,6 +31,7 @@ type observable struct {
 
 // Monitoring is the observables and their lookup, the alert rules and their
 // outbox.
+// @spec-link [[module_alert_engine]]
 type Monitoring struct {
 	observables []observable
 	byName      map[string]int // lookup only, never iterated

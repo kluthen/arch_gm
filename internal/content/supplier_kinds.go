@@ -1,17 +1,17 @@
 package content
 
-// @spec-link [[specification_hardware_kind_registries]]
-// @spec-link [[rule_supplier_kinds]]
-// @spec-link [[module_content]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // supplierKind is a supplier kind (MS v0.4 §12.2). It carries no data yet:
 // its coverage and clock come with the supplier interface.
+// @spec-link [[specification_hardware_kind_registries]]
 type supplierKind struct{}
 
 // supplierKindEntries are v0.4's supplier kinds, in the order of MS v0.4
 // §12.2.
+// @spec-link [[specification_hardware_kind_registries]]
+// @spec-link [[rule_supplier_kinds]]
+// @spec-link [[module_content]]
 func supplierKindEntries() []registry.Entry[registry.SupplierKind] {
 	const (
 		whenToUse = "The engine derives the suppliers from the scenario; a scenario never names a supplier kind."

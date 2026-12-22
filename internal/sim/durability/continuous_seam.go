@@ -5,7 +5,6 @@ package durability
 // fields. The forces are a test seam (spec D611): each is a plain write that
 // only test files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_durability_api]]
 
 import "slices"
 
@@ -16,6 +15,7 @@ type LogDayRec struct {
 }
 
 // ShipRec is a continuous policy's log as its records keep it.
+// @spec-link [[specification_durability_api]]
 type ShipRec struct {
 	Policy  string
 	Since   int64
@@ -47,6 +47,7 @@ func (r ShipRec) state() shipState {
 }
 
 // Recs are the logs, in the policies' order.
+// @spec-link [[specification_durability_api]]
 func (ss *shipping) Recs() []ShipRec {
 	out := make([]ShipRec, len(*ss.list))
 	for k, s := range *ss.list {
@@ -62,6 +63,7 @@ func (ss *shipping) Index(id string) int { return ss.list.index(id) }
 func (ss *shipping) Count() int { return len(*ss.list) }
 
 // ForceEdit has edit change log k's record.
+// @spec-link [[specification_durability_api]]
 func (ss *shipping) ForceEdit(k int, edit func(*ShipRec)) {
 	r := shipRec((*ss.list)[k])
 	edit(&r)

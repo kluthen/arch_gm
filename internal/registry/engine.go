@@ -1,17 +1,6 @@
-// @spec-link [[specification_sim_registry_ports]]
 package registry
 
-// @spec-link [[api_registry_entry_interfaces]]
-// @spec-link [[specification_scenario_workloads]]
-// @spec-link [[specification_event_target_kind]]
-// @spec-link [[api_entry_state_access]]
 // @spec-link [[rule_registry_entry_contract]]
-// @spec-link [[specification_offer_effects_registry]]
-// @spec-link [[specification_offer_answer_actions]]
-// @spec-link [[specification_hardware_kind_registries]]
-// @spec-link [[specification_shop_state]]
-// @spec-link [[api_hardware_action_entries]]
-// @spec-link [[rule_who_acts_on_a_repair]]
 
 import (
 	"fmt"
@@ -29,6 +18,7 @@ import (
 // takes a parameter block p takes it as the scenario loader checked it,
 // every default filled in; a method never fails on a checked block, and a
 // missing or mistyped value there is a bug that panics.
+// @spec-link [[api_registry_entry_interfaces]]
 type (
 	// Component is a box kind (`server`, `database`, `object_storage`).
 	Component interface {
@@ -74,6 +64,7 @@ type (
 	// EventKind is a scripted event's kind (`crash`). It declares what an
 	// event of its kind acts on and the expect values it accepts, which
 	// stage 3 checks (specification_event_target_kind).
+	// @spec-link [[specification_event_target_kind]]
 	EventKind interface {
 		// Target is the kind of thing the event acts on.
 		Target() TargetKind
@@ -103,6 +94,7 @@ type (
 	// OfferAction is an action that answers an open offer (`accept_offer`,
 	// `decline_offer`) rather than acting on a box: its target is an offer
 	// and its Apply is never called (specification_offer_answer_actions).
+	// @spec-link [[specification_offer_answer_actions]]
 	OfferAction interface {
 		Action
 		// Accepts reports whether the answer accepts the offer, else it
@@ -132,6 +124,7 @@ type (
 	// ApplyOn. An action with a ParamBy parameter needs hands: the
 	// simulation resolves its doer, books the doer's cost and, for the
 	// player from afar, starts the trip that applies it on arrival.
+	// @spec-link [[api_hardware_action_entries]]
 	HardwareAction interface {
 		Action
 		// Targets are the kinds of target the action takes, among
@@ -185,6 +178,7 @@ type (
 	}
 	// HardwareView is what a hardware action's precondition reads: only
 	// what the player can see, never a part's status.
+	// @spec-link [[api_hardware_action_entries]]
 	HardwareView interface {
 		// PlayerSite is the site the player is on, −1 when elsewhere or
 		// travelling (an accepted trip included).
@@ -229,6 +223,7 @@ type (
 	}
 	// Effect is an offer effect (MS v0.3 §8.1), applied when its offer is
 	// accepted (specification_offer_effects_registry).
+	// @spec-link [[specification_offer_effects_registry]]
 	Effect interface {
 		// Apply applies the effect at the accepting tick, in the offer's
 		// effect order, through the game's narrow surface.
@@ -240,6 +235,7 @@ type (
 	// PushEffect is an effect that starts a marketing push (`start_push`):
 	// the simulation reads the push from it when it restores a push an
 	// offer started, or starts one after a delay.
+	// @spec-link [[specification_offer_effects_registry]]
 	PushEffect interface {
 		Effect
 		Push(p Block) (segment string, push Push, delay time.Duration)
@@ -313,6 +309,7 @@ type (
 	// parameter specification is the kind's own fields, with their units
 	// and ranges, against which a part model is checked. What failing
 	// does is added by the change that builds it.
+	// @spec-link [[specification_hardware_kind_registries]]
 	PartKind interface {
 		// Installed is where a part of the kind is installed, and how many.
 		Installed() Installation
@@ -323,6 +320,7 @@ type (
 	// ArrayLevel is a level of a box's disk array (`single`, `raid1`,
 	// `raid5`; MS v0.4 §6.3, §8.3). Its rebuild is added by the change that
 	// builds it.
+	// @spec-link [[specification_hardware_kind_registries]]
 	ArrayLevel interface {
 		// Disks is the number of disks an array of the level holds.
 		Disks() Count
@@ -336,6 +334,7 @@ type (
 	}
 
 	// SiteKind is a kind of site (`office`, `shared`; MS v0.4 §6.1).
+	// @spec-link [[specification_hardware_kind_registries]]
 	SiteKind interface {
 		// OwnsNetwork tells whether the site's switches and internet lines
 		// are the company's own, or the landlord's.
@@ -345,11 +344,13 @@ type (
 	// SupplierKind is a kind of supplier (`landlord`, `isp`, `vendor`; MS
 	// v0.4 §12.2). Its coverage and clock are added by the change that
 	// builds the supplier interface.
+	// @spec-link [[specification_hardware_kind_registries]]
 	SupplierKind interface{}
 
 	// WorkloadDriver is a workload driver (`scheduled`,
 	// `per_active_customer`, `steady`; MS v0.5 §10): when and how much of a
 	// workload arrives at its tree's first step.
+	// @spec-link [[specification_scenario_workloads]]
 	WorkloadDriver interface {
 		// Arrivals builds the driver of a workload from its parameters.
 		Arrivals(p Block) ArrivalRate
@@ -357,6 +358,7 @@ type (
 )
 
 // The workload drivers' names (MS v0.5 §10).
+// @spec-link [[specification_scenario_workloads]]
 const (
 	DriverScheduled         = "scheduled"
 	DriverPerActiveCustomer = "per_active_customer"
@@ -514,6 +516,7 @@ type (
 // The parameter naming who does a repair needing hands, and its values, the
 // doers, in the owner's order (MS v0.4 §9.2): the player, the site's
 // remote hands, the site's contractor.
+// @spec-link [[rule_who_acts_on_a_repair]]
 const (
 	ParamBy         = "by"
 	DoerSelf        = "self"
@@ -554,6 +557,7 @@ type ModelChoice struct {
 }
 
 // TargetKind is what an event kind acts on (specification_event_target_kind).
+// @spec-link [[specification_event_target_kind]]
 type TargetKind int
 
 // The target kinds.
@@ -1057,6 +1061,8 @@ const (
 // It is five named ports, so an entry can ask for only the one it needs
 // (specification_sim_registry_ports): the boxes, the hardware, the data, the
 // customers and the player. Its method set is the sum of theirs.
+// @spec-link [[specification_sim_registry_ports]]
+// @spec-link [[api_entry_state_access]]
 type Game interface {
 	BoxesPort
 	HardwarePort
@@ -1298,6 +1304,7 @@ const (
 
 // ModelChange is what a catalogue change sets on a model of the shop: each
 // field nil, or empty for Shop, is left as it is.
+// @spec-link [[specification_shop_state]]
 type ModelChange struct {
 	Price    *money.Amount
 	LeadTime *time.Duration
@@ -1308,6 +1315,7 @@ type ModelChange struct {
 // EffectGame is the only way an offer effect changes the game
 // (specification_offer_effects_registry), implemented by the simulation.
 // Segments and boxes are named by their ids, which stage 3 checked.
+// @spec-link [[specification_offer_effects_registry]]
 type EffectGame interface {
 	// BookOfferPayment books an offer_payment at once and runs the cash
 	// checks at the accepting tick.

@@ -4,13 +4,6 @@ package validate
 // the boxes and lines nothing uses, and its heavy hitters; and the figures
 // of the map the report carries for the author (MS v0.5 §21.5).
 //
-// @spec-link [[rule_validator_more_boxes_warnings]]
-// @spec-link [[rule_circular_dependencies]]
-// @spec-link [[rule_map_nodes_and_lines]]
-// @spec-link [[rule_heavy_hitter_warning]]
-// @spec-link [[rule_validator_report_contents]]
-// @spec-link [[rule_workloads_beyond_customers]]
-// @spec-link [[rule_third_party_events_lost_when_rejected]]
 
 import (
 	"fmt"
@@ -50,6 +43,7 @@ var resourceNames = [resources]string{"processor", "disk I/O", "memory"}
 
 // topologyWarnings adds the map's circular dependencies, then its unused
 // boxes, then its unused lines, each in the scenario's order.
+// @spec-link [[rule_validator_more_boxes_warnings]]
 func topologyWarnings(s *scenario.Scenario, add func(code, format string, args ...any)) {
 	trees, sources := s.CallTrees(), s.TreeSources()
 	boxes := s.Architecture.Boxes
@@ -147,6 +141,7 @@ func backupCanRun(s *scenario.Scenario) bool {
 
 // entry is the node a source's traffic enters from: its segment, its
 // workload's third party, or none for internal traffic.
+// @spec-link [[rule_map_nodes_and_lines]]
 func entry(s *scenario.Scenario, src scenario.TreeSource) string {
 	if src.Workload == "" {
 		return src.Segment
@@ -174,6 +169,7 @@ func treeInCycle(tree []registry.JourneyStep, cycle []int, index map[string]int)
 // another through calls (a strongly connected component of more than one
 // box: a box never calls itself), in the order of their first box, each
 // in the boxes' order.
+// @spec-link [[rule_circular_dependencies]]
 func cycles(calls [][]bool) [][]int {
 	n := len(calls)
 	reach := make([][]bool, n) // reach[a][b]: a reaches b by one call or more
@@ -283,6 +279,7 @@ type ReportLoad struct {
 // shares are the per-source shares of each box several sources call, in
 // the scenario's order of the boxes, each source in the order of the call
 // trees; nil without such a box.
+// @spec-link [[rule_heavy_hitter_warning]]
 func (w *loadWatch) shares(s *scenario.Scenario) []ReportLoad {
 	names := s.TreeSources()
 	var out []ReportLoad
@@ -321,6 +318,7 @@ func (w *loadWatch) shares(s *scenario.Scenario) []ReportLoad {
 // heavyHitterWarnings warns, at each box several sources call, of each
 // source under a tenth of its calls and over half of one resource's use at
 // its peak, or whose own peak alone exceeds the box's capacity of one.
+// @spec-link [[rule_heavy_hitter_warning]]
 func heavyHitterWarnings(loads []ReportLoad, w *loadWatch, s *scenario.Scenario, add func(code, format string, args ...any)) {
 	if w == nil {
 		return
@@ -378,6 +376,7 @@ type mapWatch struct {
 // ReportMap is a run's figures of the map: absent for a map without a
 // journey that requires another, a workload, a third party or a box whose
 // calls meet an I/O queue.
+// @spec-link [[rule_validator_report_contents]]
 type ReportMap struct {
 	Journeys     []MapJourney    `json:"journeys,omitempty"`
 	Workloads    []MapWorkload   `json:"workloads,omitempty"`
@@ -475,6 +474,8 @@ func ioBox(set *registry.Set, s *scenario.Scenario, b scenario.Box) bool {
 }
 
 // minute reads the figures at a minute's end.
+// @spec-link [[rule_workloads_beyond_customers]]
+// @spec-link [[rule_third_party_events_lost_when_rejected]]
 func (w *mapWatch) minute(g game) {
 	for k, i := range w.journeys {
 		if v := g.OmniscientValue(i); v.Data {

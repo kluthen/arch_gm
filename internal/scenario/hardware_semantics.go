@@ -1,14 +1,7 @@
 package scenario
 
-// @spec-link [[rule_validator_hardware_checks]]
 // @spec-link [[entity_scenario_finding]]
-// @spec-link [[specification_scenario_hardware_resolution]]
-// @spec-link [[rule_scenario_hardware_models]]
-// @spec-link [[rule_boxes_on_sites]]
 // @spec-link [[req_sites]]
-// @spec-link [[rule_shared_premises_network_is_the_landlords]]
-// @spec-link [[rule_site_box_never_resized]]
-// @spec-link [[rule_scenario_size_limits]]
 
 import (
 	"fmt"
@@ -39,7 +32,9 @@ const (
 // and power supplies are bounded by their parameters, a site's parts of a
 // kind by the kind's count.
 const (
-	MaxSites  = 4
+	// @spec-link [[rule_scenario_size_limits]]
+	MaxSites = 4
+	// @spec-link [[rule_scenario_size_limits]]
 	MaxModels = 64
 )
 
@@ -82,6 +77,7 @@ func (c *semantics) eachPart(f func(path string, p Part)) {
 // hardware is stage 3's hardware checks: the models resolved against cat
 // and checked, covering the preset; the sites; the site boxes; and a
 // segment's way to each site box.
+// @spec-link [[rule_validator_hardware_checks]]
 func (c *semantics) hardware(cat *hardware.Catalogue) {
 	h := c.s.Hardware
 	sites := map[string]Site{}
@@ -127,6 +123,7 @@ func (c *semantics) hardware(cat *hardware.Catalogue) {
 
 // boxHardware checks a site box's hardware: its array's disk count, its
 // disks, power supplies and support, and its sizes in availability.
+// @spec-link [[rule_boxes_on_sites]]
 func (c *semantics) boxHardware(hw string, b Box, listed map[string]bool, resolved map[string]hardware.Model,
 	part func(path, place string, p Part, want registry.PartPlace)) {
 	a := b.Hardware.Array
@@ -223,6 +220,8 @@ func (c *semantics) housing(path, place, id string, resolved map[string]hardware
 // Every resolved model is checked as a catalogue file is, and covers the
 // preset. It returns the models resolved, by id, and sets them in the
 // scenario.
+// @spec-link [[specification_scenario_hardware_resolution]]
+// @spec-link [[rule_scenario_hardware_models]]
 func (c *semantics) models(cat *hardware.Catalogue) map[string]hardware.Model {
 	h := c.s.Hardware
 	if len(h.Models) > MaxModels {
@@ -283,6 +282,8 @@ func (c *semantics) models(cat *hardware.Catalogue) map[string]hardware.Model {
 // useBase is the model an entry with use names: the catalogue's model as a
 // block of fields, each field the entry gives replacing the catalogue's;
 // false after a finding.
+// @spec-link [[specification_scenario_hardware_resolution]]
+// @spec-link [[rule_scenario_hardware_models]]
 func (c *semantics) useBase(path, idPath, id string, n *Node, fields map[string]registry.Raw, cat *hardware.Catalogue) (registry.Raw, bool) {
 	var cm hardware.Model
 	ok := false
@@ -376,6 +377,7 @@ func (c *semantics) sites(sites map[string]Site) {
 
 // sensors checks a site's sensors: each a hardware sensor of the registry,
 // each at most once.
+// @spec-link [[specification_scenario_hardware_resolution]]
 func (c *semantics) sensors(path string, st Site) {
 	seen := map[string]bool{}
 	for j, name := range st.Sensors {
@@ -432,6 +434,7 @@ func (c *semantics) siteParts(k int, st Site, listed map[string]bool, resolved m
 // spares checks a site's spares: of models listed, of kinds the player
 // keeps as spares, and no network gear on a site whose network is the
 // landlord's.
+// @spec-link [[rule_shared_premises_network_is_the_landlords]]
 func (c *semantics) spares(path string, st Site, listed map[string]bool, resolved map[string]hardware.Model) {
 	owns := true
 	if e, err := c.reg.SiteKinds.Lookup(st.Kind); err == nil && e.Impl != nil {
@@ -461,6 +464,7 @@ func (c *semantics) spares(path string, st Site, listed map[string]bool, resolve
 
 // siteBoxSizes refuses availability.sizes listing a size other than a site
 // box's own for it: owned hardware is never resized (MS v0.4 §6.3).
+// @spec-link [[rule_site_box_never_resized]]
 func (c *semantics) siteBoxSizes(b Box) {
 	for _, bs := range c.s.Availability.Sizes {
 		if bs.Box != b.ID {
@@ -479,6 +483,7 @@ func (c *semantics) siteBoxSizes(b Box) {
 // requests cross (MS v0.4 §8.5): to a box on it from a segment, from a box
 // elsewhere or from the cloud, or from a box on it to one elsewhere. Only
 // lines a segment reaches count.
+// @spec-link [[rule_validator_hardware_checks]]
 func (c *semantics) reachability() {
 	site := map[string]string{}
 	for _, b := range c.s.Architecture.Boxes {

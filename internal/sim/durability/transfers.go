@@ -6,14 +6,6 @@ package durability
 // transfer asks its source and its target for its asked rate and moves
 // what both queues admitted of it.
 //
-// @spec-link [[specification_sim_transfers]]
-// @spec-link [[rule_backup_run]]
-// @spec-link [[rule_transfers_progress_tick_by_tick]]
-// @spec-link [[rule_line_rate_for_bulk_transfers]]
-// @spec-link [[rule_run_fails_loudly_or_silently]]
-// @spec-link [[rule_backup_button]]
-// @spec-link [[rule_backup_notices]]
-// @spec-link [[rule_egress_charged]]
 
 import (
 	"cmp"
@@ -163,6 +155,7 @@ func restoreLeg(from int, to string, phase transferPhase, gb float64, what strin
 // point in time, its chain, its size, and whether it is usable; and the
 // run's first failure, its reason and target ("" for none), which its
 // report names.
+// @spec-link [[specification_sim_transfers]]
 type transfer struct {
 	seq      int64
 	policy   string
@@ -186,6 +179,8 @@ type transfer struct {
 
 // visitOrder orders transfers as they are visited: by start tick, policy
 // id, target order, then sequence number, which no two share.
+// @spec-link [[specification_sim_transfers]]
+// @spec-link [[rule_transfers_progress_tick_by_tick]]
 func visitOrder(a, b transfer) int {
 	return cmp.Or(cmp.Compare(a.start, b.start), cmp.Compare(a.policy, b.policy), cmp.Compare(a.leg, b.leg),
 		cmp.Compare(a.seq, b.seq))
@@ -229,6 +224,7 @@ func (ts *transfers) startsMonth(t int64) bool {
 
 // chargeMonth charges, at a month's start, the egress each transfer moved
 // before it, and starts the month's free egress again.
+// @spec-link [[rule_egress_charged]]
 func (ts *transfers) chargeMonth() {
 	for k := range *ts.list {
 		ts.chargeEgress(&(*ts.list)[k])
@@ -241,6 +237,8 @@ func (ts *transfers) chargeMonth() {
 // full_every, the writes since its last copy, its first leg from the
 // source to the first target; its copy unusable while a broken backup is on
 // what it protects (the losses').
+// @spec-link [[rule_backup_run]]
+// @spec-link [[rule_backup_button]]
 func (ts *transfers) startRun(k int, t int64) legOutcome {
 	p := &(*ts.policies)[k]
 	src := ts.est.sourceBox(p.Set().What, 0)
@@ -264,6 +262,7 @@ func (ts *transfers) startRun(k int, t int64) legOutcome {
 // the room fails the leg at once, target full; removable disks with none
 // in the box (the media's choice), unreachable. Past its last target the
 // run ends. It gives what the front hands on.
+// @spec-link [[rule_backup_run]]
 func (ts *transfers) startLeg(x transfer, k int, t int64) legOutcome {
 	p := ts.policies.index(x.policy)
 	if p < 0 {
@@ -330,6 +329,7 @@ func (ts *transfers) fail(k int, reason string) legOutcome {
 
 // failed says run x failed at its target at t and hands the leg on, its
 // first failure named.
+// @spec-link [[rule_run_fails_loudly_or_silently]]
 func (ts *transfers) failed(x transfer, reason string, t int64) legOutcome {
 	ts.backupFailed(x, reason)
 	return legOutcome{kind: outLegFailed, x: failedAt(x, reason), t: t}
@@ -365,6 +365,7 @@ func (ts *transfers) end(k int) {
 }
 
 // backupFailed gives the notice of run x failed at its target.
+// @spec-link [[rule_backup_notices]]
 func (ts *transfers) backupFailed(x transfer, reason string) {
 	ts.outbox.Notify(*ts.tick, NoticeBackupFailed, notice.Warning, fmt.Sprintf("Backup %s to %s failed: %s.", x.policy, x.to, reason),
 		notice.Field{Name: "policy", Value: x.policy}, notice.Field{Name: "target", Value: x.to}, notice.Field{Name: "reason", Value: reason})
@@ -388,6 +389,7 @@ func (ts *transfers) drop(policy string) (stopped transfer, ok bool) {
 
 // chargeEgress books what transfer x moved out of the cloud not yet
 // charged: free within the month's first 100 GB, then at the egress price.
+// @spec-link [[rule_egress_charged]]
 func (ts *transfers) chargeEgress(x *transfer) {
 	if x.egressKB <= 0 {
 		return
@@ -405,6 +407,7 @@ func (ts *transfers) chargeEgress(x *transfer) {
 
 // leavesCloud tells whether transfer x moves data out of the cloud for a
 // site.
+// @spec-link [[rule_egress_charged]]
 func (ts *transfers) leavesCloud(x *transfer) bool {
 	return ts.hardware.Power().Place(x.from) == outside && ts.hardware.Power().Place(ts.est.targetBox(x.to)) != outside
 }
@@ -466,6 +469,9 @@ func (ts *transfers) policyWhere(x *transfer) []string {
 // its target's rate; a restore's leg and a standing transfer as their
 // sources say. A line's rate is split equally among the transfers crossing
 // it; a share one cannot use is not handed on.
+// @spec-link [[specification_sim_transfers]]
+// @spec-link [[rule_transfers_progress_tick_by_tick]]
+// @spec-link [[rule_line_rate_for_bulk_transfers]]
 func (ts *transfers) ask() {
 	if len(*ts.list) == 0 {
 		return
@@ -523,6 +529,7 @@ func (ts *transfers) readMBs(x *transfer) float64 {
 // cloud; a standing transfer's KB shipped as shipping says. A transfer with
 // nothing left to move ends in the next tick's run phase, so that the
 // flow's layout stays the state's until then.
+// @spec-link [[rule_transfers_progress_tick_by_tick]]
 func (ts *transfers) move(t int64) error {
 	for k := range *ts.list {
 		x := &(*ts.list)[k]

@@ -1,8 +1,6 @@
 package content
 
 // @spec-link [[req_full_customer_model]]
-// @spec-link [[rule_remembered_hazard_churn]]
-// @spec-link [[module_content]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -17,10 +15,13 @@ type rememberedHazard struct{}
 func (rememberedHazard) Trait() string { return registry.TraitChurn }
 
 // Churn builds the model.
+// @spec-link [[rule_remembered_hazard_churn]]
 func (rememberedHazard) Churn(p registry.Block) customers.Churn {
 	return customers.NewRememberedHazard(linearHazardParams(p))
 }
 
+// @spec-link [[rule_remembered_hazard_churn]]
+// @spec-link [[module_content]]
 func rememberedHazardEntry() registry.Entry[registry.TraitModel] {
 	params := linearHazardEntry().Params
 	params = append(params[:0:0], params...)

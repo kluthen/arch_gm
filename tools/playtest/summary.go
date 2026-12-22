@@ -1,13 +1,7 @@
 package main
 
-// @spec-link [[entity_playtest_summary]]
 // @spec-link [[rule_playtest_records_its_cost]]
-// @spec-link [[rule_playtest_summary_from_saves]]
-// @spec-link [[rule_playtest_verdict]]
-// @spec-link [[rule_dodged_event_flagged]]
-// @spec-link [[rule_reference_solution_choice]]
 // @spec-link [[rule_live_log_beside_save]]
-// @spec-link [[specification_server_data_directory]]
 
 import (
 	"bufio"
@@ -50,6 +44,7 @@ const (
 // saves and live logs, the number of games allowed and whether the launcher
 // ended the session at the time limit; nothing the agent wrote. Beside the
 // outcome, it records the session's cost as Claude Code reported it.
+// @spec-link [[entity_playtest_summary]]
 type Summary struct {
 	API          int    `json:"api"`
 	Scenario     string `json:"scenario"`
@@ -173,6 +168,9 @@ type SummaryInput struct {
 // Summarize computes the summary: each save replayed once, through the
 // session's replay with its checkpoints verified, its events read from
 // that replay.
+// @spec-link [[entity_playtest_summary]]
+// @spec-link [[rule_playtest_summary_from_saves]]
+// @spec-link [[rule_playtest_verdict]]
 func Summarize(set *registry.Set, in SummaryInput) (*Summary, error) {
 	sum := &Summary{API: SummaryAPI, Scenario: in.Scenario, GamesAllowed: in.GamesAllowed,
 		TimeLimit: formatDuration(in.TimeLimit), CutByLimit: in.CutByLimit, CostUSD: in.CostUSD, Games: []Game{}}
@@ -205,6 +203,7 @@ func Summarize(set *registry.Set, in SummaryInput) (*Summary, error) {
 // reference is the reference solution among games: the first won game
 // with no dodged event, unflagged; else the first won game, flagged; nil
 // with no win.
+// @spec-link [[rule_reference_solution_choice]]
 func reference(games []Game) *Reference {
 	var first *Reference
 	for _, g := range games {
@@ -230,6 +229,8 @@ func dodged(g Game) bool {
 }
 
 // summarizeGame is game n's entry.
+// @spec-link [[rule_playtest_summary_from_saves]]
+// @spec-link [[rule_dodged_event_flagged]]
 func summarizeGame(set *registry.Set, n int, f GameFiles, cutByLimit bool) (Game, error) {
 	s, err := session.Replay(set, f.Save, session.ReplayOptions{Verify: true})
 	if err != nil {
@@ -315,6 +316,7 @@ func formatDuration(d time.Duration) string {
 // ReadGames reads the games in a server data directory's games directory:
 // every save, <scenario-id>-<n>.save.json, with its live log beside it
 // (none when missing), in creation order, which is n's order.
+// @spec-link [[specification_server_data_directory]]
 func ReadGames(data string) ([]GameFiles, error) {
 	names, err := filepath.Glob(filepath.Join(live.GamesDir(data), "*.save.json"))
 	if err != nil {

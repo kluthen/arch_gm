@@ -11,14 +11,8 @@
 // it was not sent, in the strip and the held explanation. Each screen is
 // scanned with axe; the fixtures fail any test whose page reports a
 // Content-Security-Policy violation.
-// @test-link [[req_ui_alert_rules]]
-// @test-link [[rule_firing_alert_reaches_player_at_once]]
-// @test-link [[rule_firing_alert_drops_speed_to_x1]]
-// @test-link [[rule_alert_lifecycle]]
-// @test-link [[rule_alert_condition_forms]]
 // @test-link [[rule_no_sound_no_desktop_notification]]
 // @test-link [[specification_whole_game_ui_step]]
-// @test-link [[rule_alert_conditions_on_signals]]
 import type { Page } from "@playwright/test";
 import { conditionCases } from "../conditions";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
@@ -68,6 +62,7 @@ test.describe("the condition composer", () => {
     test.skip(browserName !== "chromium", "browser-independent");
   });
 
+  // @test-link [[rule_alert_condition_forms]]
   test("writes every form as the server's parser reads it", async ({ cli }) => {
     json(await cli("new", "ui-alert", "--json"));
     json(await cli("join", "--json"));
@@ -88,6 +83,7 @@ test.describe("the condition composer", () => {
 });
 
 test.describe("a rule on a signal", () => {
+  // @test-link [[rule_alert_conditions_on_signals]]
   test("is offered with the signals and each segment's MRR, and set on tickets", async ({
     page,
     cli,
@@ -165,6 +161,10 @@ test.describe("a rule on a signal", () => {
 });
 
 test.describe("an alert rule", () => {
+  // @test-link [[req_ui_alert_rules]]
+  // @test-link [[rule_firing_alert_reaches_player_at_once]]
+  // @test-link [[rule_firing_alert_drops_speed_to_x1]]
+  // @test-link [[rule_alert_lifecycle]]
   test("is set, fires at x1, holds the speed, is acknowledged and deleted", async ({ page }) => {
     await start(page, "ui-alert");
     // A game with no rule opens on the Alerts tab.
@@ -260,6 +260,8 @@ test.describe("an alert rule", () => {
     await scan(page);
   });
 
+  // @test-link [[rule_firing_alert_drops_speed_to_x1]]
+  // @test-link [[rule_alert_lifecycle]]
   test("set on a box fires, is acknowledged in the tab, and resolves by itself", async ({
     page,
   }) => {

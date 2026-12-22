@@ -1,22 +1,5 @@
 package scenario
 
-// @spec-link [[rule_validator_reference_checks]]
-// @spec-link [[rule_topology_several_segments]]
-// @spec-link [[specification_event_target_kind]]
-// @spec-link [[api_hardware_game_surface]]
-// @spec-link [[rule_supported_topology]]
-// @spec-link [[rule_map_nodes_and_lines]]
-// @spec-link [[rule_journey_call_tree]]
-// @spec-link [[rule_call_tree_start_points]]
-// @spec-link [[rule_journey_requires_another]]
-// @spec-link [[rule_topology_caps_are_performance_limits]]
-// @spec-link [[rule_kind_gives_resources_step_gives_costs]]
-// @spec-link [[specification_scenario_call_tree_types]]
-// @spec-link [[specification_scenario_journey_requires]]
-// @spec-link [[specification_scenario_step_costs]]
-// @spec-link [[specification_scenario_caps]]
-// @spec-link [[rule_scenario_folder_layout]]
-// @spec-link [[rule_real_utc_calendar]]
 // @spec-link [[req_validator]]
 
 import (
@@ -138,6 +121,7 @@ const kindSelfServe = "self_serve"
 // the game's span and instants, the parameters' relations, the currency,
 // the sizes available, an objective, the limits and caps, the call trees
 // and, for a folder's scenario.yaml, the id against the folder's name.
+// @spec-link [[rule_scenario_folder_layout]]
 func checkSemantics(reg *registry.Set, s *Scenario, root *Node, in Input) Findings {
 	folder := in.Folder
 	c := &semantics{reg: reg, s: s, root: root}
@@ -334,6 +318,7 @@ func (c *semantics) sizeFor(path string, z Size, b Box) {
 	}
 }
 
+// @spec-link [[rule_validator_reference_checks]]
 func (c *semantics) references() {
 	s := c.s
 	sizes, boxes := c.sizes(), c.boxes()
@@ -403,6 +388,8 @@ func (c *semantics) references() {
 // hardware block's parts or sites for a kind acting on one, refused for a
 // kind acting on nothing, and an expect value the kind accepts. A kind
 // stage 2 refused is left alone.
+// @spec-link [[specification_event_target_kind]]
+// @spec-link [[api_hardware_game_surface]]
 func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, parts, sites map[string]bool) {
 	k, err := c.reg.EventKinds.Lookup(e.Kind)
 	if err != nil || k.Impl == nil {
@@ -441,6 +428,7 @@ func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, 
 // span checks start before end, at most 366 days apart, and every instant
 // within [start, end): event timings and instant parameters, an objective's
 // on being allowed to equal end.
+// @spec-link [[rule_real_utc_calendar]]
 func (c *semantics) span() {
 	s := c.s
 	if !s.Start.Before(s.End) {
@@ -555,6 +543,7 @@ func instants(base string, b registry.Block, f func(path, name string, t time.Ti
 // parameters checks the relations between parameters: a segment's trait
 // parameters, among them its market size against its initial customers, a
 // box's base memory against its sizes, an event's recovery.
+// @spec-link [[rule_validator_reference_checks]]
 func (c *semantics) parameters() {
 	c.baseMemory()
 	c.recovery()
@@ -939,6 +928,8 @@ func (c *semantics) workloadReferences(thirdParties, segments map[string]bool) {
 // requiresReferences resolves each journey's requires among its own
 // segment's journeys, telling one of another segment apart, and refuses a
 // requires that closes a cycle through the chain (MS v0.5 §9.1).
+// @spec-link [[rule_journey_requires_another]]
+// @spec-link [[specification_scenario_journey_requires]]
 func (c *semantics) requiresReferences() {
 	elsewhere := map[string]string{} // a journey id to its first segment
 	for _, g := range c.s.Customers.Segments {
@@ -985,6 +976,8 @@ func (c *semantics) requiresReferences() {
 
 // requiresCycle reports whether following requires from journey k comes
 // back to k.
+// @spec-link [[rule_journey_requires_another]]
+// @spec-link [[specification_scenario_journey_requires]]
 func requiresCycle(next []int, k int) bool {
 	for at, n := next[k], 0; at >= 0 && n < len(next); at, n = next[at], n+1 {
 		if at == k {
@@ -996,6 +989,9 @@ func requiresCycle(next []int, k int) bool {
 
 // caps refuses a map above one of its caps (MS v0.5 §6), naming the cap,
 // at the first item past it.
+// @spec-link [[rule_topology_several_segments]]
+// @spec-link [[rule_topology_caps_are_performance_limits]]
+// @spec-link [[specification_scenario_caps]]
 func (c *semantics) caps() {
 	a := c.s.Architecture
 	over := func(path, what string, n, max int) {
@@ -1026,6 +1022,8 @@ func (c *semantics) caps() {
 // each call made by a box that makes calls, to another box, along a line;
 // and each step's costs against its box's resource profile (§11.2). Any map
 // of boxes and lines under the caps is played.
+// @spec-link [[rule_topology_several_segments]]
+// @spec-link [[rule_supported_topology]]
 func (c *semantics) topology() {
 	m := treeMap{profiles: map[string]registry.Profile{}, data: map[string]bool{}, lines: map[[2]string]bool{}}
 	for _, b := range c.s.Architecture.Boxes {
@@ -1051,6 +1049,8 @@ type treeMap struct {
 }
 
 // tree checks one call tree.
+// @spec-link [[rule_journey_call_tree]]
+// @spec-link [[specification_scenario_call_tree_types]]
 func (c *semantics) tree(t tree, m treeMap) {
 	profiles, lines := m.profiles, m.lines
 	ids := map[string]int{}
@@ -1101,6 +1101,8 @@ func stepID(b registry.Block) string {
 
 // treeStart checks a tree's first step: at a box that may start it, with a
 // line from where its traffic comes.
+// @spec-link [[rule_map_nodes_and_lines]]
+// @spec-link [[rule_call_tree_start_points]]
 func (c *semantics) treeStart(t tree, at, box string, p registry.Profile, lines map[[2]string]bool) {
 	if !t.start(p) {
 		c.add(join(at, paramStepBox), CodeTreeStart, fmt.Sprintf("the tree starts at %s, which cannot start it: %s", box, t.what))
@@ -1111,6 +1113,7 @@ func (c *semantics) treeStart(t tree, at, box string, p registry.Profile, lines 
 }
 
 // call checks one call from the caller's box to the callee's.
+// @spec-link [[rule_call_tree_start_points]]
 func (c *semantics) call(at, from, to string, p registry.Profile, lines map[[2]string]bool) {
 	path := join(at, paramStepBox)
 	switch {
@@ -1128,6 +1131,8 @@ func (c *semantics) call(at, from, to string, p registry.Profile, lines map[[2]s
 // it has a processor, io_ops where a call meets only the I/O queue; data is
 // added only at a box that declares the data it holds. A cost written at
 // its default reads as absent.
+// @spec-link [[rule_kind_gives_resources_step_gives_costs]]
+// @spec-link [[specification_scenario_step_costs]]
 func (c *semantics) stepCosts(at string, st registry.Block, box string, p registry.Profile, declares bool) {
 	if _, ok := st[registry.StepCPUms]; p.CPU && !ok {
 		c.add(join(at, registry.StepCPUms), CodeCostRequired, fmt.Sprintf("the box %s has a processor: its step gives cpu_ms", box))
@@ -1157,6 +1162,7 @@ func (c *semantics) stepCosts(at string, st registry.Block, box string, p regist
 
 // atDefault reports whether a step field holds the default it is left out
 // at.
+// @spec-link [[specification_scenario_step_costs]]
 func atDefault(name string, v registry.Value) bool {
 	for _, p := range registry.StepFields() {
 		if p.Name == name {

@@ -2,8 +2,6 @@ package session
 
 // The estimate of an unsaved policy (MS v0.5 §21.3, D483).
 //
-// @spec-link [[specification_v05_durability_view]]
-// @spec-link [[rule_policy_estimate]]
 // @spec-link [[rule_estimate_reveals_nothing_hidden]]
 
 import (
@@ -25,6 +23,8 @@ const setPolicyKind = "set_policy"
 // set_policy refuses invalid parameters (invalid_params); a create changes
 // nothing, a delete is refused on params.delete, and the policy tool must
 // be among the actions available now (action_unavailable).
+// @spec-link [[specification_v05_durability_view]]
+// @spec-link [[rule_policy_estimate]]
 func (s *Session) PolicyEstimate(target string, params map[string]json.RawMessage) (view.Estimate, error) {
 	listed, ok := s.Actions(view.Player).Find(setPolicyKind, "")
 	if !ok {

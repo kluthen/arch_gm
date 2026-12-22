@@ -7,11 +7,7 @@
 // deleted policy whose copies the state still lists keeps a row of its own,
 // its copies alone. Every figure is the server's; no copy's usability is
 // shown, only the outcome of its last test.
-// @spec-link [[specification_ui_v05_durability_slices]]
 // @spec-link [[rule_backup_policy]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
-// @spec-link [[rule_on_screen_definitions_from_lexicon]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { boxLabel } from "../../boxes";
 import { useGameScreen } from "../../gameScreen";
@@ -74,6 +70,7 @@ const runningTo = computed(() =>
     ? ""
     : destinationWords(view.value, running.value.target),
 );
+// @spec-link [[rule_ui_holds_no_rule]]
 const runningShare = computed(() => Math.round((running.value?.progress ?? 0) * 100));
 const nextRun = computed(() =>
   props.policy?.next_run === undefined || props.policy.settings.kind === "continuous"
@@ -91,6 +88,7 @@ const dataLabel = computed(() => {
 });
 // The shipping chip, the stopped line and the broken mark are the state's: the
 // policy's `shipping` and `broken`, never inferred from a notice.
+// @spec-link [[specification_ui_v05_durability_slices]]
 const stopped = computed(() => props.policy !== undefined && isStopped(props.policy));
 const stoppedLine = computed(() => {
   const source =
@@ -101,6 +99,7 @@ const stoppedLine = computed(() => {
     box: source === null ? "" : boxLabel(view.value, source),
   });
 });
+// @spec-link [[specification_ui_v05_durability_slices]]
 const broken = computed(() => props.policy !== undefined && isBroken(props.policy));
 const brokenLine = computed(() =>
   fill(m.broken, {
@@ -128,6 +127,7 @@ function edit(): void {
 // estimate said what); the row shows its run once the state carries it.
 const backing = ref(false);
 const refusal = ref<FieldWords | null>(null);
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const backUpShown = computed(
   () => props.canBackUp === true && !continuous.value && running.value === undefined,
 );
@@ -165,6 +165,7 @@ function clearRefusal(): void {
 defineExpose({ focusId: () => idEl.value?.focus() });
 </script>
 
+<!-- @spec-link [[rule_on_screen_definitions_from_lexicon]] -->
 <template>
   <li
     class="policy-row"

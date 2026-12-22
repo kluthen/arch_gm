@@ -1,8 +1,5 @@
 package save
 
-// @spec-link [[entity_snapshot_file]]
-// @spec-link [[rule_snapshot_is_a_load_cache]]
-
 import (
 	"bytes"
 	"crypto/sha256"
@@ -29,6 +26,7 @@ const snapshotMagic = "archgm-snapshot"
 // Snapshot is a save's load cache (MS §15.4): the session state at one of
 // the save's daily checkpoints and what it must match to be used. save
 // knows the recorded fields; the payload is the session's, opaque here.
+// @spec-link [[entity_snapshot_file]]
 type Snapshot struct {
 	Engine      string // the engine version that wrote it
 	Scenario    string // the scenario's sha256, as the save writes it
@@ -69,6 +67,7 @@ func ActionsHash(actions []Action) string {
 // encodeSnapshot is the snapshot file's bytes: the magic, the format
 // version, the recorded fields, the payload, then the SHA-256 of all of
 // them; integers and lengths as int64, little-endian.
+// @spec-link [[entity_snapshot_file]]
 func encodeSnapshot(s *Snapshot) []byte {
 	buf := make([]byte, 0, len(snapshotMagic)+8*7+len(s.Engine)+len(s.Scenario)+len(s.ActionsHash)+len(s.Payload)+sha256.Size)
 	putInt := func(v int64) { buf = binary.LittleEndian.AppendUint64(buf, uint64(v)) }
@@ -88,6 +87,7 @@ func encodeSnapshot(s *Snapshot) []byte {
 // decodeSnapshot reads a snapshot file's bytes, refusing, wrapped in
 // ErrInvalid, a wrong header, another format version, a length running
 // past the end, a checksum that differs and anything after the checksum.
+// @spec-link [[entity_snapshot_file]]
 func decodeSnapshot(data []byte) (*Snapshot, error) {
 	bad := func(format string, args ...any) error {
 		return fmt.Errorf("%w: snapshot: %s", ErrInvalid, fmt.Sprintf(format, args...))
@@ -149,6 +149,7 @@ func decodeSnapshot(data []byte) (*Snapshot, error) {
 // MaxSnapshotSize before it is read, then read through a limit one byte
 // above it. A refused snapshot wraps ErrInvalid or ErrTooLarge; an I/O
 // error wraps neither. Its caller treats any error as a cache miss.
+// @spec-link [[rule_snapshot_is_a_load_cache]]
 func ReadSnapshot(path string) (*Snapshot, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -177,6 +178,7 @@ func ReadSnapshot(path string) (*Snapshot, error) {
 // directory, synced, closed and renamed over path. On any failure the
 // temporary file is removed and the previous snapshot at path is left as
 // it was.
+// @spec-link [[rule_snapshot_is_a_load_cache]]
 func WriteSnapshot(path string, s *Snapshot) error {
 	return writeAtomic(path, encodeSnapshot(s))
 }

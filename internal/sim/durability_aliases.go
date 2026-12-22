@@ -5,7 +5,6 @@ package sim
 // and tests name: its types as aliases, its constants and its function
 // declared again from the package's.
 //
-// @spec-link [[specification_durability_api]]
 // @spec-link [[module_simulation]]
 
 import "github.com/kluthen/arch_gm/internal/sim/durability"
@@ -20,12 +19,14 @@ type (
 	// DiskInfo is a removable disk as the view shows it.
 	DiskInfo = durability.DiskInfo
 	// Estimate is a policy's estimate.
+	// @spec-link [[specification_durability_api]]
 	Estimate = durability.Estimate
 	// LineShare is a line's share of a run's flow.
 	LineShare = durability.LineShare
 	// LossRecord is a data's loss, as the validator reads it.
 	LossRecord = durability.LossRecord
 	// PolicyInfo is a policy as the view shows it.
+	// @spec-link [[specification_durability_api]]
 	PolicyInfo = durability.PolicyInfo
 	// PolicyRefusal is a refused policy action.
 	PolicyRefusal = durability.PolicyRefusal
@@ -34,6 +35,7 @@ type (
 	// RestoreCopy is a copy a restore may take.
 	RestoreCopy = durability.RestoreCopy
 	// RestoreOutcome is the end of a restore or a test.
+	// @spec-link [[specification_durability_api]]
 	RestoreOutcome = durability.RestoreOutcome
 	// RestoreView is a restore in progress, as the view shows it.
 	RestoreView = durability.RestoreView
@@ -74,4 +76,5 @@ const (
 )
 
 // EgressFreeGB is the free egress a month, in GB.
+// @spec-link [[specification_durability_api]]
 func EgressFreeGB() float64 { return durability.EgressFreeGB() }

@@ -1,7 +1,5 @@
 package ledger
 
-// @spec-link [[rule_anniversary_billing]]
-
 import (
 	"fmt"
 	"time"
@@ -31,6 +29,7 @@ type Groups struct {
 // d = 1 + floor(k · 28 / n) of each month; with a year on start's UTC date
 // plus 1 + floor(k · 365 / n) days, all in the year after start, and on
 // that date each year after. They have paid their current period.
+// @spec-link [[rule_anniversary_billing]]
 func NewGroups(yearly bool, start time.Time, n int64) *Groups {
 	g := &Groups{Yearly: yearly, Days: make([]int64, monthDays)}
 	if yearly {
@@ -65,6 +64,7 @@ func (g *Groups) Customers() int64 {
 // due is the customers whose billing day falls on at's date: its group,
 // and on a month's last day the groups of the days that month lacks (the
 // 31st, the 29th of February).
+// @spec-link [[rule_anniversary_billing]]
 func (g *Groups) due(at time.Time) int64 {
 	y, m, d := at.UTC().Date()
 	if g.Yearly {
@@ -86,6 +86,7 @@ func (g *Groups) due(at time.Time) int64 {
 // Settle is the customers paying at the batch of at's date: those whose
 // billing day it is, then the pending sign-ups, whose billing day it
 // becomes.
+// @spec-link [[rule_anniversary_billing]]
 func (g *Groups) Settle(at time.Time) int64 {
 	paying := g.due(at) + g.Pending
 	_, m, d := at.UTC().Date()

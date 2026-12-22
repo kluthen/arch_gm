@@ -13,13 +13,6 @@
 // the alert rule form (screens/alert-rules, Composing the Condition).
 // Each screen is scanned with axe; the fixtures fail any test whose page
 // reports a Content-Security-Policy violation.
-// @test-link [[rule_scenarios_listing]]
-// @test-link [[rule_ui_customer_count_words]]
-// @test-link [[rule_hardware_health_sensor]]
-// @test-link [[req_ui_alert_rules]]
-// @test-link [[rule_player_view_costs_block]]
-// @test-link [[rule_hardware_ledger_entry_kinds]]
-// @test-link [[rule_cash_timing_in_view]]
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import type { State } from "../../src/api/types.gen";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
@@ -58,6 +51,8 @@ async function scan(page: Page): Promise<void> {
   await expectAccessible(page);
 }
 
+// @test-link [[rule_scenarios_listing]]
+// @test-link [[rule_ui_customer_count_words]]
 test("the briefing names the sites before a game, with their facts and the start place", async ({
   page,
 }) => {
@@ -99,6 +94,9 @@ test("the briefing names the sites before a game, with their facts and the start
   await scan(page);
 });
 
+// @test-link [[rule_player_view_costs_block]]
+// @test-link [[rule_hardware_ledger_entry_kinds]]
+// @test-link [[rule_cash_timing_in_view]]
 test("the Costs tab shows the owned box and each service fee as sent, and the ledger a trip", async ({
   page,
   cli,
@@ -161,6 +159,9 @@ test("the Costs tab shows the owned box and each service fee as sent, and the le
   await scan(page);
 });
 
+// @test-link [[rule_ui_customer_count_words]]
+// @test-link [[rule_hardware_health_sensor]]
+// @test-link [[req_ui_alert_rules]]
 test("the game words the objectives, the drawer names the sites, and a rule watches an array", async ({
   page,
   cli,

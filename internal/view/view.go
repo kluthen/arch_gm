@@ -5,21 +5,9 @@
 // caller may have the omniscient view is decided above this package.
 package view
 
-// @spec-link [[specification_v04_view_documents]]
-// @spec-link [[module_view]]
-// @spec-link [[entity_state_document]]
-// @spec-link [[rule_two_views]]
 // @spec-link [[req_player_view]]
 // @spec-link [[req_visibility_and_availability]]
-// @spec-link [[rule_end_of_game_result]]
-// @spec-link [[rule_state_carries_scenario_text]]
-// @spec-link [[rule_segment_utc_offset_visible]]
-// @spec-link [[specification_v03_view_documents]]
-// @spec-link [[rule_objective_on_or_during]]
-// @spec-link [[rule_cash_timing_in_view]]
-// @spec-link [[rule_player_view_costs_block]]
 // @spec-link [[rule_hardware_work_shown_on_box]]
-// @spec-link [[rule_segment_customers_at_start_shown]]
 
 import (
 	"bytes"
@@ -41,6 +29,8 @@ import (
 const API = 1
 
 // View is a projection of the game state.
+// @spec-link [[module_view]]
+// @spec-link [[rule_two_views]]
 type View uint8
 
 // The two views.
@@ -60,6 +50,8 @@ func (v View) String() string {
 
 // Parse reads a view's name: player or omniscient, and an empty name is the
 // player view.
+// @spec-link [[module_view]]
+// @spec-link [[rule_two_views]]
 func Parse(name string) (View, error) {
 	switch name {
 	case "", "player":
@@ -72,6 +64,7 @@ func Parse(name string) (View, error) {
 
 // Document is the state document (entity_state_document). Its fields are
 // in the JSON's key order.
+// @spec-link [[entity_state_document]]
 type Document struct {
 	API    int    `json:"api"`
 	View   string `json:"view"`
@@ -130,6 +123,7 @@ type Document struct {
 
 // ScenarioInfo is what the document tells of the scenario. The briefing
 // describes the company.
+// @spec-link [[rule_state_carries_scenario_text]]
 type ScenarioInfo struct {
 	ID       string `json:"id"`
 	Title    string `json:"title"`
@@ -296,6 +290,7 @@ type BoxData struct {
 // instant the box is due up, and the ticks it started and completes at.
 // StartedTick is a boot's own; for the player's own action it is read from
 // the action log, which the session holds and sets (session.State).
+// @spec-link [[specification_v04_view_documents]]
 type BoxAction struct {
 	Kind        string `json:"kind"`
 	Size        *Size  `json:"size,omitempty"` // for a resize: the new size
@@ -423,6 +418,7 @@ func writeJSON(b *bytes.Buffer, v any) error {
 }
 
 // Receivables are the open invoices and their total.
+// @spec-link [[rule_cash_timing_in_view]]
 type Receivables struct {
 	Total    string    `json:"total"`
 	Invoices []Invoice `json:"invoices"`
@@ -440,6 +436,7 @@ type Invoice struct {
 // Upcoming is a cash movement due in the next 30 days: its batch's date
 // (a 00:00 UTC instant), its kind, its subject, the server's words, its
 // signed amount and whether it is an estimate.
+// @spec-link [[rule_cash_timing_in_view]]
 type Upcoming struct {
 	Date     string `json:"date"`
 	Kind     string `json:"kind"`
@@ -460,6 +457,7 @@ type Catalogue struct {
 // state: each box's monthly hosting price at its size (the new size from
 // the start of the player's own resize), the monthly totals, and the
 // hosting not yet billed this month.
+// @spec-link [[rule_player_view_costs_block]]
 type Costs struct {
 	RecurringExpenses []Expense `json:"recurring_expenses"`
 	Overdraft         string    `json:"overdraft"`
@@ -477,6 +475,7 @@ type Costs struct {
 // price 0.00. Cloud object storage, billed per GB-month on the 1st, has
 // its price per GB-month and, once a day of the month is counted, its
 // charge so far this month, an estimate (rule_cloud_storage_billing).
+// @spec-link [[rule_player_view_costs_block]]
 type BoxCost struct {
 	ID            string `json:"id"`
 	PricePerMonth string `json:"price_per_month"`
@@ -641,6 +640,7 @@ type OmniscientSegment struct {
 // rule_shop_lists_what_can_be_bought_now): those an offer's unlock_sizes
 // would add, and those marked hidden, that no box has now as its size or
 // in its resize list.
+// @spec-link [[specification_v03_view_documents]]
 func lockedSizes(g *sim.Game, sc *scenario.Scenario) []string {
 	var locked []string
 	candidates := sc.OfferSizes()
@@ -671,6 +671,8 @@ func tickInstant(sc *scenario.Scenario, t int64) string {
 
 // State builds the state document of game g, played from scenario sc, in
 // view v. It changes nothing.
+// @spec-link [[specification_v04_view_documents]]
+// @spec-link [[module_view]]
 func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	sizes := make(map[string]scenario.Size, len(sc.Catalogue.Sizes)) // lookup only
 	for _, z := range sc.Catalogue.Sizes {
@@ -843,6 +845,8 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 
 // segment is segment s as the state shows it, spec its scenario entry in
 // scenario sc.
+// @spec-link [[rule_segment_utc_offset_visible]]
+// @spec-link [[rule_segment_customers_at_start_shown]]
 func segment(s sim.SegmentStatus, spec scenario.Segment, sc *scenario.Scenario) Segment {
 	out := Segment{
 		ID: s.ID, Label: spec.Label, PricePerMonth: s.PricePerMonth.Display(),
@@ -881,6 +885,7 @@ func segment(s sim.SegmentStatus, spec scenario.Segment, sc *scenario.Scenario) 
 // written in its parameters as written, else its kind's default, on the
 // scenario's end or during the whole game; a kind taking neither is judged
 // over the whole game or at its account's renewal.
+// @spec-link [[rule_objective_on_or_during]]
 func modeOf(modes registry.ObjectiveModes, p registry.Block, sc *scenario.Scenario) Mode {
 	if !modes.OnOrDuring {
 		return Mode{Judged: modes.Default.String()}
@@ -899,6 +904,7 @@ func modeOf(modes registry.ObjectiveModes, p registry.Block, sc *scenario.Scenar
 
 // offers are the offers that have opened, in opening order, each effect
 // with its fields as the scenario gives them and its sentence.
+// @spec-link [[specification_v03_view_documents]]
 func offers(g *sim.Game) []Offer {
 	out := []Offer{}
 	for _, o := range g.Offers() {
@@ -935,6 +941,7 @@ func readMoney(g *sim.Game, name string) string {
 	return money.Amount(readInt(g, name)).Display()
 }
 
+// @spec-link [[rule_end_of_game_result]]
 func playerResult(r sim.Result, segments []sim.SegmentStatus, sc *scenario.Scenario, outcomes []sim.AccountOutcome) *Result {
 	out := &Result{
 		Outcome: r.Outcome, Reason: r.Reason, Failures: []string{}, End: registry.InstantText(r.End),

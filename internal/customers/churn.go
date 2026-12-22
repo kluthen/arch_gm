@@ -1,12 +1,5 @@
 package customers
 
-// @spec-link [[module_customer_segment]]
-// @spec-link [[rule_base_churn_on_calendar_time]]
-// @spec-link [[rule_dissatisfaction_churn_in_active_time]]
-// @spec-link [[rule_churn_counted_by_cause]]
-// @spec-link [[rule_whole_customers_through_accumulators]]
-// @spec-link [[rule_remembered_hazard_churn]]
-
 import (
 	"math"
 
@@ -14,6 +7,7 @@ import (
 )
 
 // Lost is the whole customers a minute's churn takes, by cause.
+// @spec-link [[rule_churn_counted_by_cause]]
 type Lost struct {
 	Unhappy int64 // unhappy with the service
 	Other   int64 // for other reasons
@@ -22,6 +16,7 @@ type Lost struct {
 // Churn is the churn trait: at the end of each minute, after satisfaction,
 // it advances its accumulators and says how many whole customers leave, by
 // cause, at most the segment's customers in all.
+// @spec-link [[module_customer_segment]]
 type Churn interface {
 	Minute(st *State, in MinuteInputs) Lost
 }
@@ -79,6 +74,7 @@ func NewLinearHazard(p LinearHazardParams) *LinearHazard {
 
 // NewRememberedHazard builds `remembered_hazard` from its checked
 // parameters, linear_hazard's.
+// @spec-link [[rule_remembered_hazard_churn]]
 func NewRememberedHazard(p LinearHazardParams) *LinearHazard {
 	m := NewLinearHazard(p)
 	m.remembered = true
@@ -89,6 +85,10 @@ func NewRememberedHazard(p LinearHazardParams) *LinearHazard {
 // the whole customers they hold. Should both causes together reach more
 // customers than the segment has, which only a segment down to its last few
 // can, base churn is counted first and the count stops at zero.
+// @spec-link [[rule_base_churn_on_calendar_time]]
+// @spec-link [[rule_dissatisfaction_churn_in_active_time]]
+// @spec-link [[rule_churn_counted_by_cause]]
+// @spec-link [[rule_remembered_hazard_churn]]
 func (m *LinearHazard) Minute(st *State, in MinuteInputs) Lost {
 	n := float64(st.Customers)
 	s := st.Satisfaction
@@ -107,6 +107,7 @@ func (m *LinearHazard) Minute(st *State, in MinuteInputs) Lost {
 
 // takeWhole removes the whole customers from an accumulator and returns
 // them.
+// @spec-link [[rule_whole_customers_through_accumulators]]
 func takeWhole(acc *float64) int64 {
 	whole := math.Floor(*acc)
 	*acc -= whole

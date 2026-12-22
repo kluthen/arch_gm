@@ -6,11 +6,6 @@
 // the same screen; their refusal shows in the banner. The region is a
 // polite live region: a banner's words are read when it appears, and
 // "Connected again." when a lost connection is back.
-// @spec-link [[rule_watching_is_read_only]]
-// @spec-link [[rule_ui_shows_connection_loss]]
-// @spec-link [[rule_tab_holds_its_game_by_lease]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[specification_game_screen_modes]]
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { readLease } from "../api/stream";
 import { gameInstant } from "../format";
@@ -30,6 +25,8 @@ const { model, mode, store, speed, stale } = screen;
 // --- Which banners --------------------------------------------------------------
 
 type Connection = "reconnecting" | "unreachable" | "left" | null;
+// @spec-link [[rule_ui_shows_connection_loss]]
+// @spec-link [[specification_game_screen_modes]]
 const connection = computed<Connection>(() => {
   switch (model.connection) {
     case "reconnecting":
@@ -42,6 +39,8 @@ const connection = computed<Connection>(() => {
 });
 
 type ModeBanner = "watching" | "waiting" | "ended" | null;
+// @spec-link [[rule_watching_is_read_only]]
+// @spec-link [[specification_game_screen_modes]]
 const modeBanner = computed<ModeBanner>(() => {
   if (mode.value === "ended") return "ended";
   if (mode.value !== "watching" || model.lease !== null || model.state === null) return null;
@@ -82,6 +81,7 @@ watch(
 );
 onBeforeUnmount(() => clearInterval(ticker));
 const trying = computed(() => model.connection === "unreachable" && model.nextAttemptAt === null);
+// @spec-link [[rule_ui_shows_connection_loss]]
 const secondsLeft = computed(() =>
   model.nextAttemptAt === null
     ? 0
@@ -126,6 +126,8 @@ const refusal = ref<FieldWords | null>(null);
 // An accepted join moves focus to the speed's x1 once the controls are in.
 let toSpeed = false;
 
+// @spec-link [[rule_tab_holds_its_game_by_lease]]
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function join(): Promise<void> {
   if (joining.value) return;
   joining.value = true;

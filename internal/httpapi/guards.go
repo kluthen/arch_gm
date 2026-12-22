@@ -1,13 +1,5 @@
 package httpapi
 
-// @spec-link [[api_http_server]]
-// @spec-link [[rule_host_and_origin_checked]]
-// @spec-link [[rule_omniscient_view_author_only]]
-// @spec-link [[rule_saves_author_only]]
-// @spec-link [[rule_author_mode_server]]
-// @spec-link [[rule_playtest_mode_server]]
-// @spec-link [[rule_denials_visible_but_blocked]]
-
 import (
 	"mime"
 	"net"
@@ -24,6 +16,7 @@ type hostCheck struct {
 	origins map[string]bool
 }
 
+// @spec-link [[rule_host_and_origin_checked]]
 func newHostCheck(public string) hostCheck {
 	public = strings.ToLower(public)
 	c := hostCheck{hosts: map[string]bool{public: true}, origins: map[string]bool{"http://" + public: true}}
@@ -39,6 +32,7 @@ func newHostCheck(public string) hostCheck {
 // not exactly one of the accepted origins (forbidden_origin): it stops
 // another web page from driving the server or reading its games through a
 // rebound name.
+// @spec-link [[rule_host_and_origin_checked]]
 func (c hostCheck) check(r *http.Request) error {
 	if !c.hosts[strings.ToLower(r.Host)] {
 		return refuse(codeForbiddenOrig, "", "the Host %q is not the server's address", r.Host)
@@ -95,6 +89,11 @@ var withView = map[string]bool{routeState: true, routeResult: true, routeStream:
 // --author or a playtest server, and a deletion on a playtest server. A
 // game from a scenario document or a save, which only its body names, is
 // checked by its handler. A refused request changes nothing.
+// @spec-link [[api_http_server]]
+// @spec-link [[rule_omniscient_view_author_only]]
+// @spec-link [[rule_saves_author_only]]
+// @spec-link [[rule_playtest_mode_server]]
+// @spec-link [[rule_denials_visible_but_blocked]]
 func (s *Server) guard(r *http.Request, route string) error {
 	if withBody[route] || withOptionalBody[route] && r.ContentLength != 0 {
 		mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -118,6 +117,8 @@ func (s *Server) guard(r *http.Request, route string) error {
 }
 
 // authorMode reports whether the server serves author operations.
+// @spec-link [[rule_author_mode_server]]
+// @spec-link [[rule_playtest_mode_server]]
 func (s *Server) authorMode() bool { return s.cfg.Author && s.cfg.Playtest == "" }
 
 // whyNotAuthor says why the server refuses an author operation.
@@ -129,6 +130,7 @@ func (s *Server) whyNotAuthor() string {
 }
 
 // authorOnly refuses author operation what unless the server serves them.
+// @spec-link [[rule_saves_author_only]]
 func (s *Server) authorOnly(what string) error {
 	if s.authorMode() {
 		return nil

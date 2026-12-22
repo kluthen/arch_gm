@@ -1,9 +1,6 @@
 package cli
 
-// @spec-link [[api_author_commands]]
 // @spec-link [[req_author_path]]
-// @spec-link [[specification_snapshot_validity]]
-// @spec-link [[rule_step_is_the_only_way_time_moves]]
 
 import (
 	"errors"
@@ -106,6 +103,7 @@ func authorArgs(fs *flag.FlagSet, args []string, least, most int) (pos []string,
 // and, when do succeeded, writes the save back atomically, with the
 // snapshot of the last checkpoint passed beside it. A refused command
 // writes nothing: the save is left as it was.
+// @spec-link [[api_author_commands]]
 func withSave(c command, path string, e *env, do func(a *authorGame) int) int {
 	doc, err := save.ReadFile(path)
 	if err != nil {
@@ -168,6 +166,7 @@ func (a *authorGame) nextMidnight() int64 {
 // that end at every daily checkpoint, so the snapshot of the last one
 // passed is captured while the session is at it. n below 1 is refused by
 // the session.
+// @spec-link [[rule_step_is_the_only_way_time_moves]]
 func (a *authorGame) step(n int64, stopOnAlert bool) (session.Stop, error) {
 	if n < 1 {
 		return a.s.Step(n, stopOnAlert)
@@ -185,6 +184,7 @@ func (a *authorGame) step(n int64, stopOnAlert bool) (session.Stop, error) {
 }
 
 // capture takes the snapshot when the game is at its last checkpoint.
+// @spec-link [[specification_snapshot_validity]]
 func (a *authorGame) capture() {
 	if snap, err := a.s.Snapshot(); err == nil {
 		a.snap = snap

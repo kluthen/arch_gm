@@ -5,10 +5,6 @@ package sim
 // success of every journey it requires, through the chain; the rest is
 // blocked, and fails.
 //
-// @spec-link [[rule_journey_requires_another]]
-// @spec-link [[rule_blocked_demand_is_failed_demand]]
-// @spec-link [[specification_state_gates_section]]
-// @spec-link [[specification_scenario_journey_requires]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -23,6 +19,10 @@ import (
 // copy of each gate journey of its segment, 1 at its start (traffic's);
 // then the current minute's blocked requests of each journey that requires
 // another, per segment then file order (the market's).
+// @spec-link [[rule_journey_requires_another]]
+// @spec-link [[rule_blocked_demand_is_failed_demand]]
+// @spec-link [[specification_state_gates_section]]
+// @spec-link [[specification_scenario_journey_requires]]
 var gatesSection = &optionalSection{
 	name:    "gates",
 	present: (*scenario.Scenario).Requires,

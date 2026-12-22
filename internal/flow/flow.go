@@ -5,18 +5,7 @@
 // out-of-memory signal.
 package flow
 
-// @spec-link [[api_flow_step]]
 // @spec-link [[req_flow_model]]
-// @spec-link [[rule_one_queue_per_box]]
-// @spec-link [[rule_flow_reduces_to_single_class]]
-// @spec-link [[rule_down_box_fails_every_request]]
-// @spec-link [[rule_saturation_builds_backlog_then_rejects]]
-// @spec-link [[rule_request_holds_upstream_box]]
-// @spec-link [[rule_out_of_memory_kill]]
-// @spec-link [[specification_flow_call_tree]]
-// @spec-link [[specification_flow_memory_per_class]]
-// @spec-link [[rule_step_memory_cost]]
-// @spec-link [[rule_box_used_twice_counts_twice]]
 // @spec-link [[rule_more_boxes_changes_nothing_for_old_games]]
 
 import (
@@ -176,6 +165,7 @@ type Output struct {
 // backlog to the next tick and acts on the OOM signals. An invalid input, or
 // a NaN or an infinity in an output, is an error; a non-finite output's
 // error is a *detmath.NonFiniteError.
+// @spec-link [[api_flow_step]]
 func Run(in *Input, out []Output) error {
 	in = withIndex(in)
 	if err := checkInput(in); err != nil {
@@ -240,6 +230,10 @@ func Run(in *Input, out []Output) error {
 // blocked before the queue (its box down, its call unreached, a write to a
 // full disk) is offered but admitted nowhere. Object storage has no
 // processor queue: its classes pass to the I/O queue whole.
+// @spec-link [[rule_one_queue_per_box]]
+// @spec-link [[rule_flow_reduces_to_single_class]]
+// @spec-link [[rule_down_box_fails_every_request]]
+// @spec-link [[rule_saturation_builds_backlog_then_rejects]]
 func cpuStage(in *Input, b int, out []Output) {
 	box := &in.Boxes[b]
 	var lambda, work, cpuSum float64 // Λ_b, Σ λ_c · D_c, Σ D_c
@@ -325,6 +319,11 @@ func cpuStage(in *Input, b int, out []Output) {
 // calls in flight times each class's memory per call. Without a class's own
 // memory per call at the box, the expression is v0.3's. Object storage has
 // no memory.
+// @spec-link [[rule_request_holds_upstream_box]]
+// @spec-link [[rule_out_of_memory_kill]]
+// @spec-link [[specification_flow_memory_per_class]]
+// @spec-link [[rule_step_memory_cost]]
+// @spec-link [[rule_box_used_twice_counts_twice]]
 func memoryStage(in *Input, b int, out []Output) {
 	box := &in.Boxes[b]
 	l, perClass := 0.0, false
@@ -364,6 +363,7 @@ func memoryStage(in *Input, b int, out []Output) {
 // a class index it reads the box's list, in that same order.
 // It reads the box's list in the class index, which Run lays out when the
 // caller gives none; small enough to inline, so the closures given it are.
+// @spec-link [[rule_box_used_twice_counts_twice]]
 func eachClass(in *Input, b int, f func(j, k int, cl *Class)) {
 	for _, r := range in.ByBox[b] {
 		f(r.J, r.K, &in.Journeys[r.J].Path[r.K])
@@ -394,6 +394,7 @@ func withIndex(in *Input) *Input {
 // undefined (0 here); when no request gets through, the Apdex is 0 and the
 // error rate 1, and exp is not called. exp is detmath.Exp; a test passes
 // another to count its calls.
+// @spec-link [[rule_down_box_fails_every_request]]
 func apdexAndErrorRate(exposure bool, pAdmit, rTot, t, timeout float64, exp func(float64) float64) (x, errRate float64) {
 	switch {
 	case !exposure:
@@ -600,6 +601,7 @@ func checkBackEdge(cl *Class, k, journey int, bad func(string, ...any) error) er
 
 // checkClassTree checks class k's place in its tree and its costs at its
 // box.
+// @spec-link [[specification_flow_call_tree]]
 func checkClassTree(in *Input, path []Class, k, journey int, bad func(string, ...any) error) error {
 	cl := &path[k]
 	step := k + 1

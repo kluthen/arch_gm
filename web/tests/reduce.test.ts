@@ -2,7 +2,6 @@
 // a one-minute spike and a short gap survive a coarse range, gaps break
 // the line, a lone minute is a point, the axes round as the design says,
 // and 14 days of minutes reduce well inside the time M3 allows.
-// @test-link [[rule_no_data_never_looks_like_zero]]
 // @test-link [[req_ui_performance_targets]]
 import { describe, expect, it } from "vitest";
 import { axis, linePath, niceStep, reduce } from "../src/chart/reduce";
@@ -23,6 +22,7 @@ describe("reduce", () => {
     expect(r.columns[7]?.joined).toBe(true);
   });
 
+  // @test-link [[rule_no_data_never_looks_like_zero]]
   it("never draws no data as a zero: zero is a value, null a gap", () => {
     const zeros = reduce([0, 0, 0], 300);
     const nulls = reduce([null, null, null], 300);
@@ -41,6 +41,7 @@ describe("reduce", () => {
     expect(Math.max(...r.columns.map((c) => c?.max ?? 0))).toBe(97);
   });
 
+  // @test-link [[rule_no_data_never_looks_like_zero]]
   it("keeps a 25-minute gap visible in a 14-day chart", () => {
     const values: (number | null)[] = Array.from({ length: DAYS_14 }, () => 40);
     for (let i = 9_000; i < 9_025; i++) values[i] = null;

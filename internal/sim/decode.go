@@ -1,10 +1,5 @@
 package sim
 
-// @spec-link [[specification_state_encoding]]
-// @spec-link [[specification_snapshot_validity]]
-// @spec-link [[module_simulation]]
-// @spec-link [[specification_state_optional_sections]]
-
 import (
 	"bytes"
 	"fmt"
@@ -31,6 +26,7 @@ var errDecode = codec.ErrDecode
 // equals the original's before its next tick. The format is the state
 // encoding's: the bytes archgm-outputs, the version 1, then the fields in
 // order, the boxes' per step of the path.
+// @spec-link [[specification_snapshot_validity]]
 func (g *Game) EncodeOutputs() []byte {
 	e := &encoder{}
 	e.Raw(outputsMagic)
@@ -82,6 +78,8 @@ func (g *Game) EncodeOutputs() []byte {
 // checkpoint names is its caller's check, on the hash. A state at tick 0
 // is New's, opening run: it restores as New's game, its state and outputs
 // the same bytes.
+// @spec-link [[specification_snapshot_validity]]
+// @spec-link [[module_simulation]]
 func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*Game, error) {
 	if encodedTick(state) == 0 {
 		g, err := New(s, set, Options{})
@@ -127,6 +125,8 @@ func encodedTick(state []byte) int64 {
 }
 
 // decodeState reads the sections encode writes, in its order.
+// @spec-link [[specification_state_encoding]]
+// @spec-link [[specification_state_optional_sections]]
 func (g *Game) decodeState(state []byte) error {
 	d := codec.NewDecoder(state)
 

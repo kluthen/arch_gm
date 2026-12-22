@@ -2,8 +2,6 @@
 // page's own origin under /v1/, taking and returning the generated types.
 // It holds no state and computes nothing; a refused request is never sent
 // again by itself.
-// @spec-link [[module_ui_api_client]]
-// @spec-link [[rule_ui_reads_player_view_only]]
 import type {
   ActionRequest,
   Actions,
@@ -86,6 +84,7 @@ export function requestError(err: unknown): ApiError | Unreachable {
 }
 
 /** apiError reads a response that is not a success into an ApiError. */
+// @spec-link [[module_ui_api_client]]
 export async function apiError(response: Response): Promise<ApiError> {
   let body: unknown;
   try {
@@ -100,6 +99,7 @@ export async function apiError(response: Response): Promise<ApiError> {
 }
 
 /** send makes one request, once; Unreachable when no answer comes. */
+// @spec-link [[module_ui_api_client]]
 export async function send(path: string, init: RequestInit = {}): Promise<Response> {
   let response: Response;
   try {
@@ -135,6 +135,7 @@ export const listScenarios = () => request<Scenarios>("GET", "/v1/scenarios");
 export const createGame = (scenario: string) => request<GameRef>("POST", "/v1/games", { scenario });
 
 /** GET /v1/games/{id}: the game's state, in the player view. */
+// @spec-link [[rule_ui_reads_player_view_only]]
 export const getGame = (id: string) => request<State>("GET", game(id));
 
 /** DELETE /v1/games/{id}. */

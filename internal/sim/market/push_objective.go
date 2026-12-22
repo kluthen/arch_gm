@@ -1,8 +1,5 @@
 package market
 
-// @spec-link [[specification_push_prospects_lost_count]]
-// @spec-link [[rule_objective_push_prospects_lost_at_most]]
-
 import (
 	"math"
 
@@ -58,6 +55,7 @@ func (ps *pushes) buildLost() {
 
 // countLost adds a minute's prospects not won to its push's count, when
 // an objective names the push.
+// @spec-link [[specification_push_prospects_lost_count]]
 func (ps *pushes) countLost(p *push, notWon float64) {
 	if p.origin.kind != OriginEvent {
 		return
@@ -71,6 +69,7 @@ func (ps *pushes) countLost(p *push, notWon float64) {
 
 // objectivePushes are the named pushes' counts as the objectives read them,
 // rounded down.
+// @spec-link [[rule_objective_push_prospects_lost_at_most]]
 func (ps *pushes) objectivePushes() []registry.ObjectivePush {
 	if len(ps.lost) == 0 {
 		return nil
@@ -101,4 +100,5 @@ func (ps *pushes) decodeLost(d *decoder) {
 
 // HasPushObjectives reports whether a scenario has an objective judged over a
 // marketing push, which a section holds the counts of.
+// @spec-link [[specification_push_prospects_lost_count]]
 func HasPushObjectives(s *scenario.Scenario) bool { return len(pushNamed(s)) > 0 }

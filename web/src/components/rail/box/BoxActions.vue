@@ -5,10 +5,8 @@
 // sent it, or under the head once the listing drops that control. The
 // actions are the listing's, never decided here.
 // @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[rule_unavailable_actions_absent]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[specification_ui_v04_screen_slots]]
 import { computed } from "vue";
 import { messages } from "../../../messages";
@@ -40,6 +38,7 @@ const {
   send,
 } = useBoxContext();
 
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const moreLocked = computed(() => model.actions?.more_locked === true);
 /**
  * The shared hint under the Actions head: the controls wait while
@@ -53,6 +52,8 @@ const actionsHint = computed<string | null>(() => {
 const setOrphanWords = elRef(orphanWords);
 </script>
 
+<!-- @spec-link [[rule_ui_offers_exactly_the_listing]] -->
+<!-- @spec-link [[rule_ui_shows_refusals_in_words]] -->
 <template>
   <div class="panel stack-lg" data-part="actions">
     <h3 class="panel-head">

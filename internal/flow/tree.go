@@ -3,13 +3,7 @@ package flow
 // The flow over a call tree (MS §7.3): which calls are down, which are
 // reached, and how long each call holds its box.
 //
-// @spec-link [[specification_flow_call_tree]]
-// @spec-link [[rule_call_children_sequential_and_hard]]
-// @spec-link [[rule_failure_follows_call_tree]]
-// @spec-link [[rule_reach_per_call]]
 // @spec-link [[rule_box_used_twice_counts_twice]]
-// @spec-link [[rule_request_holds_upstream_box]]
-// @spec-link [[rule_circular_dependencies]]
 
 // callerOf returns the index on path of the class that calls class k, -1
 // for the first.
@@ -26,6 +20,8 @@ func callerOf(path []Class, k int) int {
 
 // blocked reports a class whose call fails before any queue: its box does
 // not serve, its call cannot reach the box, or it writes to a full disk.
+// @spec-link [[rule_failure_follows_call_tree]]
+// @spec-link [[rule_reach_per_call]]
 func blocked(box *Box, cl *Class) bool {
 	return !box.Serves || cl.Unreached || (cl.Writes && box.DiskFull)
 }
@@ -34,6 +30,9 @@ func blocked(box *Box, cl *Class) bool {
 // then down (blocked, or a child down) and reach (no earlier child of its
 // caller down), both from the boxes' states and reach at the start of the
 // tick, never from this tick's queues.
+// @spec-link [[specification_flow_call_tree]]
+// @spec-link [[rule_call_children_sequential_and_hard]]
+// @spec-link [[rule_failure_follows_call_tree]]
 func markTree(in *Input, j int, bo []BoxOutput) {
 	path := in.Journeys[j].Path
 	for k := range path {
@@ -62,6 +61,7 @@ func markTree(in *Input, j int, bo []BoxOutput) {
 // first step; after it, its caller's admitted calls times its own calls
 // when it is reached, else none; a back edge's caller's admitted calls are
 // the previous tick's (MS v0.5 §8.1).
+// @spec-link [[rule_circular_dependencies]]
 func offered(jn *Journey, bo []BoxOutput, k int) float64 {
 	p := callerOf(jn.Path, k)
 	switch {
@@ -79,6 +79,8 @@ func offered(jn *Journey, bo []BoxOutput, k int) float64 {
 // holdTimes sets each class's holding time, its own response time then,
 // for each reached child in list order, the child's calls times its hold,
 // and returns the first class's: the journey's response time.
+// @spec-link [[specification_flow_call_tree]]
+// @spec-link [[rule_request_holds_upstream_box]]
 func holdTimes(path []Class, bo []BoxOutput) float64 {
 	for k := len(path) - 1; k >= 0; k-- {
 		hold := bo[k].Response

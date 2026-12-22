@@ -1,10 +1,6 @@
 package session
 
-// @spec-link [[specification_session_replay]]
 // @spec-link [[req_save_and_replay]]
-// @spec-link [[rule_replay_verifies_checkpoints]]
-// @spec-link [[rule_action_stamped_with_current_tick]]
-// @spec-link [[rule_replay_events_and_rerecord]]
 
 import (
 	"encoding/json"
@@ -22,6 +18,7 @@ import (
 )
 
 // ReplayOptions are how a save is replayed.
+// @spec-link [[rule_replay_events_and_rerecord]]
 type ReplayOptions struct {
 	// Verify compares every checkpoint the replay records with the save's.
 	Verify bool
@@ -86,6 +83,7 @@ func (e *EndedError) Error() string {
 // it does not hash to the save's sha256, and replays the save in full.
 // Load, archgm replay, the golden tests and the headless stream all go
 // through it.
+// @spec-link [[specification_session_replay]]
 func Replay(set *registry.Set, doc *save.Document, opt ReplayOptions) (*Session, error) {
 	if opt.Verify && opt.Rerecord {
 		return nil, fmt.Errorf("session: a replay verifies or re-records, not both")
@@ -120,6 +118,8 @@ func Replay(set *registry.Set, doc *save.Document, opt ReplayOptions) (*Session,
 // tick: those stamped before that tick are already in s's state and its
 // action log. Each action is submitted through the session's own checks
 // once the game is at its tick.
+// @spec-link [[specification_session_replay]]
+// @spec-link [[rule_action_stamped_with_current_tick]]
 func (s *Session) replay(doc *save.Document, opt ReplayOptions) error {
 	from := s.g.Tick()
 	for i, a := range doc.Actions {
@@ -156,6 +156,7 @@ func (s *Session) replay(doc *save.Document, opt ReplayOptions) error {
 
 // replayTo steps the game to tick target, verifying each checkpoint it
 // records when asked to.
+// @spec-link [[specification_session_replay]]
 func (s *Session) replayTo(target int64, doc *save.Document, opt ReplayOptions) error {
 	for s.g.Tick() < target {
 		if s.g.Ended() {
@@ -184,6 +185,7 @@ func (s *Session) replayTo(target int64, doc *save.Document, opt ReplayOptions) 
 
 // verify compares the checkpoints recorded from index from on with the
 // save's at the same places.
+// @spec-link [[rule_replay_verifies_checkpoints]]
 func (s *Session) verify(doc *save.Document, from int) error {
 	for i := from; i < len(s.checkpoints); i++ {
 		c := s.checkpoints[i]
@@ -200,6 +202,7 @@ func (s *Session) verify(doc *save.Document, from int) error {
 
 // divergence is the error naming the checkpoint at tick and the day that
 // ended there.
+// @spec-link [[rule_replay_verifies_checkpoints]]
 func (s *Session) divergence(doc *save.Document, tick int64) error {
 	end := calendar.Instant(s.sc.Start, tick)
 	return &DivergenceError{Tick: tick, Day: end.Add(-time.Second).UTC().Format(time.DateOnly),
@@ -209,6 +212,7 @@ func (s *Session) divergence(doc *save.Document, tick int64) error {
 // Events lists each scenario event, in file order, with its drawn tick
 // and its outcome so far: not yet fired, fired with or without effect, or
 // left out.
+// @spec-link [[rule_replay_events_and_rerecord]]
 func (s *Session) Events() []sim.EventStatus { return s.g.Events() }
 
 // submit submits a save's action through the submission check its kind

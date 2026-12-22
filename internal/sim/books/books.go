@@ -4,10 +4,6 @@
 // their count and ids, the ledger, the scenario and the codec.
 package books
 
-// @spec-link [[module_ledger]]
-// @spec-link [[rule_daily_batch]]
-// @spec-link [[specification_sim_books_api]]
-
 import (
 	"cmp"
 	"slices"
@@ -24,6 +20,7 @@ import (
 // game: what a bill needs of the other subsystems (the monthly bills, the
 // service fees and the storage bills, the anniversary segments' bills, the
 // open invoices as they are paid) is handed to it by the coordinator.
+// @spec-link [[specification_sim_books_api]]
 type Books struct {
 	ledger      *ledger.Ledger
 	nextBilling int64
@@ -66,6 +63,7 @@ func (c *TickCash) Add(failures []ledger.Failure) {
 // Open sets the books up from the scenario: the ledger, the first billing,
 // the scenario's expense and payroll lines, and the daily batch when the
 // scenario has day-level cash.
+// @spec-link [[rule_daily_batch]]
 func (b *Books) Open(sc *scenario.Scenario, cfg ledger.Config) {
 	b.ledger = ledger.New(cfg)
 	b.nextBilling = b.ledger.NextBilling(0)
@@ -214,6 +212,7 @@ func (b *Books) BillingDue(t int64) bool { return b.nextBilling == t }
 // open invoices due at or before t, in the open list's order, as paid gives
 // them, then the last_working_day lines on their day. It reports whether
 // the batch booked anything.
+// @spec-link [[rule_daily_batch]]
 func (b *Books) Batch(t int64, m *Month, anniversary []ledger.AnniversaryBill, paid func(ledger.Invoice) ledger.InvoicePaid) (BillTally, bool) {
 	batch := ledger.Batch{First: m != nil}
 	if m != nil {
@@ -243,6 +242,7 @@ func (b *Books) Batch(t int64, m *Month, anniversary []ledger.AnniversaryBill, p
 // BookOutside books one entry outside a batch at tick t (a refund, an
 // offer's payment) and runs the cash checks at once; what they find is
 // taken to the tick's game checks.
+// @spec-link [[module_ledger]]
 func (b *Books) BookOutside(t int64, kind ledger.EntryKind, subject, description string, amount money.Amount) ledger.Entry {
 	e, failures := b.ledger.Book(t, kind, subject, description, amount)
 	b.cash.Add(failures)
@@ -252,6 +252,7 @@ func (b *Books) BookOutside(t int64, kind ledger.EntryKind, subject, description
 // encode writes section 6 of the state encoding: the next billing, each
 // box's meters in scenario order (the fleet handed for the box count), then
 // the journal.
+// @spec-link [[specification_sim_books_api]]
 func (b *Books) Encode(e *codec.Encoder, f *boxes.Fleet) {
 	e.Int(b.nextBilling)
 	meters := b.ledger.Meters()
@@ -277,6 +278,7 @@ func (b *Books) Encode(e *codec.Encoder, f *boxes.Fleet) {
 
 // decode reads section 6, the fleet handed for the box count, the boxes'
 // ids and the sizes the meters name.
+// @spec-link [[specification_sim_books_api]]
 func (b *Books) Decode(d *codec.Decoder, f *boxes.Fleet) {
 	b.nextBilling = d.Int()
 	b.decodeMeters(d, f)

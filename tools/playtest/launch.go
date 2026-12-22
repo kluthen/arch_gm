@@ -1,10 +1,6 @@
-// @spec-link [[specification_scenario_folder]]
 package main
 
-// @spec-link [[specification_playtest_launch]]
-// @spec-link [[rule_playtest_records_its_cost]]
 // @spec-link [[req_playtest_launcher]]
-// @spec-link [[rule_playtester_plays_blind]]
 // @spec-link [[rule_playtest_mode_server]]
 // @spec-link [[req_playtest]]
 
@@ -141,6 +137,8 @@ func skillPaths() []string {
 // system's temporary directory, outside the repository, so that no
 // CLAUDE.md, skill, agent or project memory of the repository reaches the
 // session (spec D153). sandbox.path holds the sandbox's path.
+// @spec-link [[specification_playtest_launch]]
+// @spec-link [[rule_playtester_plays_blind]]
 func makeLayout(o launchOptions) (layout, error) {
 	text, err := briefing(o.Scenarios, o.Hardware, o.ID)
 	if err != nil {
@@ -415,6 +413,8 @@ func stopServer(p *process) error {
 // loaded, and no MCP server: --strict-mcp-config with no --mcp-config, and
 // no claude.ai connector (spec D158). --output-format json makes it end its
 // output with its closing record, which holds its cost (spec D179).
+// @spec-link [[specification_playtest_launch]]
+// @spec-link [[rule_playtester_plays_blind]]
 func sessionCommand(o launchOptions, l layout, server string) *exec.Cmd {
 	program := sessionProgram
 	if o.program != "" {
@@ -491,6 +491,7 @@ func exitText(err error) string {
 // and replaces scenarios/<id>/playtest/ with report.md (the session's, if
 // it left one in the sandbox), games/<n>.save.json, summary.json and, when
 // a game was won, solution.save.json; then prints the verdict.
+// @spec-link [[specification_scenario_folder]]
 func writePlaytest(o launchOptions, l layout, cut bool) error {
 	games, err := ReadGames(l.server)
 	if err != nil {
@@ -571,6 +572,7 @@ type cost struct {
 // ends it with, and its total_cost_usd, kept as written (spec D179). A
 // session cut by the time limit or crashed leaves no record, or one without
 // the figure.
+// @spec-link [[rule_playtest_records_its_cost]]
 func sessionCost(path string) (cost, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

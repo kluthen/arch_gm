@@ -1,8 +1,6 @@
 package cli
 
-// @spec-link [[api_author_commands]]
 // @spec-link [[req_author_path]]
-// @spec-link [[specification_hardware_directory]]
 
 import (
 	"errors"
@@ -15,6 +13,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
+// @spec-link [[api_author_commands]]
 var authorNewCommand = command{
 	group:   "author",
 	name:    "new",
@@ -27,6 +26,8 @@ var authorNewCommand = command{
 // and writes its save; a snapshot left beside the save by an earlier game
 // is removed. Exit status: 0 success, 1 an invalid scenario, 2 usage or
 // I/O error.
+// @spec-link [[api_author_commands]]
+// @spec-link [[specification_hardware_directory]]
 func runAuthorNew(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	out := fs.String("save", "", "the save file to write")

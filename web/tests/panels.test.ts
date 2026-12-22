@@ -8,11 +8,7 @@
 // on the map after its keys), and an unknown segment opening the panel at
 // its top. Every amount is
 // the server's string, written by the Formats.
-// @test-link [[rule_player_view_costs_block]]
 // @test-link [[rule_ui_holds_no_rule]]
-// @test-link [[rule_ui_reads_player_view_only]]
-// @test-link [[ui_game_screen_regions]]
-// @test-link [[specification_game_screen_modes]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -253,6 +249,7 @@ describe("the Costs tab", () => {
     expect(reread).toHaveBeenCalledWith("ledger");
   });
 
+  // @test-link [[specification_game_screen_modes]]
   it.each([
     ["connecting", "Connecting…"],
     ["reconnecting", "Reconnecting…"],
@@ -293,6 +290,7 @@ describe("the Costs tab", () => {
     },
   );
 
+  // @test-link [[specification_game_screen_modes]]
   it.each([
     ["in Game left", { connection: "left" }],
     ["once ended", { status: "ended", connection: "ended" }],
@@ -320,6 +318,7 @@ describe("the Costs tab", () => {
     expect(historyReads()).toBe(2);
   });
 
+  // @test-link [[rule_player_view_costs_block]]
   it("shows a box on a site as owned, with no hosting charge, its size as any row", async () => {
     const { screen, model } = screenFor({ parts: loaded(), selectedBox: "db" });
     model.state!.costs.boxes = [
@@ -342,6 +341,7 @@ describe("the Costs tab", () => {
     expect(rows[0]!.find("span.ink-2").exists()).toBe(false);
   });
 
+  // @test-link [[rule_player_view_costs_block]]
   it("lists the service fees in the block's order, between the share bar and the expenses, with no total", async () => {
     const { screen, model } = screenFor({ parts: loaded(), selectedBox: "app" });
     model.state!.costs.service_fees = [
@@ -432,6 +432,7 @@ describe("the Costs tab", () => {
 });
 
 describe("the Customers tab", () => {
+  // @test-link [[specification_game_screen_modes]]
   it.each(["connecting", "reconnecting", "unreachable"] as const)(
     "disables a failed chart's Try again while %s",
     async (connection) => {
@@ -469,6 +470,7 @@ describe("the Customers tab", () => {
     expect(historyReads()).toBe(reads + 1);
   });
 
+  // @test-link [[rule_ui_reads_player_view_only]]
   it("shows zero as a value, a negative cash, and the overdraft as the bankruptcy bound", async () => {
     const { screen } = screenFor({});
     const w = mountIn(CustomersTab, { request: { tab: "customers" } }, screen);
@@ -534,12 +536,14 @@ describe("the Customers tab", () => {
     return { w, mapNode, scroller };
   }
 
+  // @test-link [[ui_game_screen_regions]]
   it("opens a segment clicked on the map at the top, focus on its heading", async () => {
     const { w, scroller } = await openAt("click");
     expect(scroller.scrollTop).toBe(160);
     expect(document.activeElement).toBe(w.get("#segment-shops h3").element);
   });
 
+  // @test-link [[ui_game_screen_regions]]
   it("opens a segment activated by the map's keys at the top, focus left on the map", async () => {
     const { mapNode, scroller } = await openAt("keys");
     expect(scroller.scrollTop).toBe(160);
@@ -837,6 +841,7 @@ describe("the Customers tab's v0.3 parts", () => {
     expect(w.get('section#segment-bakeries [data-fact="mrr"]').text()).toBe("$490.00 · last known");
   });
 
+  // @test-link [[rule_ui_reads_player_view_only]]
   it("leaves the signals out when hello does not list them", async () => {
     const { w } = await customersOf({ segments: [bakeries] }, { hello: hello("customers") });
     expect(w.find('[data-part="tickets"]').exists()).toBe(false);

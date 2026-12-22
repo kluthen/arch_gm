@@ -3,10 +3,6 @@ package flow
 // The I/O queue after a box's processor queue (MS §11.3), and object
 // storage's response (MS §7.3).
 //
-// @spec-link [[specification_flow_io_queue]]
-// @spec-link [[specification_flow_object_storage_response]]
-// @spec-link [[rule_disk_io_is_a_queue]]
-// @spec-link [[rule_object_storage_kind]]
 
 // hasIO reports a box whose kind has disk input/output.
 func hasIO(box *Box) bool {
@@ -21,6 +17,8 @@ func ioClass(box *Box, cl *Class) bool {
 // ioDemand returns D^io_c, the class's seconds of disk per call: each
 // operation costs whichever limit binds, the device's operations per second
 // or its throughput for the operation's size.
+// @spec-link [[specification_flow_io_queue]]
+// @spec-link [[rule_disk_io_is_a_queue]]
 func ioDemand(box *Box, cl *Class) float64 {
 	return cl.IOOps * max(1/box.IOPS, cl.IOKB/(1024*box.MBps))
 }
@@ -41,6 +39,10 @@ func IODemand(box *Box, cl *Class) float64 {
 // class's I/O wait and demand to its response time and its rejection to its
 // admitted share. A box that does not serve, or has no I/O class, has no I/O
 // queue.
+// @spec-link [[specification_flow_io_queue]]
+// @spec-link [[specification_flow_object_storage_response]]
+// @spec-link [[rule_disk_io_is_a_queue]]
+// @spec-link [[rule_object_storage_kind]]
 func ioStage(in *Input, b int, out []Output) {
 	box := &in.Boxes[b]
 	if !box.Serves || !hasIO(box) {

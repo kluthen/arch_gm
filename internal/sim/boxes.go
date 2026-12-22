@@ -1,14 +1,8 @@
 package sim
 
-// @spec-link [[api_entry_state_access]]
 // @spec-link [[req_box_states]]
-// @spec-link [[rule_player_action_replaces_pending_recovery]]
-// @spec-link [[rule_out_of_memory_kill]]
-// @spec-link [[rule_box_changes_unannounced]]
-// @spec-link [[rule_action_stamped_with_current_tick]]
 // @spec-link [[specification_box_cause]]
 // @spec-link [[api_hardware_game_surface]]
-// @spec-link [[rule_site_box_states]]
 // @spec-link [[rule_restart_on_a_site_box]]
 
 import (
@@ -27,6 +21,7 @@ const (
 // changeBox is box i's change of state to c.To from tick from, by command
 // or fault: boxlife's change, the hardware's end of its boot, the box, its
 // disk's I/O queue dropped.
+// @spec-link [[api_entry_state_access]]
 func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 	g.boxlife.Change(i, c, from, player)
 }
@@ -36,6 +31,8 @@ func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 // completion whose generation is no longer the box's is dropped unapplied.
 // A site box that cannot run, for a failed part, goes back down instead,
 // with no return and nothing announced.
+// @spec-link [[rule_player_action_replaces_pending_recovery]]
+// @spec-link [[rule_site_box_states]]
 func (g *Game) complete(i int, gen int64) {
 	if kind, own := g.boxlife.Complete(i, gen, g.tick); own {
 		g.outbox.actionCompleted(g.tick, kind, g.fleet.ID(i))
@@ -45,12 +42,15 @@ func (g *Game) complete(i int, gen int64) {
 // oom is the out-of-memory killer: the box is restarting from the next tick
 // for its boot time, its backlog dropped; no one's change, so nothing
 // announces it.
+// @spec-link [[rule_out_of_memory_kill]]
+// @spec-link [[rule_box_changes_unannounced]]
 func (g *Game) oom(i int, t int64) {
 	g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.BootTime(i)}, t+1, false)
 }
 
 // fire fires event i on its target, or occurrence n of a background event,
 // and records whether it had an effect.
+// @spec-link [[api_entry_state_access]]
 func (g *Game) fire(i, n int) {
 	impl, target, params := g.schedule.firing(i)
 	eg := &entryGame{g: g, origin: eventOrigin{index: int64(i), sub: int64(n)}, canPush: true}
@@ -63,6 +63,7 @@ func (g *Game) fire(i, n int) {
 
 // apply applies queued player action i: an alert action, or a box action
 // it announces.
+// @spec-link [[api_entry_state_access]]
 func (g *Game) apply(i int) {
 	a := &g.actions[i]
 	switch a.route {
@@ -110,6 +111,7 @@ func (g *Game) apply(i int) {
 // action a box, a site or a part, any other action a box. An action of an
 // unknown kind, on an unknown target or on an offer not open was not
 // checked, a bug that panics.
+// @spec-link [[rule_action_stamped_with_current_tick]]
 func (g *Game) Queue(a Action) {
 	e, err := g.set.Actions.Lookup(a.Kind)
 	if err != nil {

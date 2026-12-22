@@ -2,7 +2,6 @@ package content
 
 // @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_segment_traits_are_models]]
-// @spec-link [[module_content]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -18,6 +17,7 @@ func (monthlyCalendar) Trait() string { return registry.TraitBilling }
 // Billing marks the model as a billing model.
 func (monthlyCalendar) Billing() {}
 
+// @spec-link [[module_content]]
 func monthlyCalendarEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name:   modelMonthlyCalendar,

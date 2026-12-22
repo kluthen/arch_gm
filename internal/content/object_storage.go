@@ -1,10 +1,5 @@
 package content
 
-// @spec-link [[module_content]]
-// @spec-link [[rule_object_storage_kind]]
-// @spec-link [[specification_object_storage_component]]
-// @spec-link [[specification_component_resource_profile]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // The disk rates of an object storage size that leaves them out (MS v0.5
@@ -22,6 +17,7 @@ const paramLatencyMs = "latency_ms"
 type objectStorage struct{}
 
 // Box reads the box's parameters: no boot and no memory.
+// @spec-link [[rule_object_storage_kind]]
 func (objectStorage) Box(p registry.Block) registry.BoxSpec {
 	return registry.BoxSpec{
 		MaxQueue:  value(p, paramMaxQueue, registry.Integer).Int,
@@ -32,6 +28,8 @@ func (objectStorage) Box(p registry.Block) registry.BoxSpec {
 // Profile is object storage's: I/O and space, no processor, no memory; on a
 // site, a NAS standing in its enclosure, its first-byte latency 1 ms by
 // default (MS v0.5 §11.5).
+// @spec-link [[rule_object_storage_kind]]
+// @spec-link [[specification_component_resource_profile]]
 func (objectStorage) Profile() registry.Profile {
 	return registry.Profile{IO: true, Space: true, Entry: true, IOPS: objectStorageIOPS, MBs: objectStorageMBs,
 		Housed: true, SiteDefaults: map[string]string{paramLatencyMs: siteLatencyMs}}
@@ -41,6 +39,8 @@ func (objectStorage) Profile() registry.Profile {
 const siteLatencyMs = "1"
 
 // objectStorageEntry is the component `object_storage` (MS v0.5 §11.5).
+// @spec-link [[module_content]]
+// @spec-link [[specification_object_storage_component]]
 func objectStorageEntry() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Name: "object_storage",

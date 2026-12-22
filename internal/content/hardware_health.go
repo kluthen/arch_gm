@@ -1,9 +1,5 @@
 package content
 
-// @spec-link [[rule_hardware_health_sensor]]
-// @spec-link [[rule_observables_granted_by_sensors]]
-// @spec-link [[module_content]]
-
 import (
 	"fmt"
 	"slices"
@@ -30,6 +26,8 @@ func (hardwareHealth) Sample(registry.BoxMinute) []registry.Reading { return nil
 
 // HardwareObservables: each part's status, each site box's array, each
 // site's power.
+// @spec-link [[rule_hardware_health_sensor]]
+// @spec-link [[rule_observables_granted_by_sensors]]
 func (hardwareHealth) HardwareObservables() []registry.HardwareObservable {
 	return []registry.HardwareObservable{
 		{On: registry.TargetPart, Name: "status"},
@@ -40,6 +38,7 @@ func (hardwareHealth) HardwareObservables() []registry.HardwareObservable {
 
 // Read is the state's code: status 0 working, 1 failed; array 0 ok,
 // 1 degraded, 2 rebuilding, 3 lost; power 0 on, 1 on battery, 2 off.
+// @spec-link [[rule_hardware_health_sensor]]
 func (hardwareHealth) Read(name, state string) registry.Reading {
 	k := slices.Index(hardwareCodes[name], state)
 	if k < 0 {
@@ -48,6 +47,8 @@ func (hardwareHealth) Read(name, state string) registry.Reading {
 	return registry.Reading{Value: int64(k), Data: true}
 }
 
+// @spec-link [[rule_hardware_health_sensor]]
+// @spec-link [[module_content]]
 func hardwareHealthEntry() registry.Entry[registry.Sensor] {
 	return registry.Entry[registry.Sensor]{
 		Name:   "hardware_health",

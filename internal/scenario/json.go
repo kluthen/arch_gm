@@ -1,6 +1,5 @@
 package scenario
 
-// @spec-link [[rule_scenario_input_bounded]]
 // @spec-link [[rule_scenario_canonical_json]]
 
 import (
@@ -18,6 +17,7 @@ import (
 // findings, a file over MaxFileSize, nesting past MaxDepth, a key given
 // twice in an object, anything that is not JSON, and anything after the
 // document.
+// @spec-link [[rule_scenario_input_bounded]]
 func readJSON(data []byte) (*Node, Findings) {
 	if len(data) > MaxFileSize {
 		return nil, Findings{{Stage: StageParse, Code: CodeTooLarge,
@@ -84,6 +84,7 @@ func (r *jsonReader) position(off int64) (int, int) {
 
 // value reads the next value into n, at depth the number of collections
 // above it.
+// @spec-link [[rule_scenario_input_bounded]]
 func (r *jsonReader) value(n *Node, depth int) *Node {
 	off := r.next(r.dec.InputOffset())
 	n.Line, n.Column = r.position(off)

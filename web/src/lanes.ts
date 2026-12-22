@@ -8,11 +8,6 @@
 // no number, and their dots are decorative while `monitored` is false).
 // A third party, a box and a data are named by their labels in the view,
 // looked up by id; nothing here copies a label.
-// @spec-link [[specification_ui_v05_store_slices]]
-// @spec-link [[rule_lanes_exist_without_monitoring]]
-// @spec-link [[rule_resize_offer_shows_disk_usage]]
-// @spec-link [[rule_disk_gauge_host_metric]]
-// @spec-link [[rule_dots_decorative_until_monitored]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { Actions, State } from "./api/types.gen";
 import { actionsFor } from "./actions";
@@ -41,6 +36,7 @@ export type DiskInUse = NonNullable<ActionEntry["disk_in_use"]>;
 export type ResizeSize = NonNullable<NonNullable<ActionEntry["params"]["size"]>["values"]>[number];
 
 /** The view's lanes, in the server's order; none on a view without any. */
+// @spec-link [[specification_ui_v05_store_slices]]
 export function lanes(state: Pick<State, "lanes"> | null): readonly Lane[] {
   return state?.lanes ?? [];
 }
@@ -100,11 +96,14 @@ export function routeSteps(lane: Lane): readonly RouteStep[] {
 }
 
 /** Whether a sensor gives the lane's figures; false while its dots are decorative. */
+// @spec-link [[rule_lanes_exist_without_monitoring]]
+// @spec-link [[rule_dots_decorative_until_monitored]]
 export function isMonitored(lane: Lane): boolean {
   return lane.monitored;
 }
 
 /** The view's third parties, in file order; none on a map without any. */
+// @spec-link [[specification_ui_v05_store_slices]]
 export function thirdParties(state: Pick<State, "third_parties"> | null): readonly ThirdParty[] {
   return state?.third_parties ?? [];
 }
@@ -140,6 +139,7 @@ export function boxCapacityGb(state: Pick<State, "boxes"> | null, box: string): 
  * A box's disk reading, a whole percent: null for no data (shown as not
  * known, never as zero), undefined where the box has no disk gauge.
  */
+// @spec-link [[rule_disk_gauge_host_metric]]
 export function boxDiskReading(
   state: Pick<State, "boxes"> | null,
   box: string,
@@ -157,6 +157,7 @@ export function resizeEntry(listing: Listing, box: string): ActionEntry | undefi
  * The resize offer's disk in use for a box, as sent; undefined when the
  * box has no disk gauge. Its percent and used GB are null for no data.
  */
+// @spec-link [[rule_resize_offer_shows_disk_usage]]
 export function resizeDiskInUse(listing: Listing, box: string): DiskInUse | undefined {
   return resizeEntry(listing, box)?.disk_in_use;
 }
@@ -167,6 +168,7 @@ export function resizeSizes(listing: Listing, box: string): readonly ResizeSize[
 }
 
 /** The sizes the server marked, whose disk cannot hold the box's disk in use. */
+// @spec-link [[rule_resize_offer_shows_disk_usage]]
 export function markedSizes(listing: Listing, box: string): readonly ResizeSize[] {
   return resizeSizes(listing, box).filter((s) => s.too_small === true);
 }

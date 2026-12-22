@@ -6,9 +6,6 @@ package durability
 // Written and read by the transfers alone.
 //
 // @spec-link [[specification_state_durability_section]]
-// @spec-link [[specification_sim_durability_save_parts]]
-// @spec-link [[specification_sim_transfers]]
-// @spec-link [[rule_saves_resume_with_backups_in_flight]]
 
 import (
 	"slices"
@@ -32,6 +29,9 @@ func (b *transferBook) decodeNext(d *decoder) {
 
 // encode writes the transfers in progress, in their visiting order, each
 // one's source box by id.
+// @spec-link [[specification_sim_durability_save_parts]]
+// @spec-link [[specification_sim_transfers]]
+// @spec-link [[rule_saves_resume_with_backups_in_flight]]
 func (ts *transfers) encode(e *encoder) {
 	e.Int(int64(len(*ts.list)))
 	for _, x := range *ts.list {
@@ -64,6 +64,9 @@ type sourceCheck func(x *transfer, leg int64, from string, box int, fromOK bool)
 // policies' targets and the boxes' restores make, each checked against its
 // source's records by check, and puts them in their visiting order. Their
 // trees are described once the section is read.
+// @spec-link [[specification_sim_durability_save_parts]]
+// @spec-link [[specification_sim_transfers]]
+// @spec-link [[rule_saves_resume_with_backups_in_flight]]
 func (ts *transfers) decode(d *decoder, check sourceCheck) {
 	n := d.Count(8)
 	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + ts.fleet.Count(); n > bound {

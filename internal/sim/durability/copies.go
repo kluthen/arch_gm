@@ -4,8 +4,6 @@ package durability
 // 2, each copy in the order it was made, written and read by the copies
 // alone.
 //
-// @spec-link [[specification_state_durability_section]]
-// @spec-link [[specification_sim_durability_save_parts]]
 
 import (
 	"math"
@@ -24,6 +22,8 @@ import (
 type copyList []copyState
 
 // encodeCopies writes the copies, in the order they were made.
+// @spec-link [[specification_state_durability_section]]
+// @spec-link [[specification_sim_durability_save_parts]]
 func encodeCopies(e *encoder, cs []copyState) {
 	e.Int(int64(len(cs)))
 	for _, c := range cs {
@@ -42,6 +42,8 @@ func encodeCopies(e *encoder, cs []copyState) {
 
 // decodeCopies reads what encodeCopies writes, each copy kept on a box of
 // fleet's; nil once the save is refused.
+// @spec-link [[specification_state_durability_section]]
+// @spec-link [[specification_sim_durability_save_parts]]
 func decodeCopies(d *decoder, fleet *boxes.Fleet) []copyState {
 	var cs []copyState
 	for range d.Count(8) {
@@ -56,6 +58,7 @@ func decodeCopies(d *decoder, fleet *boxes.Fleet) []copyState {
 
 // decodeCopy reads one copy, refusing a target fleet does not hold and a
 // size negative or not finite.
+// @spec-link [[specification_state_durability_section]]
 func decodeCopy(d *decoder, fleet *boxes.Fleet) copyState {
 	var c copyState
 	c.policy = d.String()

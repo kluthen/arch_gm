@@ -3,14 +3,8 @@
 // parameters, as the scenarios listing and the game's state give them, and
 // a game's outcome from its reason code, in the short form home's status
 // line shows. The same words wherever an objective is named.
-// @spec-link [[module_ui_words]]
-// @spec-link [[rule_ui_reads_player_view_only]]
-// @spec-link [[rule_objective_on_or_during]]
 // @spec-link [[req_objective_wording]]
-// @spec-link [[rule_ui_customer_count_words]]
-// @spec-link [[rule_ui_account_renews_words]]
 // @spec-link [[rule_customer_count_objective_is_a_floor]]
-// @spec-link [[rule_objective_push_prospects_lost_at_most]]
 import { amount, count, failedObjective, objectiveInstant, wholeNumber } from "./format";
 import { fill, messages } from "./messages";
 
@@ -26,6 +20,7 @@ export interface Words {
  * kind, its parameters and its mode, the kind's default filled in by the
  * server (an instant, a period, or how a kind taking neither is judged).
  */
+// @spec-link [[rule_ui_reads_player_view_only]]
 export interface ObjectiveSpec {
   readonly index: number;
   readonly kind: string;
@@ -97,6 +92,7 @@ function same(a: string, b: string): boolean {
  * when it carries neither an instant nor a period (the UI fills in no
  * default). With an instant, "by" in place of "on" for a count of losses.
  */
+// @spec-link [[rule_objective_on_or_during]]
 function when(objective: ObjectiveSpec, scenario: ObjectiveScenario, by = false): string | null {
   if (objective.on !== undefined) {
     return fill(by ? o.by : o.on, { instant: objectiveInstant(objective.on) });
@@ -127,6 +123,10 @@ function split(text: string, data: string | undefined): Words {
 }
 
 /** An objective in words. */
+// @spec-link [[module_ui_words]]
+// @spec-link [[rule_ui_customer_count_words]]
+// @spec-link [[rule_ui_account_renews_words]]
+// @spec-link [[rule_objective_push_prospects_lost_at_most]]
 export function objectiveWords(objective: ObjectiveSpec, scenario: ObjectiveScenario): Words {
   const { kind, params } = objective;
   const segmentId = param<string>(params, "segment", "string");

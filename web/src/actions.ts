@@ -8,10 +8,7 @@
 // is available: an entry the listing omits has no control, and one it
 // lists has one. Sending an action sends it once; a refusal is turned into
 // words, never resent.
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_unavailable_actions_absent]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 import * as api from "./api/client";
 import { ApiError, requestError } from "./api/client";
 import type { Actions, State } from "./api/types.gen";
@@ -64,12 +61,14 @@ export type ActionControl =
  * listing is read. Only entries targeting a box: an offer's answers are the
  * Offers tab's.
  */
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 export function actionsFor(listing: Actions | null, box: string): ActionEntry[] | null {
   if (listing === null) return null;
   return listing.actions.filter((a) => a.target_kind === "box" && a.target === box);
 }
 
 /** The control an entry gets, by its kind and parameters. */
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 export function controlOf(entry: ActionEntry): ActionControl {
   if (entry.kind === "resize") {
     return { kind: "resize", entry, sizes: (entry.params.size?.values ?? []).filter(isSize) };
@@ -87,6 +86,7 @@ export function controlOf(entry: ActionEntry): ActionControl {
  * use, "db-1 · too small for 31 GB in use · …" (`inUse` is the offer's
  * `used_gb`, the server's figure).
  */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function sizeWords(
   size: SizeOption,
   currency: string,
@@ -210,6 +210,7 @@ export type PolicyValue = string | number | boolean | readonly string[];
  * A refusal comes back as its words, those naming a setting by path
  * (screens/backup-policy, Field refusal).
  */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 export async function sendPolicy(
   game: string,
   entry: ActionEntry,
@@ -242,6 +243,7 @@ export async function sendAnswer(game: string, entry: ActionEntry): Promise<Sent
   return post(game, entry, {}, { op: "offer-answer" });
 }
 
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function post(
   game: string,
   entry: ActionEntry,

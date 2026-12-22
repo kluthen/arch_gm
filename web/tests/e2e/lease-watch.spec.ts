@@ -6,12 +6,6 @@
 // read-only, then joined once its player leaves. Each screen is scanned
 // with axe; the fixtures fail any test whose page reports a
 // Content-Security-Policy violation.
-// @test-link [[rule_closing_the_browser_leaves_the_game]]
-// @test-link [[rule_tab_holds_its_game_by_lease]]
-// @test-link [[rule_watching_is_read_only]]
-// @test-link [[rule_leave_is_the_only_stop]]
-// @test-link [[specification_game_screen_modes]]
-// @test-link [[user_story_teacher_projects_a_game]]
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page, Request } from "@playwright/test";
@@ -57,6 +51,7 @@ const controls = (page: Page) => ({
 });
 
 test.describe("leaving", () => {
+  // @test-link [[rule_leave_is_the_only_stop]]
   test("Leave game stops the clock and returns to the games list", async ({ page, cli }) => {
     await start(page, "ui-quiet");
     const leaves = countLeaves(page);
@@ -80,6 +75,8 @@ test.describe("leaving", () => {
     expect(await listed(cli, "ui-quiet-1")).toMatchObject({ status: "stopped" });
   });
 
+  // @test-link [[rule_closing_the_browser_leaves_the_game]]
+  // @test-link [[rule_tab_holds_its_game_by_lease]]
   test("a closed tab leaves the game 30 seconds later; a reload keeps playing", async ({
     page,
     cli,
@@ -115,6 +112,9 @@ test.describe("leaving", () => {
 });
 
 test.describe("watching", () => {
+  // @test-link [[rule_watching_is_read_only]]
+  // @test-link [[specification_game_screen_modes]]
+  // @test-link [[user_story_teacher_projects_a_game]]
   test("a game joined from the command line opens read-only, then can be joined", async ({
     page,
     cli,
@@ -155,6 +155,7 @@ test.describe("watching", () => {
     expect(leaves()).toBe(0);
   });
 
+  // @test-link [[rule_watching_is_read_only]]
   test("a join someone else beat is said in the banner, and the tab watches", async ({
     page,
     cli,

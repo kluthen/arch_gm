@@ -1,15 +1,10 @@
 package ledger
 
-// @spec-link [[module_ledger]]
-// @spec-link [[rule_bankruptcy_below_overdraft]]
-// @spec-link [[rule_failures_on_one_tick_ordered]]
-// @spec-link [[rule_objective_keep_cash_above]]
-// @spec-link [[rule_cash_checks_on_any_day]]
-
 import "github.com/kluthen/arch_gm/internal/money"
 
 // CashObjective is a keep_cash_above objective: it fails after a cash batch,
 // or an entry booked outside one, that leaves the balance below Amount.
+// @spec-link [[rule_objective_keep_cash_above]]
 type CashObjective struct {
 	Index  int          // its index in the scenario's objectives
 	Amount money.Amount // the balance it keeps above
@@ -27,6 +22,11 @@ type Failure struct {
 // order). It returns the failures in that order; none means it passed. The
 // ledger judges cash only: what a failure does to the game is the
 // simulation's.
+// @spec-link [[module_ledger]]
+// @spec-link [[rule_bankruptcy_below_overdraft]]
+// @spec-link [[rule_failures_on_one_tick_ordered]]
+// @spec-link [[rule_objective_keep_cash_above]]
+// @spec-link [[rule_cash_checks_on_any_day]]
 func CheckCash(balance, overdraft money.Amount, objectives []CashObjective) []Failure {
 	var failures []Failure
 	if balance < -overdraft {

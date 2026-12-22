@@ -1,16 +1,7 @@
 package site
 
-// @spec-link [[specification_hardware_state_section]]
-// @spec-link [[specification_hardware_instants_queue]]
-// @spec-link [[specification_part_failure_draw]]
-// @spec-link [[specification_run_without_drawn_failures]]
-// @spec-link [[api_hardware_game_surface]]
 // @spec-link [[req_parts_and_failures]]
-// @spec-link [[rule_part_failure_drawn_once_at_install]]
-// @spec-link [[rule_hardware_instants_order_in_a_tick]]
 // @spec-link [[rule_array_levels_and_states]]
-// @spec-link [[rule_seeded_random_streams]]
-// @spec-link [[specification_sim_site_front]]
 
 import (
 	"fmt"
@@ -74,6 +65,7 @@ type PartStatus struct {
 // Parts is the game's part list and the site boxes' arrays and power
 // supplies (specification_hardware_state_section): each part's model,
 // generation, failure and fee. It reads the shop's models.
+// @spec-link [[specification_sim_site_front]]
 type Parts struct {
 	shop *Shop
 	log  *factLog
@@ -108,6 +100,7 @@ func (p *Parts) hand(sc *scenario.Scenario, c clock.Clock, bx *boxes.Fleet, noDr
 
 // build lists the scenario's parts: each site's, then each box's with its
 // array and power supplies, in scenario order.
+// @spec-link [[specification_hardware_state_section]]
 func (p *Parts) build() error {
 	p.byID = map[string]int{}
 	p.psus, p.disks = make([][]int, p.boxes.Count()), make([][]int, p.boxes.Count())
@@ -186,6 +179,10 @@ func (p *Parts) buildBoxHardware(i int, b scenario.Box) error {
 // drawFailure draws part i's failure for its current generation, at tick t,
 // from its age then (specification_part_failure_draw): none at or past the
 // game's end, and none at all without drawn failures.
+// @spec-link [[specification_part_failure_draw]]
+// @spec-link [[specification_run_without_drawn_failures]]
+// @spec-link [[rule_part_failure_drawn_once_at_install]]
+// @spec-link [[rule_seeded_random_streams]]
 func (p *Parts) drawFailure(i int, t int64) {
 	pt := &p.list[i]
 	pt.pending = -1
@@ -201,6 +198,8 @@ func (p *Parts) drawFailure(i int, t int64) {
 }
 
 // due appends the parts whose failure falls at t, in the part list's order.
+// @spec-link [[specification_hardware_instants_queue]]
+// @spec-link [[rule_hardware_instants_order_in_a_tick]]
 func (p *Parts) due(t int64, q []Instant) []Instant {
 	for i := range p.list {
 		if p.list[i].pending == t {
@@ -211,6 +210,7 @@ func (p *Parts) due(t int64, q []Instant) []Instant {
 }
 
 // nextInstant is the earliest pending failure, −1 for none.
+// @spec-link [[specification_hardware_instants_queue]]
 func (p *Parts) nextInstant() int64 {
 	next := int64(-1)
 	for i := range p.list {
@@ -224,6 +224,7 @@ func (p *Parts) nextInstant() int64 {
 // fail fails part i, its pending failure dropped; a part already failed is
 // left as it is. It reports whether it failed. Its fact: its box's equipment
 // changed.
+// @spec-link [[api_hardware_game_surface]]
 func (p *Parts) fail(i int) bool {
 	pt := &p.list[i]
 	if pt.failed {
@@ -241,6 +242,7 @@ func (p *Parts) fail(i int) bool {
 // its box's equipment changed, swap saying the player's own swap made the
 // change. Arrays.ReplacePart is what the game calls: a disk swapped in is
 // not in sync.
+// @spec-link [[api_hardware_game_surface]]
 func (p *Parts) replace(i int, model string, t int64, swap bool) {
 	m, ok := p.shop.ModelIndex(model)
 	if !ok || p.shop.model(m).Kind != p.list[i].kind {
@@ -258,6 +260,7 @@ func (p *Parts) replace(i int, model string, t int64, swap bool) {
 // RestorePart repairs part i in place at tick t: working, its generation
 // one more, its install instant kept, its failure drawn from its current
 // age. Its fact: its box's equipment changed.
+// @spec-link [[api_hardware_game_surface]]
 func (p *Parts) RestorePart(i int, t int64) {
 	pt := &p.list[i]
 	unpowered := pt.kind == KindPSU && !p.Powered(pt.at)
@@ -272,6 +275,7 @@ func (p *Parts) RestorePart(i int, t int64) {
 // tick t, generation 0, its failure drawn from age 0. Its fact, in a box:
 // the box's equipment changed. Orders.InstallPart is what the game calls: it
 // adds a line's supplier too.
+// @spec-link [[api_hardware_game_surface]]
 func (p *Parts) install(id string, place registry.PartPlace, at int, model string, t int64) int {
 	m, ok := p.shop.ModelIndex(model)
 	if !ok {

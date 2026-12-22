@@ -4,8 +4,6 @@ package durability
 // group 1, each policy's settings, its last save tick and its last run
 // reports, written and read by the policies alone.
 //
-// @spec-link [[specification_state_durability_section]]
-// @spec-link [[specification_sim_durability_save_parts]]
 // @spec-link [[rule_state_encoded_only_when_present]]
 
 import (
@@ -40,6 +38,8 @@ var (
 
 // encodePolicies writes the policies, in creation order: each one's id,
 // its settings, its last save tick and its run reports, oldest first.
+// @spec-link [[specification_state_durability_section]]
+// @spec-link [[specification_sim_durability_save_parts]]
 func encodePolicies(e *encoder, ps []policyState) {
 	e.Int(int64(len(ps)))
 	for _, p := range ps {
@@ -77,6 +77,8 @@ func encodePolicies(e *encoder, ps []policyState) {
 // decodePolicies reads what encodePolicies writes, refusing more policies
 // than a game holds, a policy twice and settings the scenario's checks (sc,
 // against set) refuse; nil once the save is refused.
+// @spec-link [[specification_state_durability_section]]
+// @spec-link [[specification_sim_durability_save_parts]]
 func decodePolicies(d *decoder, sc *scenario.Scenario, set *registry.Set) []policyState {
 	n := d.Count(8)
 	if n > registry.MaxPolicies {

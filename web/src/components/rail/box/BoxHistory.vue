@@ -3,11 +3,8 @@
 // the box's size and price, object storage's billing, the data it holds by
 // name, its share of the monthly cost, and a history chart per gauge. Every
 // figure is the server's.
-// @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[rule_resize_price_shown_first]]
 // @spec-link [[rule_site_box_never_resized]]
-// @spec-link [[rule_object_storage_kind]]
-// @spec-link [[rule_disk_gauge_host_metric]]
 // @spec-link [[specification_ui_v05_store_slices]]
 // @spec-link [[specification_ui_v04_screen_slots]]
 import type { GameStore } from "../../../stores/game";
@@ -50,6 +47,7 @@ const {
   metricsOf,
 } = useBoxContext();
 
+// @spec-link [[rule_object_storage_kind]]
 const specs = computed(() => {
   const x = box.value;
   if (x === null) return [];
@@ -94,6 +92,7 @@ const specs = computed(() => {
 });
 
 /** Cloud object storage's price per GB-month and the server's month-to-date estimate. */
+// @spec-link [[rule_object_storage_kind]]
 const storageBill = computed(() => {
   const cost = boxCost.value;
   if (!cloudStorage.value || cost === null || cost.price_gb_month === undefined) return null;
@@ -109,6 +108,7 @@ const storageBill = computed(() => {
 });
 
 /** The Data part: on a database and on object storage, the data it holds by name. */
+// @spec-link [[rule_disk_gauge_host_metric]]
 const dataPart = computed(() => {
   const x = box.value;
   if (x === null || (x.kind !== "database" && !isStorage.value)) return null;
@@ -123,6 +123,7 @@ const dataPart = computed(() => {
   };
 });
 
+// @spec-link [[rule_ui_holds_no_rule]]
 const share = computed(() => {
   const s = state.value;
   const price = boxPrice.value;
@@ -162,6 +163,7 @@ const CHART_WORDS: Readonly<Record<Metric, { caption: string; subject: string }>
   disk: { caption: b.diskHistory, subject: b.diskHistorySubject },
 };
 
+// @spec-link [[rule_disk_gauge_host_metric]]
 const charts = computed(() => {
   const x = box.value;
   if (x === null) return [];

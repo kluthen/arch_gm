@@ -8,7 +8,6 @@
 // game quantity.
 package httpapi
 
-// @spec-link [[api_http_server]]
 // @spec-link [[req_http_api]]
 // @spec-link [[rule_server_loopback_by_default]]
 // @spec-link [[rule_author_mode_server]]
@@ -90,6 +89,7 @@ func New(cfg Config) *Server {
 
 // HTTPServer is the http.Server for the API on addr, with the server's
 // timeouts and header limit.
+// @spec-link [[api_http_server]]
 func (s *Server) HTTPServer(addr string) *http.Server {
 	return &http.Server{
 		Addr:              addr,
@@ -108,6 +108,7 @@ func (s *Server) HTTPServer(addr string) *http.Server {
 // stream sent that speed message and closed; a request reaching a game
 // from then on is refused shutting_down; the requests in flight finish
 // within ctx.
+// @spec-link [[api_http_server]]
 func (s *Server) Shutdown(ctx context.Context, hs *http.Server) error {
 	s.shutting.Store(true)
 	done := make(chan error, 1)
@@ -121,6 +122,7 @@ func (s *Server) Shutdown(ctx context.Context, hs *http.Server) error {
 // skips the Host and Origin check (MS §6: the UI's files are served at any
 // address); a path no route matches is refused 404, a method the route
 // does not take 405, both invalid_request.
+// @spec-link [[api_http_server]]
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		p := recover()

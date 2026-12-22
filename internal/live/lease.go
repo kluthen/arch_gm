@@ -1,10 +1,5 @@
 package live
 
-// @spec-link [[specification_join_lease]]
-// @spec-link [[rule_join_lease]]
-// @spec-link [[rule_lease_is_not_game_state]]
-// @spec-link [[rule_closing_the_browser_leaves_the_game]]
-
 import (
 	"crypto/rand"
 	"encoding/hex"
@@ -24,6 +19,7 @@ const CodeNoSuchLease = "no_such_lease"
 
 // lease is a game's current lease, owned by the game's goroutine. It is
 // not game state: the session never sees it.
+// @spec-link [[rule_lease_is_not_game_state]]
 type lease struct {
 	id      string
 	holders int       // the streams holding it
@@ -41,6 +37,8 @@ func newLeaseID() string {
 // JoinLeased joins as Join does and starts a lease, whose id it answers.
 // The game is left LeaseExpiry after the join unless a stream holds the
 // lease by then (Hold).
+// @spec-link [[specification_join_lease]]
+// @spec-link [[rule_join_lease]]
 func (g *Game) JoinLeased() (string, error) {
 	var id string
 	var err error
@@ -60,6 +58,9 @@ func (g *Game) JoinLeased() (string, error) {
 // release once it closes; several streams may hold it at once. An id that
 // is not the game's current lease is refused no_such_lease, and the game
 // is unchanged.
+// @spec-link [[specification_join_lease]]
+// @spec-link [[rule_join_lease]]
+// @spec-link [[rule_closing_the_browser_leaves_the_game]]
 func (g *Game) Hold(id string) (release func(), err error) {
 	var l *lease
 	if e := g.do(func() {
@@ -103,6 +104,9 @@ func (g *Game) leaseDue() (time.Duration, bool) {
 // expireLease ends a lease no stream has held for LeaseExpiry: a running
 // game is left as a leave would leave it, for the reason lease_expired;
 // an ended game has nothing left to stop.
+// @spec-link [[specification_join_lease]]
+// @spec-link [[rule_join_lease]]
+// @spec-link [[rule_closing_the_browser_leaves_the_game]]
 func (g *Game) expireLease() {
 	if d, due := g.leaseDue(); !due || d > 0 {
 		return

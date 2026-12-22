@@ -1,7 +1,5 @@
 package live
 
-// @spec-link [[rule_live_log_beside_save]]
-// @spec-link [[specification_server_data_directory]]
 // @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
@@ -25,6 +23,7 @@ const LogTimeLayout = "2006-01-02T15:04:05.000Z"
 // appended at every join, leave and speed change and at the game's end:
 // one JSON object per line, its keys in this order. It is not game state
 // and never part of the save; the playtest launcher reads it.
+// @spec-link [[specification_server_data_directory]]
 type LogLine struct {
 	// Event is join, leave, speed or end.
 	Event string `json:"event"`
@@ -50,6 +49,8 @@ type LogLine struct {
 
 // logChange appends change c to the game's live log, when the driver has
 // a data directory. A failure is logged: the live log is not game state.
+// @spec-link [[rule_live_log_beside_save]]
+// @spec-link [[specification_server_data_directory]]
 func (g *Game) logChange(c Change) {
 	if g.d.opt.Data == "" {
 		return

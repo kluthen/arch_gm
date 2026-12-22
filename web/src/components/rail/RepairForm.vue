@@ -9,11 +9,7 @@
 // is never resent. A re-read listing redraws its options, keeping the
 // choice while still offered; the row closes the form when the listing no
 // longer offers its action.
-// @spec-link [[specification_ui_v04_screen_slots]]
-// @spec-link [[rule_who_acts_on_a_repair]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import { sendAction, type ActionEntry } from "../../actions";
 import { amount, leadTime } from "../../format";
@@ -36,6 +32,7 @@ import type { FieldWords } from "../../refusals";
 import { showWrongAddress } from "../../router";
 import TermTip from "../TermTip.vue";
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 const props = defineProps<{
   /** The listing's swap_part or install_part entry. */
   entry: ActionEntry;
@@ -92,6 +89,8 @@ const heading = computed(() => {
 // --- The choice -------------------------------------------------------------------------
 
 const models = computed(() => modelChoices(props.entry));
+// @spec-link [[rule_who_acts_on_a_repair]]
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const doers = computed(() => doerChoices(props.entry));
 /** A line's subscription: no doer, its fee and lead time. */
 const subscription = computed(() => doers.value.length === 0);
@@ -175,6 +174,7 @@ const confirmWords = computed(() => {
 
 const sending = ref(false);
 const reconnecting = computed(() => props.mode === "reconnecting");
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 const refusal = ref<FieldWords | null>(null);
 const refusalEl = useTemplateRef<HTMLElement>("refusalEl");
 const formEl = useTemplateRef<HTMLFormElement>("formEl");
@@ -211,6 +211,7 @@ function onEscape(event: KeyboardEvent): void {
   cancel();
 }
 
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function confirm(): Promise<void> {
   if (sending.value || reconnecting.value || !controlsPresent(props.mode)) return;
   const m = modelChoice.value;

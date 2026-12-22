@@ -7,14 +7,6 @@
 // doer the listing offers, each with the server's delay and cost as the
 // listing gives them. Each screen is scanned with axe; the fixtures fail
 // any test whose page reports a Content-Security-Policy violation.
-// @test-link [[req_ui_sites_and_hardware]]
-// @test-link [[rule_hardware_status_known_only_where_someone_looks]]
-// @test-link [[rule_go_on_site_action]]
-// @test-link [[rule_order_part_action]]
-// @test-link [[rule_swap_part_action]]
-// @test-link [[rule_who_acts_on_a_repair]]
-// @test-link [[rule_ui_offers_exactly_the_listing]]
-// @test-link [[specification_ui_v04_screen_slots]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test, type Cli, type CliResult } from "./fixtures";
 
@@ -85,6 +77,10 @@ async function swapDoers(cli: Cli, part: string): Promise<Doer[]> {
 }
 
 test.describe("the Site tab", () => {
+  // @test-link [[req_ui_sites_and_hardware]]
+  // @test-link [[rule_hardware_status_known_only_where_someone_looks]]
+  // @test-link [[rule_go_on_site_action]]
+  // @test-link [[specification_ui_v04_screen_slots]]
   test("goes on site, and shows an unattended site's parts as not known", async ({ page, cli }) => {
     await start(page);
     await travel(page, cli, "colo", "The colo");
@@ -123,6 +119,12 @@ test.describe("the Site tab", () => {
     await expect(head).toHaveAttribute("aria-pressed", "false");
   });
 
+  // @test-link [[req_ui_sites_and_hardware]]
+  // @test-link [[rule_order_part_action]]
+  // @test-link [[rule_swap_part_action]]
+  // @test-link [[rule_who_acts_on_a_repair]]
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
+  // @test-link [[specification_ui_v04_screen_slots]]
   test("orders a spare, and swaps a disk by each doer offered with the server's delay and cost", async ({
     page,
     cli,

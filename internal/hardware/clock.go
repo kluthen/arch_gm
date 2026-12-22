@@ -1,8 +1,5 @@
 package hardware
 
-// @spec-link [[rule_repair_clocks]]
-// @spec-link [[specification_suppliers_and_tickets_state]]
-
 import (
 	"fmt"
 	"time"
@@ -36,6 +33,8 @@ const (
 // End is the instant the wait ends when it starts at from: always adds its
 // hours; business counts only the hours inside bh, Monday to Friday in the
 // site's local time, a wait ending at a day's closing ending then.
+// @spec-link [[rule_repair_clocks]]
+// @spec-link [[specification_suppliers_and_tickets_state]]
 func (c Clock) End(from time.Time, bh BusinessHours) time.Time {
 	left := c.Hours * secondsPerHour
 	switch c.Clock {

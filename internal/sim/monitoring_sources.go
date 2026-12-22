@@ -1,10 +1,5 @@
 package sim
 
-// @spec-link [[specification_sim_monitoring_source]]
-// @spec-link [[rule_player_reaches_site_box]]
-// @spec-link [[rule_hardware_health_sensor]]
-// @spec-link [[rule_absent_data_is_data]]
-
 import (
 	"fmt"
 
@@ -39,6 +34,7 @@ type sources struct {
 }
 
 // sourcesOf builds the sources over the game's subsystems.
+// @spec-link [[specification_sim_monitoring_source]]
 func sourcesOf(g *Game) sources {
 	mon := &g.monitoring
 	return sources{
@@ -154,6 +150,7 @@ type boxesSource struct {
 	hw    *site.Hardware
 }
 
+// @spec-link [[rule_absent_data_is_data]]
 func (s boxesSource) Read(o monitoring.Ref, _ int64, player bool) Value {
 	if player && s.hw.Known().Unseen(o.Idx) && obsKind(o.Kind) == obsSensor {
 		return Value{}
@@ -169,6 +166,8 @@ func (s boxesSource) Read(o monitoring.Ref, _ int64, player bool) Value {
 // player view, no data where the player cannot reach the sensor's site.
 type hardwareSource struct{ hw *site.Hardware }
 
+// @spec-link [[rule_player_reaches_site_box]]
+// @spec-link [[rule_hardware_health_sensor]]
 func (s hardwareSource) Read(o monitoring.Ref, _ int64, player bool) Value {
 	k := s.hw.Known()
 	if player && !k.SensorReaches(s.hw.Power().TargetSite(k.Observable(o.At).On, o.Idx)) {

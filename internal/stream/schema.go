@@ -1,9 +1,6 @@
 package stream
 
-// @spec-link [[specification_state_stream]]
 // @spec-link [[req_state_stream]]
-// @spec-link [[specification_v03_stream_additions]]
-// @spec-link [[rule_open_box_state_and_upcoming_kind]]
 
 import (
 	"bytes"
@@ -191,6 +188,7 @@ var docs = map[string]string{
 }
 
 // overrides are the fields whose schema says more than their Go type.
+// @spec-link [[rule_open_box_state_and_upcoming_kind]]
 var overrides = map[string][]any{
 	"stream.Header.seq":                  {"type", "integer", "minimum", 1},
 	"stream.Header.tick":                 {"type", "integer", "minimum", 0},
@@ -254,6 +252,7 @@ var overrides = map[string][]any{
 }
 
 // messageTypes are the message types, in the order of the schema's oneOf.
+// @spec-link [[specification_state_stream]]
 var messageTypes = []struct {
 	name string
 	typ  reflect.Type
@@ -273,6 +272,7 @@ var messageTypes = []struct {
 // message types: one message, any of them, as an NDJSON line or a
 // server-sent event's data. It is what archgm schema stream prints and
 // schema/stream-v1.schema.json holds.
+// @spec-link [[specification_state_stream]]
 func Schema(set *registry.Set) ([]byte, error) {
 	ov := overridesWith(set)
 	defs := jsonschema.New()
@@ -339,6 +339,7 @@ func overridden(ov map[string][]any) map[string]string {
 // walker reads the descriptions and overrides of this package's types,
 // noting in used each it reads; a frame also takes the business figures
 // under their names.
+// @spec-link [[specification_v03_stream_additions]]
 func walker(used map[string]bool, ov map[string][]any) *jsonschema.Walker {
 	return &jsonschema.Walker{
 		Pkg: "stream", Docs: docs, Overrides: ov, Used: used, SkipDash: true, RequiredNull: true,
@@ -357,6 +358,7 @@ func walker(used map[string]bool, ov map[string][]any) *jsonschema.Walker {
 
 // businessFigure is the names of the business figures a frame carries
 // under their names.
+// @spec-link [[specification_v03_stream_additions]]
 const businessFigure = `^([a-z][a-z0-9-]{0,39}\.(mrr|tickets)|social)$`
 
 // overridesWith is the overrides and the notice kind's, the closed list of

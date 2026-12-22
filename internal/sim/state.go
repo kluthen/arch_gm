@@ -1,10 +1,8 @@
 package sim
 
-// @spec-link [[module_simulation]]
 // @spec-link [[specification_event_target_kind]]
 // @spec-link [[req_deterministic_simulation]]
 // @spec-link [[api_entry_state_access]]
-// @spec-link [[specification_accept_run_entry_point]]
 // @spec-link [[specification_offer_speed_wait_and_strides]]
 
 import (
@@ -57,6 +55,7 @@ func (l Layer) String() string {
 }
 
 // Options are how a game is built beyond its scenario.
+// @spec-link [[specification_accept_run_entry_point]]
 type Options struct {
 	// Without lists the indexes, in the scenario's events, of the events
 	// left out of the game: a left-out event never fires, and the others
@@ -171,6 +170,7 @@ type Checkpoint struct {
 }
 
 // Game is one game. It is not safe for concurrent use.
+// @spec-link [[module_simulation]]
 type Game struct {
 	sc    *scenario.Scenario
 	set   *registry.Set
@@ -265,6 +265,7 @@ const (
 // its notices are journaled with game_started, before any player joins. A
 // scenario the v0.1 engine cannot play (outside the topology rule, beyond
 // 366 days) is an error.
+// @spec-link [[module_simulation]]
 func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	g, err := build(s, set, opt)
 	if err != nil {

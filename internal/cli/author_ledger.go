@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[api_author_commands]]
-
 import (
 	"fmt"
 	"io"
@@ -9,6 +7,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/httpapi"
 )
 
+// @spec-link [[api_author_commands]]
 var authorLedgerCommand = command{
 	group:   "author",
 	name:    "ledger",
@@ -17,6 +16,7 @@ var authorLedgerCommand = command{
 	run:     runAuthorLedger,
 }
 
+// @spec-link [[api_author_commands]]
 func runAuthorLedger(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	since := fs.Int64("since", 0, "the first tick")
@@ -36,6 +36,7 @@ func runAuthorLedger(c command, args []string, e *env) int {
 }
 
 // writeLedger prints cash entries in short text.
+// @spec-link [[api_author_commands]]
 func writeLedger(w io.Writer, z localTimes, entries []httpapi.LedgerEntry) {
 	for _, en := range entries {
 		fmt.Fprintf(w, "tick %d, %s: %s %s: %s, balance %s (%s)\n",

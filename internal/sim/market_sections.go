@@ -4,9 +4,6 @@ package sim
 // names the type whose state it holds and calls its encoder and decoder.
 //
 // @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_contract_account_state]]
-// @spec-link [[specification_contract_invoices_state]]
-// @spec-link [[specification_signal_delay_lines]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
@@ -81,6 +78,7 @@ var reputationSection = &optionalSection{
 // scenario's), their accumulators, its tickets window, its support_tickets
 // state, its refund accumulator and its refund requests (length-prefixed);
 // then the company's mentions window and its last spike's tick.
+// @spec-link [[specification_signal_delay_lines]]
 var signalsSection = &optionalSection{
 	name:    "signals",
 	present: market.HasDelayedSignals,
@@ -94,6 +92,7 @@ var signalsSection = &optionalSection{
 // origin, status, term's start, renewals decided, R sum and count, invoices
 // issued, outlook, lost tick and cause. Decoding rebuilds the streams, the
 // renewals' ticks and the segments' figures.
+// @spec-link [[specification_contract_account_state]]
 var accountsSection = &optionalSection{
 	name: "contract_accounts",
 	present: func(s *scenario.Scenario) bool {
@@ -112,6 +111,7 @@ var accountsSection = &optionalSection{
 // a scenario with a contract segment and registered after the accounts':
 // the list's length, then each invoice's segment, account, amount in
 // micro-units, issue and due instants (specification_contract_invoices_state).
+// @spec-link [[specification_contract_invoices_state]]
 var invoicesSection = &optionalSection{
 	name:    "contract_invoices",
 	present: accountsSection.present,

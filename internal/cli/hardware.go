@@ -1,8 +1,5 @@
 package cli
 
-// @spec-link [[module_cli_commands]]
-// @spec-link [[module_hardware_catalogue]]
-// @spec-link [[rule_published_model_never_changes_meaning]]
 // @spec-link [[user_story_game_master_adds_a_hardware_model]]
 
 import (
@@ -19,6 +16,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
+// @spec-link [[module_cli_commands]]
 var hardwareCheckCommand = command{
 	group:   "hardware",
 	name:    "check",
@@ -29,6 +27,7 @@ var hardwareCheckCommand = command{
 
 // loadCatalogue reads the hardware catalogue directory against the part
 // kinds of set, under the scenario reader's rules.
+// @spec-link [[module_hardware_catalogue]]
 func loadCatalogue(set *registry.Set, dir string) (*hardware.Catalogue, error) {
 	return hardware.Load(dir, set.PartKinds, scenario.ReadRaw)
 }
@@ -38,6 +37,9 @@ func loadCatalogue(set *registry.Set, dir string) (*hardware.Catalogue, error) {
 // scenarios root that name it, read through the reader's node tree alone.
 // Exit status: 0 every file valid, 1 some file invalid, 2 usage or I/O
 // error.
+// @spec-link [[module_cli_commands]]
+// @spec-link [[module_hardware_catalogue]]
+// @spec-link [[rule_published_model_never_changes_meaning]]
 func runHardwareCheck(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	dir := fs.String("hardware", "hardware", "the hardware catalogue directory")
@@ -98,6 +100,8 @@ func runHardwareCheck(c command, args []string, e *env) int {
 // model id a scenario's hardware.models names with use, the scenarios
 // naming it in id order. A scenario the reader refuses is reported on
 // stderr and skipped: judging it is the validator's work.
+// @spec-link [[module_hardware_catalogue]]
+// @spec-link [[rule_published_model_never_changes_meaning]]
 func modelUsers(root string, e *env) (map[string][]string, error) {
 	entries, err := os.ReadDir(root)
 	if err != nil {

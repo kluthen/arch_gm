@@ -1,8 +1,5 @@
 package content
 
-// @spec-link [[rule_set_policy_action]]
-// @spec-link [[specification_scenario_policies]]
-
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // The set_policy flags: a creation's, a delete's (MS v0.5 §21.3).
@@ -32,6 +29,7 @@ func (setPolicy) OnPolicy() {}
 
 // setPolicyParams are a policy's settings, each optional here since a
 // delete sends none, then the create and delete flags.
+// @spec-link [[specification_scenario_policies]]
 func setPolicyParams() registry.Spec {
 	var out registry.Spec
 	for _, p := range registry.PolicyFields() {
@@ -45,6 +43,7 @@ func setPolicyParams() registry.Spec {
 			Doc: "true, alone, deletes the policy: its runs stop, its copies are kept to their retention and any lock."})
 }
 
+// @spec-link [[rule_set_policy_action]]
 func setPolicyEntry() registry.Entry[registry.Action] {
 	return registry.Entry[registry.Action]{
 		Name:   "set_policy",

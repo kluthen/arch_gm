@@ -5,9 +5,6 @@
 // receives only what opened its tab. Every figure is the server's,
 // written by the Formats; the UI adds nothing up.
 // @spec-link [[req_ui_game_screen]]
-// @spec-link [[ui_game_screen_regions]]
-// @spec-link [[rule_no_data_never_looks_like_zero]]
-// @spec-link [[specification_ui_v04_screen_slots]]
 import { isAcknowledged, isUnacknowledged } from "../acknowledge";
 import { computed, ref, useId } from "vue";
 import { amount, wholeNumber } from "../format";
@@ -40,6 +37,7 @@ const id = useId();
 
 const state = computed(() => model.state);
 const money = (decimal: string) => amount(decimal, state.value?.scenario.currency ?? "USD");
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const figures = computed(() => {
   const s = state.value;
   if (s === null) return null;
@@ -58,6 +56,7 @@ const shown = computed<Tab>(() => props.request.tab);
 // The first tab follows the map's selection: "Site" on the selected site,
 // "Box" while a box or nothing is selected; one tab, one stored value.
 const site = computed(() => model.selectedSite);
+// @spec-link [[specification_ui_v04_screen_slots]]
 const tabLabel = (tab: Tab) => (tab === "box" && site.value !== null ? g.tabSite : g.tabs[tab]);
 const roving = ref<Tab | null>(null);
 const tabRefs = ref<Partial<Record<Tab, HTMLButtonElement>>>({});
@@ -66,6 +65,7 @@ function setTabRef(tab: Tab, el: unknown): void {
   else delete tabRefs.value[tab];
 }
 
+// @spec-link [[ui_game_screen_regions]]
 function select(tab: Tab): void {
   if (tab !== shown.value) screen.showTab({ tab });
 }
@@ -110,6 +110,8 @@ function tabName(tab: Tab): string | undefined {
 }
 </script>
 
+<!-- @spec-link [[ui_game_screen_regions]] -->
+<!-- @spec-link [[specification_ui_v04_screen_slots]] -->
 <template>
   <aside class="layout-rail" data-region="rail" :aria-label="g.railLabel">
     <section class="panel" data-region="rail-summary" :aria-labelledby="`${id}-business`">

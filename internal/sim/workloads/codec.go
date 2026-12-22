@@ -4,7 +4,6 @@ package workloads
 // section's values and the saved outputs (MS v0.5.2 §11.2). The section
 // itself, its presence and its place in the list, are the coordinator's.
 //
-// @spec-link [[specification_state_workloads_section]]
 
 import (
 	"math"
@@ -39,6 +38,7 @@ func DecodeOutputs(w *Workloads, d *codec.Decoder) {
 // arrivals and successful arrivals, then per third party its current
 // minute's lost events. The scenario fixes the counts, so nothing is
 // prefixed.
+// @spec-link [[specification_state_workloads_section]]
 func EncodeState(w *Workloads, e *codec.Encoder) {
 	for i := range w.ws {
 		e.Float(w.ws[i].arr)
@@ -51,6 +51,7 @@ func EncodeState(w *Workloads, e *codec.Encoder) {
 
 // DecodeState reads what EncodeState writes, refusing a sum negative or not
 // finite.
+// @spec-link [[specification_state_workloads_section]]
 func DecodeState(w *Workloads, d *codec.Decoder) {
 	read := func(what string) float64 {
 		v := d.Float()

@@ -3,13 +3,12 @@ package market
 // The offers' save: the offer list and the checks of what it must give,
 // once read (the offers section).
 //
-// @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_offer_state]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
+// @spec-link [[specification_sim_market_front]]
 func (of *offers) encode(e *encoder) {
 	e.Int(int64(len(of.list)))
 	for k := range of.list {
@@ -23,6 +22,8 @@ func (of *offers) encode(e *encoder) {
 	}
 }
 
+// @spec-link [[specification_sim_market_front]]
+// @spec-link [[specification_offer_state]]
 func (of *offers) decode(d *decoder, tick int64) {
 	n := d.Count(41)
 	if d.Err() != nil {
@@ -56,6 +57,7 @@ func (of *offers) decode(d *decoder, tick int64) {
 // decodeOffer reads the next offer of the list, in a state at tick tick:
 // from an opportunity that fired then, after the offers read before it,
 // and answered within its deadline, its acceptance rank set when accepted.
+// @spec-link [[specification_offer_state]]
 func (of *offers) decodeOffer(d *decoder, tick int64) (offer, bool) {
 	var o offer
 	ev := d.Int()
@@ -84,6 +86,7 @@ func (of *offers) decodeOffer(d *decoder, tick int64) (offer, bool) {
 
 // checkAnswer checks an offer's status against its answer and its
 // deadline, in a state at tick tick.
+// @spec-link [[specification_offer_state]]
 func (of *offers) checkAnswer(d *decoder, o *offer, tick int64) {
 	dl := of.deadline(o)
 	switch {
@@ -100,6 +103,7 @@ func (of *offers) checkAnswer(d *decoder, o *offer, tick int64) {
 
 // checkRanks checks that the ranks number the n accepted offers from 0 in
 // the order they were answered.
+// @spec-link [[specification_offer_state]]
 func (of *offers) checkRanks(d *decoder, n int) bool {
 	byRank := make([]*offer, n)
 	for k := range of.list {

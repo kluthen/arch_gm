@@ -5,7 +5,6 @@
 // anywhere in it emits close, and the opener ("Terms", or "View" while the
 // top bar is folded) closes it and takes focus back. Closing clears the
 // filter: it reopens on the full list, at the top.
-// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 import { computed, onMounted, ref, useId, useTemplateRef } from "vue";
 import { glossary, headTerm } from "../glossary";
 import { fill, messages } from "../messages";
@@ -18,6 +17,7 @@ const filterId = useId();
 const filter = ref("");
 const input = useTemplateRef<HTMLInputElement>("input");
 
+// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 const sorted = [...glossary].sort((a, b) =>
   a.term.localeCompare(b.term, "en", { sensitivity: "base" }),
 );
@@ -43,6 +43,7 @@ const count = computed(() =>
 onMounted(() => input.value?.focus());
 </script>
 
+<!-- @spec-link [[rule_on_screen_definitions_from_lexicon]] -->
 <template>
   <div
     id="drawer-glossary"

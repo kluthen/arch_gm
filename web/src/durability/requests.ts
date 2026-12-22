@@ -1,7 +1,5 @@
 // Requests (screens/box-details, Backups; screens/backup-policy), split from the
 // durability slice. Every figure is the server's; nothing here computes one.
-// @spec-link [[specification_ui_v05_durability_slices]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import * as api from "../api/client";
 import { ApiError, requestError } from "../api/client";
 import { messages } from "../messages";
@@ -18,6 +16,8 @@ export type SentRequest =
       readonly path?: string | undefined;
     };
 
+// @spec-link [[specification_ui_v05_durability_slices]]
+// @spec-link [[rule_ui_holds_no_rule]]
 async function sendKind(
   game: string,
   kind: string,

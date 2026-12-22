@@ -1,6 +1,5 @@
 package registry
 
-// @spec-link [[rule_registry_entry_contract]]
 // @spec-link [[req_generated_references]]
 
 import (
@@ -11,6 +10,7 @@ import (
 // Doc is a registry entry's documentation (MS §10.5, item 4), from which the
 // game master's catalogue and the player reference are generated. Every field
 // is required.
+// @spec-link [[rule_registry_entry_contract]]
 type Doc struct {
 	Summary       string // one line
 	Teaches       string // what it teaches
@@ -20,6 +20,7 @@ type Doc struct {
 }
 
 // missing lists the documentation fields left empty.
+// @spec-link [[rule_registry_entry_contract]]
 func (d Doc) missing() []error {
 	var errs []error
 	for _, f := range []struct{ name, text string }{

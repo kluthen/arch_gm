@@ -5,7 +5,6 @@ package market
 // fields. A handle holds the pointer; the Force methods are plain writes that
 // only test files call, held by TestNoGameCodeCallsAForce.
 //
-// @spec-link [[specification_sim_market_api]]
 
 import (
 	"fmt"
@@ -15,6 +14,7 @@ import (
 
 // AccountsSeam is the accounts' handle for the tests, apart from the type so
 // its method count holds.
+// @spec-link [[specification_sim_market_api]]
 type AccountsSeam struct{ acs *accounts }
 
 // accountsSeam is the accounts' handle.
@@ -98,6 +98,7 @@ func (v AccSeam) Draw() float64 { return v.a.stream.Float64() }
 func (v AccSeam) ForceRenewals(n int64) { v.a.renewals = n }
 
 // ForceTerm sets the current term's R sums.
+// @spec-link [[specification_sim_market_api]]
 func (v AccSeam) ForceTerm(t customers.Term) { v.a.term = t }
 
 // ForceInvoices sets the term's invoices issued.

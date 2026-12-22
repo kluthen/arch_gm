@@ -6,10 +6,7 @@
 // range keeps each pixel column's lowest and highest minute. The chart
 // draws samples as they are and computes no game figure: its min, max and
 // last are samples, picked. It changes at once, with no tween (motion.md).
-// @spec-link [[rule_no_data_never_looks_like_zero]]
 // @spec-link [[req_ui_performance_targets]]
-// @spec-link [[rule_ui_accessibility]]
-// @spec-link [[rule_ui_holds_no_rule]]
 import type { HistorySample } from "../api/client";
 
 export type ChartRange = "1h" | "6h" | "24h" | "14d";
@@ -248,6 +245,7 @@ function retry(): void {
 
 const toPosition = (v: number | string) => (typeof v === "string" ? decimalPosition(v) : v);
 
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const domain = computed(() => {
   const all = series.value ?? [];
   const first = all[0];
@@ -364,6 +362,7 @@ const linePathD = computed(() =>
   reduced.value === null ? "" : linePath(reduced.value, columnX, y),
 );
 
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const gapBands = computed(() => {
   const r = reduced.value;
   if (r === null) return [];
@@ -412,9 +411,11 @@ const xLabels = computed(() => {
   return { left: d.younger ? messages.chart.start : timeWords(d.left), right: timeWords(d.right) };
 });
 
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const valueWords = (p: Point | null | undefined) =>
   p === null || p === undefined || p.value === null ? messages.chart.noData : words(p.value);
 
+// @spec-link [[rule_ui_holds_no_rule]]
 const summary = computed(() => {
   const d = domain.value;
   const r = reduced.value;
@@ -511,6 +512,7 @@ function onBlur(): void {
   keyCursor.value = null;
 }
 
+// @spec-link [[rule_ui_accessibility]]
 function onKey(event: KeyboardEvent): void {
   const d = domain.value;
   if (d === null) return;
@@ -548,6 +550,7 @@ const toolbar = useTemplateRef<HTMLElement>("toolbar");
 const focusedOption = ref<ChartRange | null>(null);
 const tabStop = computed(() => focusedOption.value ?? range.value);
 
+// @spec-link [[rule_ui_accessibility]]
 function onToolbarKey(event: KeyboardEvent): void {
   const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
   if (delta === 0) return;

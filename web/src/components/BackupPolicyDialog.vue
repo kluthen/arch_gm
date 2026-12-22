@@ -7,15 +7,7 @@
 // methods; the state gives the whats, the destinations, the test boxes and
 // the sites; the estimate and every refusal are the server's. Save and
 // Delete send once; a refusal is worded under the field its path names.
-// @spec-link [[rule_backup_policy]]
-// @spec-link [[rule_set_policy_action]]
-// @spec-link [[rule_policy_estimate]]
 // @spec-link [[rule_estimate_reveals_nothing_hidden]]
-// @spec-link [[rule_unavailable_actions_absent]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
-// @spec-link [[rule_ui_shows_refusals_in_words]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[specification_ui_v05_durability_slices]]
 import { computed, nextTick, onMounted, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import { sendPolicy } from "../actions";
@@ -113,6 +105,7 @@ const edit = computed(() => props.mode === "edit");
 
 // --- The draft -------------------------------------------------------------------
 
+// @spec-link [[rule_backup_policy]]
 const draft: Draft = reactive(
   props.policy !== undefined && edit.value
     ? draftOf(props.policy, props.entry)
@@ -128,7 +121,9 @@ watch(
 );
 
 const source = computed(() => sourceBox(view.value, draft.what));
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const whats = computed(() => whatChoices(view.value, props.entry));
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const kinds = computed(() => kindsFor(props.entry, draft.what));
 const broken = computed(() => edit.value && props.policy !== undefined && isBroken(props.policy));
 const brokenWords = computed(() =>
@@ -168,6 +163,7 @@ const removableShown = computed(() => rows.value.some((w) => w.startsWith("remov
 const testOptions = computed(() => testBoxes(view.value, props.entry, draft.what));
 const sites = computed(() => carrySites(view.value, props.entry));
 const tier = computed(() => tierOfWhat(view.value, draft.what));
+// @spec-link [[rule_unavailable_actions_absent]]
 const applies = computed(() => ({
   method: methodShown.value,
   lockOn: lockShown.value,
@@ -301,6 +297,7 @@ const FIELD_OF: Readonly<Record<string, string>> = {
   carry_to: "carry",
 };
 /** The field a refusal's path names: `where.1`, `retention`, `params.retention`, `target`. */
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 function fieldOf(path: string | undefined): string | null {
   if (path === undefined) return null;
   const bare = path.replace(/^params\./, "").split(".")[0] ?? "";
@@ -371,6 +368,7 @@ const request = computed(() => {
   return edit.value ? { target: draft.name, params: body } : { params: body };
 });
 const hold = computed(() => props.reconnecting);
+// @spec-link [[rule_policy_estimate]]
 const { state: estimate, retry } = useEstimate(model.id, request, hold);
 // An estimate refused on a field marks it, as a Save refused.
 watch(estimate, (now) => {
@@ -383,6 +381,7 @@ const lines = computed(() =>
     ? estimate.value.lines
     : null,
 );
+// @spec-link [[rule_ui_holds_no_rule]]
 const strip = computed(() =>
   lines.value === null ? null : reading(lines.value, tier.value, currency.value),
 );
@@ -393,6 +392,7 @@ const sourcePlaceholder = computed(() => sourceRate(props.entry, draft.what));
 const busy = ref<"save" | "delete" | null>(null);
 const confirming = ref(false);
 
+// @spec-link [[rule_ui_shows_refusals_in_words]]
 async function finish(
   sent: Awaited<ReturnType<typeof sendPolicy>>,
   then: () => void,
@@ -415,6 +415,7 @@ async function finish(
   focusFirstMarked();
 }
 
+// @spec-link [[rule_set_policy_action]]
 async function save(): Promise<void> {
   if (busy.value !== null || props.reconnecting || anyNumberWrong.value) return;
   busy.value = "save";
@@ -430,6 +431,7 @@ async function save(): Promise<void> {
   await finish(sent, () => emit("saved", name, sent.tick));
 }
 
+// @spec-link [[rule_set_policy_action]]
 async function remove(): Promise<void> {
   if (busy.value !== null || props.reconnecting || props.policy === undefined) return;
   busy.value = "delete";
@@ -480,6 +482,7 @@ const kindWords = (k: string) =>
   messages.backups.kinds[k as keyof typeof messages.backups.kinds] ?? k;
 </script>
 
+<!-- @spec-link [[rule_on_screen_definitions_from_lexicon]] -->
 <template>
   <dialog
     ref="dialog"

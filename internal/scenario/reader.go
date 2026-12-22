@@ -2,10 +2,6 @@
 // and from later chunks its types, decoding, canonical JSON and schema.
 package scenario
 
-// @spec-link [[api_strict_yaml_reader]]
-// @spec-link [[rule_scenario_yaml_strict_subset]]
-// @spec-link [[rule_scenario_input_bounded]]
-
 import (
 	"bytes"
 	"errors"
@@ -149,6 +145,7 @@ type Node struct {
 // mapping's key and value by the key. A key other than letters, digits,
 // '_' and '-' is quoted (["a.b"]), and cut at 64 bytes; a non-scalar key
 // shows as [?]. The top node's path is empty.
+// @spec-link [[api_strict_yaml_reader]]
 func (n *Node) Path() string {
 	var steps []*Node
 	for s := n; s.parent != nil; s = s.parent {
@@ -191,6 +188,7 @@ var plainKey = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 // keys and a second document, each with its line and path. The error,
 // when there is one, is Refusals. Read knows no field: typed decoding and
 // unknown fields are the decoder's.
+// @spec-link [[rule_scenario_input_bounded]]
 func Read(data []byte) (*Node, error) {
 	if len(data) > MaxFileSize {
 		return nil, Refusals{{
@@ -203,6 +201,7 @@ func Read(data []byte) (*Node, error) {
 
 // ReadFrom reads a scenario from r, reading at most one byte past
 // MaxFileSize, and refuses it as Read does.
+// @spec-link [[rule_scenario_input_bounded]]
 func ReadFrom(r io.Reader) (*Node, error) {
 	data, err := io.ReadAll(io.LimitReader(r, MaxFileSize+1))
 	if err != nil {
@@ -217,6 +216,8 @@ func ReadFrom(r io.Reader) (*Node, error) {
 	return read(data)
 }
 
+// @spec-link [[api_strict_yaml_reader]]
+// @spec-link [[rule_scenario_yaml_strict_subset]]
 func read(data []byte) (*Node, error) {
 	tooDeep := false
 	limits := loaderlimits.New(loaderlimits.DepthFunc(func(depth int, _ *loaderlimits.DepthContext) error {
@@ -313,6 +314,9 @@ func (w *walker) refuseAt(code string, y *yaml.Node, n *Node, msg string) {
 // walk builds y's node, at depth the number of collections above it, and
 // refuses what the subset excludes. It neither follows an alias nor goes
 // below a collection past MaxDepth, so it recurses at most MaxDepth+1 deep.
+// @spec-link [[api_strict_yaml_reader]]
+// @spec-link [[rule_scenario_yaml_strict_subset]]
+// @spec-link [[rule_scenario_input_bounded]]
 func (w *walker) walk(y *yaml.Node, n *Node, depth int) *Node {
 	if n == nil {
 		n = &Node{}

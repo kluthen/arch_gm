@@ -3,10 +3,6 @@
 // reading stays null, never zero; a view without lanes, third parties or
 // data reads as in v0.4.
 // @test-link [[specification_ui_v05_store_slices]]
-// @test-link [[rule_lanes_exist_without_monitoring]]
-// @test-link [[rule_resize_offer_shows_disk_usage]]
-// @test-link [[rule_disk_gauge_host_metric]]
-// @test-link [[rule_dots_decorative_until_monitored]]
 import { describe, expect, it } from "vitest";
 import type { State } from "../src/api/types.gen";
 import {
@@ -33,11 +29,14 @@ const state = uiMoreBoxes;
 const listing = uiMoreBoxesListing;
 
 describe("the lane selectors on ui-more-boxes", () => {
+  // @test-link [[rule_lanes_exist_without_monitoring]]
+  // @test-link [[rule_dots_decorative_until_monitored]]
   it("give every lane as sent, none monitored", () => {
     expect(lanes(state).length).toBe(8);
     expect(lanes(state).some(isMonitored)).toBe(false);
   });
 
+  // @test-link [[rule_lanes_exist_without_monitoring]]
   it("find a segment's journey by source and journey id", () => {
     const lane = laneOf(state, { kind: "segment", id: "bakeries" }, { journey: "checkout" });
     expect(lane?.label).toBe("Checkout");
@@ -102,6 +101,7 @@ describe("the third parties and data on ui-more-boxes", () => {
     expect(JSON.stringify(boxData(state, "db-main-1"))).not.toMatch(/gb|size/);
   });
 
+  // @test-link [[rule_disk_gauge_host_metric]]
   it("give a box's capacity and disk reading as sent", () => {
     expect(boxCapacityGb(state, "db-main-1")).toBe(100);
     expect(boxCapacityGb(state, "nas-1")).toBe(4000);
@@ -131,6 +131,7 @@ describe("the resize offer on ui-more-boxes", () => {
     expect(resizeDiskInUse(listing, "api-gateway-1")).toBeUndefined();
   });
 
+  // @test-link [[rule_resize_offer_shows_disk_usage]]
   it("marks the sizes the server marked, and no other", () => {
     expect(resizeSizes(listing, "db-main-1").map((s) => s.id)).toEqual(["db-1", "db-3"]);
     expect(markedSizes(listing, "db-main-1").map((s) => s.id)).toEqual(["db-1"]);
@@ -144,6 +145,7 @@ describe("the resize offer on ui-more-boxes", () => {
     expect(resizeDiskInUse(null, "db-main-1")).toBeUndefined();
   });
 
+  // @test-link [[rule_resize_offer_shows_disk_usage]]
   it("marks nothing where the reading is no data", () => {
     const entry = listing.actions.find((a) => a.target === "db-auth-1")!;
     const noData = {

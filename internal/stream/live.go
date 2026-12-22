@@ -1,9 +1,6 @@
 package stream
 
-// @spec-link [[specification_state_stream]]
 // @spec-link [[req_state_stream]]
-// @spec-link [[rule_stream_cadence]]
-// @spec-link [[rule_slow_subscriber_dropped]]
 
 import (
 	"sync/atomic"
@@ -16,6 +13,7 @@ import (
 
 // LiveFrameInterval is how often a live stream with no cadence closes a
 // frame, in the real time of the batches the driver reports.
+// @spec-link [[rule_stream_cadence]]
 const LiveFrameInterval = 100 * time.Millisecond
 
 // Live is a live stream: an observer of a live game (live.Observer) that
@@ -26,6 +24,7 @@ const LiveFrameInterval = 100 * time.Millisecond
 // speed messages and the frames' speed field, and reads no clock: the
 // real time is the driver's. The driver calls it on the game's goroutine;
 // Close may be called from any.
+// @spec-link [[specification_state_stream]]
 type Live struct {
 	game    string
 	sub     *Subscriber
@@ -52,6 +51,8 @@ func NewLive(game string, v view.View, cadence time.Duration, sub *Subscriber) *
 // emit adds what a live stream carries to message m (the game's id in the
 // hello, the speed in a frame) and sends it to the subscriber, which is
 // dropped if it fell behind.
+// @spec-link [[specification_state_stream]]
+// @spec-link [[rule_slow_subscriber_dropped]]
 func (l *Live) emit(m Message) {
 	switch m := m.(type) {
 	case *Hello:
@@ -86,6 +87,7 @@ func (l *Live) Tick(s *session.Session) { l.c.Feed(s) }
 // Change sends a speed message: a change of status or speed, or the
 // release of the speed's hold. A frame by time closes first the span run
 // before the game stopped.
+// @spec-link [[specification_state_stream]]
 func (l *Live) Change(s *session.Session, ch live.Change) {
 	if l.c.done {
 		return
@@ -107,6 +109,7 @@ func (l *Live) Change(s *session.Session, ch live.Change) {
 
 // Batch takes the achieved speed and, for frames by time, closes a frame
 // once LiveFrameInterval has passed since the last one and ticks have run.
+// @spec-link [[rule_stream_cadence]]
 func (l *Live) Batch(s *session.Session, b live.Batch) {
 	l.target, l.achieve = b.Target, b.Achieved
 	if l.byTime && s.Tick() > l.lastFrameTick && b.End.Sub(l.lastFrame) >= LiveFrameInterval {

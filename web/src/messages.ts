@@ -3,8 +3,8 @@
 // Each screen's strings are added here by the work that builds the screen
 // (a shared list). A value placed in a message goes through fill(), as
 // text: Vue's text interpolation then shows it, never as markup.
-// @spec-link [[module_ui_words]]
 
+// @spec-link [[module_ui_words]]
 export const messages = {
   app: {
     name: "arch_gm",
@@ -2160,6 +2160,7 @@ export type MessageValues = Readonly<Record<string, string | number>>;
  * is never read again for placeholders, and a placeholder with no value is
  * left as it is. The result is text, to be shown by text interpolation.
  */
+// @spec-link [[module_ui_words]]
 export function fill(template: string, values: MessageValues): string {
   return template.replace(/\{([A-Za-z]+)\}/g, (whole, name: string) => {
     const value = values[name];

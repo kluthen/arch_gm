@@ -7,12 +7,8 @@
 // state and the listing sent it; the part holds no figure of its own, and
 // no copy's usability, only the outcome of its last test.
 // @spec-link [[specification_v05_durability_view]]
-// @spec-link [[specification_ui_v05_durability_slices]]
 // @spec-link [[rule_backup_policy]]
-// @spec-link [[rule_set_policy_action]]
-// @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_unavailable_actions_absent]]
-// @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 import { computed, nextTick, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import {
@@ -63,12 +59,15 @@ const state = computed(() => model.state);
 const boxLabelOf = (id: string) => boxLabel(state.value, id);
 const shown = computed(() => durability(state.value) !== null);
 const boxState = computed(() => boxOf(state.value, props.box));
+// @spec-link [[rule_ui_holds_no_rule]]
 const tiers = computed(() => tierLines(boxState.value));
 const mine = computed(() => (state.value === null ? [] : policiesOfBox(state.value, props.box)));
 const deleted = computed(() =>
   state.value === null ? [] : deletedPoliciesOfBox(state.value, props.box),
 );
 const entry = computed(() => setPolicyEntry(model.actions));
+// @spec-link [[rule_set_policy_action]]
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const canSet = computed(() => props.controls && entry.value !== undefined);
 // The offer's limit_reached: New policy… is inert with its reason; Edit… stays.
 const limit = computed(() => policyLimit(entry.value));
@@ -82,13 +81,16 @@ const newDescribed = computed(() => {
   return named.filter((x) => x !== "").join(" ") || undefined;
 });
 const noPolicy = computed(() => mine.value.length === 0);
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const canBackUp = computed(
   () => props.controls && model.actions?.actions.some((a) => a.kind === "backup") === true,
 );
 
 // --- Restore, held copies, removable disks and the last restore -----------------------
 
+// @spec-link [[specification_ui_v05_durability_slices]]
 const restoreOffer = computed(() => restoreEntry(model.actions, props.box));
+// @spec-link [[rule_ui_offers_exactly_the_listing]]
 const canRestore = computed(() => props.controls && restoreOffer.value !== undefined);
 const restoreEl = useTemplateRef<HTMLButtonElement>("restoreEl");
 const restoring = ref(false);

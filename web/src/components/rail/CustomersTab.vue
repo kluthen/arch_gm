@@ -11,16 +11,9 @@
 // never shown. Opened for a segment activated on the map, the panel
 // scrolls that segment to the top at once; a click moves focus to its
 // heading, the map's keys leave focus on the map.
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_business_observables_history]]
-// @spec-link [[rule_cash_timing_in_view]]
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
-// @spec-link [[rule_renewal_outlook]]
-// @spec-link [[rule_signals_are_business_observables]]
-// @spec-link [[specification_ui_v03_store_slices]]
 // @spec-link [[req_ui_game_screen]]
-// @spec-link [[ui_game_screen_regions]]
 import { computed, nextTick, onMounted, useId, useTemplateRef, watch } from "vue";
 import {
   amount,
@@ -63,6 +56,7 @@ function initialOf(token: string): number {
 }
 
 /** A chart's read and the player's rules on its observable. */
+// @spec-link [[rule_ui_reads_player_view_only]]
 function chart(observable: string) {
   return {
     read: historyRead(model.id, observable),
@@ -81,6 +75,7 @@ const charts = computed(() => ({
 const listed = computed(() => new Set((model.hello?.observables ?? []).map((o) => o.name)));
 
 /** A signal's latest value in words, or not yet known before a frame carries it. */
+// @spec-link [[specification_ui_v03_store_slices]]
 function signal(observable: string, named: (n: number) => string, unknown: string) {
   const value = signalValue(model, observable);
   return value === null
@@ -88,6 +83,7 @@ function signal(observable: string, named: (n: number) => string, unknown: strin
     : { known: true, text: wholeNumber(value), name: named(value) };
 }
 
+// @spec-link [[rule_signals_are_business_observables]]
 const social = computed(() =>
   listed.value.has("social")
     ? signal(
@@ -110,6 +106,7 @@ interface AccountLine {
   readonly outlook: string | null;
 }
 
+// @spec-link [[rule_renewal_outlook]]
 function accountLine(a: Account): AccountLine {
   const outlook = a.outlook === undefined ? null : (m.outlooks[a.outlook] ?? a.outlook);
   return {
@@ -228,6 +225,7 @@ const bankruptcyBound = computed(() => {
 // --- The next 30 days and the receivables ---------------------------------------------
 
 // Each movement's kind in the ledger's words, a service fee's included.
+// @spec-link [[rule_cash_timing_in_view]]
 const upcoming = computed(() => {
   const rows = state.value?.upcoming ?? [];
   const kinds = messages.costs.kinds;
@@ -247,6 +245,8 @@ const upcomingShown = computed(() =>
   allUpcoming.value ? upcoming.value : upcoming.value.slice(0, upcomingInitial.value),
 );
 
+// @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[rule_cash_timing_in_view]]
 const receivables = computed(() => {
   const s = state.value;
   if (s === null) return null;
@@ -280,6 +280,7 @@ const receivables = computed(() => {
 
 const root = useTemplateRef<HTMLElement>("root");
 
+// @spec-link [[ui_game_screen_regions]]
 async function open(): Promise<void> {
   await nextTick();
   const scroller = root.value?.closest<HTMLElement>(".layout-rail-scroll") ?? null;

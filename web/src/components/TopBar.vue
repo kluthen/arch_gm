@@ -8,11 +8,8 @@
 // tab plays the game, and disabled while reconnecting; the speed group is
 // absent once the game has ended.
 // @spec-link [[req_ui_game_screen]]
-// @spec-link [[rule_leave_is_the_only_stop]]
 // @spec-link [[rule_ui_legible_when_projected]]
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
-// @spec-link [[specification_game_screen_modes]]
-// @spec-link [[specification_ui_v04_screen_slots]]
 import {
   computed,
   nextTick,
@@ -45,12 +42,15 @@ const compact = useCompact();
 const titleDescId = useId();
 const { model, mode, drawer } = screen;
 
+// @spec-link [[specification_game_screen_modes]]
 const playing = computed(() => controlsPresent(mode.value));
+// @spec-link [[specification_game_screen_modes]]
 const reconnecting = computed(() => mode.value === "reconnecting");
 const title = computed(() => model.state?.scenario.title ?? "");
 
 const projection = computed(() => display.value === "projection");
 // Present while the view gives a supplier, in every mode: it only reads.
+// @spec-link [[specification_ui_v04_screen_slots]]
 const suppliers = computed(() => hasSuppliers(model.state));
 // The title button's name, whether or not the game id line is shown.
 const titleName = computed(() => fill(g.titleName, { title: title.value, game: model.id }));
@@ -68,6 +68,7 @@ function toggleProjection(): void {
 // --- Leave game ----------------------------------------------------------------
 
 const leaving = ref(false);
+// @spec-link [[rule_leave_is_the_only_stop]]
 async function leave(): Promise<void> {
   if (leaving.value || reconnecting.value) return;
   leaving.value = true;
@@ -118,6 +119,7 @@ function onMenuKey(event: KeyboardEvent): void {
   }
 }
 
+// @spec-link [[specification_ui_v04_screen_slots]]
 function menuSuppliers(): void {
   closeMenu(false);
   screen.toggleDrawer("suppliers", viewButton.value);

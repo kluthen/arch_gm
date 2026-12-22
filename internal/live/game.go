@@ -1,18 +1,8 @@
 package live
 
-// @spec-link [[module_live_driver]]
 // @spec-link [[req_live_play]]
-// @spec-link [[rule_one_player_per_game]]
-// @spec-link [[rule_leave_is_the_only_stop]]
 // @spec-link [[rule_no_inactivity_timeout]]
-// @spec-link [[rule_unjoined_game_takes_no_action]]
-// @spec-link [[rule_speed_ladder]]
-// @spec-link [[rule_run_until_bound]]
-// @spec-link [[rule_slow_machine_never_catches_up]]
 // @spec-link [[rule_requests_applied_between_batches]]
-// @spec-link [[rule_firing_alert_drops_speed_to_x1]]
-// @spec-link [[specification_offer_speed_wait_and_strides]]
-// @spec-link [[rule_offer_drops_speed_to_x1]]
 
 import (
 	"encoding/json"
@@ -102,6 +92,7 @@ func (g *Game) tickAt(t time.Time) int64 {
 
 // do runs f on the game's goroutine, between two batches, and waits for
 // it.
+// @spec-link [[module_live_driver]]
 func (g *Game) do(f func()) error {
 	ran := make(chan struct{})
 	select {
@@ -128,6 +119,7 @@ type Closer interface {
 // requests that arrived meanwhile, then a sleep to hold the speed, cut
 // short by a request. Once it quits (a shutdown, a deletion) it serves no
 // further request and closes its observers.
+// @spec-link [[module_live_driver]]
 func (g *Game) loop() {
 	defer close(g.done)
 	defer func() {
@@ -222,6 +214,11 @@ func (g *Game) sleep() (time.Duration, bool) {
 // early after the tick at which an alert fires (the speed drops to x1),
 // the game ends, or a run-until bound is reached (back to x1). It stops at
 // every daily checkpoint to write the save and its snapshot.
+// @spec-link [[rule_run_until_bound]]
+// @spec-link [[rule_slow_machine_never_catches_up]]
+// @spec-link [[rule_firing_alert_drops_speed_to_x1]]
+// @spec-link [[specification_offer_speed_wait_and_strides]]
+// @spec-link [[rule_offer_drops_speed_to_x1]]
 func (g *Game) batch() {
 	if g.status != Running {
 		return
@@ -374,6 +371,7 @@ func (g *Game) gameEnded() error {
 }
 
 // notJoined is the not_joined error.
+// @spec-link [[rule_unjoined_game_takes_no_action]]
 func notJoined(what string) error {
 	return &session.Error{Code: CodeNotJoined, Message: what + ": nobody has joined the game"}
 }
@@ -424,6 +422,7 @@ func (g *Game) Join() error {
 }
 
 // join is Join on the game's goroutine.
+// @spec-link [[rule_one_player_per_game]]
 func (g *Game) join() error {
 	switch g.status {
 	case Ended:
@@ -463,6 +462,7 @@ func (g *Game) Leave() error {
 }
 
 // leave stops a running game for reason, and ends its lease.
+// @spec-link [[rule_leave_is_the_only_stop]]
 func (g *Game) leave(reason Reason) {
 	g.status = Stopped
 	g.lease = nil
@@ -496,6 +496,8 @@ func (g *Game) remove() {
 // SetSpeed sets a running game's speed. While an alert is firing and
 // unacknowledged, any speed but x1 is refused with speed_held, listing the
 // alerts that hold it.
+// @spec-link [[rule_speed_ladder]]
+// @spec-link [[rule_run_until_bound]]
 func (g *Game) SetSpeed(sp Speed) error {
 	if !sp.valid() {
 		return &session.Error{Code: CodeInvalidSpeed, Path: "speed",
@@ -543,6 +545,7 @@ func (g *Game) SetSpeed(sp Speed) error {
 // holding lists the rules whose alert is firing and unacknowledged, but
 // for those with an acknowledgement or a deletion accepted for the tick
 // the game is at: those hold the speed.
+// @spec-link [[rule_firing_alert_drops_speed_to_x1]]
 func (g *Game) holding() []string {
 	if g.releasedAt != g.s.Tick() {
 		clear(g.released)
@@ -567,6 +570,7 @@ func (g *Game) release(rule string) {
 
 // submit runs a player submission on a running game, and writes the save
 // once it is accepted.
+// @spec-link [[rule_unjoined_game_takes_no_action]]
 func (g *Game) submit(what string, f func() (int64, error)) (int64, error) {
 	var tick int64
 	var err error

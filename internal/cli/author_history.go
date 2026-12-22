@@ -1,7 +1,5 @@
 package cli
 
-// @spec-link [[api_author_commands]]
-
 import (
 	"fmt"
 	"io"
@@ -11,6 +9,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
+// @spec-link [[api_author_commands]]
 var authorHistoryCommand = command{
 	group:   "author",
 	name:    "history",
@@ -21,6 +20,7 @@ var authorHistoryCommand = command{
 
 // runAuthorHistory prints the samples whose minute starts in [--from,
 // --to): by default from the game's start to the instant it is at.
+// @spec-link [[api_author_commands]]
 func runAuthorHistory(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	fromText := fs.String("from", "", "the first instant, RFC 3339 UTC (default: the game's start)")

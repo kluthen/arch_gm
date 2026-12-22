@@ -7,8 +7,6 @@
 // is. A cell's value is text the Formats already wrote; null is "⊘ no
 // data", never a zero. A cell slot takes what text cannot (a chip, a
 // term, buttons). Its accessible name is its caption, or its label.
-// @spec-link [[rule_no_data_never_looks_like_zero]]
-// @spec-link [[rule_ui_accessibility]]
 
 export interface DataColumn {
   readonly key: string;
@@ -48,10 +46,13 @@ defineProps<{
   rowHeader?: string;
 }>();
 
+// @spec-link [[rule_no_data_never_looks_like_zero]]
 const text = (value: string | number | null | undefined) =>
   value === null ? messages.data.noData : (value ?? "");
 </script>
 
+<!-- @spec-link [[rule_no_data_never_looks_like_zero]] -->
+<!-- @spec-link [[rule_ui_accessibility]] -->
 <template>
   <table class="data-table" :aria-label="caption || $slots.caption ? undefined : label">
     <caption v-if="caption || $slots.caption">

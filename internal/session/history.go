@@ -1,9 +1,6 @@
 package session
 
-// @spec-link [[api_session]]
 // @spec-link [[req_session_operations]]
-// @spec-link [[rule_business_observables_history]]
-// @spec-link [[specification_segment_activation]]
 
 import (
 	"fmt"
@@ -52,6 +49,7 @@ type histories struct {
 // observables included while it is not active, so that the list is fixed
 // for the session (specification_segment_activation); start is the
 // scenario's start, tick 0's instant.
+// @spec-link [[specification_segment_activation]]
 func newHistories(g *sim.Game, start time.Time) *histories {
 	h := &histories{start: start, size: HistoryMinutes, last: -1}
 	for i, o := range g.Observables() {
@@ -69,6 +67,7 @@ func newHistories(g *sim.Game, start time.Time) *histories {
 // sample records each observable's value when the game is at the end of a
 // minute it has not sampled yet: the game's tick a multiple of 60, the
 // start lying on a whole minute.
+// @spec-link [[api_session]]
 func (h *histories) sample(g *sim.Game) {
 	t := g.Tick()
 	if t == 0 || t%60 != 0 || t == h.last {
@@ -92,6 +91,7 @@ func (h *histories) sample(g *sim.Game) {
 
 // viewValue is observable i's value as the player view holds it now: no
 // data while it is outside the view, its segment not active.
+// @spec-link [[specification_segment_activation]]
 func viewValue(g *sim.Game, i int) sim.Value {
 	if !g.InPlayerView(i) {
 		return sim.Value{}
@@ -102,6 +102,8 @@ func viewValue(g *sim.Game, i int) sim.Value {
 // History is the series of an observable of the player view now, the
 // samples whose minute starts in [from, to), in either view; any other
 // observable is refused with unknown_observable.
+// @spec-link [[api_session]]
+// @spec-link [[rule_business_observables_history]]
 func (s *Session) History(v view.View, observable string, from, to time.Time) (Series, error) {
 	h := s.hist
 	k := -1

@@ -6,13 +6,6 @@
 // their last test and never a usability, and New policy… and Edit… only
 // where the listing offers set_policy; nothing at all in a game without
 // backups.
-// @test-link [[specification_v05_durability_view]]
-// @test-link [[specification_ui_v05_durability_slices]]
-// @test-link [[rule_backup_policy]]
-// @test-link [[rule_ui_offers_exactly_the_listing]]
-// @test-link [[rule_unavailable_actions_absent]]
-// @test-link [[rule_ui_holds_no_rule]]
-// @test-link [[rule_on_screen_definitions_from_lexicon]]
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { computed, defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -78,6 +71,7 @@ const line = (w: VueWrapper, policy: string, name: string) =>
   w.find(`[data-policy="${policy}"] [data-line="${name}"]`);
 
 describe("the backups part's words", () => {
+  // @test-link [[rule_ui_holds_no_rule]]
   it("words a duration as the server measured it, a data size as it sent it", () => {
     expect(duration(86400)).toBe("1 d");
     expect(duration(3900)).toBe("1 h 5 min");
@@ -100,6 +94,7 @@ describe("the backups part's words", () => {
 });
 
 describe("the backups part", () => {
+  // @test-link [[rule_backup_policy]]
   it("shows a box's own policies, in the state's order, and the policies of no other box", () => {
     const { screen } = screenFor();
     expect(rows(mountPart(screen, "db"))).toEqual(["ledger-full", "ledger-incr", "ledger-pitr"]);
@@ -107,6 +102,7 @@ describe("the backups part", () => {
     expect(rows(mountPart(screen, "app"))).toEqual(["app-img"]);
   });
 
+  // @test-link [[rule_backup_policy]]
   it("composes each summary from the policy's settings", () => {
     const { screen, model } = screenFor();
     const w = mountPart(screen, "db");
@@ -128,6 +124,7 @@ describe("the backups part", () => {
     );
   });
 
+  // @test-link [[rule_on_screen_definitions_from_lexicon]]
   it("shows the tier lines of the data here, with the tier's definition once", () => {
     const { screen } = screenFor();
     const w = mountPart(screen, "db");
@@ -152,6 +149,7 @@ describe("the backups part", () => {
     );
   });
 
+  // @test-link [[rule_ui_holds_no_rule]]
   it("says a continuous policy's window has not started when the state sends none", () => {
     const { screen } = screenFor((s) => {
       delete s.durability!.policies.find((p) => p.id === "ledger-pitr")!.window;
@@ -161,6 +159,8 @@ describe("the backups part", () => {
     );
   });
 
+  // @test-link [[specification_v05_durability_view]]
+  // @test-link [[rule_ui_holds_no_rule]]
   it("shows a window as sent, a failed run in words, and a run in progress with the server's share", () => {
     const { screen } = screenFor((s) => {
       const d = s.durability!;
@@ -220,6 +220,7 @@ describe("the backups part", () => {
     expect(w.find(".glyph").exists()).toBe(false);
   });
 
+  // @test-link [[specification_v05_durability_view]]
   it("lists a policy's copies with the outcome of their last test, never a usability", async () => {
     const { screen } = screenFor();
     const w = mountPart(screen, "db");
@@ -237,6 +238,9 @@ describe("the backups part", () => {
     expect(w.text()).not.toMatch(/usable|unusable|corrupt|OK/);
   });
 
+  // @test-link [[specification_ui_v05_durability_slices]]
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
+  // @test-link [[rule_unavailable_actions_absent]]
   it("offers New policy… and Edit… exactly when the listing offers set_policy", async () => {
     const { screen } = screenFor();
     const w = mountPart(screen, "db");
@@ -270,6 +274,7 @@ describe("the backups part", () => {
     );
   });
 
+  // @test-link [[rule_backup_policy]]
   it("keeps a deleted policy's copies in a row of its own, with no buttons", () => {
     const { screen } = screenFor((s) => {
       s.durability!.policies = s.durability!.policies.filter((p) => p.id !== "ledger-full");
@@ -319,6 +324,7 @@ describe("the backups part", () => {
 describe("the rows' marks and the policy limit", () => {
   const pitr = (state: State) => state.durability!.policies.find((x) => x.id === "ledger-pitr")!;
 
+  // @test-link [[specification_ui_v05_durability_slices]]
   it("shows the continuous row's chip from the state's shipping, stopped to caught up", async () => {
     const { screen, model } = screenFor((s) => void (pitr(s).shipping = "shipping"));
     const w = mountPart(screen, "db");
@@ -339,6 +345,7 @@ describe("the rows' marks and the policy limit", () => {
     expect(line(w, "ledger-pitr", "shipping-stopped").exists()).toBe(false);
   });
 
+  // @test-link [[specification_v05_durability_view]]
   it("marks every policy the state marks broken, and none else", async () => {
     const { screen, model } = screenFor((s) => {
       for (const x of s.durability!.policies)
@@ -363,6 +370,8 @@ describe("the rows' marks and the policy limit", () => {
     expect(w.find(".policy-broken").exists()).toBe(false);
   });
 
+  // @test-link [[specification_ui_v05_durability_slices]]
+  // @test-link [[rule_ui_offers_exactly_the_listing]]
   it("makes New policy… inert with its reason at the cap, Edit… staying", async () => {
     const { screen, model } = screenFor();
     const w = mountPart(screen, "db");

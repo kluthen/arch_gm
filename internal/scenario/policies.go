@@ -1,13 +1,5 @@
 package scenario
 
-// @spec-link [[specification_scenario_policies]]
-// @spec-link [[rule_backup_policy]]
-// @spec-link [[rule_policy_kinds]]
-// @spec-link [[rule_policy_targets]]
-// @spec-link [[rule_retention_and_lock]]
-// @spec-link [[rule_dump_or_image_method]]
-// @spec-link [[rule_what_a_backup_holds]]
-
 import (
 	"fmt"
 	"slices"
@@ -19,6 +11,7 @@ import (
 // Policy is a backup policy of the starting state (MS v0.5 §13): its id,
 // its checked block as the policies list writes it (id, settings with
 // their defaults filled, copies), and the copies it has at the start.
+// @spec-link [[rule_backup_policy]]
 type Policy struct {
 	ID     string
 	Block  registry.Block
@@ -102,6 +95,7 @@ func problem(field, code, format string, args ...any) *PolicyProblem {
 
 // what checks what the policy protects, and gives its source box (−1 for
 // another policy's copies) and its prefix.
+// @spec-link [[rule_what_a_backup_holds]]
 func (w policyWorld) what(id string, p registry.PolicySettings) (int, string, *PolicyProblem) {
 	f := registry.PolicyWhat
 	prefix, ref, ok := registry.SplitRef(p.What, registry.WhatData, registry.WhatImage, registry.WhatCopies)
@@ -138,6 +132,7 @@ func (w policyWorld) what(id string, p registry.PolicySettings) (int, string, *P
 // kind checks the kind against what is protected: an image or copies are
 // full; a continuous policy needs a full or incremental policy on the same
 // data before it.
+// @spec-link [[rule_policy_kinds]]
 func (w policyWorld) kind(id string, p registry.PolicySettings, what string) *PolicyProblem {
 	f := registry.PolicyKind
 	switch {
@@ -156,6 +151,7 @@ func (w policyWorld) kind(id string, p registry.PolicySettings, what string) *Po
 }
 
 // schedule checks full_every, method, every and at.
+// @spec-link [[rule_dump_or_image_method]]
 func (w policyWorld) schedule(p registry.PolicySettings, what string) *PolicyProblem {
 	incremental, continuous := p.Kind == registry.PolicyIncremental, p.Kind == registry.PolicyContinuous
 	switch {
@@ -177,6 +173,7 @@ func (w policyWorld) schedule(p registry.PolicySettings, what string) *PolicyPro
 
 // where checks the targets: distinct, each an object storage box, a
 // database box, the source's own box or removable.<box> on a site box.
+// @spec-link [[rule_policy_targets]]
 func (w policyWorld) where(p registry.PolicySettings, src int) *PolicyProblem {
 	if p.Kind == registry.PolicyContinuous && len(p.Where) > 1 {
 		return problem(registry.PolicyWhere, CodeBadValue, "a continuous policy ships to one target, not %d", len(p.Where))
@@ -208,6 +205,7 @@ func (w policyWorld) where(p registry.PolicySettings, src int) *PolicyProblem {
 }
 
 // extras checks the object lock, testing and carrying.
+// @spec-link [[rule_retention_and_lock]]
 func (w policyWorld) extras(p registry.PolicySettings, src int) *PolicyProblem {
 	removable, stores := false, false
 	for _, t := range p.Where {
@@ -275,6 +273,7 @@ func (w policyWorld) profile(i int) registry.Profile {
 
 // hasImage tells whether box i's kind has an image: its parameters have
 // image_gb.
+// @spec-link [[rule_what_a_backup_holds]]
 func (w policyWorld) hasImage(i int) bool {
 	_, ok := w.s.Architecture.Boxes[i].Params[registry.ImageGB]
 	return ok
@@ -293,6 +292,7 @@ func sortedIDs[T any](m map[string]T) []string {
 // reserved, each one's settings, and its starting copies before the start,
 // within the retention and at one of its targets. Their number is a cap,
 // checked with the others (caps).
+// @spec-link [[specification_scenario_policies]]
 func (c *semantics) policies() {
 	ps := c.s.Policies
 	var ids, paths []string

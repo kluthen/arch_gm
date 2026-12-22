@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
 # @test-link [[req_game_image]]
-# @test-link [[specification_game_image]]
-# @test-link [[rule_whole_game_checks_by_hand]]
 # @test-link [[rule_server_writes_saves]]
 # @test-link [[rule_server_reloads_unfinished_games]]
 # @test-link [[rule_omniscient_view_author_only]]
-# @test-link [[specification_whole_game_ui_step]]
 # make image-check: the game image's whole-game check (MS §5.7, §17.1;
 # v0.2 MS §11.4, §12).
 #
@@ -86,6 +83,8 @@ free_port() {
 # start: a new container of the image on the volume, published on a free
 # loopback port with that port as its public address; sets cid and
 # ARCHGM_SERVER, and waits until the server answers.
+# @test-link [[specification_game_image]]
+# @test-link [[specification_whole_game_ui_step]]
 start() {
 	local port mount=()
 	port=$(free_port) || fail "no free loopback port"
@@ -188,6 +187,8 @@ grep -q "$game" <<<"$list" || fail "the new container does not hold $game"
 "$archgm" game state || fail "game state"
 docker stop "$cid" >/dev/null || fail "docker stop"
 
+# @test-link [[rule_whole_game_checks_by_hand]]
+# @test-link [[specification_whole_game_ui_step]]
 report() { [ -z "${IMAGE_CHECK_REPORT:-}" ] || echo "$1 $2" >>"$IMAGE_CHECK_REPORT"; }
 
 ui_failed=()

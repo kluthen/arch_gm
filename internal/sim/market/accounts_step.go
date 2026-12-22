@@ -1,11 +1,6 @@
 package market
 
 // @spec-link [[specification_sim_market_front]]
-// @spec-link [[specification_contract_account_state]]
-// @spec-link [[specification_contract_renewal_step]]
-// @spec-link [[rule_renewal_after_end_pending]]
-// @spec-link [[rule_renewal_by_draw]]
-// @spec-link [[specification_segment_activation]]
 // @spec-link [[req_contract_segments]]
 
 import (
@@ -25,6 +20,7 @@ import (
 // figures hands contract segment i the customers, users and MRR of its
 // accounts: the active ones, those whose first term has started. A segment
 // not active has none. It returns the customers and the MRR.
+// @spec-link [[specification_contract_account_state]]
 func (acs *accounts) figures(i int) (int64, money.Amount) {
 	c := acs.contracts[i]
 	var n, users int64
@@ -61,6 +57,7 @@ func (acs *accounts) isContract(i int) bool { return acs.contracts[i] != nil }
 // satisfaction, to every active account's R_term of segment i when it had
 // traffic in the minute: the satisfaction stage's last step, after the
 // satisfaction model has run.
+// @spec-link [[specification_contract_account_state]]
 func (acs *accounts) accumulateTerms(i int, in customers.MinuteInputs) {
 	c := acs.contracts[i]
 	if c == nil {
@@ -130,6 +127,7 @@ func (acs *accounts) appendDecided(dst []registry.ObjectiveRenewal) []registry.O
 // ActivateSegment starts, for contract segment i activated at tick, every
 // account's first term at the next 00:00 UTC: the accounts' part of an
 // activation.
+// @spec-link [[specification_segment_activation]]
 func (acs *accounts) activateSegment(i int, tick int64) {
 	first := acs.nextMidnight(tick)
 	for n := range acs.contracts[i].accounts {
@@ -142,6 +140,7 @@ func (acs *accounts) activateSegment(i int, tick int64) {
 // offer's event and the effect's index, its first term starting at the
 // next 00:00 UTC after tick tick; until then it counts in nothing
 // (specification_offer_effects_registry).
+// @spec-link [[specification_segment_activation]]
 func (acs *accounts) addAccount(i int, a registry.Account, event, effect, tick int64) {
 	s := acs.segs.seg(i)
 	c := acs.contracts[i]
@@ -162,6 +161,7 @@ func (acs *accounts) addAccount(i int, a registry.Account, event, effect, tick i
 // issue of an active account of an active contract segment, within the
 // game; −1 for none.
 // It is derived from the state, never encoded.
+// @spec-link [[specification_contract_renewal_step]]
 func (acs *accounts) planContract() {
 	acs.nextContract = -1
 	next := func(t int64) {
@@ -199,6 +199,7 @@ func (acs *accounts) planContract() {
 // invoices of its current term whose issue instant has come, a renewed
 // account's first among them. A renewal is decided only on a tick before
 // the end tick, from the R the last minute's end left.
+// @spec-link [[specification_contract_renewal_step]]
 func (acs *accounts) contractStep(t int64) {
 	for i, c := range acs.contracts {
 		if c == nil || !acs.segs.seg(i).Active() {
@@ -233,6 +234,7 @@ func (acs *accounts) contractStep(t int64) {
 // firstTermStarts starts a brought account's first term: it counts from
 // now, once in the segment's won and won_offer
 // (specification_offer_effects_registry).
+// @spec-link [[specification_segment_activation]]
 func (acs *accounts) firstTermStarts(i int, a *account) {
 	a.waiting = false
 	acs.segs.seg(i).Won++
@@ -242,6 +244,7 @@ func (acs *accounts) firstTermStarts(i int, a *account) {
 
 // rBarAndP are what the account's renewal reads now: R̄ from its R_term and
 // the segment's R, and p from R̄.
+// @spec-link [[rule_renewal_by_draw]]
 func (acs *accounts) rBarAndP(i int, a *account) (rBar, p float64) {
 	r := acs.segs.seg(i).Remembered
 	rBar = customers.RBar(a.term.Mean(r), r)
@@ -267,6 +270,8 @@ func (acs *accounts) renewalUpcoming(i int, a *account, t int64) {
 // of its stream against p. Renewed, its term restarts at the renewal; lost,
 // it stays in the list with its tick and cause, and the segment's figures
 // drop it.
+// @spec-link [[specification_contract_renewal_step]]
+// @spec-link [[rule_renewal_by_draw]]
 func (acs *accounts) renew(i, k int, a *account, t int64) {
 	s := acs.segs.seg(i)
 	rBar, p := acs.rBarAndP(i, a)
@@ -403,6 +408,7 @@ type AccountOutcome struct {
 // the game; pending when its renewal_upcoming was given and its renewal not
 // decided; in_term otherwise. At the end, a pending account's renewal is
 // at or after the end.
+// @spec-link [[rule_renewal_after_end_pending]]
 func (acs *accounts) outcomes() []AccountOutcome {
 	var out []AccountOutcome
 	for i, c := range acs.contracts {

@@ -1,8 +1,6 @@
 package content
 
-// @spec-link [[rule_objective_survive]]
 // @spec-link [[rule_objective_on_or_during]]
-// @spec-link [[api_registry_entry_interfaces]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/money"
@@ -14,14 +12,19 @@ import (
 type survive struct{}
 
 // Modes: the whole game, fixed.
+// @spec-link [[rule_objective_survive]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (survive) Modes() registry.ObjectiveModes {
 	return registry.ObjectiveModes{Default: registry.ModeWholeGame}
 }
 
 // CashFloor: survive is judged on bankruptcy, not on a floor of its own.
+// @spec-link [[api_registry_entry_interfaces]]
 func (survive) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
 
 // Holds: not bankrupt.
+// @spec-link [[rule_objective_survive]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (survive) Holds(in registry.ObjectiveInputs, _ registry.Block) bool { return !in.Bankrupt }
 
 func surviveEntry() registry.Entry[registry.Objective] {

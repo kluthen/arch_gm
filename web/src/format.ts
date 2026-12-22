@@ -2,8 +2,6 @@
 // instant, a speed or a count becomes text. An amount stays the server's
 // decimal string: it is written, never computed.
 // @spec-link [[entity_ui_game_store]]
-// @spec-link [[rule_ui_holds_no_rule]]
-// @spec-link [[specification_ui_v03_formats]]
 import { fill, messages } from "./messages";
 import { DAY_SECONDS, dayParts } from "./time";
 
@@ -43,6 +41,7 @@ export function fieldValues(instant: string): { date: string; time: string } {
 }
 
 /** Date: "Mon 2027-02-15". */
+// @spec-link [[specification_ui_v03_formats]]
 export function gameDate(instant: string): string {
   const p = parts(instant);
   return `${p.weekday} ${p.date}`;
@@ -127,6 +126,7 @@ export function currencySymbol(currency: string): string {
  * is rewritten, never computed: decimals past the second are kept when
  * they are not zeros.
  */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function amount(decimal: string, currency: string): string {
   const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(decimal);
   if (m === null) throw new RangeError(`not a decimal amount: ${decimal}`);
@@ -139,6 +139,7 @@ export function amount(decimal: string, currency: string): string {
  * Signed amount: "+" for money in, "−" for money out, from the decimal
  * string's own sign: "+$490.00", "−$600.00"; a zero has no sign.
  */
+// @spec-link [[specification_ui_v03_formats]]
 export function signedAmount(decimal: string, currency: string): string {
   const written = amount(decimal, currency);
   if (written.startsWith("−") || isZeroAmount(decimal)) return written;
@@ -175,6 +176,7 @@ export function wholeNumber(n: number): string {
  * (presentation, MS §7.3), never written, summed or compared as a figure.
  * The amount itself is always shown as the server's string, by amount().
  */
+// @spec-link [[rule_ui_holds_no_rule]]
 export function decimalPosition(decimal: string): number {
   if (!/^-?\d+(?:\.\d+)?$/.test(decimal)) throw new RangeError(`not a decimal amount: ${decimal}`);
   return Number.parseFloat(decimal);
@@ -266,6 +268,8 @@ export function invoicingParts(
  * "14 min 05 s left", "42 s left", then "deadline reached". Display of two
  * server instants: it decides nothing.
  */
+// @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[specification_ui_v03_formats]]
 export function timeLeft(deadline: string, clock: string): string {
   const f = messages.formats;
   const ms = Date.parse(deadline) - Date.parse(clock);

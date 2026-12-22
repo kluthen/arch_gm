@@ -1,8 +1,5 @@
 package content
 
-// @spec-link [[rule_objective_account_renews]]
-// @spec-link [[api_registry_entry_interfaces]]
-
 import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -13,14 +10,19 @@ import (
 type accountRenews struct{}
 
 // Modes: the renewal, fixed.
+// @spec-link [[rule_objective_account_renews]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (accountRenews) Modes() registry.ObjectiveModes {
 	return registry.ObjectiveModes{Default: registry.ModeRenewal}
 }
 
 // CashFloor: account_renews is not judged on cash.
+// @spec-link [[api_registry_entry_interfaces]]
 func (accountRenews) CashFloor(registry.Block) (money.Amount, bool) { return 0, false }
 
 // Holds: its account's renewal decided at this tick renewed it.
+// @spec-link [[rule_objective_account_renews]]
+// @spec-link [[api_registry_entry_interfaces]]
 func (accountRenews) Holds(in registry.ObjectiveInputs, p registry.Block) bool {
 	seg, acc := value(p, "segment", registry.Identifier).Text, value(p, "account", registry.Identifier).Text
 	for _, r := range in.Renewals {

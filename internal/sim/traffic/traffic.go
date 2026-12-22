@@ -9,13 +9,6 @@ package traffic
 // the flow's working values (its place in the input, its gate's shared
 // success, its back-edge values) and the input and outputs themselves.
 //
-// @spec-link [[specification_sim_traffic_plan]]
-// @spec-link [[specification_sim_flow_marks]]
-// @spec-link [[specification_flow_call_classes_from_journeys]]
-// @spec-link [[specification_sim_class_index]]
-// @spec-link [[specification_state_gates_section]]
-// @spec-link [[specification_state_back_edges_section]]
-// @spec-link [[rule_journey_requires_another]]
 
 import (
 	"fmt"
@@ -115,6 +108,7 @@ type treeState struct {
 
 // Traffic is the flow's plan: the trees by group, their values, and the
 // flow's input and outputs laid out from them.
+// @spec-link [[specification_sim_traffic_plan]]
 type Traffic struct {
 	trees  []treeState
 	groups [][]Handle
@@ -206,6 +200,8 @@ func (t *Traffic) Add(g Group, c CallTree) Handle { return t.Insert(g, len(t.gro
 // success 1, its back-edge values 0. The tree keeps a copy of c's path,
 // each step's back edge marked on it from the layout kept at Build: the
 // source's path is never written.
+// @spec-link [[specification_sim_traffic_plan]]
+// @spec-link [[specification_state_back_edges_section]]
 func (t *Traffic) Insert(g Group, at int, c CallTree) Handle {
 	h := Handle(len(t.trees))
 	path := make([]PathStep, len(c.Path))
@@ -237,6 +233,7 @@ func (t *Traffic) Require(h, of Handle) {
 
 // Remove takes tree h out of its group, the others keeping their order; a
 // Handle already removed is a bug. Its back-edge slots are not reused.
+// @spec-link [[specification_sim_traffic_plan]]
 func (t *Traffic) Remove(h Handle) {
 	ts := &t.trees[h]
 	if ts.removed {
@@ -268,6 +265,7 @@ func (t *Traffic) NeedsLayout() bool { return t.stale }
 // place: without a requirement d itself; with one, d times the share its
 // required trees succeeded with the previous tick, through the chain. It
 // returns the demand blocked, 0 without a requirement.
+// @spec-link [[rule_journey_requires_another]]
 func (t *Traffic) Ask(h Handle, d float64) (blocked float64) {
 	ts := &t.trees[h]
 	if ts.requires < 0 {
@@ -281,6 +279,7 @@ func (t *Traffic) Ask(h Handle, d float64) (blocked float64) {
 
 // share is m_j for a tree requiring tree r: the product of the previous
 // tick's success of r and of every tree r requires, through the chain.
+// @spec-link [[rule_journey_requires_another]]
 func (t *Traffic) share(r Handle) float64 {
 	m := 1.0
 	for ; r >= 0; r = t.trees[r].requires {
@@ -348,6 +347,7 @@ func (t *Traffic) Reach(reached []bool) {
 // writing classes listed for the data's growth; each box's own fields are
 // read from the first tree crossing it that owns them. The classes are
 // new, so the next run marks them.
+// @spec-link [[specification_sim_flow_marks]]
 func (t *Traffic) Layout(reached []bool) {
 	t.stale, t.marks.stale = false, true
 	t.in.Boxes = t.in.Boxes[:0]
@@ -392,6 +392,7 @@ func (t *Traffic) Layout(reached []bool) {
 // appendPath appends a path's flow journey, of that Apdex threshold and
 // timeout, and its output to the input, each step a class with its costs,
 // the writing classes listed; it gives the journey's place.
+// @spec-link [[specification_flow_call_classes_from_journeys]]
 func (t *Traffic) appendPath(apdexT, timeout float64, path []PathStep) int {
 	out := len(t.in.Journeys)
 	fj := flow.Journey{ApdexT: apdexT, Timeout: timeout, Path: make([]flow.Class, len(path))}
@@ -408,6 +409,7 @@ func (t *Traffic) appendPath(apdexT, timeout float64, path []PathStep) int {
 }
 
 // class is a path step's flow class at its place n on the path.
+// @spec-link [[specification_flow_call_classes_from_journeys]]
 func (t *Traffic) class(st PathStep, n int) flow.Class {
 	c := flow.Class{Box: t.inBox[st.Box], CPU: st.CPU, Calls: st.Calls, Back: st.Back,
 		IOOps: st.IOOps, IOKB: st.IOKB, Writes: st.WritesKB > 0}
@@ -449,6 +451,7 @@ func (t *Traffic) Index() {
 // indexClasses lays out the class index: per box of the input, its
 // classes in the input's journey then step order, so every sum over a
 // box's classes adds as the flow's scan did.
+// @spec-link [[specification_sim_class_index]]
 func (t *Traffic) indexClasses() {
 	by := make([][]flow.ClassRef, len(t.in.Boxes))
 	for j := range t.in.Journeys {
@@ -469,6 +472,9 @@ func (t *Traffic) SetActivity(a float64) { t.in.Activity = a }
 // marks moved, then runs the flow over the input, each back-edge class
 // given its caller's admitted calls of the previous tick, then keeps this
 // tick's for the next, and each gate tree's success.
+// @spec-link [[specification_sim_flow_marks]]
+// @spec-link [[specification_state_gates_section]]
+// @spec-link [[specification_state_back_edges_section]]
 func (t *Traffic) Run() error {
 	t.fill()
 	t.mark()

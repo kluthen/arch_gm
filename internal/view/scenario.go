@@ -1,10 +1,6 @@
 package view
 
-// @spec-link [[rule_scenarios_listing]]
-// @spec-link [[specification_v03_view_documents]]
 // @spec-link [[rule_customer_count_objective_is_a_floor]]
-// @spec-link [[specification_v04_view_documents]]
-// @spec-link [[rule_segment_customers_at_start_shown]]
 
 import (
 	"time"
@@ -27,6 +23,7 @@ type ObjectiveSpec struct {
 // ScenarioObjectives are scenario sc's objectives in file order, indexed
 // from 0, their parameters written as the state document writes them,
 // each with its mode and its names as the state shows them.
+// @spec-link [[specification_v03_view_documents]]
 func ScenarioObjectives(sc *scenario.Scenario) []ObjectiveSpec {
 	out := make([]ObjectiveSpec, 0, len(sc.Objectives))
 	for i, o := range sc.Objectives {
@@ -38,6 +35,7 @@ func ScenarioObjectives(sc *scenario.Scenario) []ObjectiveSpec {
 
 // scenarioMode is a scenario objective's mode as modeOf gives it, read from
 // its resolved mode: a mode written in the file as written.
+// @spec-link [[specification_v03_view_documents]]
 func scenarioMode(o scenario.Objective) Mode {
 	if on, ok := o.Params[registry.ParamOn]; ok {
 		return Mode{On: registry.InstantText(on.Instant)}
@@ -86,6 +84,8 @@ type ListedSite struct {
 // ScenarioSites are scenario sc's sites in file order and the site the
 // player starts on (nil for elsewhere), so a briefing names the places the
 // game happens before a game exists; false without a hardware block.
+// @spec-link [[rule_scenarios_listing]]
+// @spec-link [[specification_v04_view_documents]]
 func ScenarioSites(sc *scenario.Scenario) ([]ListedSite, *string, bool) {
 	if sc.Hardware == nil {
 		return nil, nil, false
@@ -106,6 +106,8 @@ func ScenarioSites(sc *scenario.Scenario) ([]ListedSite, *string, bool) {
 // ScenarioSegments are scenario sc's segments active at the start, in file
 // order, and their accounts (MS v0.3 §11.1 item 1), so a briefing names
 // the segments and the accounts its objectives name before a game exists.
+// @spec-link [[rule_scenarios_listing]]
+// @spec-link [[rule_segment_customers_at_start_shown]]
 func ScenarioSegments(sc *scenario.Scenario) ([]ListedSegment, []ListedAccount) {
 	segments, accounts := []ListedSegment{}, []ListedAccount{}
 	for _, s := range sc.Customers.Segments {

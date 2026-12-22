@@ -6,10 +6,6 @@
 // monitored" with no history, and the Costs tab's object storage row.
 // Each screen is scanned with axe; the fixtures fail any test whose page
 // reports a Content-Security-Policy violation.
-// @test-link [[rule_disk_gauge_host_metric]]
-// @test-link [[rule_resize_offer_shows_disk_usage]]
-// @test-link [[rule_player_view_costs_block]]
-// @test-link [[rule_object_storage_kind]]
 import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -30,6 +26,8 @@ async function select(page: Page, id: string, label: string): Promise<void> {
 }
 
 test.describe("the Box tab's disk and data", () => {
+  // @test-link [[rule_disk_gauge_host_metric]]
+  // @test-link [[rule_resize_offer_shows_disk_usage]]
   test("a database shows CPU, MEM and DISK, its data by name and the disk in use", async ({
     page,
   }) => {
@@ -45,6 +43,8 @@ test.describe("the Box tab's disk and data", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_disk_gauge_host_metric]]
+  // @test-link [[rule_object_storage_kind]]
   test("a NAS shows DISK alone and cloud object storage is not monitored", async ({ page }) => {
     await start(page);
     await select(page, "nas-1", "Office NAS");
@@ -64,6 +64,7 @@ test.describe("the Box tab's disk and data", () => {
     await expectAccessible(page);
   });
 
+  // @test-link [[rule_player_view_costs_block]]
   test("the Costs tab words object storage's row per GB stored", async ({ page }) => {
     await start(page);
     await page.getByRole("tab", { name: "Costs" }).click();

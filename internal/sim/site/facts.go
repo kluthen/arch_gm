@@ -5,13 +5,12 @@ package site
 // happened, in order. The coordinator, in sim, takes the facts and hands each
 // to its receiver by its fixed table; this file holds the vocabulary alone.
 //
-// @spec-link [[specification_sim_site_facts]]
-// @spec-link [[specification_sim_site_api]]
 
 import "github.com/kluthen/arch_gm/internal/sim/notice"
 
 // FactKind is the kind of a fact: what a command of the site hardware did
 // that something above it must hear of.
+// @spec-link [[specification_sim_site_api]]
 type FactKind uint8
 
 const (
@@ -40,6 +39,8 @@ const (
 
 // Fact is one fact: its kind and the index it concerns, a box's (a part's
 // for a failure), with what its kind carries.
+// @spec-link [[specification_sim_site_facts]]
+// @spec-link [[specification_sim_site_api]]
 type Fact struct {
 	Kind FactKind
 	At   int
@@ -54,6 +55,7 @@ type Fact struct {
 }
 
 // NoticeFact is a notice as a fact carries it to the outbox.
+// @spec-link [[specification_sim_site_api]]
 type NoticeFact struct {
 	Kind   notice.Kind
 	Sev    notice.Severity
@@ -73,6 +75,7 @@ func noticeFactOf(kind notice.Kind, sev notice.Severity, text string, fields ...
 type factLog struct{ facts []Fact }
 
 // record appends facts, in order.
+// @spec-link [[specification_sim_site_facts]]
 func (l *factLog) record(f ...Fact) { l.facts = append(l.facts, f...) }
 
 // Facts are the facts the commands recorded and the coordinator has not yet
@@ -85,4 +88,5 @@ func (h *Hardware) Facts() []Fact {
 }
 
 // Forget drops the facts from n on, handed on, the slice kept for reuse.
+// @spec-link [[specification_sim_site_facts]]
 func (h *Hardware) Forget(n int) { h.log.facts = h.log.facts[:n] }

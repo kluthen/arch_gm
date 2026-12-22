@@ -1,15 +1,6 @@
 package site
 
-// @spec-link [[specification_spares_and_orders_state]]
-// @spec-link [[rule_order_part_action]]
-// @spec-link [[rule_swap_part_action]]
-// @spec-link [[specification_known_hardware_projection]]
-// @spec-link [[rule_install_part_action]]
-// @spec-link [[rule_hardware_notice_kinds]]
-// @spec-link [[rule_hardware_ledger_entry_kinds]]
-// @spec-link [[api_hardware_action_entries]]
 // @spec-link [[req_hardware_repairs]]
-// @spec-link [[specification_sim_site_front]]
 
 import (
 	"cmp"
@@ -83,6 +74,8 @@ type Delivery struct {
 // lines subscribed in play (specification_spares_and_orders_state), with the
 // player's swaps and installs of spares. It reads the shop, the parts, the
 // power, the player's place and the tickets.
+// @spec-link [[specification_spares_and_orders_state]]
+// @spec-link [[specification_sim_site_front]]
 type Orders struct {
 	shop    *Shop
 	parts   *Parts
@@ -110,6 +103,7 @@ type Orders struct {
 // newOrders makes the orders, reading the shop, the parts, the arrays, the
 // inventory, the power, the player's place and the tickets, and recording
 // facts in log.
+// @spec-link [[specification_sim_site_front]]
 func newOrders(shop *Shop, parts *Parts, arrays *Arrays, inv *Inventory, power *Power, player *Player, tickets *Tickets, log *factLog) *Orders {
 	return &Orders{shop: shop, parts: parts, arrays: arrays, inv: inv, power: power, player: player, tickets: tickets, log: log}
 }
@@ -172,6 +166,7 @@ func (o *Orders) Deliveries() []Delivery {
 // subscribed (its scenario model's for a line there at the start); a line
 // on a shared site, which the rent covers, and any part bought once pay
 // none.
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 func (o *Orders) PartFee(i int) (money.Amount, bool) {
 	if !o.shop.kindOf(o.parts.Kind(i)).Terms().Monthly {
 		return 0, false
@@ -261,6 +256,8 @@ func (o *Orders) placed(place registry.PartPlace, kind registry.TargetKind, targ
 
 // OrderPart places an order of count parts of the model for site k at tick
 // t, booked in the books, delivered after the shop's lead time.
+// @spec-link [[rule_order_part_action]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 func (o *Orders) OrderPart(k int, model string, count, t int64, b *books.Books) {
 	m, _ := o.shop.ModelIndex(model)
 	_, failures := b.Ledger().Purchase(t, model, o.shop.model(m).Label, o.shop.price(model), count)
@@ -271,6 +268,8 @@ func (o *Orders) OrderPart(k int, model string, count, t int64, b *books.Books) 
 // SwapPart replaces part i by a spare of the model from its site's shelf
 // at tick t, by the doer. Its facts: its box's equipment changed by the
 // player's swap (a boot it starts is the player's), then the notice.
+// @spec-link [[rule_swap_part_action]]
+// @spec-link [[api_hardware_action_entries]]
 func (o *Orders) SwapPart(i int, model, by string, t int64) {
 	o.takeSpare(o.power.TargetSite(registry.TargetPart, i), model)
 	o.arrays.ReplacePart(i, model, t, true)
@@ -281,6 +280,8 @@ func (o *Orders) SwapPart(i int, model, by string, t int64) {
 }
 
 // InstallSpare installs a spare of the model at tick t, by the doer.
+// @spec-link [[rule_install_part_action]]
+// @spec-link [[api_hardware_action_entries]]
 func (o *Orders) InstallSpare(place registry.PartPlace, at int, model, by string, t int64) {
 	k := at
 	if place == registry.PlaceBox {
@@ -305,6 +306,7 @@ func (o *Orders) InstallPart(id string, place registry.PartPlace, at int, model 
 }
 
 // SubscribeLine subscribes a line of the model at site k at tick t.
+// @spec-link [[rule_install_part_action]]
 func (o *Orders) SubscribeLine(k int, model string, t int64) {
 	m, _ := o.shop.ModelIndex(model)
 	o.lines = append(o.lines, subscription{site: k, model: m, fee: o.shop.price(model), at: t + o.shop.leadTime(model)})
@@ -343,6 +345,7 @@ func (o *Orders) NewPartID() string {
 
 // partNoticeFields are a notice's fields naming part i: the part and its
 // label, then more, then its box or its site.
+// @spec-link [[rule_hardware_notice_kinds]]
 func (o *Orders) partNoticeFields(i int, more ...notice.Field) []notice.Field {
 	fs := append([]notice.Field{{Name: "part", Value: o.parts.ID(i)}, {Name: "part_label", Value: o.parts.Label(i)}}, more...)
 	if place, at := o.parts.placeOf(i); place == registry.PlaceSite {
@@ -374,6 +377,7 @@ func (o *Orders) due(t int64, q []Instant) []Instant {
 // apply delivers what falls due at t: the orders, in placing order, each
 // onto its site's shelf with parts_delivered; then the lines, in
 // subscribing order, each installed by its provider with line_installed.
+// @spec-link [[specification_spares_and_orders_state]]
 func (o *Orders) apply(t int64) {
 	transit := o.transit[:0]
 	for _, d := range o.transit {
@@ -431,6 +435,7 @@ func (o *Orders) nextInstant() int64 {
 // project appends the spares, the orders in transit and the lines
 // subscribed to the known-state projection p, each list prefixed with its
 // length.
+// @spec-link [[specification_known_hardware_projection]]
 func (o *Orders) project(p []int64) []int64 {
 	for _, shelf := range o.spares {
 		p = append(p, shelf...)
@@ -451,6 +456,7 @@ func (o *Orders) project(p []int64) []int64 {
 // the orders in transit, length-prefixed, each its site, its model, its
 // count and its delivery tick; then the lines subscribed, length-prefixed,
 // each its site, its model, its fee and its installation tick.
+// @spec-link [[specification_spares_and_orders_state]]
 func (o *Orders) encode(e *codec.Encoder) {
 	for _, shelf := range o.spares {
 		for _, n := range shelf {

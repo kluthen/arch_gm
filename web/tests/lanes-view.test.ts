@@ -4,8 +4,6 @@
 // the strands and their dots, the panel's rows, showing one route at a
 // time on the map and in words, the lanes through a selected box, and
 // that no number of any lane's traffic reaches the view.
-// @test-link [[rule_dots_decorative_until_monitored]]
-// @test-link [[rule_lanes_exist_without_monitoring]]
 // @test-link [[specification_ui_v05_store_slices]]
 import { mount } from "@vue/test-utils";
 import { computed, defineComponent, h, nextTick, ref } from "vue";
@@ -247,6 +245,7 @@ describe("the Lanes view", () => {
     w.unmount();
   });
 
+  // @test-link [[rule_dots_decorative_until_monitored]]
   it("draws one strand per group on a line, with decorative dots in the group's colour", async () => {
     const { w } = await lanesView();
     const strands = w.findAll("g.lane-line");
@@ -269,6 +268,7 @@ describe("the Lanes view", () => {
     w.unmount();
   });
 
+  // @test-link [[rule_lanes_exist_without_monitoring]]
   it("lists the rows by traffic source, each with the not-monitored reading slot", async () => {
     const { w } = await lanesView();
     const captions = w.findAll(".lanes-group-caption").map((c) => c.text());
@@ -317,6 +317,7 @@ describe("the Lanes view", () => {
     w.unmount();
   });
 
+  // @test-link [[rule_lanes_exist_without_monitoring]]
   it("shows one route at a time, on the map and in words, and hides it again", async () => {
     const { w } = await lanesView();
     const row = w.findAll("li.lane-row")[2] as ReturnType<typeof w.findAll>[number];

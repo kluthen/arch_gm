@@ -1,16 +1,7 @@
 package view
 
-// @spec-link [[specification_v04_view_documents]]
 // @spec-link [[req_hardware_player_view]]
-// @spec-link [[rule_part_shows_its_model_facts]]
-// @spec-link [[rule_battery_ends_shown]]
-// @spec-link [[rule_pending_swap_shown]]
-// @spec-link [[rule_player_location]]
-// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
-// @spec-link [[rule_omniscient_box_cause]]
-// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 // @spec-link [[req_supplier_interface]]
-// @spec-link [[rule_failure_curve_disclosure]]
 
 import (
 	"fmt"
@@ -306,9 +297,11 @@ func newHardwareView(g *sim.Game, sc *scenario.Scenario, v View) *hardwareView {
 
 // knows tells whether the view gives site k's hardware state: always in
 // the omniscient view, where it is known in the player's.
+// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 func (h *hardwareView) knows(k int) bool { return h.omni || h.known[k] }
 
 // addHardware adds the hardware's keys to document d.
+// @spec-link [[specification_v04_view_documents]]
 func addHardware(d *Document, g *sim.Game, sc *scenario.Scenario, v View) {
 	h := newHardwareView(g, sc, v)
 	d.Sites, d.Player = h.sites(), h.player()
@@ -382,6 +375,8 @@ func (h *hardwareView) sites() []Site {
 	return out
 }
 
+// @spec-link [[rule_pending_swap_shown]]
+// @spec-link [[rule_player_location]]
 func (h *hardwareView) player() *PlayerPlace {
 	p := &PlayerPlace{Then: []Waiting{}}
 	sites := h.sc.Hardware.Sites
@@ -442,6 +437,7 @@ func (h *hardwareView) inventory() []Inventory {
 
 // siteInventory is site k's inventory before its parts, arrays and orders:
 // its power, when known, and the spares on its shelf.
+// @spec-link [[rule_battery_ends_shown]]
 func (h *hardwareView) siteInventory(k int) Inventory {
 	g, sc := h.g, h.sc
 	inv := Inventory{Site: sc.Hardware.Sites[k].ID, Parts: []Part{}, Arrays: []Array{}, Spares: []Spare{}, Orders: []Order{}}
@@ -464,6 +460,7 @@ func (h *hardwareView) siteInventory(k int) Inventory {
 
 // pendingParts are the actions waiting on the player's arrival, by the
 // part they act on; empty when the player is not travelling.
+// @spec-link [[rule_pending_swap_shown]]
 func (h *hardwareView) pendingParts() map[int]Pending {
 	pending := map[int]Pending{} // lookup only, never iterated
 	if h.loc.Dest >= 0 {
@@ -478,6 +475,8 @@ func (h *hardwareView) pendingParts() map[int]Pending {
 
 // part is part i as the inventory shows it, on site k and in box box (−1
 // for the site itself).
+// @spec-link [[rule_part_shows_its_model_facts]]
+// @spec-link [[rule_hardware_status_known_only_where_someone_looks]]
 func (h *hardwareView) part(i int, ps sim.PartStatus, k, box int) Part {
 	m := h.models[ps.Model]
 	p := Part{
@@ -516,6 +515,7 @@ func (h *hardwareView) part(i int, ps sim.PartStatus, k, box int) Part {
 // shopDoc is the shop: its models in the scenario's order, those marked
 // hidden left out of the player's; its sizes as the catalogue lists them,
 // each with its mark.
+// @spec-link [[rule_shop_lists_what_can_be_bought_now]]
 func (h *hardwareView) shopDoc(catalogue []Size) *Shop {
 	s := &Shop{Models: []ShopModel{}, Sizes: []ShopSize{}}
 	for _, m := range h.g.Shop() {
@@ -558,6 +558,7 @@ func (h *hardwareView) shopDoc(catalogue []Size) *Shop {
 
 // curve is the model's failure curve where the scenario discloses it,
 // nil otherwise.
+// @spec-link [[rule_failure_curve_disclosure]]
 func (h *hardwareView) curve(model string) *FailureCurve {
 	if !h.g.DisclosesFailureCurve() {
 		return nil
@@ -578,6 +579,7 @@ func (h *hardwareView) curve(model string) *FailureCurve {
 
 // serviceFees are the service fee rows of the costs block, and their
 // total.
+// @spec-link [[specification_v04_view_documents]]
 func serviceFees(g *sim.Game) ([]ServiceFee, money.Amount) {
 	out := []ServiceFee{}
 	var total money.Amount
@@ -589,6 +591,8 @@ func serviceFees(g *sim.Game) ([]ServiceFee, money.Amount) {
 }
 
 // omniscientHardware is what the omniscient view adds of the hardware.
+// @spec-link [[specification_v04_view_documents]]
+// @spec-link [[rule_omniscient_box_cause]]
 func omniscientHardware(g *sim.Game, sc *scenario.Scenario) *OmniscientHardware {
 	o := &OmniscientHardware{Parts: []PartTruth{}, Rebuilds: []RebuildDraw{}, Boxes: []BoxCause{}}
 	for _, p := range g.Parts() {
@@ -616,6 +620,7 @@ func omniscientHardware(g *sim.Game, sc *scenario.Scenario) *OmniscientHardware 
 }
 
 // kindFields are model m's kind's own fields.
+// @spec-link [[rule_part_shows_its_model_facts]]
 func kindFields(m *hardware.Model) KindFields {
 	var f KindFields
 	switch {

@@ -1,8 +1,5 @@
 package session
 
-// @spec-link [[specification_state_stream]]
-// @spec-link [[api_session]]
-
 import (
 	"cmp"
 	"slices"
@@ -30,12 +27,14 @@ type Observable struct {
 
 // Observables lists the observables view v holds, in the game's order
 // (view.Observables).
+// @spec-link [[api_session]]
 func (s *Session) Observables(v view.View) []Observable {
 	return s.observables(view.Observables(s.g, v), v)
 }
 
 // Streamed lists the observables a stream in view v names, in the game's
 // order (view.Streamed): a segment's not yet active included.
+// @spec-link [[specification_state_stream]]
 func (s *Session) Streamed(v view.View) []Observable {
 	return s.observables(view.Streamed(s.g, v), v)
 }
@@ -56,6 +55,7 @@ func (s *Session) Active(o Observable) bool { return s.g.InPlayerView(o.index) }
 // Read is observable o's value now, between two ticks, as a number in its
 // unit (money in micro-units), and false for no data: as the player
 // reads it, or the real value for an observable of the omniscient view.
+// @spec-link [[specification_state_stream]]
 func (s *Session) Read(o Observable) (float64, bool) {
 	v := s.g.Value(o.index)
 	if o.omni {
@@ -73,6 +73,7 @@ func (s *Session) Read(o Observable) (float64, bool) {
 // ActionLog is a copy of the accepted actions stamped at or after tick
 // since, alert actions included, in the order they were accepted: the
 // save's action log.
+// @spec-link [[api_session]]
 func (s *Session) ActionLog(since int64) []save.Action {
 	i, _ := slices.BinarySearchFunc(s.actions, since, func(a save.Action, t int64) int { return cmp.Compare(a.Tick, t) })
 	out := make([]save.Action, 0, len(s.actions)-i)

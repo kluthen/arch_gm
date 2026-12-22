@@ -15,7 +15,6 @@
 // then, after all of them, the labels layer (the tags), so no line is drawn
 // over a tag. The compact form draws no tag: the map key and the description say it.
 // Not interactive, not focusable; the map's description reads it.
-// @spec-link [[rule_dots_decorative_until_monitored]]
 import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { messages } from "../../messages";
 import { arrowPath, dotsOn, lineShape, roundedPath, tagPoint, type Point } from "./layout";
@@ -103,6 +102,7 @@ const tagBg = computed(() => ({
   height: tagBox.value.height,
 }));
 
+// @spec-link [[rule_dots_decorative_until_monitored]]
 const dots = computed(() =>
   dotsOn(geometry.value, props.dotGap, props.phase, props.fan, props.both === true).map((p) => ({
     cx: p.x,
@@ -111,6 +111,7 @@ const dots = computed(() =>
 );
 </script>
 
+<!-- @spec-link [[rule_dots_decorative_until_monitored]] -->
 <template>
   <g aria-hidden="true">
     <path

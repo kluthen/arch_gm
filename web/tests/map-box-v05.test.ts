@@ -1,8 +1,6 @@
 // A box's words for the kinds v0.5 adds (screens/game, Map: Kind tag; Size
 // line; Box accessible name): object storage in the cloud, a NAS on a site,
 // and the DISK gauge in a box's name.
-// @test-link [[specification_ui_map_layout_inputs]]
-// @test-link [[rule_disk_gauge_host_metric]]
 import { describe, expect, it } from "vitest";
 import {
   boxName,
@@ -16,6 +14,7 @@ import {
 } from "../src/components/map/Box.vue";
 import { uiMoreBoxes } from "./ui-more-boxes";
 
+// @test-link [[specification_ui_map_layout_inputs]]
 const none: BoxAlerts = { state: null, rules: [], metrics: {} };
 const box = (id: string): MapBox => {
   const found = uiMoreBoxes.boxes.find((b) => b.id === id);
@@ -53,6 +52,7 @@ describe("a box's accessible name", () => {
     );
   });
 
+  // @test-link [[rule_disk_gauge_host_metric]]
   it("names a NAS on its site, with its disk gauge", () => {
     const site = { where: "on The office", onSite: true, array: undefined };
     const name = boxName(

@@ -1,11 +1,6 @@
 // The briefing's in-game drawer (screens/briefing, In-game Drawer), its
 // customers part on the page and in the drawer (The Customers Part), and the
 // pages' Server unreachable schedule (flows/connection, Server Unreachable).
-// @test-link [[rule_ui_reads_player_view_only]]
-// @test-link [[rule_ui_shows_connection_loss]]
-// @test-link [[rule_objective_on_or_during]]
-// @test-link [[rule_ui_account_renews_words]]
-// @test-link [[specification_ui_v04_store_slices]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/api/types.gen";
@@ -60,6 +55,8 @@ afterEach(() => {
 });
 
 describe("the briefing drawer", () => {
+  // @test-link [[rule_ui_reads_player_view_only]]
+  // @test-link [[rule_ui_account_renews_words]]
   it("shows the game's scenario as the page does, the text as plain paragraphs", () => {
     const drawer = mount(BriefingDrawer, { props: { game: state, running: true } });
     expect(drawer.attributes()).toMatchObject({ role: "dialog", "aria-modal": "false" });
@@ -79,6 +76,8 @@ describe("the briefing drawer", () => {
     expect(drawer.text()).toContain("The game keeps running while you read.");
   });
 
+  // @test-link [[rule_ui_reads_player_view_only]]
+  // @test-link [[specification_ui_v04_store_slices]]
   it("shows the state's sites after the customers, with their local time, and the start place", () => {
     const game = {
       ...state,
@@ -169,6 +168,7 @@ describe("the pages' Server unreachable", () => {
     vi.useRealTimers();
   });
 
+  // @test-link [[rule_ui_shows_connection_loss]]
   it("tries on the connection flow's schedule until the server answers", async () => {
     vi.useFakeTimers();
     let answers = false;
@@ -311,6 +311,7 @@ describe("the briefing page's customers and objectives", () => {
     expect(section.findAll("li")[2]?.get(".data").text()).toBe("research");
   });
 
+  // @test-link [[rule_objective_on_or_during]]
   it("words the objectives with their period, accounts named from the listing", async () => {
     const w = await page(scenario);
     expect(w.findAll("ol li").map((li) => li.text())).toEqual([
@@ -346,6 +347,7 @@ describe("the briefing page's customers and objectives", () => {
     },
   ];
 
+  // @test-link [[specification_ui_v04_store_slices]]
   it("lists the sites after the customers, their facts, and where the player starts", async () => {
     const w = await page({ ...scenario, id: "ui-sites-a", sites, player_at: "office" });
     const headings = w.findAll("main h2").map((h) => h.text());

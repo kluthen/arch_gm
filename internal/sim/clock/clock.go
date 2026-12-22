@@ -4,10 +4,6 @@
 // the calendar and the standard library only.
 package clock
 
-// @spec-link [[specification_sim_clock]]
-// @spec-link [[rule_tick_is_one_game_second]]
-// @spec-link [[rule_real_utc_calendar]]
-
 import (
 	"fmt"
 	"time"
@@ -33,6 +29,8 @@ type Clock struct {
 
 // New checks the scenario's span: start and end on whole minutes, end
 // after start, at most MaxTicks ticks.
+// @spec-link [[specification_sim_clock]]
+// @spec-link [[rule_real_utc_calendar]]
 func New(start, end time.Time) (Clock, error) {
 	if start.Nanosecond() != 0 || start.Unix()%SecondsPerMinute != 0 {
 		return Clock{}, fmt.Errorf("sim: start %s is not on a whole minute", start.UTC().Format(time.RFC3339Nano))
@@ -54,11 +52,14 @@ func (c Clock) Start() int64 { return c.start }
 func (c Clock) EndTick() int64 { return c.endTick }
 
 // Instant is the start of tick t, start + t seconds, in UTC.
+// @spec-link [[specification_sim_clock]]
+// @spec-link [[rule_tick_is_one_game_second]]
 func (c Clock) Instant(t int64) time.Time {
 	return calendar.Instant(time.Unix(c.start, 0).UTC(), t)
 }
 
 // TicksTo is the tick whose start is at, rounded down to the second.
+// @spec-link [[specification_sim_clock]]
 func (c Clock) TicksTo(at time.Time) int64 {
 	return calendar.Tick(time.Unix(c.start, 0), at)
 }
@@ -76,6 +77,7 @@ func (c Clock) EndsDay(t int64) bool {
 
 // Seconds is a whole number of seconds; a fraction is a bug in a checked
 // scenario or an entry.
+// @spec-link [[specification_sim_clock]]
 func Seconds(d time.Duration) int64 {
 	if d < 0 || d%time.Second != 0 {
 		panic(fmt.Sprintf("sim: duration %s is not a whole, non-negative number of seconds", d))

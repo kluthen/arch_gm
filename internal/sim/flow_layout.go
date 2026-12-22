@@ -3,7 +3,6 @@ package sim
 // The coordinator's layout of the flow: the plan's trees from the segments'
 // journeys, the pushes' copies and the workloads', and the tick's one layout.
 //
-// @spec-link [[specification_flow_call_classes_from_journeys]]
 // @spec-link [[specification_segment_minute_integrals]]
 
 import (
@@ -47,6 +46,7 @@ func (g *Game) layoutStep() {
 // and the transfers' trees. It runs at the tick's layout step, and outside
 // a tick once when the game is built and once when a save is loaded,
 // before its outputs are read.
+// @spec-link [[specification_flow_call_classes_from_journeys]]
 func (g *Game) layoutFlow() {
 	reached := make([]bool, g.fleet.Count())
 	g.traffic.Reach(reached)

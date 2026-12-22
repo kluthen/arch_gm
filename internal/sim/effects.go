@@ -1,6 +1,5 @@
 package sim
 
-// @spec-link [[specification_offer_effects_registry]]
 // @spec-link [[req_offer_effects]]
 // @spec-link [[rule_availability_widened_by_offers]]
 // @spec-link [[rule_objectives_added_by_offers]]
@@ -16,6 +15,7 @@ import (
 
 // applyEffects applies accepted offer k's effects in order; derive, it
 // rebuilds only what no section holds.
+// @spec-link [[specification_offer_effects_registry]]
 func (g *Game) applyEffects(k int, derive bool) {
 	for i, ev := range g.marketView.Offers().Terms(k).Effects {
 		e, err := g.set.Effects.Lookup(ev.Kind)
@@ -42,6 +42,7 @@ const NoticeSegmentActivated NoticeKind = "segment_activated"
 const effectAddAccount = market.EffectAddAccount
 
 // startOfferPush starts the delayed push effect i of offer k.
+// @spec-link [[specification_offer_effects_registry]]
 func (g *Game) startOfferPush(k, i int) {
 	seg, p, _, ok := g.marketView.Offers().OfferPush(k, i)
 	if !ok {
