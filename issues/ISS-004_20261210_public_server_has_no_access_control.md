@@ -9,7 +9,7 @@
 **Affects:** `internal/httpapi/guards.go` (Host and Origin), `internal/httpapi/routes.go` (the route table; the only cap on games, `MaxGames`, at :132, for `--playtest`), `internal/cli/serve.go` (`--max-games` only with `--playtest`, :93-96), the server data directory (`/data`), the VPS deployment (`deploy/vps/`, local and ignored by git, https://arch.upsilon-hub.com)
 **Seen on:** VPS deployment of 6643905 (v0.3), 2026-12-10, behind the shared Caddy
 **Reported by:** found while coding (deploying v0.3 to the VPS)
-**Parallel to v0.6:** after a decision — hosting for more than one player is outside the roadmap until after v1.0 (C14), so the owner first says what is wanted: the proxy-side short term (basic auth, CPU and memory limits in `deploy/vps/`) touches nothing in the repository and can run any time; a game cap or per-visitor games would change `internal/httpapi/` (routes, guards, server), `internal/cli/serve.go`, `specs/api.md` and the atoms, and must not touch the session's monitoring and alert routes v0.6 will change
+**Parallel to v0.6:** no, dormant until the owner reopens deployment (the owner, 2026-12-22). Then: after a decision — hosting for more than one player is outside the roadmap until after v1.0 (C14), so the owner first says what is wanted: the proxy-side short term (basic auth, CPU and memory limits in `deploy/vps/`) touches nothing in the repository and can run any time; a game cap or per-visitor games would change `internal/httpapi/` (routes, guards, server), `internal/cli/serve.go`, `specs/api.md` and the atoms, and must not touch the session's monitoring and alert routes v0.6 will change
 
 ---
 
@@ -111,3 +111,4 @@ joined nor deleted by another.
 
 - **2026-12-10**: filed.
 - **2026-12-22**: triage: still real at main e2a43d36 (read in the code: no player, no cap outside `--playtest`); paths brought up to date. Parallel to v0.6 annotated: after a decision.
+- **2026-12-22**: the owner's word: dormant until deployment is reopened; the VPS stays as it is until v0.5.2 is tagged.
