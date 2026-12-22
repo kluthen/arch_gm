@@ -155,7 +155,8 @@ checkpoints; the state encoding and its list of optional sections; the
 validator's records; the final tick's failures; its own types (below); the
 phase order; `entryGame` and `effectGame`, the adapters of the
 registry's ports (`ports.go`, §7); and the entry points (`Step`, `StepOn`,
-`Queue`, `QueueAlert`, `Encode`, `Hash`, `TakeNotices`, the clock's reads).
+`Queue`, `QueueAlert`, `Encode`, `EncodeOutputs`, `Hash`, `TakeNotices`,
+`TakeAlertChanges`, `Checkpoints`, `Tick`, `Now`, `EndTick`, `Ended`).
 The reads of `session`, `view`, `avail`, `content` and `validate` are not
 declared on it: they are promoted from the join types and the packages'
 views (below). An effect
@@ -178,8 +179,9 @@ field; what is read from outside `sim` is on a small reads type over it
 `packageViews`, so callers read `Game` as before. These are no package's
 `View`, but the ownership table's `view` record holds them to the view rule
 (below). Each of the three is an owner marked split: its file reaches
-neither `Game` nor another owner's unexported field, so their state sections
-that read the game are in `conditions.go`.
+neither `Game` nor another owner's unexported field, so the registrations
+of their state sections, which take the game, are in `conditions.go` (the
+background events' in `state.go`).
 
 - `schedule` (`schedule.go`), a field: the events with their drawn ticks,
   outcomes and conditionals' progress, their state sections, the
@@ -201,7 +203,9 @@ that read the game are in `conditions.go`.
 
 **The join types** (chunk 30, spec D644, D646): two read-only types for the
 reads that join several owners or need the coordinator's own state, never
-made per tick. `playerReads` (`player_reads.go`), for `view`, `session`,
+made on a quiet tick (the coordinator itself calls a few: a hardware action's
+doer, an alert rule's condition check, a drawn failure's effect, the monthly
+batch's `ServiceFees`). `playerReads` (`player_reads.go`), for `view`, `session`,
 `avail` and `content`: the upcoming cash and the next cash check, the
 expense lines, the segments' statuses, the calls and their rates, a box's
 cause and its storage charge, the player's site, trip and doers, the spares,
@@ -233,13 +237,15 @@ objectives, the availability, the adapters, the joins). Those ten are
 **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Two embedded
-structs of `Game` (`internal/sim/subsystems.go`) still group fields:
+structs of `Game` (`internal/sim/subsystems.go`) group subsystems' fields:
 `durabilityState` holds the disks (`disk`), durability's front
 (`front`) and `boxlife` (§3.1, §3.3; D605, D608), each a package's
 type with its code in its package; the flow's working values are
 `traffic`'s, its `Traffic` a field of the embedded `flowPlan` with the
-`workloads` (§3.6), which the others reach through its handles. `Game`
-remains the type with the most methods.
+`workloads` (§3.6), which the others reach through its handles. A third,
+`stateEncoding` (`state.go`), holds the encoder and the optional sections the
+game has. `Game` declares 58 methods and 25 fields, over both limits (§8) by
+the owner's grant (spec D647).
 
 **The views** (chunk 26, spec D612, D630, D638, D643). Each package that
 holds state the coordinator reads has one type `View`, a value with no
@@ -264,7 +270,11 @@ step by step. The ownership check holds every type named `View` or ending in
 the three reads types), to it (`tools/quality/ownership/views.go`): no
 write, down every call in its package, and no state handed out; a call
 through an interface or a function value, and a value stored into an element
-or a field of a local, are its stated limits. A read that needs more than its
+or a field of a local, are its stated limits. Three reads pass by those
+limits with a map or a slice of the game's own inside the value they return,
+which callers only read: `ObjectiveTerms` (each objective's `Params`),
+`Offers` (each effect's `Params`) and the offers' `Terms` (the event's
+effects). A read that needs more than its
 package (`Value`, `OmniscientValue` and `TicketTerms`, which take the tick;
 `Offers`, which adds the effects' words; the site's joins) is on a join type.
 
@@ -442,7 +452,7 @@ and `DropIO`, `AddWritten` (the KB one writing class of the tick's flow
 wrote at a box, which `traffic` hands it class by class in the input's
 order), `GrowData`, `CloseStorageDay`, and `SetDataGB` (a restored
 copy's size); the rest is answers (`UsedGB`, `CapacityGB`, `Full`,
-`IORates`, `Gauge`, `DataIndex`, `DataGB`, and so on), `Input` among
+`IoRates`, `Gauge`, `DataIndex`, `DataGB`, and so on), `Input` among
 them: a box's disk figures set in a flow box its caller builds, never the
 flow's input itself. The
 two saved parts are free functions of the package (`EncodeIO`,
@@ -575,7 +585,7 @@ moves), never the running record (`specification_sim_restore_description`).
 What the restores and the choices ask of what they do not hold goes
 through one interface the restores declare (`restoreAsks`): the
 recovery's reads (`hasImage`, `downForRecovery`, `needsSwap`,
-`reinstallView`), a site box's console (`consoleAnswers`), and the writes
+`reinstallView`), a site box's console (`ConsoleAnswers`), and the writes
 `actionFailed`, `beginReinstall`, `enterRestoring`, `leaveRestoring`,
 `bootAfterRecovery` (the recovery's and the site's) and `cover`,
 `uncover`, `coverLosses`, `revealBroken` (the losses'); the front's
@@ -859,9 +869,8 @@ concrete pointers handed once at build (`MarkFrom`, the coordinator's
 `markFrom`, a function `New` calls after the site's reach, the disks and
 durability are built, not inside `traffic.Build`: whether a pointer is
 nil depends on all three), and each box's lost share, which durability
-tells it (`SetLost`). The interfaces `siteMarks` and `lifeMarks`, which
-pointed downward against design §2.4, and the coordinator's `siteReach`
-adapter are gone (spec D620). `Run` marks only when a
+tells it (`SetLost`), with no interface or adapter between (spec D620).
+`Run` marks only when a
 layout made new classes, a lost share moved, or either revision moved
 since it last marked; a quiet tick compares two numbers. No other code
 writes a class `Classes` returns.
@@ -895,8 +904,8 @@ market, traffic, market; `back_edges` is traffic, market, traffic,
 traffic). Marked done in the ownership table.
 
 `pathStep`, a call tree's step, is `traffic.PathStep` (its fields
-exported, `Back` set by traffic), and `callerBox`, the box a step is called
-from, `traffic.CallerBox`, which the marks, the workloads and the
+exported, `Back` set by traffic); `traffic.CallerBox` is the box a step is
+called from, which the marks, the workloads and the
 coordinator's site joins call; `traffic.StepCosts` gives a step its costs
 beyond CPU, for a journey's and a workload's alike. The layout (`Layout`,
 `NewLayout`, `HasCycle`) is in `layout.go`.
@@ -994,13 +1003,13 @@ hardware surface, a hardware action) is followed by the coordinator's
 order, and hands each to its receiver by the fixed table `routes`, the
 row chosen by `routeFact` from the fact alone (no access to the game or
 any subsystem's state): a box's change, power back and a reinstall's end
-to `boxlife`; an array's data lost to durability (`arrayLostData`); a
+to `boxlife`; an array's data lost to durability (`Front.ArrayLost`); a
 notice to the outbox; the player's arrival to the coordinator, which
 applies the waiting actions one by one, each through the player's entry
 for its kind; a failure to record to the validator's reads
 (`recordFailure`). What a receiver returns is a fact for the same table:
-"a restoring box changed" to durability (`settleRestoring`), "the swap
-booted the box" to the site hardware (`markPlayerBoot`). **The hand-on
+"a restoring box changed" to durability (`Front.SettleRecovery`), "the swap
+booted the box" to the site hardware (`Work.MarkPlayerBoot`). **The hand-on
 rule:** everything a receiver returns is handed on, in order, before the
 next fact is taken (an array lost while its box restores: the restore
 failed, then data lost). A receiver may run a command of its own (an
@@ -1023,8 +1032,8 @@ coordinator's `applyHardwareAction` (the site hardware, the books, the
 entry's `ApplyOn`; each command of the site hardware's followed by its
 facts handed on, §4; `rebuild_array`'s console checked by the site
 hardware itself (`site.Hardware.RebuildArray`), which returns its own
-reason, `unreachable` included, for an action that fails); a policy action to durability's front (`front.backupNow`) or
-the front's re-save (`front.resave`: the policies apply it, then the
+reason, `unreachable` included, for an action that fails); a policy action to durability's front (`Front.BackupNow`) or
+the front's re-save (`Front.Resave`: the policies apply it, then the
 losses end the revealed broken backups); a box action to its entry's `Apply` through
 `entryGame`.
 
@@ -1100,8 +1109,9 @@ an invalid one is ignored and the save replayed in full.
   - expandability (v0.7.2): one resolution point per kind at build, the
     resolved entry kept, the hardware kinds' table kept a table;
   - moving boxes (v0.7.1): a box's site is read through
-    `site.Hardware.Place` (`hw.siteOf` read nowhere else), except the
-    ledger's owned-box flag, read from the scenario at build; the flow's
+    `Hardware.Power().Place` (`Power`'s `siteOf` read nowhere else), except
+    whether a box is owned, read from the scenario: the ledger's flag, set
+    at build, and `view`'s costs; the flow's
     layout is recomputed by `layoutFlow` at the run phase's layout step,
     and the calls' reach marked again when the site's revision moved
     (§3.6); new state goes in an optional
