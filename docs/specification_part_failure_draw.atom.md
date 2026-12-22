@@ -26,7 +26,7 @@ A part's failure instant follows from its model's curve, its age and one seeded 
 - The arithmetic is the background timing's: float64 with the standard library's logarithm, under the engine's determinism rules; the walk is a pure function of u, the bands and the age.
 
 ## TECHNICAL INTERFACE
-internal/hardware/curve.go: the walk, (bands, age, u) to the time until failure or none; internal/hardware/curve_test.go: hand-worked instants; internal/sim/site/hardware.go: the draw at a generation's start, from internal/rng's stream.
+internal/hardware/curve.go: the walk, (bands, age, u) to the time until failure or none; internal/hardware/curve_test.go: hand-worked instants; internal/sim/site/parts.go: the draw at a generation's start, from internal/rng's stream.
 
 ## EXPECTATION
 - A disk aged across two bands and an internet line fail at their hand-worked instants.

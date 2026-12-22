@@ -26,7 +26,7 @@ A change of the equipment finishes before anything is told about it, so the hard
 - Facts are values, not callbacks: the same commands in the same state record the same facts in the same order.
 
 ## TECHNICAL INTERFACE
-internal/sim/site/facts.go (the fact type and its kinds, the reused slice); internal/sim/site/site_hardware.go (Facts and Replan on Hardware), hardware.go, power.go, rebuild.go, reach.go, tickets.go, orders.go, location.go, shop.go (the commands recording facts); internal/sim/facts.go (the coordinator's table of what each fact goes to and the table of what boxlife returns); internal/sim/boxlife.go answers site.Reacher; internal/sim/tick.go calls the coordinator's routing after a command.
+internal/sim/site/facts.go (the fact type and its kinds, the reused slice); internal/sim/site/facts.go (Facts on Hardware) and front.go (Replan on Hardware), parts.go, arrays.go, power.go, rebuild.go, reach.go, tickets.go, orders.go, location.go, shop.go (the commands recording facts); internal/sim/facts.go (the coordinator's table of what each fact goes to and the table of what boxlife returns); internal/sim/boxlife/boxlife.go answers site.Reacher; internal/sim/tick.go calls the coordinator's routing after a command.
 
 ## EXPECTATION
 - The site hardware imports and calls nothing above it; hwPorts does not exist.

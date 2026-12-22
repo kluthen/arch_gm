@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/importer"
@@ -12,6 +13,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 // declaring adds to declared the types declaring each exported name, t's and
@@ -230,4 +233,90 @@ func TestTheViewsOfARestoredGameReadItsState(t *testing.T) {
 			t.Errorf("%s: only %d reads compared", name, read)
 		}
 	}
+}
+
+// scribble overwrites every map and slice b reaches, its own last.
+func scribble(b registry.Block) {
+	for name, v := range b {
+		for i := range v.Items {
+			v.Items[i] = registry.Value{}
+		}
+		for _, x := range v.Blocks {
+			scribble(x)
+		}
+		scribble(v.Record)
+		if v.Objective != nil {
+			scribble(v.Objective.Params)
+			v.Objective.Kind = ""
+		}
+		for _, e := range v.Effects {
+			scribble(e.Params)
+		}
+		clear(v.Effects)
+		b[name] = registry.Value{}
+	}
+	if b != nil {
+		b["scribbled"] = registry.Value{}
+	}
+}
+
+// staysAfter fails when scribbling over what read gave changes what it gives
+// next, compared as JSON.
+func staysAfter[T any](t *testing.T, read func() T, scribble func(T)) {
+	t.Helper()
+	text := func(x T) string {
+		b, err := json.Marshal(x)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	got := read()
+	want := text(got)
+	scribble(got)
+	if now := text(read()); now != want {
+		t.Errorf("writing through the result changed the game:\n%s\nwant\n%s", now, want)
+	}
+}
+
+// acceptedEffectsGame is a game whose offer, with every effect, is accepted.
+func acceptedEffectsGame(t *testing.T) *Game {
+	t.Helper()
+	g := newGame(t, effectsSpec(allEffects), Options{})
+	stepTo(t, g, offerTick+1)
+	g.Queue(answer("accept_offer", "deal"))
+	stepTo(t, g, offerTick+2)
+	return g
+}
+
+// @test-link [[specification_sim_join_reads]]
+func TestTheObjectiveTermsHandOutNoneOfTheGame(t *testing.T) {
+	g := acceptedEffectsGame(t)
+	staysAfter(t, g.ObjectiveTerms, func(terms []ObjectiveTerms) {
+		for _, o := range terms {
+			scribble(o.Params)
+		}
+	})
+}
+
+// @test-link [[specification_sim_join_reads]]
+func TestTheOffersHandOutNoneOfTheGame(t *testing.T) {
+	g := acceptedEffectsGame(t)
+	staysAfter(t, g.Offers, func(offers []OfferInfo) {
+		for _, e := range offers[0].Effects {
+			scribble(e.Params)
+		}
+	})
+}
+
+// @test-link [[specification_sim_package_views]]
+func TestTheOfferTermsHandOutNoneOfTheGame(t *testing.T) {
+	g := acceptedEffectsGame(t)
+	read := func() registry.Offer { return g.marketView.Offers().Terms(0) }
+	staysAfter(t, read, func(o registry.Offer) {
+		for _, e := range o.Effects {
+			scribble(e.Params)
+		}
+		clear(o.Effects)
+	})
 }

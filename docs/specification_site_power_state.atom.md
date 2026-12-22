@@ -28,7 +28,7 @@ Power cuts, the UPS and network outages are state a site holds, applied at fixed
 - Power returning, a battery running out and an outage ending are hardware instants of the first kind (specification_hardware_instants_queue).
 
 ## TECHNICAL INTERFACE
-internal/sim/power.go: the sites' power and network state, CutPower and StartOutage, their instants and their part of the hardware section; internal/content/power_cut.go and network_outage.go: the event kinds.
+internal/sim/site/power.go: the sites' power and network state, CutPower and StartOutage, their instants and their part of the hardware section; internal/content/power_cut.go and network_outage.go: the event kinds.
 
 ## EXPECTATION
 - A 30-minute cut on an office with a working 50-minute UPS leaves every box serving; a 2-hour cut turns it off 50 minutes in, and each box is restarting when power returns, then up.

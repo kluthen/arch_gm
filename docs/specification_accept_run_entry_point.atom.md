@@ -24,7 +24,7 @@ The validator builds an accept run the way it builds an ablation run, by an opti
 - The validator builds an accept run for each event declared expect: offered that fired in the idle run: the idle run (every event, no player action) built with Accept [i], recorded as the idle run is; it runs to the end or to a loss, and an engine error there is the event's finding, at the event's path. Its outcome, reason, end and customers are read as the idle run's are. Every accept run, ablation, idle and healthy run is built from its own Options and shares nothing with another, so stage 6 runs the ablations and the accept runs in parallel.
 
 ## TECHNICAL INTERFACE
-internal/sim/state.go: Options.Accept and its check in the events' construction; internal/sim/offers.go: the acceptance at opening; internal/validate/ablation.go: the accept runs built with it, beside the ablations (EventResult.Accept); internal/validate/validate.go: the stages that run them.
+internal/sim/state.go: Options.Accept; internal/sim/schedule.go: its check in the events' construction; internal/sim/market/offers.go and internal/sim/ports.go: the acceptance at opening; internal/validate/ablation.go: the accept runs built with it, beside the ablations (EventResult.Accept); internal/validate/validate.go: the stages that run them.
 
 ## EXPECTATION
 - An accept run of an offer adding an account shows that account in its result, where the idle run does not.

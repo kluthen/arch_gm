@@ -30,7 +30,7 @@ Every sum over a box's classes runs in one fixed order, and the tick visits each
 - The tick reads each box's classes from its list for the box's queues, its memory, its sensors and its minute sums.
 
 ## TECHNICAL INTERFACE
-internal/sim/layout_index.go (the lists and their layout calls); internal/sim/segments.go and internal/sim/push.go (the input laid out again on an activation or a push); internal/sim/tick.go reads the lists. Workloads of the scenario: internal/sim/workloads.go (chunk 5's drivers feed their arrivals); workloads made in play call the same layout.
+internal/sim/layout_index.go (the lists and their layout calls); internal/sim/flow_layout.go, internal/sim/market/segments.go and internal/sim/market/push.go (the input laid out again on an activation or a push); internal/sim/tick.go reads the lists. Workloads of the scenario: internal/sim/workloads/workloads.go (chunk 5's drivers feed their arrivals); workloads made in play call the same layout.
 
 ## EXPECTATION
 - Two segments' journeys through the server give the server one list in segment order, journey order and step order, and the sums equal today's bit for bit.

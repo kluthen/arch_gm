@@ -26,7 +26,7 @@ const modulePrefix = "github.com/kluthen/arch_gm/internal/"
 // registry importing customers is the one known offender of "registry
 // imports no model package" (specs/versions/v0.5.1/master-spec.md §12).
 //
-// @spec-link specification_package_dependencies
+// @spec-link [[specification_package_dependencies]]
 var allowed = map[string][]string{
 	"avail":      {"calendar", "money", "registry", "scenario", "sim"},
 	"calendar":   {},
@@ -137,7 +137,7 @@ func violations(root string) ([]string, error) {
 	return slices.Compact(out), nil
 }
 
-// @test-link specification_package_dependencies
+// @test-link [[specification_package_dependencies]]
 func TestPackageDirection(t *testing.T) {
 	got, err := violations("..")
 	if err != nil {

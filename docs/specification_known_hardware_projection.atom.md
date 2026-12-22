@@ -28,7 +28,7 @@ What the player can know of the hardware is one projection of the state, compute
 - The frame carries hardware_rev in the player view and the omniscient view alike; it is the player's projection in both. Game.HardwareRev() gives it, read by the frame cutter through Session.HardwareRev(); the omniscient view and stream read Game.OmniscientValue.
 
 ## TECHNICAL INTERFACE
-internal/sim/site/known.go: the projection, its comparison, KnownSite, ShownAction, HardwareRev and the per-box no-data flag; internal/sim/observables.go: Value, OmniscientValue and the hardware observables; internal/sim/site/rebuild.go: the player's-boot flag in a site box's work row; internal/sim/tick.go: the comparison after the flow phase; internal/sim/site/hardware_codec.go: hardware_rev in the section; internal/session/observe.go: Session.HardwareRev and the views' readings; internal/stream/frames.go and messages.go: the frame's hardware_rev.
+internal/sim/site/known.go: the projection, its comparison, KnownSite, ShownAction, HardwareRev and the per-box no-data flag; internal/sim/observables.go: Value, OmniscientValue and the hardware observables; internal/sim/site/rebuild.go: the player's-boot flag in a site box's work row; internal/sim/tick.go: the comparison after the flow phase; internal/sim/site/known.go and front.go: hardware_rev in the section; internal/session/observe.go: Session.HardwareRev and the views' readings; internal/stream/frames.go and messages.go: the frame's hardware_rev.
 
 ## EXPECTATION
 - A failure on an unattended, unsensed site moves nothing the projection holds and leaves hardware_rev still.

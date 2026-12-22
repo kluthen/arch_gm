@@ -24,7 +24,7 @@ A save keeps the minute's traffic counts of workloads and third parties, so thei
 - The counts are fixed by the scenario, so nothing is prefixed. Decoding refuses a value negative or not finite.
 
 ## TECHNICAL INTERFACE
-internal/sim/workloads.go (the section, its presence condition, encoder and decoder); internal/sim/encode.go and decode.go (its place in optionalSections).
+internal/sim/workloads_game.go (the section and its presence condition) and internal/sim/workloads/codec.go (its encoder and decoder); internal/sim/encode.go and decode.go (its place in optionalSections).
 
 ## EXPECTATION
 - A scenario with no workload and no third party has no workloads section and the bytes it had.
