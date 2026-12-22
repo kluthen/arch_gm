@@ -312,8 +312,8 @@ func (v OffersView) OpenedThisTick() bool { return v.of.openedThisTick() }
 // Infos lists every offer that has opened, in opening order.
 func (v OffersView) Infos() []OfferInfo { return v.of.infos() }
 
-// Terms are offer k's terms.
-func (v OffersView) Terms(k int) registry.Offer { return *v.of.termsOf(k) }
+// Terms are a copy of offer k's terms.
+func (v OffersView) Terms(k int) registry.Offer { return v.of.termsOf(k).Clone() }
 
 // ID is offer k's id.
 func (v OffersView) ID(k int) string { return v.of.idOf(k) }

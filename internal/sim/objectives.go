@@ -417,7 +417,7 @@ func (v objectiveReads) ObjectiveTerms() []ObjectiveTerms {
 	out := make([]ObjectiveTerms, len(v.os.list))
 	for i := range v.os.list {
 		o := &v.os.list[i]
-		out[i] = ObjectiveTerms{Kind: o.kind, Params: o.params, Modes: o.impl.Modes()}
+		out[i] = ObjectiveTerms{Kind: o.kind, Params: o.params.Clone(), Modes: o.impl.Modes()}
 	}
 	return out
 }
