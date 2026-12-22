@@ -3293,3 +3293,27 @@ context 240k, $2.30 at API prices.
   coordinator's types 3, queue and journal 5, save and reads 3); the
   overall code review after this wave may still propose a further
   split as a fix wave. **G5 cut 6: met under the grant.**
+- **Architect: ON COURSE** (cut 6 met under D647; no new package
+  dependency or cycle). architecture.md fixed 256f8547 (stale names;
+  the grant, the entry points, `stateEncoding`, the joins; §3's prose
+  for M4 still). Findings, for the owner's code review and fix wave:
+  F1 `pushes.dueAnnouncements` calls `EventBook.Event(i)` per event per
+  tick, copying a `market.Event` (an interface on the tick path,
+  growth §3; predates wave 11): the pushes hold the indexes announced
+  ahead. F2 the view rule's three holes within the check's limit
+  (`ObjectiveTerms`, `Offers`' `Params`, the offers' `Terms` return the
+  game's own map/slice in a value; no writer seen): clone, off the
+  tick. F3 `growth.md` still "draft, for the owner's sign-off"; §6
+  omits the embedded view and the ownership table (left unedited).
+  **Per-tick cost** (probes, host not idle): `queue` +~18 ns since M0,
+  ~8–12 of it F1, part likely `EndPushes` now every tick in the queue
+  layer (at M0 only while a push ran); `checks` +~8 ns from chunk 27's
+  `judge` → `verdict` → `periodVerdict` (not inlined) and `TickCash`
+  copied into `judgment` (a pointer recovered 5–6 ns in 3 of 4
+  rounds). For later versions: `Game` at its 25-field ceiling (a new
+  subsystem's "one field", growth §6, fails the gate); promoted view
+  names (`ID`, `Start`, `Terms`, `Paid` taken); v0.6 `meterBox` decides
+  in the coordinator; v0.6.1 `gameSegments` a second per-tick interface
+  holding `*Game`; v0.7.1 a box's ownership read from the scenario
+  (`buildLedger`, `view.go:742`), `buildReach` once at build, D631's
+  call sites.
