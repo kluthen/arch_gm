@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Whole screens (v0.6)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v06.js"></script>
+<script src="obs-v06.js"></script>
+<style>
+/* SPECIMEN LAYOUT ONLY: frames, nothing of a component restyled. */
+.x-w { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); }
+.x-w > iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+.x-rail-compact { width: 360px; }
+.x-rail-standard { width: 400px; }
+.x-over { overflow-x: auto; }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Whole screens</h1>
+  <nav><a href="index-v06.html" data-spec-carry>All v0.6 specimens</a> <a href="box-v06.html" data-spec-carry>Box tab</a> <a href="map-v06.html" data-spec-carry>Map</a> <a href="graphs-v06.html" data-spec-carry>Figures and graphs</a> <a href="alerts-v06.html" data-spec-carry>Alerts</a> <a href="monitoring-v06.html" data-spec-carry>Monitoring</a> <a href="backups-v06.html" data-spec-carry>Backups</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">The observability window in the game screen, in the map’s place, at the design size and at the smallest supported size, drawn at 80%. The backup section has <a href="backups-v06.html">its own page</a>.</p>
+<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the draft master spec's starting values.</p>
+<section class="spec-component" id="graphs">
+<h2>A box's graphs</h2>
+<p class="spec-source"><b>screens/observability/handoff.md</b> › Graphs of a Box; Pins; Alerts on a Graph</p>
+<div class="spec-grid">
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="graphs" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="Service A"></iframe></div><figcaption style="max-width:1152px"><b>Service A, 1440 × 900.</b> One range and one cursor for every graph; the three pinned ones show in the side column. A warning alert fires on the CPU: one quiet line in the strip, the speed free. <a href="screen-v06.html?scene=graphs">Open full size</a><span class="spec-ref">§ Graphs of a Box; Pins › Bar on a box · ux D548, D550, D554, D563</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1024px;height:576px"><iframe name="graphs" data-spec-frame="screen-v06.html" width="1280" height="720" style="transform:scale(0.8)" title="Service A"></iframe></div><figcaption style="max-width:1024px"><b>Service A, 1280 × 720.</b> The smallest window: the graphs shorten and the content scrolls. <a href="screen-v06.html?scene=graphs">Open full size</a><span class="spec-ref">§ Responsive Behavior › Compact, Short · ux D548</span></figcaption></figure>
+</div>
+</section>
+<section class="spec-component" id="all">
+<h2>All boxes, and a journey</h2>
+<p class="spec-source"><b>screens/observability/handoff.md</b> › All Boxes; Graphs of a Journey</p>
+<div class="spec-grid">
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="all" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="All boxes"></iframe></div><figcaption style="max-width:1152px"><b>All boxes, 1440 × 900.</b> One column per figure read somewhere. The rows never sort themselves; an alert marks its cell in place. <a href="screen-v06.html?scene=all">Open full size</a><span class="spec-ref">§ All Boxes; Pins › Bar on All boxes · ux D548</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1024px;height:576px"><iframe name="all" data-spec-frame="screen-v06.html" width="1280" height="720" style="transform:scale(0.8)" title="All boxes"></iframe></div><figcaption style="max-width:1024px"><b>All boxes, 1280 × 720.</b> The heads and the box names stay while the table scrolls. <a href="screen-v06.html?scene=all">Open full size</a><span class="spec-ref">§ All Boxes › Table · ux D562</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="journey" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="A journey"></iframe></div><figcaption style="max-width:1152px"><b>A journey, 1440 × 900.</b> What customers get, every box included, with the outside check of the same journey: inside and outside read together. No total over the journeys. <a href="screen-v06.html?scene=journey">Open full size</a><span class="spec-ref">§ Graphs of a Journey · ux D566</span></figcaption></figure>
+</div>
+</section>
+<section class="spec-component" id="dark">
+<h2>One monitoring box dies</h2>
+<p class="spec-source"><b>screens/observability/handoff.md</b> › States of a Figure › Many at once · <b>flows/alerts/handoff.md</b> › The Figure Stops</p>
+<div class="spec-grid">
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="dark-all" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="All boxes, dark"></iframe></div><figcaption style="max-width:1152px"><b>All boxes, dark, 1440 × 900.</b> The monitoring runs on Service C, which went down two minutes ago. Every figure it gave stops on every box; the free CPU, memory and disk usage of the boxes still up go on. Nothing says why: the pattern is the clue. <a href="screen-v06.html?scene=dark-all">Open full size</a><span class="spec-ref">§ States of a Figure › Many at once · ux D561, spec O97 (a), D669</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="dark-graphs" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="One box, dark"></iframe></div><figcaption style="max-width:1152px"><b>One box, dark, 1440 × 900.</b> Service A is healthy: its CPU and memory arrive, the rest stopped. The strip holds the six “has no data” alerts the player had set. <a href="screen-v06.html?scene=dark-graphs">Open full size</a><span class="spec-ref">§ States of a Figure › Stopped · ux D555, D561</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="dark-alerts" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="Alerts, dark"></iframe></div><figcaption style="max-width:1152px"><b>Alerts, dark, 1440 × 900.</b> Each rule says it for itself, and none reads “resolved”. Acknowledge all answers the critical ones together. <a href="screen-v06.html?scene=dark-alerts">Open full size</a><span class="spec-ref">screens/alert-rules › Many figures stopped at once; Acknowledge all; Stopped count · ux D557, D561</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="dark-monitoring" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="Monitoring, dark"></iframe></div><figcaption style="max-width:1152px"><b>Monitoring, dark, 1440 × 900.</b> The one place that names the box the tool runs on, as it always does. It says its figures stopped, not that the box is down. <a href="screen-v06.html?scene=dark-monitoring">Open full size</a><span class="spec-ref">screens/monitoring › State chip · ux D564</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="dark-map" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="The map, dark"></iframe></div><figcaption style="max-width:1152px"><b>The map, dark, 1440 × 900.</b> Service C reads “■ stopped” on its free figures too; Service A only on the bought one pinned there. <a href="screen-v06.html?scene=dark-map">Open full size</a><span class="spec-ref">screens/game › Gauge Values › No data · ux D552, D561</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1024px;height:576px"><iframe name="dark-graphs" data-spec-frame="screen-v06.html" width="1280" height="720" style="transform:scale(0.8)" title="One box, dark"></iframe></div><figcaption style="max-width:1024px"><b>One box, dark, 1280 × 720.</b> The strip keeps one critical row, “+5 more critical” and the warnings line. <a href="screen-v06.html?scene=dark-graphs">Open full size</a><span class="spec-ref">§ Responsive Behavior › Short · ux D561</span></figcaption></figure>
+</div>
+</section>
+<section class="spec-component" id="sections">
+<h2>The other sections</h2>
+<p class="spec-source"><b>screens/alert-rules/handoff.md</b>; <b>screens/monitoring/handoff.md</b> › Layout Tree</p>
+<div class="spec-grid">
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="alerts" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="Alerts"></iframe></div><figcaption style="max-width:1152px"><b>Alerts, 1440 × 900.</b> The side column keeps four tabs; the alerts live here. A copy’s age is an alert like another. <a href="screen-v06.html?scene=alerts">Open full size</a><span class="spec-ref">screens/alert-rules › Layout Tree · ux D549, D563</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="monitoring" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="Monitoring"></iframe></div><figcaption style="max-width:1152px"><b>Monitoring, 1440 × 900.</b> What the player has, then what can be added. Its states are on <a href="monitoring-v06.html">its own page</a>. <a href="screen-v06.html?scene=monitoring">Open full size</a><span class="spec-ref">screens/monitoring › Components and Content · ux D564</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1024px;height:576px"><iframe name="monitoring" data-spec-frame="screen-v06.html" width="1280" height="720" style="transform:scale(0.8)" title="Monitoring"></iframe></div><figcaption style="max-width:1024px"><b>Monitoring, 1280 × 720.</b> At the smallest window. <a href="screen-v06.html?scene=monitoring">Open full size</a><span class="spec-ref">screens/monitoring › Responsive Behavior · ux D564</span></figcaption></figure>
+</div>
+</section>
+</main>
+<script>
+(function () {
+"use strict"; var O = window.Obs;
+
+})();
+</script>
+</body>
+</html>

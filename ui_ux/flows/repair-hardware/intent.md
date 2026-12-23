@@ -1,5 +1,9 @@
 # Repair hardware: intent
 
+> **Changes since v0.5**
+> - *Changed:* a stopped box's word ([Whose Flow It Is](#whose-flow-it-is): U1.G1, see why a service fails)
+> - *Removed:* nothing
+
 The player sees a cause (a firing alert on a hardware observable, a box
 with no data, a notice), selects the site or the box, reads what is
 known, goes on site if they must, gets a part from the shelf, an order
@@ -22,8 +26,8 @@ observables). Restart and resize stay in
 a box is in a building, made of parts that wear out, and someone has
 to go and change them.
 
-- **U1.G1, see why a service fails.** The cause is often not the box:
-  a dead switch makes every box in its site's frame show "no data"; a
+- **[v0.6 changed]** **U1.G1, see why a service fails.** The cause is often not the box:
+  a dead switch makes every box in its site's frame read "stopped"; a
   failed disk leaves the box serving until the second one goes. The
   flow starts from what the player sees (their alert, the gap in the
   gauges, a notice) and leads to the part, so the student learns to

@@ -1,7 +1,5 @@
 # Read the lanes: intent
 
-> **New in v0.5.**
-
 ## Whose Flow
 
 U1, the Learner, for U1.G1 (see why a service fails): at v0.5 a box no

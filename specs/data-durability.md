@@ -721,4 +721,5 @@ a transfer's share of a line; how far a slow corruption has spread (a
 lost share does not shrink `<box>.disk`). The player sees `<box>.disk`
 (space used, copies kept on the box included) as a basic host metric,
 and the reports, copies, estimates and notices above, which are the
-tool's own. Which sensor reveals the rest is v0.6's (O64).
+tool's own. What monitoring reveals of the rest: the
+[v0.6 master spec](versions/v0.6/master-spec.md) §5, §10 (D676, D680).

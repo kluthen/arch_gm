@@ -1,15 +1,24 @@
 # Alerts: intent
 
+> **Changes since v0.5**
+> - *New:* why warnings exist and stay quiet ([Two Levels](#two-levels))
+> - *New:* why a stopped figure is silent ([Going Blind Is Silent](#going-blind-is-silent))
+> - *Changed:* setting starts on the graph ([The Loop It Teaches](#the-loop-it-teaches): Setting a rule is cheap; Firing is unmissable and the same every time; Acknowledging is one action from wherever the player is)
+> - *Changed:* two events drop the speed without a rule ([Alerts and Notices Stay Apart](#alerts-and-notices-stay-apart))
+> - *Changed:* silences are no longer promised ([What Was Left Out](#what-was-left-out))
+> - *Changed:* words that follow from the above ([Whom It Serves](#whom-it-serves): U1, the Learner, first; [Two Levels](#two-levels))
+> - *Removed:* the [Alerts tab](../../versions/v0.5/flows/alerts/intent.md#the-loop-it-teaches) as the place it starts from
+
 Why the alerts flow is shaped the way it is: from a player writing a rule
 to the game waking them, and what they do then. The steps and routing
 are in [handoff.md](handoff.md).
 
 ## Whom It Serves
 
-- **U1, the Learner, first.** U1.G1 (see why a service fails: the cause,
+- **[v0.6 changed]** **U1, the Learner, first.** U1.G1 (see why a service fails: the cause,
   and what customers felt) and U1.G2 (practise trade-offs under time and
   incomplete information). The game shows only what the player can see,
-  and a crashed box shows only "no data". Alert rules are how the player
+  and a crashed box shows only "stopped". Alert rules are how the player
   turns seeing into being told: the first scenario is won by a player
   whose rule on the server's metrics going blank wakes them in time to
   restart it, at any speed. The flow has to make that loop (set a rule,
@@ -31,21 +40,41 @@ alert drops the game to x1 and holds it there until they say they have
 seen it. So the flow is built around the moment of firing, and
 everything else is shaped to make that moment trustworthy:
 
-- **Setting a rule is cheap.** One form, reachable from the Alerts tab
-  and from the box the player is looking at, with the common case (that
-  box's CPU) already chosen. A rule the player thought of but did not
+- **[v0.6 changed]** **Setting a rule is cheap.** One form, open on the
+  graph the player is looking at, two values and a button. A rule the player thought of but did not
   set because it was tedious is a crash they will miss.
-- **Firing is unmissable and the same every time.** It always arrives in
+- **[v0.6 changed]** **Firing is unmissable and the same every time.** It always arrives in
   the same place (the strip under the top bar, never covered), with the
-  same shape (the solid amber row, the "▲ ALERT" tag), the same three
+  same shape (the solid amber row, the "▲ CRITICAL" tag, both kept for a
+  critical alert), the same three
   answers (which rule, what value, when), and the same consequence
   stated (the speed is held). Anything the player has learnt to trust
   must not vary.
-- **Acknowledging is one action from wherever the player is.** The
-  strip, the rule in the Alerts tab, and the speed control's held
+- **[v0.6 changed]** **Acknowledging is one action from wherever the player is.** The
+  strip, the rule in the window, and the speed control's held
   explanation (where a player who only wanted to speed up again ends
   up) all offer it, and none asks for confirmation: acknowledging loses
   nothing.
+
+## Two Levels
+
+**[v0.6 new]** On call, the hard question is what deserves to wake you.
+With one kind of alert, watching a disk pass 80% costs as much
+interruption as a crash, so the player sets few and misses the slow
+problems. A warning lets them watch more without paying at each one.
+
+**[v0.6 changed]** It must then stay out of the critical alert's way: one line, no pulse, no
+hold, whatever their number. The price is that at speed a warning can
+pass unseen, so the line remembers it until the player looks. If that
+matters, the rule should have been critical: finding which is which is
+the exercise.
+
+## Going Blind Is Silent
+
+**[v0.6 new]** When a figure stops, its alert cannot fire. The screen
+marks it stopped but wakes nobody, because the player did not ask to be
+woken for silence. Finding that "no news" is not good news, and setting a
+"has no data" rule, is the trade's own lesson.
 
 ## Released, Not Restored
 
@@ -97,9 +126,11 @@ already turned "● RESOLVED" adds nothing.
 
 ## Alerts and Notices Stay Apart
 
-A notice is the game reporting (customers lost, a bill); an alert is the
+**[v0.6 changed]** A notice is the game reporting (customers lost, a bill); an alert is the
 player's own rule. The flow never routes one into the other: a notice
-never drops the speed, never enters the strip, never takes a solid tag.
+never enters the strip and never takes an alert's tag. Two events drop
+the speed without a rule, an offer and a reported data loss, once each
+and without holding it.
 A player who wants to be woken when customers leave sets a rule on
 customers. The difference is part of the lesson (U1.G1): the notice of
 customers lost is a lagging indicator, and the alert the player chose is
@@ -109,8 +140,8 @@ the leading one.
 
 - **Editing a rule.** The engine has none; a rule's id stays taken
   until it is deleted. Change is delete then set, stated plainly.
-- **Re-arming or snoozing an acknowledged alert.** Silences are a
-  feature of bought monitoring in a later version.
+- **[v0.6 changed]** **Re-arming or snoozing an acknowledged alert, and
+  alerts that act by themselves.** Later versions'.
 - **Sound and desktop notifications.** Ruled out by the spec: a class
   of beeping laptops, and a permission prompt to explain.
 - **A "resume previous speed" shortcut after acknowledging.** See

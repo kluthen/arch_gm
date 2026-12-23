@@ -25,6 +25,9 @@ calls waiting for the owner's end review of v0.3 (G6,
 archive them once that review closes. The questions they closed are
 archived in [archive/v0.3/](archive/v0.3/README.md).
 
+D547 onwards is v0.6's design; the calls marked delegated, and those
+proposed, go to the owner with the specimens.
+
 D144 to D213 stay here as well: v0.4's design, the build's calls and
 the release gate's corrections,
 frozen in [versions/v0.4/](versions/v0.4/README.md). Nearly all are
@@ -574,7 +577,7 @@ refunds are self-serve only).
   UI's "Now: 10" (chunk 20) is a code defect, a follow-up applies it.
   Reason: "4 tickets" beside "10" would read as two kinds of figure.
   Delegated call (owner unavailable), for the owner's end review. Now
-  in: [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#new-rule-form).
+  in: [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#alert-form).
 
 D144 onward: v0.4's design, "Sites and hardware"
 ([specs/versions/v0.4/master-spec.md](../specs/versions/v0.4/master-spec.md),
@@ -1698,3 +1701,165 @@ autonomous work), for the owner's end review with v0.4's specimens.
   up.", as any action (a reinstall is not a restore).
   Now in: [screens/game](screens/game/handoff.md#components-and-content) (Map: Room kept for a restore);
   [screens/box-details](screens/box-details/handoff.md#components-and-content) (No actions).
+
+- **D547 (2026-12-23): v0.6's design starts at the root; v0.5's and
+  v0.5.2's marks cleared** in one pass; `versions/v0.5/` and the tag
+  `v0.5.2` keep them.
+  Now in: [README.md](README.md#the-root).
+
+- **D548 (2026-12-23): observability is the map region's third view**
+  (spec D662 asks for a window apart from the side column). It keeps the
+  strip, speed, notices and rail in view and gives graphs the widest
+  region. Rejected: a drawer, a modal, a sixth rail tab, a top-bar
+  button, a second browser tab. Delegated call; the owner sees it at the
+  specimens.
+  Now in: [strategy.md](strategy.md#trade-off-analysis) (Observability in the map's place); [screens/observability](screens/observability/handoff.md).
+
+- **D549 (2026-12-23): the rail's Alerts tab moves into the window**, and
+  the rail keeps four tabs: alerts are set on the graphs, one list has
+  one home. Delegated call; the owner sees it at the specimens (Q88).
+  Now in: [screens/alert-rules](screens/alert-rules/intent.md#why-it-left-the-rail); [screens/game](screens/game/handoff.md#rail) (Tab bar).
+
+- **D550 (2026-12-23): how pins work**: three per box, that box's figures
+  only; a box follows the default until its first pin; a changed default
+  leaves customised boxes alone and "Apply to all boxes" overwrites them,
+  naming them (spec O96, to confirm); kept in the browser per game, not
+  in the save.
+  Now in: [screens/observability](screens/observability/handoff.md#pins).
+
+- **D551 (2026-12-23): the Box tab's pinned graphs replace its gauges and
+  its history charts**, small enough to keep Restart in view; the full
+  graphs are the window's.
+  Now in: [screens/box-details](screens/box-details/handoff.md#pinned-graphs).
+
+- **D552 (2026-12-23): the map's gauges follow the pins** (proposed, Q87).
+  A figure that is not a share is written without a bar. The default pins
+  keep today's map.
+  Now in: [screens/game](screens/game/handoff.md#map) (Gauges); [strategy.md](strategy.md#trade-off-analysis) (Pins drive the map).
+
+- **D553 (2026-12-23): one form, a warning value and a critical value,
+  one rule each** (spec O98's proposal). A critical alert keeps every
+  loud treatment the game had; "Set an alert" sits on each graph.
+  Now in: [screens/alert-rules](screens/alert-rules/handoff.md#alert-form).
+
+- **D554 (2026-12-23): warnings share one quiet line** under the critical
+  rows, which also remembers those that passed unseen. Rejected: a row
+  each (the layout would jump at speed), the window alone (unseen).
+  Now in: [screens/game](screens/game/handoff.md#alert-strip) (Warnings line).
+
+- **D555 (2026-12-23): the states of a figure**: not monitored ⊘, no
+  reading yet ○, stopped ■, zero a plain value; ⊘ means nothing else and
+  loses the hatch. A stopped figure's alert reads "FIGURE STOPPED", never
+  resolved, never why (spec D669).
+  Now in: [strategy.md](strategy.md#edge-case-mapping); [screens/observability](screens/observability/handoff.md#states-of-a-figure).
+
+- **D556 (2026-12-23): the map's dots stay decorative in v0.6**, against
+  the earlier plan: no line has a figure of its own (spec O64's
+  recommendation).
+  Now in: [strategy.md](strategy.md#trade-off-analysis) (Decorative dots); [motion.md](motion.md#decorative-dots) (Later).
+
+- **D557 (2026-12-23): "Acknowledge all" names every alert it takes** and
+  sends one request each; warnings are not in it.
+  Now in: [screens/alert-rules](screens/alert-rules/handoff.md#header-and-view-switch) (Acknowledge all).
+
+- **D558 (2026-12-23): the backup overview is read only and grouped by
+  data** (spec D482), a section of the window; acting stays in the Box
+  tab. Its 3-2-1 line is reserved (spec O100).
+  Now in: [screens/backup-overview](screens/backup-overview/handoff.md).
+
+- **D559 (2026-12-23): `ux-critic`'s findings on D518 to D535 applied**:
+  a restore into another box is always a test; `restore_failed`'s copy
+  and `ransomware`, an unknown end, `restore_resumed`'s end; Durations
+  drop their zero parts; "about" in every spoken expected end; the broken
+  mark in the strategy. Corrected in [versions/v0.5/](versions/v0.5/README.md)
+  too where v0.5 shipped so: the test sentence, `restore_resumed`, the
+  broken mark. `ransomware`'s words are new: v0.5 shows none.
+  Now in: [screens/game](screens/game/handoff.md#notice-wording) (restore_started; restore_failed).
+
+- **D560 (2026-12-23): the v0.6 review's factual corrections applied**:
+  the top bar folds below wide in every game (it did not fit held), a tag
+  never stands under a box, gauge order CPU, MEM, DISK is the design's,
+  the words of `rpo_met` and `rto_met`, `<box>.disk` among the box
+  metrics.
+  Now in: [screens/game](screens/game/handoff.md#top-bar) (Folded); [screens/briefing](screens/briefing/handoff.md#objective-wording) (Recovery objectives).
+
+- **D561 (2026-12-23): many figures stopped at once stay many**, each
+  saying "stopped" for itself, whatever stopped them (spec O97, ruled (a)
+  on 2026-12-23: bought monitoring runs on one box and watches those
+  connected). The Alerts section counts the rules that cannot be judged;
+  alerts fired on one tick are announced in one sentence. Rejected: a
+  "monitoring lost" message, which would give the cause.
+  Now in: [flows/alerts](flows/alerts/handoff.md#the-figure-stops) (Many at once); [screens/observability](screens/observability/handoff.md#states-of-a-figure).
+
+- **D562 (2026-12-23): `ux-critic`'s verdict on v0.6's first part, DRIFT,
+  applied**: dialogs take critical alerts only; an alert's tag has a
+  thick left edge, so it never looks like a warning notice; every line
+  keeps a "not monitored" mark, "⊘" alone where the words do not fit,
+  the compact map included;
+  the passed-warnings count starts with the browser tab; the All boxes
+  head stays in view; focus targets and marks completed. Tag place
+  completes D560.
+  Now in: [strategy.md](strategy.md#mental-models) (An alert is mine); [screens/game](screens/game/handoff.md#alert-strip); [screens/observability](screens/observability/handoff.md#focus-and-keyboard).
+
+- **D563 (2026-12-23): the window takes the map's place and the Alerts tab
+  moves into it (the owner agrees); closes Q88.** Confirms D548 and D549,
+  relayed by the coordinator with the approval of the v0.6 structural
+  design.
+  Now in: [screens/observability](screens/observability/intent.md#why-a-view-in-the-maps-place); [screens/alert-rules](screens/alert-rules/intent.md#why-it-left-the-rail).
+
+- **D564 (2026-12-23): the Monitoring section designed; closes Q91.** What
+  the player has first, then what can be added, both in the same four
+  facts (runs on, price, ready, if it fails). No box is preselected; the
+  form lists the boxes it would watch before buying. A tool's row says
+  "figures stopped", never why. A cancelled figure reads "not
+  monitored"; its readings, pins and rules stay. Rejected: installing
+  from the box's tab, a dialog, coverage drawn on the map.
+  Now in: [screens/monitoring](screens/monitoring/handoff.md); [flows/get-monitoring](flows/get-monitoring/handoff.md).
+
+- **D565 (2026-12-23): "nothing to measure" is a state of its own**, read
+  "– nothing to measure", open ground in a graph: neither stopped nor
+  zero. The figures' descriptions and states come from the engine
+  (structural design §3.1, §3.6); closes Q89, narrows Q90.
+  Now in: [screens/observability](screens/observability/handoff.md#states-of-a-figure).
+
+- **D566 (2026-12-23): the design follows the draft v0.6 master spec;
+  closes Q92 to Q95.** "No requests" replaces D565's "nothing to
+  measure"; averages are judged after their first period; 128 rules;
+  nothing handmade to install; a hardware sensor per site; graphs of a
+  journey, its outside check with them, no total; backup age and 3-2-1
+  counts without verdict; a dashed line for boxes no call joins; backup
+  storage is not marked "not monitored". The draft awaits the owner.
+  Now in: [screens/observability](screens/observability/handoff.md#graphs-of-a-journey); [screens/monitoring](screens/monitoring/handoff.md); [screens/alert-rules](screens/alert-rules/handoff.md#states); [screens/backup-overview](screens/backup-overview/handoff.md); [screens/game](screens/game/handoff.md#map).
+
+- **D567 (2026-12-23): `ux-critic`'s third pass, DRIFT, applied**: a graph
+  no longer promises a reading within a minute during a setup; an average
+  over quiet minutes is not "stopped"; an alert on a cancelled figure has
+  its own words in the strip and the Alerts flow; the compact map's words
+  are stated; every item changed since v0.5 is marked, checked by a
+  comparison of each document with its v0.5 copy.
+  Now in: [flows/alerts](flows/alerts/handoff.md#the-figure-stops); [screens/game](screens/game/handoff.md#gauge-values) (In the compact form).
+
+- **D568 (2026-12-23): what rendering the v0.6 specimens changed.** On a
+  short window each pinned graph is one line, so Restart stays in view at
+  1280 × 720 with three pins and one critical alert (it did not); the
+  pinned graphs follow the window's range instead of having their own; a
+  value beside mini gauges keeps its width; a box's name never wraps in
+  All boxes; the pin bar is shorter; six boxes show in a coverage list.
+  Rejected: hiding the small charts when short.
+  Now in: [screens/box-details](screens/box-details/handoff.md#responsive-behavior) (Short); [screens/observability](screens/observability/handoff.md#pins).
+
+- **D569 (2026-12-23): `ux-critic`'s fourth pass applied** (DRIFT, five
+  findings): one quiet minute never resolves a rule on an average; value
+  hints for error rates and rates; a tool that is ready and has read
+  nothing says "○ NO READING YET"; charts and dialogs say "stopped", not
+  "no data"; the tag "not monitored" is on lines that carry calls; the
+  lanes' reading slot stays empty after v0.6; change blocks completed.
+  Also the correction in `versions/v0.5/` that D559 announced and missed.
+  Now in: [screens/alert-rules](screens/alert-rules/handoff.md#states) (No requests); [screens/monitoring](screens/monitoring/handoff.md#components-and-content) (State chip); [screens/box-details](screens/box-details/handoff.md#history-chart) (Summary).
+
+- **D570 (2026-12-23): `ux-critic`'s fifth pass applied** (DRIFT, five text
+  findings): the stream's alert message is split by level; a journey's,
+  an outside check's and a backup's figures are kinds of their own in the
+  alert form, and "has no data" is kept for what can stop; the last "no
+  data" shown on screen reads "stopped"; two tags; two specimen strings.
+  Now in: [screens/game](screens/game/handoff.md#stream-to-screen) (Alert message); [screens/alert-rules](screens/alert-rules/handoff.md#composing-the-condition) (Observable kinds).

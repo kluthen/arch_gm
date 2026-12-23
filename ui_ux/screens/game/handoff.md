@@ -1,47 +1,24 @@
 # Game screen: handoff
 
-> **Changes since v0.4**
-> - *New:* the v0.5 example game ([Game screen: handoff](#game-screen-handoff))
-> - *Changed:* the map region holds a scroller, and the lanes panel in the Lanes view ([Layout Tree](#layout-tree))
-> - *Changed:* the location chip stands over the drawing, beside the lanes panel ([Map](#map): Location chip)
-> - *Changed:* columns by call depth ([Map](#map): Columns)
-> - *New:* waypoints for lines skipping columns ([Map](#map): Waypoints)
-> - *New:* third parties in the first column ([Map](#map): Third party)
-> - *Changed:* the map key becomes the map bar, with the view switch and the box form ([Map](#map): Map key)
-> - *Changed:* fit, pan by scrolling and dragging, no zoom ([Map](#map): Fit)
-> - *New:* the compact form of the boxes ([Map](#map): Compact form)
-> - *New:* sites packed in band rows ([Map](#map): Site frames)
-> - *Changed:* the new kinds' tags, size lines and the DISK gauge ([Map](#map): Box)
-> - *New:* one line per pair, both arrows, the tag's place ([Map](#map): Line)
-> - *New:* back lines of a circular dependency ([Map](#map): Back line)
-> - *Changed:* several entry boxes and their fan-ins ([Map](#map): Several entry boxes)
-> - *Changed:* the line description's new lines ([Map](#map): Line description)
-> - *Changed:* a disk gauge in the box's name ([Map](#map): Box accessible name)
-> - *Changed:* dots follow the calls' direction ([Map](#map): Dots)
-> - *New:* the map's keys at v0.5's scale and the map bar's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys; Map bar keys)
-> - *Changed:* the map bar at every range; the form chosen per range ([Responsive Behavior](#responsive-behavior): Map key; Compact form by range)
-> - *Changed:* not monitored at v0.5 ([States](#states): Not monitored)
-> - *New:* a restore's or a test's row on the box, and an encrypted box's ([Map](#map): Box)
-> - *Changed:* a restore or a test marks the box busy ([Map](#map): Box attributes)
-> - *New:* a box's name while restoring, testing or encrypted ([Map](#map): Restore and encrypted names)
-> - *Changed:* a durability notice's "Open box" ([Notices Strip](#notices-strip): Notice row)
-> - *Changed:* a restore's expected end as a wait; durations and data sizes ([Formats](#formats): Wait; Duration; Data size)
-> - *New:* the durability notices, and the reasons a queued action fails on a box restoring or encrypted ([Notice Wording](#notice-wording): Durability notices)
-> - *New:* what each durability notice and frame re-reads ([Stream to Screen](#stream-to-screen): Durability re-read)
-> - *New:* a restoring, a partially restoring and an encrypted box ([States](#states): Restoring; Partial restore; Encrypted)
-> - *Removed:* nothing
-
 > **Changes since v0.5**
-> - *Changed:* a rebuild shows until its end or the disk failure that halts it ([Map](#map): Rebuilding)
-> - *Changed:* a failed rebuild's row, with its own words when the replacement disk failed ([Notice Wording](#notice-wording): rebuild_failed)
-> - *Removed:* nothing
+> - *New:* a third view of the map region, Observability, and its badge ([Map](#map): View switch; Observability badge; [Layout Tree](#layout-tree))
+> - *New:* the warnings line ([Alert Strip](#alert-strip): Warnings line)
+> - *Changed:* the strip's rows are critical alerts; "Graph" replaces "Rules" ([Alert Strip](#alert-strip): Alert row; Tag; Observed; Actions; More firing; Announcement; Tab title)
+> - *Changed:* a box on the map shows its pinned figures, and warnings ([Map](#map): Gauges; Alert glyph; Map key; Compact form; Box attributes; Box accessible name; Encrypted row; No hardware hint)
+> - *Changed:* four rail tabs; what opens what ([Rail](#rail): Tab bar; [Tab Switching](#tab-switching): Links open the window; Initial tab)
+> - *Changed:* a gauge's states ([Gauge Values](#gauge-values): No data; No reading yet; No requests; Not monitored gauge; Not a share; In the compact form; Alert; No-data alert)
+> - *Changed:* the bar is folded below wide in every game ([Top Bar](#top-bar): Folded; [Responsive Behavior](#responsive-behavior): Standard); the tag never stands under a box ([Map](#map): Tag place)
+> - *New:* a line between two boxes no call uses ([Map](#map): Line no call uses)
+> - *Changed:* restore notices and formats, corrected ([Notice Wording](#notice-wording): action_failed; restore_started; restore_failed; restore_resumed; [Formats](#formats): Percentage; Duration of a request; Rate; Expected end; Duration)
+> - *Changed:* the modes and keyboard follow ([Controls by Mode](#controls-by-mode); [Focus and Keyboard](#focus-and-keyboard): Switches from the rail and strip; Map bar keys)
+> - *Changed:* words that follow from the above ([Game screen: handoff](#game-screen-handoff); [Stream to Screen](#stream-to-screen): Alert message; [Alert Strip](#alert-strip): Warnings and the strip's height; [States](#states): No reading yet; Held or not; Not monitored; Background tab; [Top Bar](#top-bar): Acceptance; [Map](#map): Rebuilding; [Controls by Mode](#controls-by-mode); [Without a Game](#without-a-game); [Focus and Keyboard](#focus-and-keyboard): After acknowledging; [Responsive Behavior](#responsive-behavior): Short)
+> - *Removed:* the [Alerts tab and its badge](../../versions/v0.5/screens/game/handoff.md#rail); the strip's ["Rules" button](../../versions/v0.5/screens/game/handoff.md#alert-strip)
 
 The game screen at `/games/{id}`: the top bar, the banners, the alert
-strip, the map over the notices strip, and the rail's frame. **[v0.5
-changed]** The map's Lanes view is specified in its own screen,
+strip, the map over the notices strip, and the rail's frame. The map's Lanes view is specified in its own screen,
 [screens/lanes](../lanes/handoff.md).
 
-**[v0.5 new]** Examples of what v0.5 adds use the owner's worked
+Examples of what v0.5 adds use the owner's worked
 example, extended: the segments "Bakeries" and "Accounting firms" call
 `api-gateway-1` ("API gateway"), which calls `db-auth-1` ("Auth
 database") and then `service-a-1`, `service-b-1` or `service-c-1`
@@ -56,12 +33,15 @@ The rail's
 tab panels are specified in their own screens: `screens/box-details`
 (Box), `screens/site` (Site, the first tab while a site is selected),
 `screens/costs` (Costs), `screens/customers-and-cash`
-(Customers), `screens/offers` (Offers), `screens/alert-rules` (Alerts). The drawers are specified
+(Customers), `screens/offers` (Offers). **[v0.6 changed]** The map
+region's Observability view is
+[screens/observability](../observability/handoff.md), which holds the
+alert rules. The drawers are specified
 in `screens/briefing` ("In game" variant), `screens/glossary` and, in a
 game with a supplier, `screens/suppliers`. The
 flows that drive this screen are `flows/control-speed`,
 `flows/leave-and-watch`, `flows/connection`, `flows/act-on-a-box`,
-`flows/alerts`, `flows/offers`, `flows/game-end` and, in a game with
+`flows/alerts`, `flows/watch-and-pin`, `flows/offers`, `flows/game-end` and, in a game with
 sites, `flows/repair-hardware`. Why it is shaped this way:
 [intent.md](intent.md).
 
@@ -101,18 +81,20 @@ div.layout-game                                  (whole viewport)
   div.layout-game-banners                         region "banners" (0 to 2 .banner)
   section.layout-game-alerts.alert-strip          region "alert-strip" (absent when no row)
     div.alert-row × up to --alert-rows-max
-    div.alert-more         holds the "+n more firing" button
+    div.alert-more         holds the "+n more critical" button
+    div.warnings-line      the warning alerts, on one line (v0.6 new)
     div.visually-hidden    polite live region (firing alerts)
   div.layout-game-body
     div.drawer             first child: drawer-briefing, drawer-glossary or drawer-suppliers
                            (drawer-suppliers in a game with a supplier; one at a time, over the stage;
                            role=dialog, aria-modal=false, aria-labelledby its heading)
     main.layout-stage                             region "stage"
-      section              region "map"   (v0.5 changed: a row: div.lanes-panel in the
-                           Lanes view only (screens/lanes), then div.map-scroller holding the svg)
+      section              region "map"   (a row: div.lanes-panel in the
+                           Lanes view only (screens/lanes), then div.map-scroller holding the svg;
+                           in the Observability view, section.obs alone (screens/observability; v0.6 new))
         button.location-chip  (a game with sites only: where the player is,
                            over the drawing's top left, beside the lanes panel in the
-                           Lanes view; a plain span when it names no site; v0.5 changed)
+                           Lanes view; a plain span when it names no site)
         svg.map-canvas     (first, behind everything, the frames, none in a
                            game without sites:
                            g.map-site[data-site] per site, holding
@@ -131,15 +113,15 @@ div.layout-game                                  (whole viewport)
                            g.map-site[data-kind="cloud"] holding rect.map-site and a
                            g aria-hidden with its text.map-site-kind only)
                            segments (g.map-segment-hit, then their words),
-                           third parties (v0.5 new; g.map-third-party-node, not a button),
-                           lines (v0.5 changed: routed through waypoints; back lines last),
-                           in the Lanes view strands instead (v0.5 new; screens/lanes),
+                           third parties (g.map-third-party-node, not a button),
+                           lines (routed through waypoints; back lines last),
+                           in the Lanes view strands instead (screens/lanes),
                            boxes (g[data-box]: g.map-box-hit, then the box's words;
-                           v0.5 new: data-form="compact" in the compact form)
+                           data-form="compact" in the compact form)
                            (segments, then third parties, stacked in the first column;
                            boxes one column per call depth; segments calling one box fan in)
-        div.map-bar        map-key (v0.5 changed): p.map-bar-legend (the map's glyphs and their
-                           terms) · div.map-bar-controls: view switch "Boxes | Lanes",
+        div.map-bar        map-key: p.map-bar-legend (the map's glyphs and their
+                           terms) · div.map-bar-controls: view switch "Boxes | Lanes | Observability" (v0.6 changed),
                            box form "Full | Compact" (Boxes view), dots toggle
                            (.btn .btn-quiet .btn-sm, aria-pressed)
       section.notices      region "notices-strip"
@@ -151,7 +133,7 @@ div.layout-game                                  (whole viewport)
       section rail-summary     .panel > div.stat-grid of 4 div.stat
       section rail-objectives  .panel: head "Objectives" + ol.stack.list-numbered.rail-objectives-list
                                of objectives (scrolls past --rail-objectives-max-h)
-      div.tabs                 rail-tabs: Box · Costs · Customers · Offers · Alerts
+      div.tabs                 rail-tabs: Box · Costs · Customers · Offers (v0.6 changed)
                                (the first reads "Site" while a site is selected)
       div.layout-rail-scroll   the selected tab's panel (sibling screens)
     div.popover            run-until popover, held explanation (anchored to the speed group);
@@ -305,17 +287,18 @@ div.layout-game                                  (whole viewport)
   section states: the title gives way first (down to
   `--topbar-title-min`), and the speed reason is cut at
   `--speed-reason-w`.
-  - **Folded.** At compact, in Projection mode below wide, and in a
-    game with a supplier below wide (with "Suppliers" and a speed
-    reason the unfolded bar does not fit `bp-standard`): the
+  - **[v0.6 changed]** **Folded.** Below wide, in every game and both
+    display modes (with the held options and a reason line, the unfolded
+    bar does not fit `bp-standard`): the
     product mark is hidden and "Suppliers", "Terms" and "Projection"
     become "View"
     (`.topbar-unfolded` / `.topbar-folded`, ui_common.css 4.18). The
     rules per range are in [Responsive Behavior](#responsive-behavior).
   - **Leave game stays.** "Leave game" is visible at every width and in
     both display modes.
-  - **Acceptance.** At `bp-min` (short), at `bp-standard` and at
+  - **[v0.6 changed]** **Acceptance.** At `bp-min` (short), at `bp-standard` and at
     `bp-wide`, in the default and the Projection display modes, the
+    speed free and held, the
     bar's content fits on one line without overlap, the title shows
     at least `--topbar-title-min`, and the clock's three lines and its
     progress line stay inside the bar's height (`--topbar-h`).
@@ -373,21 +356,22 @@ appears.
 
 ### Alert Strip
 
-The `alert-strip` region (`.alert-strip`), present only while at least
-one alert is firing and unacknowledged. It shows those alerts and no
-other: a resolved alert, or one the player acknowledged, leaves the
-strip at once.
+**[v0.6 changed]** The `alert-strip` region (`.alert-strip`), present only while a critical
+alert is firing and unacknowledged, or a warning has something to say
+([Alert Strip](#alert-strip): Warnings line). A critical alert that
+resolved, or that the player acknowledged, leaves the strip at once.
 
-- **Alert row.** `.alert-row`, one per firing, unacknowledged alert,
+- **[v0.6 changed]** **Alert row.** `.alert-row`, one per critical alert
+  firing and unacknowledged,
   newest firing first (alerts that fired on the same tick by rule id,
   in code-point order, as the rules list sorts them), up to
   `--alert-rows-max` rows. Its content is one line at every width and in
   both display modes (a refusal adds a second line, below): every part
   keeps its width and the condition takes what is
-  left, cut with an ellipsis (its full words stay in the DOM, and the
-  "Rules" button leads to the whole rule). Its content, left to right,
+  left, cut with an ellipsis (its full words stay in the DOM, and
+  "Graph" leads to the whole rule). Its content, left to right,
   each part a direct child of the row:
-  - **Tag.** `.chip .chip-alert` "▲ ALERT".
+  - **[v0.6 changed]** **Tag.** `.chip .chip-alert` "▲ CRITICAL".
   - **Rule id.** The rule id in `.data` at `--weight-bold`
     ("app-nodata").
   - **Condition.** A `span.alert-row-condition`: the condition in
@@ -399,7 +383,9 @@ strip at once.
     the rules list's (`screens/alert-rules`, Composing the Condition:
     Wording a listed rule).
   - **Observed.** In `.alert-row-meta`: "observed 92%", "observed 7",
-    "observed $84.20", or "observed ⊘ no data". A hardware observable's
+    "observed $84.20", or, its figure stopped, "■ stopped", or, its
+    monitoring cancelled, "⊘ not monitored". A rule on an
+    average: "observed 96% on average". A hardware observable's
     value is followed by its word, as the rules list writes it
     (`screens/alert-rules`, Composing the Condition: Value words):
     "observed 1, degraded".
@@ -409,10 +395,13 @@ strip at once.
   - **Hold.** In `.alert-row-meta`: "‖ Holds speed at x1". On the
     first row only, "Holds" is a `.term` (the glossary's "held"); on
     the others it is plain text.
-  - **Actions.** In `.alert-row-actions`: "Acknowledge" (`.btn
-    .btn-alert .btn-sm`) and "Rules" (`.btn .btn-quiet .btn-sm`, opens
-    the Alerts tab). Their accessible names add the rule id,
-    "Acknowledge app-nodata" and "Rules for app-nodata" (`aria-label`),
+  - **[v0.6 changed]** **Actions.** In `.alert-row-actions`:
+    "Acknowledge" (`.btn .btn-alert .btn-sm`) and "Graph" (`.btn
+    .btn-quiet .btn-sm`), which opens the observability window on the
+    figure's graph; on a figure without a graph (a hardware status), it
+    reads "Rule" and opens the rule in the Alerts section. Their
+    accessible names add the rule id,
+    "Acknowledge app-nodata" and "Graph for app-nodata" (`aria-label`),
     since two rows repeat the same words.
 - **Acknowledge.** Sends `POST /v1/games/{id}/alerts/{rule}/ack`; the
   button has `aria-busy="true"` until the answer (the row itself is not
@@ -421,23 +410,52 @@ strip at once.
   `.field-error` as the row's last child, which the row shows as its
   second line, worded from `flows/connection` (Refusals in Words). No
   confirmation (acknowledging is safe).
-- **More firing.** A `div.alert-more` holding one `.btn .btn-quiet
-  .btn-sm`, "+1 more firing" or "+3 more firing", that opens the Alerts
-  tab. Rows counted here have no attention animation.
+- **[v0.6 changed]** **More firing.** A `div.alert-more` holding one `.btn .btn-quiet
+  .btn-sm`, "+1 more critical" or "+3 more critical", that opens the
+  window's Alerts section, where they can be acknowledged together. Rows
+  counted here have no attention animation.
+- **[v0.6 new]** **Warnings line.** One `.warnings-line`, last in the
+  strip, for every warning together, so that warnings move the layout
+  once at most. What it says:
+  - **One firing.** `.chip .chip-warning` "! WARNING ALERT", the rule id, the
+    condition in words, the observed value, "fired …"; "Acknowledge"
+    (`.btn .btn-sm`) and "Graph".
+  - **Several firing.** The chip "! 3 WARNING ALERTS", then their rule ids,
+    newest first, cut with "+n more"; "See alerts" (`.btn .btn-quiet
+    .btn-sm`, the window's Alerts section).
+  - **Fired and gone.** None firing, but one fired and resolved since the
+    player last dismissed the line: `data-state="passed"`, "! 1 warning alert
+    fired and resolved since 14:12:00 UTC" with "See alerts" and
+    "Dismiss" (`.btn .btn-quiet .btn-sm`). At x1000 a warning can come
+    and go between two looks. It counts from when this browser tab first
+    showed the game, or from the last dismissal, never the whole log. Not
+    shown when Watching or Ended.
+  - **Leaves.** Once every warning is acknowledged, deleted or, after
+    resolving, dismissed. "See alerts" dismisses what has passed. What
+    was dismissed is kept for the tab's session: a reload brings nothing
+    back that was seen.
+  - **Never.** It does not pulse, hold the speed, or say "Holds".
+- **[v0.6 new]** **Warnings and the strip's height.** The critical rows
+  keep `--alert-rows-max`; the line is over and above them.
 - **Row attention.** A row for an alert that fires while this screen is
   open, received as a live `alert` message, enters with
   `data-new="true"` (slide, then `--attention-cycles` attention cycles,
   per [motion.md](../../motion.md), Alert Attention). A row learned
   from a read (on entry, after a reload or a reconnection) appears
   steady.
-- **Announcement.** A `.visually-hidden` polite live region in the strip
-  reads, once per firing: "Alert app-nodata firing: App server CPU has
+- **[v0.6 changed]** **Announcement.** A `.visually-hidden` polite live region in the strip
+  reads, once per firing: "Critical alert app-nodata firing: App server CPU has
   no data. The speed is held at x1." It is not repeated on a reload
-  or a reconnection.
-- **Tab title.** While the page is hidden (`document.visibilityState`
-  is `hidden`) and alerts are firing and unacknowledged, the document
+  or a reconnection. Several fired on the same tick are one sentence:
+  "12 critical alerts firing: app-nodata, db-nodata, gw-nodata and 9 more.
+  The speed is held at x1." A warning: "Warning alert app-cpu-above-80: App server CPU
+  is above 80%.", when a rule joins the line, not each time it fires
+  again while the line stands.
+- **[v0.6 changed]** **Tab title.** While the page is hidden (`document.visibilityState`
+  is `hidden`) and critical alerts are firing and unacknowledged, the document
   title is "(2) ▲ Ten customers, one server — arch_gm" (the count of firing,
-  unacknowledged alerts, then the scenario title). Otherwise, and when
+  unacknowledged critical alerts, then the scenario title); warnings do not
+  change it. Otherwise, and when
   the page becomes visible again, it is "Ten customers, one server — arch_gm". It
   never alternates or blinks.
 
@@ -449,7 +467,7 @@ key, with the canvas's dot grid (`.map-grid-dot`, a dot every
 `role="group"` labelled "Map", described by a `.visually-hidden` text
 listing the lines.
 
-- **[v0.5 changed]** **Columns.** The segments form the first column,
+- **Columns.** The segments form the first column,
   every segment the player view lists, in its order, stacked with
   `--map-row-gap` between them, then the third parties under them
   ([Map](#map): Third party). The boxes follow, one column per call
@@ -481,14 +499,14 @@ listing the lines.
     `--map-box-w` wide; the drawing has `--map-pad` around it. The
     layout depends only on the architecture and the sites, so a game
     always draws the same map, whatever happens in it.
-- **[v0.5 new]** **Waypoints.** A line between two columns that are not
+- **Waypoints.** A line between two columns that are not
   side by side passes a waypoint in each column it crosses: an
   invisible slot `--map-waypoint-h` high in that column's stack, placed
   in the stack's order as a box would be, by the row of its line's
   earlier end (the later end is not placed yet in the one pass), and
   in that end's band row. The line runs through its waypoints with turns rounded by
   `--map-line-radius` (ui_common.css 5.6), so it never crosses a node.
-- **[v0.5 new]** **Third party.** Each third party the player view lists
+- **Third party.** Each third party the player view lists
   is a node of the first column, under the last segment,
   `--map-group-gap` below it, in the view's order, `--map-row-gap`
   apart: a `g.map-third-party-node` holding `rect.map-third-party`
@@ -501,31 +519,47 @@ listing the lines.
   player has no action on it, its lost events are hidden, and it has
   no tab. Its name is in the map's description
   ([Map](#map): Line description) and in the lanes panel.
-- **[v0.5 changed]** **Map key.** `map-key`, the line under the map
+- **[v0.6 changed]** **Map key.** `map-key`, the line under the map
   inside the `map` region, now a `div.map-bar` (ui_common.css 4.41):
   its legend, `p.map-bar-legend`, on the left, its controls,
   `div.map-bar-controls`, on the right. In the Boxes view the legend
-  reads "⊘ no data · ⊘ not monitored · ▲ firing · △ acknowledged",
+  reads "■ stopped · ⊘ not monitored · ▲ critical · ! warning · △
+  acknowledged",
   then, only on a map with a call back to an earlier column, " · ↺
   calls back". The words
-  "no data", "not monitored", "firing", "acknowledged" and "calls
+  "stopped", "not monitored", "critical", "warning", "acknowledged" and "calls
   back" are each a `.term` (the glossary's "no data", "not
-  monitored", "firing", "acknowledge", "circular dependency"); the
+  monitored", "critical alert", "warning alert", "acknowledge", "circular
+  dependency"); the
   glyphs and separators are not. In the Lanes view the legend is the
   strands' ([screens/lanes](../lanes/handoff.md#map-bar-in-the-lanes-view),
   Map Bar in the Lanes View). It is the map's only place for
   definitions: nothing inside the SVG is a term trigger. It shows
   whatever the map holds, from entry on. The controls, in order: the
-  view switch, the box form (Boxes view only), the dots toggle.
-  - **[v0.5 new]** **View switch.** A `.view-switch .seg-control`
-    labelled "Map view" (`aria-label`), options "Boxes" and "Lanes",
+  view switch, the box form (Boxes view only), the dots toggle (not in
+  the Observability view). In the Observability view the legend's place
+  is empty: the window writes its states in words.
+  - **[v0.6 changed]** **View switch.** A `.view-switch .seg-control`
+    labelled "View" (`aria-label`), options "Boxes", "Lanes" and
+    "Observability",
     each a `.seg-option` with `aria-pressed`; "Boxes" is pressed on
     entry. Pressing "Lanes" shows the Lanes view
-    ([screens/lanes](../lanes/handoff.md)); pressing "Boxes" returns.
+    ([screens/lanes](../lanes/handoff.md)); pressing "Observability"
+    shows the observability window
+    ([screens/observability](../observability/handoff.md)); pressing "Boxes" returns.
     The choice holds for the page, not stored: a reload opens on
     Boxes. It changes nothing in the game, so it is present in every
     mode.
-  - **[v0.5 new]** **Box form.** In the Boxes view only: a
+  - **[v0.6 new]** **Observability badge.** The option carries, as the
+    Offers tab carries its own: `.tab-badge .tab-badge-alert` "▲ 2" while
+    critical alerts are firing and unacknowledged; else a plain
+    `.tab-badge` "! 1" for warnings; else "△ 1" while every firing alert
+    is acknowledged. While the game has no alert rule and can be changed,
+    it reads "no alert set" in the plain badge. Its accessible name adds
+    "2 critical alerts firing", "1 warning alert firing", "1 alert
+    acknowledged" or "no alert set". One badge at a time; it appears and
+    goes without motion.
+  - **Box form.** In the Boxes view only: a
     `.view-switch .seg-control` labelled "Boxes" (`aria-label` "Box
     form"), options "Full" and "Compact" ([Map](#map): Compact form).
     On entry the pressed option is the form the fit chose
@@ -549,7 +583,7 @@ listing the lines.
     (`aria-describedby`). The stored choice applies again when the system stops
     asking. It changes nothing in the game, so it is present in every
     mode, Watching and Ended included.
-- **[v0.5 changed]** **Fit.** The drawing sits in `div.map-scroller`
+- **Fit.** The drawing sits in `div.map-scroller`
   (ui_common.css 5.9) and scales down uniformly to fit it, never below
   `--map-scale-min` and never above 1; centred when it fits.
   - **Form chosen by the fit.** On entry, and at each new layout
@@ -570,26 +604,27 @@ listing the lines.
     from the rail, a notice's "Open box" or an alert's box scrolls the
     scroller so the node is in view, with the least movement
     ([motion.md](../../motion.md#never-animated): Panning).
-- **[v0.5 new]** **Compact form.** Every box drawn as
+- **Compact form.** Every box drawn as
   `g.map-box-hit[data-form="compact"]` (ui_common.css 5.7),
   `--map-box-w-compact` wide, columns `--map-col-gap-compact` apart
   and boxes `--map-row-gap-compact`; segments, third parties and frame
   heads keep their full form and width. A compact box holds its kind
   tag and alert glyph in its band, its label, and one mini gauge per
-  metric, without numbers; a box with no metric shows
-  "⊘ not monitored" in their place. Its progress is a bar under the
+  pinned figure, without numbers for a share, its value alone for the
+  others (**[v0.6 changed]**); cloud object storage shows none, and no
+  mark. Its progress is a bar under the
   gauges; its array row's words and every number stay in its
   accessible name, which is the full box's, unchanged, and in the Box
-  tab. Lines carry no "⊘ not monitored" tag in the compact form: the
-  gap does not hold it, and the map key and the line description still
-  say it. Selection, alerts, attention, busy and stale marks are the
+  tab. In the compact form each line's tag is "⊘" alone (the
+  gap does not hold the words), which the map key and the line
+  description spell out. Selection, alerts, attention, busy and stale marks are the
   full box's.
-  - **[v0.5 new]** **Compact fan-in.** Before the first box column, the
+  - **Compact fan-in.** Before the first box column, the
     gap is `--map-col-gap-compact` plus `--map-fan-x` for each trunk
     and each segment's own turned line, so trunks never touch.
-  - **[v0.5 new]** **Room kept.** An idle compact box keeps its
+  - **Room kept.** An idle compact box keeps its
     progress bar's room, so the layout never moves with a state.
-- **[v0.5 changed]** **Site frames.** In a game whose player view lists
+- **Site frames.** In a game whose player view lists
   sites, every box on a site sits inside its site's frame, a
   `g.map-site` (`data-site` the site's id) whose `rect.map-site`
   encloses the boxes' columns with `--map-site-pad` around them and the
@@ -597,7 +632,7 @@ listing the lines.
   draws no frame: the map is v0.3's. The columns keep the journey's
   left-to-right order; a frame only encloses the columns its boxes
   stand in.
-  - **[v0.5 new]** **Band rows.** From v0.5 a site's boxes may stand
+  - **Band rows.** From v0.5 a site's boxes may stand
     in any columns, and two sites may share a column. Frames are packed
     into band rows, top to bottom: each site, in the player view's
     order and the cloud last, goes into the first band row where no
@@ -712,7 +747,7 @@ listing the lines.
     "Hartley incubator, shared premises, 15:20 local, switch not known,
     line not known. Opens the Site tab." Not current: it opens with
     "Last known: ".
-- **[v0.5 changed]** **Location chip.** In a game with sites, a
+- **Location chip.** In a game with sites, a
   `.location-chip` over the drawing's top left (the scroller's frame,
   not the `map` region's: in the Lanes view it stands beside the lanes
   panel, never over it), where the player
@@ -760,33 +795,39 @@ listing the lines.
   (band height, paddings, the gaps between lines, and the offsets of
   the focus ring, attention outline and selection brackets) is
   ui_common.css 5.1's, from the `--map-*` tokens of 1.9.
-  - **[v0.5 changed]** **Kind tag.** `text.map-kind`, from the box's
+  - **Kind tag.** `text.map-kind`, from the box's
     kind, upper-cased: "SERVER", "DATABASE", and for `object_storage`
     "OBJECT STORAGE" in the cloud or "NAS" on a site; any other kind
     shows its id.
   - **Label.** `text.map-name`: the box's label ("App server").
-  - **Alert glyph.** `text.map-glyph-alert` at the header's right end:
-    "▲" while a rule on one of the box's metrics is firing and
-    unacknowledged, "△" while its firing rules are all acknowledged,
+  - **[v0.6 changed]** **Alert glyph.** `text.map-glyph-alert` at the header's right end:
+    "▲" while a critical rule on one of the box's figures, pinned or not,
+    is firing and unacknowledged, else "!" while a warning is, else "△"
+    while its firing rules are all acknowledged,
     nothing otherwise.
-  - **[v0.5 changed]** **Size line.** `text.map-sub`: "vm-1 · 1 vCPU · 2
+  - **Size line.** `text.map-sub`: "vm-1 · 1 vCPU · 2
     GB" (size id · vCPU · RAM, [Formats](#formats): Memory). Object
     storage has no vCPU or memory: in the cloud, its price, "$0.023 per
     GB-month", from the costs block; a NAS, its size id and usable
     capacity, "nas-2 · 8 TB".
-  - **[v0.5 changed]** **Gauges.** One `.gauge` per metric the box's sensors grant, in the
-    player view's order: CPU and MEM on a server or a database, then
-    from v0.5 DISK on a box that holds data (a database, a NAS). Object
-    storage has no CPU or memory (master spec 11.5, 21.1): a NAS shows
+  - **[v0.6 changed]** **Gauges.** One `.gauge` per pinned figure of the
+    box, three at most, in the pins' order
+    ([screens/observability](../observability/handoff.md#pins)). The
+    default pins give what the map showed before pins existed: CPU, MEM
+    and DISK, in that order (the design's, whatever order the server
+    lists them in), each where the box's kind has it. A NAS shows
     DISK alone, and a cpu or mem reading the state carries for object
-    storage is not drawn. Inside a
-    `foreignObject` in the box's words group, in a `.stack`. A box whose
-    sensors grant no metric shows, in their place, one `text.map-sub`
-    "⊘ not monitored", and its accessible name says "Not monitored."
-    where the gauges would be: cloud object storage, which has no
-    capacity to fill and whose disk's busy share no basic sensor
-    gives, always shows it. `.gauge-label` "CPU", "MEM" or "DISK"
-    (`<box>.disk`, the share of the box's capacity its data fills);
+    storage is not drawn. Nothing pinned on a monitored box: no gauge and
+    no words. A change of the pins lays the map out again at once, like
+    a box added. Whether the map follows the pins is (proposed). Inside a
+    `foreignObject` in the box's words group, in a `.stack`. Cloud object
+    storage, for which no figure exists, shows nothing in their place and
+    no "not monitored" mark: nothing is missing, and its backups are in
+    the window. `.gauge-label` the figure's short name, "CPU", "MEM",
+    "DISK"
+    (`<box>.disk`, the share of the box's capacity its data fills),
+    "RESP"
+    ([screens/observability](../observability/handoff.md#figure-words));
     the track with `.gauge-fill` from 0 to the last value and
     `.gauge-whisker` from the span's minimum to its maximum;
     `.gauge-value` "23%". Values and marks: [Gauge Values](#gauge-values).
@@ -809,7 +850,7 @@ listing the lines.
   - **Array row.** On a site box, the progress row also
     says an array's trouble, in the same `div.map-progress`, from two
     sources, each read for one thing:
-    - **[v0.5.2 changed]** **Rebuilding.** The box's `action` of kind `rebuild`: "○
+    - **[v0.6 changed]** **Rebuilding.** The box's `action` of kind `rebuild`: "○
       Rebuilding · ends 18:20" ([Formats](#formats): Wait), its end the
       action's `up_at`, with the `.progress` under it, its fill from
       the action's start to `up_at` as game time moves. It shows
@@ -846,7 +887,7 @@ listing the lines.
     end never cuts, as the array row's: "○ Reinstall · ends 22:40" in
     Projection mode, the end wrapping where it still does not fit. The
     boot that follows is the progress row's "Booting".
-  - **[v0.5 new]** **Restore row.** A restore or a restore test writing
+  - **Restore row.** A restore or a restore test writing
     into the box, on any box kind, in the same `div.map-progress`, from
     the backup tool's report of it (its phase, progress and expected
     end; the phase itself is the Box tab's,
@@ -902,41 +943,44 @@ listing the lines.
       its progress row's room, the second line included, used or not,
       as a site box does, so the map's layout never moves with a
       restore, a test or the encrypted row.
-  - **[v0.5 new]** **Encrypted row.** While the player view marks the
+  - **[v0.6 changed]** **Encrypted row.** While the player view marks the
     box encrypted by ransomware (the box's `encrypted: true`, from the
     ransom note until an image restore or a reinstall clears it; the
     omniscient view's `cause` stays the author's), on a server or database box, site or cloud: "◆
     Encrypted", a known trouble, as "◆ Array lost", in the array row's
     place and with its hook; steady, no end and no bar. The box is
-    down, so its gauges show "⊘ no data". It stays until
+    down, so its gauges show "■ stopped". It stays until
     an image restore or a reinstall ends, which take its place while
     they run (the restore row, the reinstall row). On a site box it
     outranks the array state's words: an encrypted box's array is not
     lost. In the compact form its words are in the accessible name, as
     the array row's.
-- **[v0.5 changed]** **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
+- **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
   ui_common.css 5.1 read them: `data-selected="true"` when selected;
-  `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
+  `data-alert="firing"` (critical), `"warning"` (**[v0.6 new]**) or
+  `"acknowledged"` as for the alert glyph;
   `data-new="true"` for the attention pulse, set only by a live `alert`
   message and only for `--attention-cycles` cycles, in step with the
   strip's row; `data-busy="true"` while the box has an action, a
   rebuild, reinstall or boot included, and while a restore or a test
   writes into it (never for the encrypted row alone);
   `data-stale="true"` while the data is not current.
-- **[v0.5 changed]** **Box accessible name.** Its `aria-label`, rebuilt as values change
+- **[v0.6 changed]** **Box accessible name.** Its `aria-label`, rebuilt as values change
   (it is not a live region): label, kind, size, each gauge, then the
   alert and the action. "App server, server, size vm-1, 1 vCPU, 2 GB.
   CPU 23%, range 18 to 31%. MEM 41%, range 41 to 41%. No alert." With
-  no data: "CPU no data". With a gap in the span: "CPU 23%, range 18 to
-  31%, with minutes of no data". Alert: "Alert firing: app-nodata." or
+  no data: "CPU stopped"; not read yet, "CPU no reading yet"; not
+  monitored, "Response time not monitored". With a gap in the span: "CPU 23%, range 18 to
+  31%, with minutes of no data". Alert: "Critical alert firing:
+  app-nodata.", "Warning alert firing: app-cpu-above-80." or
   "Alert acknowledged: app-nodata." Action: "Restarting, up at
   10:42:30 UTC." A disk gauge reads as the others: "DISK 62%, range 61
   to 62%." Object storage: "Backups, object storage, in the cloud,
-  $0.023 per GB-month. Not monitored. No alert." / "File store, NAS,
+  $0.023 per GB-month. No alert." / "File store, NAS,
   on The office, size nas-2, 8 TB. DISK 40%, range 40 to 40%. No
   alert." Not current: each gauge's sentence opens with "Last
   known" and keeps its range: "Last known CPU 23%, range 18 to 31%.",
-  "Last known CPU no data."
+  "Last known CPU stopped."
 - **Site box accessible name.** In a game with sites,
   the box's name adds where it stands after its kind ("on The office",
   "in the cloud"), and, when the array row shows, its sentence before
@@ -947,7 +991,7 @@ listing the lines.
   22:40 UTC." A boot is the action sentence: "Booting, up at 22:44:00
   UTC." The array words open with "Last known" while not current,
   as the gauges'.
-- **[v0.5 new]** **Restore and encrypted names.** While the restore row
+- **Restore and encrypted names.** While the restore row
   or the encrypted row shows, the box's accessible name, on any box
   kind, says it before the alert, with the restore's progress and no
   glyph: "Restoring, 45%, expected end about 14:20 UTC." /
@@ -958,8 +1002,8 @@ listing the lines.
   named with the same glyph-free words and the box's label
   ("Restoring App server"). The words open with "Last known" while
   not current, as the array words do.
-- **No hardware hint.** A box the player cannot reach
-  and a box that is down both show "no data", exactly as a crashed box
+- **[v0.6 changed]** **No hardware hint.** A box the player cannot reach
+  and a box that is down both show "■ stopped", exactly as a crashed box
   does ([Gauge Values](#gauge-values): No data): no frame mark, no
   gear colour and no word on the box says which. The map shows a
   hardware cause only where the player view itself states one: a known
@@ -1014,27 +1058,39 @@ listing the lines.
   interactive and not focusable. With one segment,
   its line into the server is exactly this straight line; with two or
   more, the segments' lines fan in ([Map](#map): Fan-in).
-  - **[v0.5 new]** **One line per pair.** A line is a connection: the
+  - **One line per pair.** A line is a connection: the
     map draws one per pair of nodes the architecture links, whatever
     the number of calls over it. It is drawn from its earlier column's
     node to its later one's, through its waypoints; when calls run
     over it both ways (one tree calls from the earlier box, another
     from the later), it has an arrow at each end
     (`path.map-line-arrow[data-end="start"]` too, ui_common.css 5.6).
-  - **[v0.5 new]** **Tag place.** The tag stands on the line's longest
-    straight horizontal run outside every frame, centred on it; a line
-    with no run as long as its tag keeps it at its first run's middle,
-    the tag drawn over the run's turn. In the compact form, no tag
-    ([Map](#map): Compact form).
-  - **[v0.5 new]** **Shared entry.** A third party's line into a box a
+  - **[v0.6 changed]** **Tag place.** The tag stands on the line's longest
+    straight horizontal run outside every frame, centred on it, where it
+    covers no box and no other tag; a line with no run that long takes
+    its next longest, the tag drawn over the run's turn; a tag that would
+    still stand under or over a box is drawn as "⊘" alone, at the clear
+    point nearest its line's middle, and the line description says it:
+    no line with moving dots goes unmarked. In the compact form every
+    tag is "⊘" alone ([Map](#map): Compact form).
+  - **Shared entry.** A third party's line into a box a
     fan-in trunk also enters reaches the box's left edge `--space-3`
     below the trunk's point, so the two lines and their tags stay
     apart.
-  - **[v0.5 new]** **Through frames.** A line between boxes in two
+  - **[v0.6 new]** **Line no call uses.** The scenario may join two boxes
+    that no call links (a spare box kept for monitoring). The line is
+    drawn, since monitoring follows it: `data-calls="none"`, dashed, no
+    arrow, no dots, no "not monitored" tag (it carries no request to
+    monitor). It places its boxes in the columns as a call from its first
+    box to its second would. The map key gains "┄ joined, no call" while
+    the map has one; the line description says "Service C and Spare,
+    joined, no call between them." In the Lanes view it is drawn the same,
+    under the strands.
+  - **Through frames.** A line between boxes in two
     band rows may cross a frame in its way, as a line between two
     sites crosses frame edges; it is drawn over the frame, never
     routed around it.
-- **[v0.5 new]** **Back line.** A line whose every call is a back call
+- **Back line.** A line whose every call is a back call
   (`data-back="true"`, ui_common.css 5.6) and whose callee stands in
   an earlier column than its caller, or the same one, runs as an arc
   that never crosses a node, whatever stands above the caller or the
@@ -1074,7 +1130,7 @@ listing the lines.
   part outside the frame. It keeps `--map-tag-lift` above the line.
   No line is drawn to a frame head or a gear chip: the gear is part of
   the site, not a step of the journey.
-- **[v0.5 changed]** **Several entry boxes.** From v0.5 the segments
+- **Several entry boxes.** From v0.5 the segments
   may call several boxes. The segments calling one box fan in to it,
   as below, one trunk per box they call, the trunks `--map-fan-x`
   apart in the gap, in their boxes' order; a segment calling two
@@ -1094,7 +1150,7 @@ listing the lines.
   segment column and the server's column is then `--map-col-gap-fan`
   instead of `--map-col-gap`, so the last stretch holds the tag with
   the trunk clear of it; the other columns keep `--map-col-gap`.
-- **[v0.5 changed]** **Line description.** The map's `.visually-hidden`
+- **Line description.** The map's `.visually-hidden`
   description lists each line: first the segments' and then the third
   parties' in their order, then the boxes' lines in the order of their
   earlier end: "Lines, in the direction of requests: Bakeries to App
@@ -1107,7 +1163,7 @@ listing the lines.
   not monitored." (a database and object storage make no calls, so
   such a line always joins two servers); a back line "Service A calls
   back to Service B, a circular dependency, not monitored."
-- **[v0.5 changed]** **Dots.** `circle.map-dot` along each line, `--flow-dot-r`, spaced
+- **Dots.** `circle.map-dot` along each line, `--flow-dot-r`, spaced
   `--flow-dot-gap`, travelling at `--flow-dot-speed` from the customers'
   end in the direction of the line's calls (both ways on a line used
   both ways, back towards the callee on a back line), by one shared
@@ -1170,7 +1226,7 @@ region.
     pilot"). It opens the Offers tab on that offer, open or answered
     ([Tab Switching](#tab-switching): Offer opens Offers). It reads
     only, so it is present in every mode.
-  - **[v0.5 changed]** **Site and box links.** A v0.4 hardware notice
+  - **Site and box links.** A v0.4 hardware notice
     row, and a v0.5 durability notice row that names one box, adds,
     after its words, a `.link` button "Open site" or "Open box", as
     [Notice Wording](#notice-wording): Hardware notices and Durability
@@ -1262,24 +1318,20 @@ scrolls.
     .chip-neutral` "– UNRESOLVED".
   - **Objective names.** Each item reads "Objective 1: at least 8
     customers on Mon 2027-02-15. Pending."
-- **Tab bar.** `rail-tabs`: `.tabs` (`role="tablist"`, labelled
-  "Details") with five `.tab`s (`role="tab"`), exactly "Box", "Costs",
-  "Customers", "Offers", "Alerts", each controlling one `role="tabpanel"` in
+- **[v0.6 changed]** **Tab bar.** `rail-tabs`: `.tabs` (`role="tablist"`, labelled
+  "Details") with four `.tab`s (`role="tab"`), exactly "Box", "Costs",
+  "Customers", "Offers", each controlling one `role="tabpanel"` in
   `.layout-rail-scroll`. The first tab's label follows the map's
   selection: "Site" while a site is selected, its panel then
   `screens/site`; "Box" while a box or nothing is selected. It stays
   the first tab in place, one tab with one panel, so the tab bar's keys
   and the stored tab are unchanged. The panels' contents: `screens/box-details`,
-  `screens/costs`, `screens/customers-and-cash`, `screens/offers`,
-  `screens/alert-rules`. The tabs share the rail's width as
-  ui_common.css 4.3 lays them out, both badges included, at every
+  `screens/costs`, `screens/customers-and-cash`, `screens/offers`. The
+  tabs share the rail's width as
+  ui_common.css 4.3 lays them out, the badge included, at every
   range. The Offers tab is present in every game, with or without an
   offer.
-- **Alerts tab badge.** While alerts are firing and unacknowledged, the
-  Alerts tab carries `.tab-badge .tab-badge-alert` "▲ 2" (their count);
-  while alerts fire but all are acknowledged, a plain `.tab-badge` "△ 1"
-  (the count of firing alerts). The tab's accessible name adds "2
-  firing" or "1 firing, acknowledged".
+
 - **Offers tab badge.** While offers are open, the
   Offers tab carries `.tab-badge .tab-badge-offer` "◇ 1" (the count of
   the state's `offers` whose `status` is `open`), outlined, never filled; with none open,
@@ -1308,11 +1360,12 @@ once (no transition beyond `--ease-out-fast` on the tab itself).
   id, and whether a click or the map's keys activated it: focus follows
   `screens/customers-and-cash`, Opening at a Segment).
 
-- **Rules open Alerts.** "Rules" in an alert row shows the Alerts tab on
-  that rule; "+n more firing" and the held explanation's "See rules"
-  show it on the firing rules; the Box tab's "New rule on this box"
-  shows it with the form open. What each request does inside the tab:
-  `screens/alert-rules`, Opening the Tab.
+- **[v0.6 changed]** **Links open the window.** "Graph" in the alert
+  strip, "+n more critical", "See alerts" there and in the held
+  explanation, and the Box tab's "All graphs", pinned names, "Alert
+  rules on this box" and "Set an alert" switch the map region to the
+  Observability view; no rail tab changes. What each opens:
+  [flows/watch-and-pin](../../flows/watch-and-pin/handoff.md#routing-rules).
 - **Offer opens Offers.** "Read the offer" in an
   `offer_received` notice row shows the Offers tab on that offer
   ([screens/offers](../offers/handoff.md#opening-the-tab): Open on an
@@ -1321,9 +1374,10 @@ once (no transition beyond `--ease-out-fast` on the tab itself).
   until another switch; a firing alert never switches the tab, and
   neither does an arriving offer: its notice, its badge and the speed's
   reason line say it.
-- **Initial tab.** On entering a game in this tab:
-  the Offers tab while an offer is open; otherwise the Alerts tab while
-  the game has no alert rule, the Customers tab otherwise. The shown
+- **[v0.6 changed]** **Initial tab.** On entering a game in this tab:
+  the Offers tab while an offer is open, the Customers tab otherwise;
+  that no alert is set, the Observability option says ([Map](#map):
+  Observability badge). The shown
   tab is kept for the tab's session in `sessionStorage` under
   `archgm.tab.<game id>` and restored on a reload, before these rules:
   a reload keeps the player's choice. Entering with an offer open does
@@ -1334,10 +1388,11 @@ once (no transition beyond `--ease-out-fast` on the tab itself).
 Every part of the game screen, the sibling tab panels included, honours
 the mode the screen is in.
 
-"Controls that change the game" are: the
+**[v0.6 changed]** "Controls that change the game" are: the
 speed control and its popovers, Leave game, the alert strip's
-Acknowledge, the box actions, the rule form, Acknowledge and Delete on
-rules, and an offer's Accept and Decline (the Offers tab, with their
+Acknowledge, the box actions, "Set an alert", the alert form,
+Acknowledge and Delete on rules (pins are not among them: they are kept
+in the browser), and an offer's Accept and Decline (the Offers tab, with their
 inline confirmations).
 
 In a game with sites they also include the Site tab's
@@ -1352,10 +1407,10 @@ form) only read, so they are not among them.
 
 - **Playing.** This tab holds the game's lease: every control is
   present and enabled.
-- **Watching.** Another client plays the game. Every control that
+- **[v0.6 changed]** **Watching.** Another client plays the game. Every control that
   changes the game is absent from the DOM, not disabled. The speed
   readout and reason line stay; the alert strip shows its rows with
-  "Rules" and without "Acknowledge". The title button, Suppliers,
+  "Graph" and without "Acknowledge". The title button, Suppliers,
   Terms, Projection (the View menu while the bar is folded), the map
   key's dots toggle, the
   tabs, box and site selection (the frame heads, the location chip,
@@ -1433,8 +1488,21 @@ chart (`screens/box-details`, History Chart) shows every minute instead.
 - **Range.** `.gauge-whisker` runs from `min` to `max` of the frame's
   span, with end ticks; when they are equal it is a single tick. The
   range is not written on the map; it is in the box's accessible name.
-- **No data.** A value of `null` sets `data-state="nodata"`: hatched
-  track, no fill, no whisker, `.gauge-value` "⊘ no data". Never 0%.
+- **[v0.6 changed]** **No data.** A figure that stopped sets `data-state="nodata"`: hatched
+  track, no fill, no whisker, `.gauge-value` "■ stopped". Never 0%.
+- **[v0.6 new]** **No reading yet.** `data-state="waiting"`: an empty
+  outlined track, "○ none yet".
+- **[v0.6 new]** **No requests.** `data-state="idle"`: no track, "– no
+  requests".
+- **[v0.6 new]** **Not monitored gauge.** A pinned figure nothing reads
+  on this box: `data-state="unmonitored"`, no track, "⊘ not monitored".
+- **[v0.6 new]** **Not a share.** A figure that is not a percentage has no
+  track (`data-form="text"`): its short name and its value, "RESP 240
+  ms". Stopped, it reads "■ stopped" without the hatch.
+- **[v0.6 new]** **In the compact form.** A share arriving shows its track
+  alone; a share stopped, its hatch alone; a value that is not a share,
+  itself; every other state, its glyph alone: "■" (without a track), "○",
+  "–", "⊘". The words are in the box's accessible name.
 - **Held value.** A frame whose span holds no new minute sample for the
   observable (its `samples` is 0, as in most live frames at x100 and
   below)
@@ -1446,17 +1514,18 @@ chart (`screens/box-details`, History Chart) shows every minute instead.
   for the observable is above 0 and its value is not `null`: some
   minutes of the span had no data though the latest has a value. A
   value of `null` shows No data instead.
-- **Alert.** `data-state="alert"` while a rule on this observable is
+- **[v0.6 changed]** **Alert.** `data-state="alert"` while a rule on this observable is
   firing, acknowledged or not: amber fill, and before the value "▲"
-  while the alert is unacknowledged ("▲ 92%"), "△" once it is
+  while a critical alert is unacknowledged ("▲ 92%"), else "!" for a
+  warning ("! 84%"), "△" once it is
   acknowledged ("△ 92%"), as on the box's header and in the map key.
   When the observable has no data, `nodata` wins: the hatched
-  track and "⊘ no data" show, and the box's edge and header glyph carry
+  track and "■ stopped" show, and the box's edge and header glyph carry
   the alert.
-- **No-data alert.** When the rule firing on this observable is a "no
+- **[v0.6 changed]** **No-data alert.** When the rule firing on this observable is a "no
   data" rule (its condition `=nodata`), acknowledged or not, the gauge
   has `data-state="nodata"` and `data-alert="true"`: the hatched track
-  and "⊘ no data" in amber at `--weight-bold`.
+  and "■ stopped" in amber at `--weight-bold`.
 - **Not current.** `data-stale="true"` while the screen marks data as
   not current ([States](#states): Reconnecting).
 
@@ -1480,10 +1549,15 @@ are applied (`flows/connection`, Connecting).
   (States: Not yet known) says. No tween: each value is replaced.
 - **Notice message.** A new row at the top of the notices strip; a
   critical one is announced.
-- **Alert message.** Firing: a strip row with attention, the box mark,
-  the tab badge, the announcement, the tab title, and a re-read of the
-  state (State re-read, below). Acknowledged,
-  resolved or rule deleted: the row leaves, the marks update, and, when
+- **[v0.6 changed]** **Alert message.** Its level decides. A critical
+  alert firing: a strip row with attention, the box mark, the view
+  switch's badge, the announcement, the tab title. A warning firing: the
+  strip's warnings line, the box mark, the badge while no critical alert
+  is firing, a polite announcement; no attention, no tab title. Both: a
+  re-read of the state (State re-read, below). Acknowledged,
+  resolved or rule deleted: the row leaves, or the warnings line drops
+  it (a resolved one is then Fired and gone, [Alert Strip](#alert-strip):
+  Warnings line), the marks update, and, when
   that alert was holding the speed, it stops holding at once, whether
   this message or the `speed` message of the same tick comes first:
   the speed options lose `data-held` once no alert holds, the held
@@ -1553,7 +1627,7 @@ are applied (`flows/connection`, Connecting).
   frame is never missed. A change
   the player cannot know does not move the counter, so the re-read
   reveals nothing the player could not see.
-- **[v0.5 new]** **Durability re-read.** In a game whose state holds
+- **Durability re-read.** In a game whose state holds
   its durability section, the backups' notices and frames call for
   these reads ([Notice Wording](#notice-wording): Durability notices):
   - **State and listing.** Both are re-read on `backup_failed`,
@@ -1669,7 +1743,14 @@ the same formats.
 - **Amount.** The server's decimal string with the scenario's currency
   symbol and thousands separators, two decimals: "$1,234.50"; negative
   as "−$12.00". No arithmetic.
-- **Percentage.** A whole percent: "23%". A range: "18 to 31%" in words.
+- **[v0.6 changed]** **Percentage.** A whole percent: "23%". A range: "18
+  to 31%" in words. An error rate keeps one decimal below 10%: "0.4%";
+  above zero and under 0.05%, "under 0.1%", never "0.0%".
+- **[v0.6 new]** **Duration of a request.** Whole milliseconds under a
+  second, "240 ms"; from a second, one decimal, "1.2 s".
+- **[v0.6 new]** **Rate.** Requests a second, "41.2/s", one decimal under
+  100, whole above, "1,240/s"; its accessible text "41.2 a second". A
+  count a minute, "12/min", "12 a minute".
 - **Memory.** A size's RAM in GB when it is a whole number of GB ("2
   GB"), otherwise in MB ("512 MB").
 - **Counts.** "1 customer", "10 customers"; "1
@@ -1701,21 +1782,22 @@ the same formats.
   rebuild ending 18:20, a reinstall ending 22:40, an order arriving Thu
   2027-02-11 10:00, a repair ticket expected Wed 2027-02-10 17:00, a
   battery running out at 11:32.
-  - **[v0.5 new]** **Expected end.** A restore's or a restore test's
+  - **[v0.6 changed]** **Expected end.** A restore's or a restore test's
     end is the server's estimate, which moves with the load on the
     disks and lines it uses: on the map "≈ " before the verb, "≈ ends
-    14:20", its accessible text "expected end 14:20 UTC"; in the rail
+    14:20", its accessible text "expected end about 14:20 UTC"; in the rail
     the Box tab's progress line words it, "expected end ≈ 14:20:00 UTC"
     ([screens/box-details](../box-details/handoff.md#backups): Restore
     progress line). It is the `expected_end` of the box's restore in
     the latest state read or frame, whichever is later
     ([Stream to Screen](#stream-to-screen): Durability re-read),
     never counted down or worked out by the UI.
-- **[v0.5 new]** **Duration.** A span of game time the server measures
+- **[v0.6 changed]** **Duration.** A span of game time the server measures
   (a restore's time, an achieved RTO or RPO, a test's measured restore
-  time), in the Time left form without "left": "6 h 40 min", "3 d 2 h",
-  "under 1 min". The UI computes none.
-- **[v0.5 new]** **Data size.** An amount of data (data lost, a copy's
+  time), in the Time left form without "left", the parts at zero dropped
+  ("1 d", not "1 d 0 h 0 min") and, from a day up, the minutes too: "6 h
+  40 min", "3 d 2 h", "under 1 min". The UI computes none.
+- **Data size.** An amount of data (data lost, a copy's
   size, a run's size) as the server sends it, in GB, with thousands
   separators: "1.2 GB", "1,450 GB". The UI rounds and converts
   nothing.
@@ -1886,18 +1968,18 @@ given for each kind.
   App server's array started."
 - **rebuild_finished.** `box` (info), "Open box":
   "Rebuild of App server's array finished."
-- **[v0.5.2 changed]** **rebuild_failed.** `box`, `cause` (critical, so
+- **rebuild_failed.** `box`, `cause` (critical, so
   announced), "Open box": "Rebuild of App server's array failed: the
   array is lost.", except for `replacement_failed`. Then, by `cause`:
   - **Unreadable sector.** `unreadable_sector` adds " A disk could not
     read a sector back (an unrecoverable read error)."
   - **Member failed.** `member_failed` adds " Another disk of the
     array failed during the rebuild."
-  - **[v0.5.2 new]** **Replacement failed.** `replacement_failed` has its own whole
+  - **Replacement failed.** `replacement_failed` has its own whole
     row, the array not being lost: "Rebuild of App server's array
     failed: the replacement disk failed, and the array is still
     degraded."
-  - **[v0.5.2 changed]** **Other cause.** Any other cause adds nothing, and the row keeps
+  - **Other cause.** Any other cause adds nothing, and the row keeps
     its array-lost words: an unlisted cause never sends the row to the
     fallback.
 - **reinstall_finished.** `box` (info), "Open box":
@@ -1940,18 +2022,18 @@ given for each kind.
   - **Any other status.** "Repair ticket for Internet line line1 at
     The office closed: " then the status as sent, underscores as
     spaces, then ".": "closed: replaced under warranty."
-- **action_failed.** `kind`, `target`, `reason`
+- **[v0.6 changed]** **action_failed.** `kind`, `target`, `reason`
   (warning): `unreachable` "Could not reach App server.", "Open box",
   and nothing more, whatever the action and whatever the cause: the
   row never says why. "Could not reach" is a `.term` (the glossary's
   "unreachable"), the notice's only one: it is the place the player
-  meets the word, while a box's "no data" carries none, so nothing
+  meets the word, while a box's "stopped" carries none, so nothing
   there hints whether a box is unreachable or down. `no_replacement` "Rebuild of App server's array
   did not start: no replacement disk is in place yet.", "Open box".
   `array_ok` "Rebuild of App server's array did not start: the array
   is ok.", "Open box". A reason not listed here falls back to the
   text.
-- **[v0.5 new]** **Durability notices.** The kinds that follow,
+- **Durability notices.** The kinds that follow,
   `backup_failed` to `region_outage`, come with v0.5's durability part,
   in a game whose state holds its durability section, with the kinds
   and fields of the master spec (§21.4); a policy's `target` field is
@@ -2057,18 +2139,21 @@ given for each kind.
     box tested into, "Open box" the source's box (as `test_finished`):
     "Restore test of Orders' copy of Mon 2027-02-08 02:00 UTC into
     Test database started. It is expected to end about 14:20:00 UTC."
-    Its end is `test_finished`, never `restore_finished`. A restore
-    sent Into another box has `test` false and its mode's words, the
-    box restored into named.
+    Its end is `test_finished`, never `restore_finished`. Any restore
+    into another box is a test, a restore sent Into another box
+    included: `test` is true and nothing of the source is lost.
+  - **[v0.6 changed]** **End not known.** `expected_end` `none`: the
+    sentence "It is expected to end…" is left out.
 - **restore_paused.** `box`, `reason` (warning), "Open box": "Restore of
   Orders on Main database paused: its copy cannot be reached. It
   carries on once it can." Whatever the `reason`, a line down or the
   copy's destination down, the words are the same: the restore waits
   either way. An image restore: "Image restore of Main
   database paused: …".
-- **restore_resumed.** `box` (info), "Open box": "Restore of Orders on
+- **[v0.6 changed]** **restore_resumed.** `box` (info), "Open box": "Restore of Orders on
   Main database resumed." (what is restored read from the box's
-  restore in the state; no expected end: the server gives none).
+  restore in the state), then, when the state or the frame gives an
+  expected end, " It is expected to end about 14:20:00 UTC."
 - **restore_finished.** `box`, `what`, `mode`, then the achieved RPO
   as `rpo_hours` and `rpo_gb` and the achieved RTO as `rto` (seconds),
   worded as Durations and Data sizes (info), "Open box": "Restore of
@@ -2078,7 +2163,9 @@ given for each kind.
   database finished; it boots." / "Reinstall of Main database
   finished; it boots.", then, on a database box, " Its data is empty
   until restored."
-- **restore_failed.** `box`, `what`, `reason` (critical, so announced,
+- **[v0.6 changed]** **restore_failed.** `box`, `what`, `reason`, and the
+  copy it read, `policy`, `from`, `at`, absent for a reinstall (critical,
+  so announced,
   whatever the reason: the box is left without what it was waiting
   for), "Open box": "Restore of Orders on Main database failed."
   Then, by `reason`:
@@ -2094,6 +2181,8 @@ given for each kind.
     again once the region is back."
   - **Array lost during a restore.** `array_lost` adds " Main
     database's array was lost during the restore."
+  - **[v0.6 changed]** **Encrypted during a restore.** `ransomware` adds
+    " Main database was encrypted by ransomware during the restore."
   - **Other failure.** Any other reason adds nothing, and the row
     keeps its words, as a `rebuild_failed` cause does.
 - **box_encrypted.** `box` (critical, so announced), "Open box", one
@@ -2133,7 +2222,7 @@ given for each kind.
   `resize` "Resize", `rebuild_array` "Reinstall" (its only
   `action_started` is a reinstall), and `reinstall` "Reinstall" too,
   should the server name the action so.
-- **[v0.5 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
+- **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
   it does not know is present, a box, segment, account, offer or site
   id the state does not have, a part neither the inventory nor the
@@ -2151,9 +2240,9 @@ given for each kind.
 
 ## Without a Game
 
-What the screen shows when it has no game to show: Game not found, and
+**[v0.6 changed]** What the screen shows when it has no game to show: Game not found, and
 the opening read's Error ([States](#states)). Nothing on it may look
-like a game: "⊘ no data" says a live game has no reading, a skeleton
+like a game: "■ stopped" says a live game lost a reading, a skeleton
 says a read is on its way, and neither is true here.
 
 - **Body.** `.layout-game-body` gets `data-frame="bare"`: one column,
@@ -2217,7 +2306,7 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   and the tab bar. A pointer click on a segment moves focus to the
   segment's heading instead
   ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
-  - **[v0.5 new]** **At v0.5's scale.** Columns are call depths, so
+  - **At v0.5's scale.** Columns are call depths, so
     Left and Right still move one column, to the node nearest in
     height; a waypoint is never a node. Third parties are not nodes:
     the keys pass over them. Moving to a node out of view scrolls it
@@ -2233,7 +2322,8 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   Tab stop.
 - **Dots toggle keys.** The map key's dots toggle is one Tab stop, after
   the map key's terms; Enter or Space toggles it, and focus stays on it.
-- **[v0.5 new]** **Map bar keys.** After the legend's terms and before
+- **[v0.6 changed]** **Map bar keys.** In the Observability view the
+  window's stops come before the bar's. After the legend's terms and before
   the dots toggle: the view switch, then the box form, each option a
   Tab stop (as the chart ranges' `.view-switch`); Enter or Space
   presses one and focus stays on it. Switching the view keeps focus on
@@ -2243,9 +2333,11 @@ order: top bar, banners, alert strip, map, notices strip, rail.
 - **Tab bar keys.** The tab bar is one Tab stop; Left and Right move and
   select (automatic activation), Home and End to the first and last;
   Tab moves into the panel.
-- **Switches from the rail and strip.** When "Rules", "+n more
-  firing", "See rules" or "New rule on this box" switches to Alerts, the
-  Alerts panel places focus (`screens/alert-rules`, Opening the Tab). A
+- **[v0.6 changed]** **Switches from the rail and strip.** When a link
+  opens the Observability view ([Tab Switching](#tab-switching): Links
+  open the window), the window places focus
+  ([screens/observability](../observability/handoff.md#focus-and-keyboard):
+  Opened by a link). A
   switch from the map leaves focus on the map, except a click on a
   segment, which moves it to the segment's heading
   ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
@@ -2262,8 +2354,9 @@ order: top bar, banners, alert strip, map, notices strip, rail.
 - **Objectives list keys.** While the objectives list
   overflows, it is one Tab stop between the objectives' heading and
   the tab bar; Up and Down, Page Up and Page Down scroll it.
-- **After acknowledging.** When an alert row leaves after its
-  Acknowledge, focus moves to the next row's Acknowledge; when the strip
+- **[v0.6 changed]** **After acknowledging.** When an alert row leaves after its
+  Acknowledge, focus moves to the next row's Acknowledge, else to the
+  warnings line's first button; after that line's "Dismiss", or when the strip
   is gone, to the speed control's pressed option (x1), since choosing a
   speed is what the player does next.
 - **Drawers.** The title button moves focus to the briefing drawer's
@@ -2320,24 +2413,25 @@ token overrides of 1.12 apply on their own.
   the product mark is hidden; "Suppliers", "Terms" and "Projection" fold into the
   View menu; "Leave game" stays visible, as `.btn-sm`; the clock's main
   line is at `--text-lg`; the title gives way first.
-- **Standard.** As specified above: the design size. The clock's main
+- **[v0.6 changed]** **Standard.** As specified above: the design size.
+  Top bar folded, as at compact. The clock's main
   line is at `--text-lg`.
 - **Wide.** Wider rail and nodes, taller notices strip (`--notices-h`),
   taller top bar (`--topbar-h`), from the tokens. The clock's main line
   is at `--text-xl`, and the taller bar holds it; the clock
   shows two segments' local times, as at standard. The map's scale
   stays at most 1, so extra width is margin.
-- **Short.** Notices strip at the short `--notices-h`; one alert row
-  before "+n more firing" (`--alert-rows-max`). When two banners show,
+- **[v0.6 changed]** **Short.** Notices strip at the short `--notices-h`; one alert row
+  before "+n more critical" (`--alert-rows-max`). When two banners show,
   both stay; the map region gives up the height.
-- **[v0.5 changed]** **Map key.** One line at every range and in both
+- **Map key.** One line at every range and in both
   display modes, the controls at its end; its type is never reduced at
   short (the map region gives up the height). Where the line cannot
   hold the legend and the controls (compact, Projection mode below
   wide), the legend is cut at its end with an ellipsis, its whole text
   the bar's description (`aria-describedby` on the map), and the
   controls never shrink.
-- **[v0.5 new]** **Compact form by range.** The fit chooses the form
+- **Compact form by range.** The fit chooses the form
   at the range in use ([Map](#map): Fit), so the same map may open full
   at wide and compact at compact; a resize of the window lays it out
   again and chooses again until the player has pressed a form.
@@ -2403,11 +2497,16 @@ Limit reached does not apply here (`screens/alert-rules`).
   `flows/connection` (Refusals in Words): under the speed group, in an
   alert row, in a banner. The UI never retries it.
 - **No data:** a gauge per [Gauge Values](#gauge-values): No data.
-- **[v0.5 changed]** **Not monitored:** every line's "⊘ not monitored"
-  tag; on a fan-in, the one tag on its last stretch; a back line's
-  "↺ ⊘ not monitored". In the compact form, the map key and the line
-  description alone say it. Cloud object storage's "⊘ not monitored"
-  in place of gauges. In the Lanes view, every lane's reading slot
+- **[v0.6 new]** **No reading yet:** a gauge per Gauge Values: No reading
+  yet.
+- **[v0.6 new]** **Held or not:** only a critical alert holds the speed;
+  with warnings alone the speed control is free (`flows/control-speed`,
+  Held).
+- **[v0.6 changed]** **Not monitored:** the "⊘ not monitored" tag of
+  every line that carries calls; on a fan-in, the one tag on its last stretch; a back line's
+  "↺ ⊘ not monitored". In the compact form, "⊘" alone, spelled out by the map key and the
+  line description. A pinned figure nothing reads on its box. In the
+  Lanes view, every lane's reading slot
   ([screens/lanes](../lanes/handoff.md#states)).
 - **Not known:** on the map, a gear chip whose part's
   status is not known is quiet, like a working one; a site's power not
@@ -2427,16 +2526,16 @@ Limit reached does not apply here (`screens/alert-rules`).
 - **Action in progress:** the box's progress row and
   `data-busy="true"`; the box's details say the same
   (`screens/box-details`).
-- **[v0.5 new]** **Restoring:** the box's restore row ("○ Restoring · ≈
+- **Restoring:** the box's restore row ("○ Restoring · ≈
   ends 14:20", "○ Restore paused", "○ Testing a copy · ≈ ends 14:20")
   and `data-busy="true"`; its gauges show what its readings give, as
   any box's; the phase and the progress in the Box tab
   ([Map](#map): Box; `screens/box-details`).
-- **[v0.5 new]** **Partial restore:** the box's restore row ("○ Partial
+- **Partial restore:** the box's restore row ("○ Partial
   restore · ≈ ends 14:20", "○ Partial restore paused") and
   `data-busy="true"`; the box is not `restoring`: it serves, its gauges
   as usual.
-- **[v0.5 new]** **Encrypted:** the box's "◆ Encrypted" row, steady,
+- **Encrypted:** the box's "◆ Encrypted" row, steady,
   until an image restore or a reinstall takes its place; what brings it
   back is the Box tab's ([Map](#map): Box; `screens/box-details`).
 - **Held:** the faster speeds and Run until shown held, the reason line
@@ -2488,6 +2587,6 @@ Limit reached does not apply here (`screens/alert-rules`).
   on this server. It may have been deleted." with "Back to games"
   (`.btn .btn-primary`); the rest of the screen is [Without a
   Game](#without-a-game), whatever was shown before.
-- **Background tab:** while the page is hidden, the tab title counts
-  firing, unacknowledged alerts ([Alert Strip](#alert-strip): Tab
+- **[v0.6 changed]** **Background tab:** while the page is hidden, the tab title counts
+  firing, unacknowledged critical alerts ([Alert Strip](#alert-strip): Tab
   title); the dots stop.

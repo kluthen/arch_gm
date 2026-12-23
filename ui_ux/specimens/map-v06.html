@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Map (v0.6)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v06.js"></script>
+<script src="obs-v06.js"></script>
+<style>
+/* SPECIMEN LAYOUT ONLY: frames, nothing of a component restyled. */
+.x-w { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); }
+.x-w > iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+.x-rail-compact { width: 360px; }
+.x-rail-standard { width: 400px; }
+.x-over { overflow-x: auto; }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Map</h1>
+  <nav><a href="index-v06.html" data-spec-carry>All v0.6 specimens</a> <a href="window-v06.html" data-spec-carry>Whole screens</a> <a href="box-v06.html" data-spec-carry>Box tab</a> <a href="graphs-v06.html" data-spec-carry>Figures and graphs</a> <a href="alerts-v06.html" data-spec-carry>Alerts</a> <a href="monitoring-v06.html" data-spec-carry>Monitoring</a> <a href="backups-v06.html" data-spec-carry>Backups</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">What a box shows on the map, and the marks on the lines.</p>
+<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the draft master spec's starting values.</p>
+<section class="spec-component" id="q87">
+<h2>What a box on the map shows (Q87)</h2>
+<p class="spec-source"><b>screens/game/handoff.md</b> › Map › Gauges</p>
+<div class="spec-grid">
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="map" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="Recommended: its pinned figures"></iframe></div><figcaption style="max-width:1152px"><b>Recommended: its pinned figures, 1440 × 900.</b> Look at Service A: response time is pinned there, so its box shows it. Every other box follows the default pins. <a href="screen-v06.html?scene=map">Open full size</a><span class="spec-ref">§ Map › Gauges · ux Q87 (recommended), D552</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="map-fixed" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="The alternative: always CPU, memory, disk usage"></iframe></div><figcaption style="max-width:1152px"><b>The alternative: always CPU, memory, disk usage, 1440 × 900.</b> Every box shows the same figures whatever is pinned: easier to compare, but what the player chose to watch is not on the picture. <a href="screen-v06.html?scene=map-fixed">Open full size</a><span class="spec-ref">not in the handoffs · ux Q87, the other answer</span></figcaption></figure>
+</div>
+</section>
+<section class="spec-component" id="boxes">
+<h2>A box in each state</h2>
+<p class="spec-source"><b>screens/game/handoff.md</b> › Map; Gauge Values</p>
+</section>
+<section class="spec-component" id="compact">
+<h2>The compact map</h2>
+<p class="spec-source"><b>screens/game/handoff.md</b> › Map › Compact form; Tag place</p>
+<div class="spec-grid">
+<figure class="spec-case"><div class="x-w" style="width:1024px;height:576px"><iframe name="map-compact" data-spec-frame="screen-v06.html" width="1280" height="720" style="transform:scale(0.8)" title="Compact"></iframe></div><figcaption style="max-width:1024px"><b>Compact, 1280 × 720.</b> Every line keeps a “⊘”, so no line with moving dots goes unmarked. <a href="screen-v06.html?scene=map-compact">Open full size</a><span class="spec-ref">§ Map › Compact form · ux D556, D562</span></figcaption></figure>
+</div>
+</section>
+<section class="spec-component" id="large"><h2>The compact form, a large map</h2><p class="spec-source"><b>screens/game/handoff.md</b> › Map › Compact form; Fit</p><figure class="spec-case spec-case-wide"><div class="x-over"><div class="spec-stage" id="largemap"></div></div><figcaption><b>“⊘” on every line, at scale.</b> Is the mark clear, or noise? <span class="spec-ref">§ Map › Compact form · ux D562</span></figcaption></figure></section>
+<section class="spec-component" id="joined"><h2>A line no call uses</h2><p class="spec-source"><b>screens/game/handoff.md</b> › Map › Line no call uses</p><figure class="spec-case spec-case-wide"><div class="spec-stage"><svg width="760" height="110" role="img" aria-label="Three boxes: calls between the first two, a joined line to the third"><rect class="map-box" x="10" y="25" width="180" height="60"/><text class="map-name" x="24" y="60">Service C</text><rect class="map-box" x="290" y="25" width="180" height="60"/><text class="map-name" x="304" y="60">Main database</text><rect class="map-box" x="570" y="25" width="180" height="60"/><text class="map-name" x="584" y="60">Spare</text><path class="map-line" d="M190 55H282"/><path class="map-line-arrow" d="M290 55l-8 -4v8z"/><text class="map-line-tag" x="236" y="44" text-anchor="middle">⊘</text><path class="map-line" data-calls="none" d="M470 55H570"/></svg></div><figcaption><b>Calls on the left, none on the right.</b> A spare box kept for monitoring has a line, so the monitoring installed there reaches the others. No arrow, no dots, no mark. <span class="spec-ref">§ Map › Line no call uses · ux D566</span></figcaption></figure></section>
+</main>
+<script>
+(function () {
+"use strict"; var O = window.Obs;
+var M = window.MapV06, g = M.make.gg, mk = M.make.server;
+var C = [
+ ["Default pins", [g("CPU", 23, 18, 31), g("MEM", 41, 41, 41), g("DISK", 62, 61, 62)], {}, "Map › Gauges · ux D552"],
+ ["Response time pinned", [g("CPU", 23, 18, 31), g("MEM", 41, 41, 41), { label: "RESP", text: "240 ms" }], {}, "Gauge Values › Not a share · ux D552"],
+ ["Critical alert", [g("CPU", 96, 80, 97), g("MEM", 41, 41, 41)], { alert: "firing", alertGauge: "CPU" }, "Map › Alert glyph · ux D553"],
+ ["Warning alert", [g("CPU", 84, 70, 86), g("MEM", 41, 41, 41)], { alert: "warning", alertGauge: "CPU" }, "Map › Alert glyph · ux D553"],
+ ["Acknowledged", [g("CPU", 96, 80, 97), g("MEM", 41, 41, 41)], { alert: "acknowledged", alertGauge: "CPU" }, "Map › Alert glyph · ux D553"],
+ ["Everything stopped", [g("CPU", 0, 0, 0), g("MEM", 0, 0, 0), g("DISK", 0, 0, 0)], { nodata: true }, "Gauge Values › No data · ux D555"],
+ ["One bought figure stopped", [g("CPU", 23, 18, 31), g("MEM", 41, 41, 41), { label: "RESP", state: "stopped", form: "text" }], {}, "Gauge Values › No data; Not a share · ux D561"],
+ ["No reading yet; no requests; not monitored", [{ label: "RESP", state: "waiting" }, { label: "ERR", state: "idle" }, { label: "IO", state: "unmonitored" }], {}, "Gauge Values; In the compact form · ux D555, D566"],
+ ["Reconnecting", [g("CPU", 23, 18, 31), g("MEM", 41, 41, 41)], { stale: true }, "Gauge Values"]];
+var grid = document.createElement("div"); grid.className = "spec-grid"; document.getElementById("boxes").appendChild(grid);
+var hosts = C.map(function (c) { var f = document.createElement("figure"); f.className = "spec-case"; f.innerHTML = '<div class="spec-stage"></div><div class="spec-stage"></div><figcaption><b>' + c[0] + '.</b> Full, then compact.<span class="spec-ref">§ ' + c[3] + "</span></figcaption>"; grid.appendChild(f); return f; });
+document.addEventListener("spec-change", function () {
+  hosts.forEach(function (f, i) { M.renderBox(f.children[0], mk("app-1", "Service A", "vm-1", C[i][1]), "full", C[i][2]); M.renderBox(f.children[1], mk("app-1", "Service A", "vm-1", C[i][1]), "compact", C[i][2]); });
+  M.render(document.getElementById("largemap"), M.fixtures.large(), { form: "compact" });
+});
+})();
+</script>
+</body>
+</html>

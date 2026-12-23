@@ -2049,9 +2049,9 @@ given for each kind.
     box tested into, "Open box" the source's box (as `test_finished`):
     "Restore test of Orders' copy of Mon 2027-02-08 02:00 UTC into
     Test database started. It is expected to end about 14:20:00 UTC."
-    Its end is `test_finished`, never `restore_finished`. A restore
-    sent Into another box has `test` false and its mode's words, the
-    box restored into named.
+    Its end is `test_finished`, never `restore_finished`. Any restore
+    into another box is a test, a restore sent Into another box
+    included: `test` is true and nothing of the source is lost.
 - **restore_paused.** `box`, `reason` (warning), "Open box": "Restore of
   Orders on Main database paused: its copy cannot be reached. It
   carries on once it can." Whatever the `reason`, a line down or the
@@ -2060,7 +2060,8 @@ given for each kind.
   database paused: …".
 - **restore_resumed.** `box` (info), "Open box": "Restore of Orders on
   Main database resumed." (what is restored read from the box's
-  restore in the state; no expected end: the server gives none).
+  restore in the state), then, when the state gives an expected end,
+  " It is expected to end about 14:20:00 UTC."
 - **restore_finished.** `box`, `what`, `mode`, then the achieved RPO
   as `rpo_hours` and `rpo_gb` and the achieved RTO as `rto` (seconds),
   worded as Durations and Data sizes (info), "Open box": "Restore of

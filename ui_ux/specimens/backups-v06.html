@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Backups (v0.6)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v06.js"></script>
+<script src="obs-v06.js"></script>
+<style>
+/* SPECIMEN LAYOUT ONLY: frames, nothing of a component restyled. */
+.x-w { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); }
+.x-w > iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+.x-rail-compact { width: 360px; }
+.x-rail-standard { width: 400px; }
+.x-over { overflow-x: auto; }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Backups</h1>
+  <nav><a href="index-v06.html" data-spec-carry>All v0.6 specimens</a> <a href="window-v06.html" data-spec-carry>Whole screens</a> <a href="box-v06.html" data-spec-carry>Box tab</a> <a href="map-v06.html" data-spec-carry>Map</a> <a href="graphs-v06.html" data-spec-carry>Figures and graphs</a> <a href="alerts-v06.html" data-spec-carry>Alerts</a> <a href="monitoring-v06.html" data-spec-carry>Monitoring</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">Every data of the game, what protects it and where its copies are. Read only: acting stays in the Box tab.</p>
+<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the draft master spec's starting values.</p>
+<section class="spec-component" id="overview">
+<h2>The backup overview</h2>
+<p class="spec-source"><b>screens/backup-overview/handoff.md</b> › Components and Content</p>
+</section>
+</main>
+<script>
+(function () {
+"use strict"; var O = window.Obs;
+var tb = function (cap, rows, first) { return '<div class="table-scroll" tabindex="0"><table class="data-table backup-table"><caption class="visually-hidden">' + cap + "</caption><thead><tr>" + [first || "Policy", "Last run", "Next run", "Copies", "Where", "Proved"].map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return '<tr><th scope="row">' + r[0] + "</th>" + r.slice(1).map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"; };
+var sec = function (n, box, body) { return '<section class="panel stack"><div class="spread"><div class="cluster"><h4 class="bold">' + n + "</h4>" + (box ? '<span class="data ink-2">on ' + box + "</span>" : "") + "</div>" + (box ? O.btn("Open " + box, "btn-quiet btn-sm") : "") + "</div>" + body + "</section>"; }, S = "§ Components and Content › ";
+var newest = function (t, c) { return '<p class="data">' + t + " " + c + "</p>"; }, un = '<span class="chip chip-neutral">○ UNTESTED</span>', rule = function (a, b, c) { return '<p class="data">' + O.term("3-2-1 rule") + " Copies " + a + " of 3 · Kinds of media " + b + " of 2 · Off site " + c + " of 1</p>"; }, alert = "<div>" + O.btn("Set an alert", "btn-sm") + "</div>";
+O.put("overview", [
+ { wide: 1, t: "A protected data, a continuous one, an unprotected one, server images.", html: '<div class="panel panel-head"><h3>' + O.term("Backups") + '</h3><span class="panel-figure text-sm">3 data · 4 policies</span></div><p class="panel field-hint">What the backup tool reports. A copy is proved only by a test or a restore. Copies count the live data and each place holding a copy. The cloud is one place.</p>' +
+  sec("Orders", "Main database", '<p class="tier-line">RPO target 1 h · RTO target 4 h</p>' + newest("Newest copy 02:00:00 UTC, 12 h 20 min old", un) + rule(3, 3, 1) + tb("Orders", [["orders-nightly", "02:00:00 UTC · reported succeeded", "Wed 01-13 02:00:00 UTC", "14", 'Backups, <span class="ink-2">in the cloud</span>', "○ never tested"], ["orders-weekly", "◆ reported failed: Backups is full", "Sun 01-17 03:00:00 UTC", "4", 'Removable disk r1, <span class="ink-2">at Home (offline)</span>', "● Sun 01-10 · restores in 1 h 50 min"]]) + '<p class="text-sm">' + O.CHIP.ok + ' <span class="ink-2">warning</span> The age of Orders’s newest copy is above 26 h</p>' + alert) +
+  sec("Accounts", "Auth database", newest("Restorable to 14:19:00 UTC, 1 min behind", "") + rule(2, 2, 0) + tb("Accounts", [["accounts-log", "● SHIPPING", "–", "2", 'Backups, <span class="ink-2">in the cloud</span>', "◆ failed test"]]) + alert) +
+  sec("Catalogue images", "Backups", "<p>No policy copies Catalogue images.</p>" + rule(1, 1, 0)) + sec("Server images", "", '<p class="field-hint">A database\'s image holds no data.</p>' + tb("Server images", [["Service A", "Sun 01-10 04:00:00 UTC · reported succeeded", "Sun 01-17 04:00:00 UTC", "2", 'Backups, <span class="ink-2">in the cloud</span>', "○ never tested"]], "Box")), ref: S + "A data; Newest copy; Newest copy's age; Rule 3-2-1; Unprotected data; Server images · ux D558, D566" },
+ { wide: 1, t: "No data in the game.", html: '<p class="empty-state">This game stores no data to back up.</p>', ref: "§ States › Empty · ux D558" }]);
+})();
+</script>
+</body>
+</html>

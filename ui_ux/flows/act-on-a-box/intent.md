@@ -1,5 +1,10 @@
 # Act on a box: intent
 
+> **Changes since v0.5**
+> - *Changed:* the box is read through its pinned graphs, whose stopped figures say so ([Whose Flow It Is](#whose-flow-it-is))
+> - *Changed:* words that follow from the above ([Whose Flow It Is](#whose-flow-it-is): U1.G1, see why a service fails; U1.G2, practise trade-offs under money, time and incomplete information; [Branches Considered](#branches-considered): Actions on the map box itself)
+> - *Removed:* nothing
+
 The player selects a box, reads its details and history, restarts it or
 resizes it, watches the action run to completion, and deselects it. The
 steps and routing are in [handoff.md](handoff.md); the screens it
@@ -13,15 +18,15 @@ rail's Box tab and the resize confirmation).
 changes the architecture's state, so it carries both halves of the
 lesson:
 
-- **U1.G1, see why a service fails.** The player reaches this flow most
+- **[v0.6 changed]** **U1.G1, see why a service fails.** The player reaches this flow most
   often after an alert of their own: "app-nodata" fires, the game drops
-  to x1, the App server's gauges show "no data". Selecting the box shows
-  the history with the gap and when it began; restarting it is the fix;
+  to x1, the App server's gauges show "stopped". Selecting the box shows
+  its pinned graphs, the gap and when it began; restarting it is the fix;
   the notices then say whether customers left.
-- **U1.G2, practise trade-offs under money, time and incomplete
+- **[v0.6 changed]** **U1.G2, practise trade-offs under money, time and incomplete
   information.** A restart costs downtime; a resize costs downtime now
   and a higher price every month. The player never sees whether the box
-  was really down: they decide from "no data", as an on-call engineer
+  was really down: they decide from "stopped", as an on-call engineer
   does.
 
 **U2, the Teacher-Author**, projecting a game (U2.G3), walks a class
@@ -104,8 +109,8 @@ because the listing offers none.
 - **A confirmation for restart too.** Rejected: at x1 during an incident
   each second of reading is a game second of outage, and the restart's
   cost fits in one sentence under the button.
-- **Actions on the map box itself.** Rejected for v0.2: the map box is
-  small, already holds two gauges, and v0.8's editing will need that
+- **[v0.6 changed]** **Actions on the map box itself.** Rejected for v0.2: the map box is
+  small, already holds up to three gauges, and v0.8's editing will need that
   space; the rail is where actions live.
 - **Focus moving into the rail on selection.** Rejected: it breaks
   moving through the boxes by keyboard, and screen-reader users hear the

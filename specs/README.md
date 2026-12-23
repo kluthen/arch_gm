@@ -21,8 +21,16 @@ archived in [archive/v0.5.2/](archive/v0.5.2/README.md) (D577–D610,
 D619–D641, O89, O92, O93; D658); what it carries forward is on
 [its page](versions/v0.5.2/README.md).
 
-After it: v0.6, once the owner's spec session on monitoring is held;
-v0.6.1 the tick cost, v0.7.1 moving boxes during a game, v0.7.2
+**v0.6 (observability and alerting) in preparation:** the owner ruled
+its scope and main rules (D661–D671) and approved its
+[structural design](versions/v0.6/design.md) (D672–D675) on 2026-12-23;
+its [master spec](versions/v0.6/master-spec.md) is a draft, every call in
+it accepted (D676–D686), its approval pending with the specimens. Then the
+specimens' review and the build plan
+([its page](versions/v0.6/README.md)). The board meeting,
+with the capacity estimate, is v1.x's (D671).
+
+After it: v0.6.1 the tick cost, v0.7.1 moving boxes during a game, v0.7.2
 expandability with ISS-007, all before v0.8
 ([roadmap](../docs/roadmap.md); D573, D574, D577), each scoped in a
 fresh session.
@@ -176,7 +184,7 @@ repository and tooling facts are in
 |---|---|---|
 | [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md), [build plan](versions/v0.2/build-plan.md), [wave log](versions/v0.2/wave-log.md) and [release notes](versions/v0.2/release-notes.md); v0.3's [master spec](versions/v0.3/master-spec.md), [review register](versions/v0.3/review.md), [build plan](versions/v0.3/build-plan.md), [wave log](versions/v0.3/wave-log.md) and [release notes](versions/v0.3/release-notes.md) | v0.3 built, release gate passed under delegation 2026-12-10; not released: owner items G6–G9, H2 open; build plan v16. v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 built and merged, release gate's automated items passed; not released: owner items G9, G10, G11, G13, H1, H2 open; build plan v17 |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
-| [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
+| [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; forward notes for v0.8, D408, and v1.x, D666, D671); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
 | [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v9 (D415–D437; v7 in line with D452, D453, D456, D459; v8 the lanes' colours, D473; v9 the caps as measured, D546; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md), approved |
@@ -192,14 +200,14 @@ repository and tooling facts are in
 | [scenario-format.md](scenario-format.md) | The scenario file: format, values, structure, registries, versions, topology rule, folder | draft v3, feeds master §10 |
 | [catalogue.md](catalogue.md) | v0.1's registry entries: components, sizes, segment models, actions, events, sensor, objectives and the result, notices | draft v2, feeds master §11 |
 | [validator.md](validator.md) | The deterministic gate: stages, idle and healthy runs, felt or unnoticed, report and warnings | draft v2, feeds master §12 |
-| [visibility-and-availability.md](visibility-and-availability.md) | Views, observables, sensors; the three layers of availability and the listing | draft v3, feeds master §13 |
-| [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards (inside a container too), the stream, the author path | draft v11, feeds master §14 |
+| [visibility-and-availability.md](visibility-and-availability.md) | Views, observables, sensors; the three layers of availability and the listing; v0.6's rulings (§6) | draft v5, feeds master §13 |
+| [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards (inside a container too), the stream, the author path | draft v15, feeds master §14 |
 | [saves-and-replay.md](saves-and-replay.md) | Save format, who writes it, replay, golden replays, reference solutions, snapshots | draft v8, feeds master §15 |
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references; shared game-master data (§8, D320) | draft v9, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v9 (v0.5's budget §7, D430), feeds master §17 |
-| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v11 (the v0.8 row's contract MAJOR and format 2, D501; more boxes in the v0.5 row, settled, D415–D432), feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O55, O57, O64, O94 open; v0.5.2's O89, O92, O93 closed by D589, D603, D602 and archived (D658); v0.5.1's O87, O88 closed by D655, D576 and archived (D660); O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; v0.5's O56, O58–O63, O65, O67–O76, O78, O79 closed by D423–D429, D433–D435, D439–D452, D523, D524 and archived once v0.5 was built (D547); O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.5's D482 onwards, D482 the roadmap's v0.6, D483–D546 the owner's rulings and the calls for the owner's end review, D547 the archive; D611–D618 and D642–D653, D656 v0.5.2's rulings and calls still live; D654, D655 v0.5.1's release gate waived and O87 closed; D657, D658 v0.5.2 released and archived; D659 the methodology review not applied here; D660 v0.5.1 archived; v0.4's D310–D414 (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167, D168–D175, D259–D309, D415–D481, D548–D576, D577–D610 and D619–D641 archived) | live |
+| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v12 (the v0.6 row as ruled, D661–D671; the v0.8 row's contract MAJOR and format 2, D501; more boxes in the v0.5 row, settled, D415–D432), feeds master §19 |
+| [open-questions.md](open-questions.md) | Open-questions register (O7, O12, O13, O21, O51, O53–O55, O57, O94–O96 open; v0.6's O6, O45, O52, O64, O97–O101 closed by D668, D672, D673, D676–D680, D685; v0.5.2's O89, O92, O93 closed by D589, D603, D602 and archived (D658); v0.5.1's O87, O88 closed by D655, D576 and archived (D660); O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; v0.5's O56, O58–O63, O65, O67–O76, O78, O79 closed by D423–D429, D433–D435, D439–D452, D523, D524 and archived once v0.5 was built (D547); O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.5's D482 onwards, D482 the roadmap's v0.6, D483–D546 the owner's rulings and the calls for the owner's end review, D547 the archive; D611–D618 and D642–D653, D656 v0.5.2's rulings and calls still live; D654, D655 v0.5.1's release gate waived and O87 closed; D657, D658 v0.5.2 released and archived; D659 the methodology review not applied here; D660 v0.5.1 archived; D661–D688 v0.6's rulings, D676–D684 its calls, accepted by D686; v0.4's D310–D414 (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167, D168–D175, D259–D309, D415–D481, D548–D576, D577–D610 and D619–D641 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md), [v0.3-built](archive/v0.3-built/README.md), [v0.4-built](archive/v0.4-built/README.md) and [v0.5-built](archive/v0.5-built/README.md), partial passes; [v0.5.1](archive/v0.5.1/README.md) and [v0.5.2](archive/v0.5.2/README.md) | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10; v0.4-built 2026-12-11; v0.5-built 2026-12-15; v0.5.1 and v0.5.2 2026-12-22 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -249,10 +257,10 @@ preflight corrections, six STABLE revisions forced for G8. Plan v15
   offer; objectives worded by rule OW, customer counts as floors; 13
   mismatches for a GM brief and a build plan (D291, D292); a launch
   judged by the prospects its service lost (D307); contract 0.2.0 (D306);
-  pricing not theirs, every offer binds, a capacity estimate in v0.6
-  (D303–D305);
+  pricing not theirs, every offer binds, a capacity estimate later
+  (D303–D305; since at v1.x, D671);
   part of v0.4 by the owner's ruling (D293). A board meeting
-  milestone on the roadmap, candidate (D294).
+  milestone on the roadmap (D294; since at v1.x, D671).
 
 ## Status snapshot — v0.5 (more boxes, data durability), built; owner's end review open
 
@@ -284,8 +292,8 @@ rule the owner's ruling (D415–D429, D433–D435) or a call logged for
 the owner's review (D430–D432 from the independent review, D436,
 D437). Its §17 is ux-writer's input for this part's design, started
 on the owner's word ("consolidate and start ux on this"). No master
-spec yet; the durability part is settled too (below). Open: O64
-(v0.6).
+spec yet; the durability part is settled too (below). O64 (v0.6) since
+closed by D676.
 
 - More boxes in v0.5, its own part, built first; v0.8 keeps modules
   and placement, v0.9 load balancers and instances (D415). Naming the
@@ -536,7 +544,7 @@ gates table); G11's atom promotions alone are done (owner's sign-off,
   Origin check and a UI served from elsewhere
   ([extension-points.md](extension-points.md), v0.2 row); the release
   notes' known limits. Open beyond v0.2: O5 (customer defaults'
-  calibration; since closed: D216), O6 (v0.6), O7 (v1.0).
+  calibration; since closed: D216), O6 (since closed: D668), O7 (v1.0).
 
 ## History
 

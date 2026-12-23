@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Box tab: pinned graphs (v0.6)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v06.js"></script>
+<script src="obs-v06.js"></script>
+<style>
+/* SPECIMEN LAYOUT ONLY: frames, nothing of a component restyled. */
+.x-w { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); }
+.x-w > iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+.x-rail-compact { width: 360px; }
+.x-rail-standard { width: 400px; }
+.x-over { overflow-x: auto; }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Box tab: pinned graphs</h1>
+  <nav><a href="index-v06.html" data-spec-carry>All v0.6 specimens</a> <a href="window-v06.html" data-spec-carry>Whole screens</a> <a href="map-v06.html" data-spec-carry>Map</a> <a href="graphs-v06.html" data-spec-carry>Figures and graphs</a> <a href="alerts-v06.html" data-spec-carry>Alerts</a> <a href="monitoring-v06.html" data-spec-carry>Monitoring</a> <a href="backups-v06.html" data-spec-carry>Backups</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">What the side column shows for a box: up to three graphs chosen in the window, in place of v0.5's gauges and history charts.</p>
+<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the draft master spec's starting values.</p>
+<section class="spec-component" id="screen">
+<h2>The side column in the screen</h2>
+<p class="spec-source"><b>screens/box-details/handoff.md</b> › Layout Tree; Responsive Behavior › Short</p>
+<div class="spec-grid">
+<figure class="spec-case"><div class="x-w" style="width:1024px;height:576px"><iframe name="box" data-spec-frame="screen-v06.html" width="1280" height="720" style="transform:scale(0.8)" title="Three pins, one critical row"></iframe></div><figcaption style="max-width:1024px"><b>Three pins, one critical row, 1280 × 720.</b> The smallest window with an incident: can “Restart” be reached without a scroll? <a href="screen-v06.html?scene=box">Open full size</a><span class="spec-ref">§ Responsive Behavior › Short · ux D551, D562</span></figcaption></figure>
+<figure class="spec-case"><div class="x-w" style="width:1152px;height:720px"><iframe name="box" data-spec-frame="screen-v06.html" width="1440" height="900" style="transform:scale(0.8)" title="Three pins, one critical row"></iframe></div><figcaption style="max-width:1152px"><b>Three pins, one critical row, 1440 × 900.</b> At the design size. <a href="screen-v06.html?scene=box">Open full size</a><span class="spec-ref">§ Layout Tree › Order · ux D551</span></figcaption></figure>
+</div>
+</section>
+<section class="spec-component" id="own">
+<h2>Up to three pinned graphs</h2>
+<p class="spec-source"><b>screens/box-details/handoff.md</b> › Pinned Graphs</p>
+</section>
+<section class="spec-component" id="states">
+<h2>Each state of a pinned graph</h2>
+<p class="spec-source"><b>screens/box-details/handoff.md</b> › Pinned Graphs · <b>screens/observability/handoff.md</b> › States of a Figure</p>
+</section>
+<section class="spec-component" id="default">
+<h2>Changing the default pins (O96)</h2>
+<p class="spec-source"><b>screens/observability/handoff.md</b> › Pins › Default; Make this the default; Apply to all boxes</p>
+</section>
+</main>
+<script>
+(function () {
+"use strict"; var O = window.Obs;
+var c = function (h) { return '<div class="x-rail-compact">' + h + '</div>'; }, s = function (h) { return '<div class="x-rail-standard">' + h + '</div>'; }, P = O.pinned, B = O.btn, R = "§ Pinned Graphs › ";
+O.put("own", [
+ { t: "The default: CPU, memory, disk usage.", d: "A database, standard width.", html: s(O.pins(P("cpu", { value: "44%" }) + P("mem") + P("disk", { suffix: " · of 50 GB" }))), ref: R + "Pinned graph; Disk capacity · ux D550, D551" },
+ { t: "This box's own three.", d: "Compact width.", html: c(O.pins(P("cpu", { value: "44%" }) + P("resp") + P("err"))), ref: R + "Following the pins · ux D550" },
+ { t: "One pin.", html: c(O.pins(P("cpu", { value: "44%" }))), ref: R + "Pinned graph · ux D550" },
+ { t: "No pin.", html: c(O.pins("", "No graph pinned on this box.")), ref: R + "Nothing pinned · ux D550" },
+ { t: "Backup storage.", d: "No figure exists for it: nothing is missing, so it is not marked.", html: c('<div class="panel stack"><div class="panel-head"><h3>' + O.term("Pinned graphs") + '</h3></div><p class="ink-2">Nothing is measured on this box.</p></div>'), ref: R + "Nothing to pin · ux D566" }]);
+O.put("states", [
+ { t: "A warning, a critical, one acknowledged.", html: c(O.pins(P("cpu", { state: "alert", value: "! 84%", chart: { th: [{ v: 80, level: "warning" }], spike: .85, spikeBy: 36 } }) + P("mem", { state: "alert", value: "▲ 96%", chart: { th: [{ v: 95, level: "critical" }], spike: .8, spikeBy: 54 } }) + P("disk", { state: "alert", value: "△ 62%", chart: { th: [{ v: 60, level: "critical" }] } }))), ref: R + "Value now · ux D553, D555" },
+ { t: "No reading yet, stopped, no requests.", html: c(O.pins(P("resp", { state: "waiting" }) + P("cpu", { state: "stopped", chart: { gap: [[.8, 1]] } }) + P("err", { state: "idle", chart: { idle: [[.86, 1]] } }))), ref: "screens/observability › States of a Figure · ux D555, D566" },
+ { t: "Not monitored; reconnecting; zero.", d: "The first was read by a tool the player cancelled. Zero is a value.", html: c(O.pins(P("resp", { state: "unmonitored" }) + P("cpu", { stale: 1, value: "44%", chart: { stale: 1 } }) + P("err", { value: "0%", chart: { base: 0, flat: 1, noise: 0 } }))), ref: R + "Not monitored pin; screens/box-details › Reconnecting · ux D555, D564" }]);
+var chips = ["CPU", "Response time", "Error rate"];
+O.put("default", [
+ { wide: 1, t: "Recommended, step 1.", d: "This box has its own pins. “Make this the default” changes every box that has none of its own.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "This box's own.", actions: B("Make this the default", "btn-sm") + B("Use the default", "btn-quiet btn-sm") }), ref: "§ Pins › Bar on a box · ux D550, spec O96" },
+ { wide: 1, t: "Recommended, step 2.", d: "The two boxes the player had set up by hand are left alone, and the bar says so.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "Default changed on 4 boxes. 2 keep their own pins.", actions: B("Apply to all boxes", "btn-sm") }), ref: "§ Pins › Make this the default · ux D550, spec O96" },
+ { wide: 1, t: "Recommended, step 3, only if asked for.", html: '<div class="pin-bar"><div class="inline-confirm inline-confirm-neutral"><span>Replace the pins of Main database and API gateway with the default?</span>' + B("Replace", "btn-sm") + B("Cancel", "btn-quiet btn-sm") + '</div></div>', ref: "§ Pins › Apply to all boxes · ux D550, spec O96" },
+ { wide: 1, t: "The alternative: one step.", d: "The default always overwrites. Shorter; but the pins of Main database and API gateway are gone, with no way back.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "The default for all boxes. Changed on 6 boxes." }), ref: "not in the handoffs · spec O96, the other answer" },
+ { wide: 1, t: "The bar's other states: following the default; three pinned; none.", html: O.pinBar({ lead: "Pinned:", chips: ["CPU", "Memory"], words: "The default for all boxes." }) + O.pinBar({ lead: "Pinned:", chips: ["CPU", "Memory", "Disk usage"], words: "3 of 3 pinned: unpin one to pin another." }) + O.pinBar({ lead: "Nothing pinned.", actions: B("Make this the default", "btn-sm", 'aria-disabled="true"') + B("Use the default", "btn-quiet btn-sm") }), ref: "§ Pins › Default; Full; Empty selection · ux D550" }]);
+})();
+</script>
+</body>
+</html>

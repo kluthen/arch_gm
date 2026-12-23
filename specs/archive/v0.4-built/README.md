@@ -100,7 +100,7 @@ row.
 | D291 | the player character is written down | [player-character.md](../../player-character.md) §1–§5; [lexicon](../../../docs/lexicon.md) | fact |
 | D292 | objectives are worded by rule OW | [player-character.md](../../player-character.md) §6–§7 | fact |
 | D293 | O30 ruled: the player character is part of v0.4 | [player-character.md](../../player-character.md) header; [MS v0.4](../../versions/v0.4/master-spec.md) §2, §3, §20, §21 | fact |
-| D294 | a board meeting milestone joins the roadmap as a candidate, unscheduled | [roadmap](../../../docs/roadmap.md); [player-character.md](../../player-character.md) §3 | fact |
+| D294 | a board meeting milestone joins the roadmap as a candidate, unscheduled | [roadmap](../../../docs/roadmap.md); [player-character.md](../../player-character.md) §3 | fact; placed at v1.x by D671 |
 | D295 | reworded scenarios' saves are re-recorded, not preserved | [MS v0.4](../../versions/v0.4/master-spec.md) §2, §20 item 11 | fact |
 | D296 | O24 ruled: the shop's three marks | [MS v0.4](../../versions/v0.4/master-spec.md) §11 | fact |
 | D297 | O25 ruled: `install_part` stays in v0.4 | [MS v0.4](../../versions/v0.4/master-spec.md) §2, §10 | fact |
@@ -111,7 +111,7 @@ row.
 | D302 | saves owe nothing to the past until v1.0 | [MS v0.4](../../versions/v0.4/master-spec.md) §5, §7.2, §17.1, §20; [saves-and-replay.md](../../saves-and-replay.md) §6 | fact |
 | D303 | O31 ruled: pricing is not the player character's in v0.4 | [player-character.md](../../player-character.md) §3; [MS v0.4](../../versions/v0.4/master-spec.md) §3; roadmap | fact |
 | D304 | O32 ruled: no consulted-only offers now | [player-character.md](../../player-character.md) §4; [MS v0.4](../../versions/v0.4/master-spec.md) §3; roadmap | fact |
-| D305 | O34 ruled: the capacity claim arrives with monitoring (v0.6), not v0.4 | [extension-points.md](../../extension-points.md) v0.6 row; roadmap v0.6; [player-character.md](../../player-character.md) §2; lexicon | fact |
+| D305 | O34 ruled: the capacity claim arrives with monitoring (v0.6), not v0.4 | [extension-points.md](../../extension-points.md) v1.x board meeting row; roadmap v1.x; [player-character.md](../../player-character.md) §2; lexicon | amended by D666, D671: v1.x, with the board meeting |
 | D306 | O35 ruled: contract 0.2.0 (MINOR) | [MS v0.4](../../versions/v0.4/master-spec.md) §5; [saves-and-replay.md](../../saves-and-replay.md) §6 | fact |
 | D307 | O33 ruled: objective kind `push_prospects_lost_at_most` | [MS v0.4](../../versions/v0.4/master-spec.md) §2, §15.1, §16, §20; [player-character.md](../../player-character.md) §5–§7 | fact |
 | D308 | the player character document becomes atoms with the v0.4 build plan | [versions/v0.4/README.md](../../versions/v0.4/README.md); [MS v0.4](../../versions/v0.4/master-spec.md) §2, §20 item 13 | history: G2, done |

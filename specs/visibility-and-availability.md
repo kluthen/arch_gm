@@ -1,6 +1,7 @@
 # Visibility and availability
 
-Status: draft v4 (2026-12-09, v0.3's player view, §4); v3 (2026-12-08, a segment's UTC offset in the player
+Status: draft v5 (2026-12-23, §2's sensors as built, v0.6's rulings in
+§6); v4 (2026-12-09, v0.3's player view, §4); v3 (2026-12-08, a segment's UTC offset in the player
 view: D136); v2 (live play and alerts). Feeds the master
 spec §13; the master spec is authoritative.
 
@@ -80,15 +81,14 @@ view contains an observable only if something grants it:
 - **business observables** (cash, ledger, customers, MRR, notices, time)
   are granted to the player by the game itself;
 - **technical observables** are granted by **sensors**, which are
-  registry entries attached to boxes. v0.1 has one, `host_metrics_basic`,
-  on every box, granting `cpu` and `mem` at one-minute resolution.
+  registry entries. There are two: `host_metrics_basic`, on every box,
+  free, granting `cpu` and `mem` at one-minute resolution and, from v0.5,
+  `disk` on a box that holds data; and, from v0.4, `hardware_health`,
+  granted by the scenario site by site (§5).
 
 A sensor has its own health: it produces data only while what it runs on
-is up. **This is the plug-in point for v0.6**: monitoring options are new
-sensors the player buys (golden signals, per-endpoint metrics, logs,
-external probes that survive the box's death), each granting more
-observables, at a finer resolution, with its cost. The view code does not
-change; the set of granted observables grows.
+is up and the player can reach it. The set of observables is fixed when
+the game starts. v0.6 changes that: §6.
 
 Alert rules ([api.md](api.md) §3) can only watch observables in the
 player's view, so an alert never reveals hidden state. In v0.1 they can
@@ -201,3 +201,26 @@ effects. The listing's entries gain `target_kind` (`box` or `offer`);
 - **Suppliers and repair tickets** (D298): the company's suppliers and
   every repair ticket with its status, in the player view (master spec
   §12.2).
+
+## 6. From v0.6 (ruled 2026-12-23, not built)
+
+- **Three sources of monitoring** (D667):
+
+  | Source | For | Against |
+  |---|---|---|
+  | Handmade: scripts on the box they watch | free | few figures; dies with its box |
+  | Bought: software on one of the player's boxes | many figures; cheaper over time | an upfront price and a setup time; uses that box's capacity and fails with it |
+  | Service: hosted by a provider | quick to start; outlives the player's failures; can check from outside | a monthly bill growing per box; the provider has outages of its own |
+
+  Software on one box watches every box connected to it (D672); bought and
+  service show the same figures (D676). In full: the
+  [v0.6 master spec](versions/v0.6/master-spec.md) §5–§8.
+- **What is free stays free** (D668): today's CPU and memory are the
+  handmade level.
+- **Bought and stopped during a game** (D661, D667), so figures appear and
+  disappear in play: the list grows at its end, and what goes away is
+  hidden (D673).
+- **A figure that stops arriving** shows as stopped; the game never says
+  why it stopped (D669).
+- **New figures** (D661, D665): requests, how busy a disk is, an outside
+  check, backups, and counts of logged errors and warnings.

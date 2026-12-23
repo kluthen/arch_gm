@@ -1,6 +1,9 @@
 # Lanes: handoff
 
-> **New in v0.5.**
+> **Changes since v0.5**
+> - *New:* a journey's row leads to its graphs ([Lanes Panel](#lanes-panel): Graphs)
+> - *Changed:* the reading slot ([Lanes Panel](#lanes-panel): Reading slot)
+> - *Removed:* nothing
 
 The map's Lanes view, in the game screen's `map` region
 ([screens/game](../game/handoff.md#map)): the lines drawn as strands,
@@ -168,11 +171,19 @@ div.map-bar                                   legend: the strands' samples; cont
   in". Pressed, it shows that row's route (a segment row: all its
   journeys' routes at once) and unpresses any other: one route at a
   time. Pressed again, the route is hidden.
-- **Reading slot.** `div.lane-reading`, under the name: "⊘ not
-  monitored" in the player's view, for every row. It is the place a
-  sensor's reading will fill (v0.6) and the omniscient view's
+- **[v0.6 changed]** **Reading slot.** `div.lane-reading`, under the name: "⊘ not
+  monitored" in the player's view, for every row. It is the place the
+  omniscient view's reading fills
   ([Omniscient Readings](#omniscient-readings)); nothing else may use
-  it.
+  it. Whether a journey's figures are measured is settled per journey,
+  not per lane: a journey that has some still reads "⊘ not
+  monitored" here, for its volume box by box, and has "Graphs".
+- **[v0.6 new]** **Graphs.** On a journey row with a figure
+  something reads: `.btn .btn-quiet .btn-sm` "Graphs", accessible name
+  "Graphs of Bakeries, Log in", after Show route: opens the
+  observability window on that journey
+  ([flows/watch-and-pin](../../flows/watch-and-pin/handoff.md#routing-rules)).
+  Absent otherwise.
 - **Route in words.** Under a row whose route is shown,
   `ol.lane-route-words`. Its first line names the source: "From
   Bakeries", "From Payment provider"; a workload's route has none, its

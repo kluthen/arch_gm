@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: v0.6, observability and alerting</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>arch_gm: component specimens (v0.6)</h1>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<section class="spec-component" id="about">
+  <h2>What this is</h2>
+  <p class="spec-lead">v0.6's observability window, drawn with the real design tokens and
+  classes (<code>ui_ux/ui_common.css</code>), in the states its handoffs specify, for your
+  review before any screen is built. Nothing is wired: buttons do nothing.</p>
+  <p class="spec-note"><b>Review material, not the design.</b> Where a specimen and a handoff
+  disagree, the handoff is right. The grey line under each specimen names the handoff section
+  and the decisions behind it.</p>
+  <p class="spec-lead">Products and readings are invented. Prices, set-up times and loads are
+  the starting values of the draft master spec, which awaits your approval. The toolbar switches Projection mode and Reduced motion. Best
+  viewed 1440 px wide or more.</p>
+</section>
+
+<section class="spec-component" id="questions">
+  <h2>Two questions for you</h2>
+  <ul class="spec-index-list">
+    <li><a href="map-v06.html#q87"><b>Q87. What does a box on the map show?</b></a> Recommended:
+      the graphs pinned for that box, CPU, memory and disk usage until you change them. The
+      alternative, always those three, is drawn under it.</li>
+    <li><a href="box-v06.html#default"><b>O96. Does changing the default pins touch the boxes you
+      set up by hand?</b></a> Recommended: no; “Apply to all boxes” replaces them, on request and
+      after a question. The alternative, always overwriting, is drawn under it.</li>
+  </ul>
+</section>
+
+<section class="spec-component" id="pages">
+  <h2>The pages, and what to check on each</h2>
+  <ul class="spec-index-list">
+    <li><a href="window-v06.html" data-spec-carry><b>Whole screens</b></a>: the window at 1440 × 900 and
+      1280 × 720, a journey, the other sections, and one monitoring box dying.
+      <br>Check: does the window feel right in the map's place, with the side column kept? When
+      everything goes dark, is the silence instructive, or only confusing?</li>
+    <li><a href="box-v06.html" data-spec-carry><b>Box tab</b></a>: the side column with none, one and three
+      pinned graphs, every state, and O96.
+      <br>Check: are the small graphs readable? Is Restart where you expect it?</li>
+    <li><a href="map-v06.html" data-spec-carry><b>Map</b></a>: Q87, a box in every state, the compact form.
+      <br>Check: a warning against a critical alert; the “⊘” on every line of a large map.</li>
+    <li><a href="graphs-v06.html" data-spec-carry><b>Figures and graphs</b></a>: the states of a figure, each
+      figure's question, setting a warning and a critical alert on a graph.
+      <br>Check: “stopped”, “no requests”, “no reading yet” and “not monitored” told apart at a
+      glance; is the alert form quick enough?</li>
+    <li><a href="alerts-v06.html" data-spec-carry><b>Alerts</b></a>: the strip, the rules, the log.
+      <br>Check: is one quiet line enough for warnings? Can an alert be mistaken for a notice?</li>
+    <li><a href="monitoring-v06.html" data-spec-carry><b>Monitoring</b></a>: what you have, what can be added,
+      installing, subscribing, cancelling.
+      <br>Check: can you choose between buying and subscribing from what is shown? Is “which boxes
+      it would watch” clear?</li>
+    <li><a href="backups-v06.html" data-spec-carry><b>Backups</b></a>: every data, its policies and copies, the
+      3-2-1 counts.
+      <br>Check: do the counts read as facts, without a verdict?</li>
+  </ul>
+</section>
+
+<section class="spec-component" id="limits">
+  <h2>What a static page cannot show</h2>
+  <p class="spec-lead">Graphs following the game, the shared cursor, a layout moving when alerts
+  arrive, the keyboard order and what a screen reader says. They are in the handoffs and are
+  checked on the built game.</p>
+</section>
+</main>
+</body>
+</html>

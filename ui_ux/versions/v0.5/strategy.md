@@ -555,8 +555,9 @@ states below that it can be in, with the same names.
 - **[v0.5 new]** **Untested.** Whether a copy is usable is hidden until
   a test or a restore meets it, as every hidden figure is: the copy
   reads "○ UNTESTED", never "OK", and a run reads as its report says.
-  A broken backup appears only in the notice of the test or restore
-  that found it.
+  A broken backup is known only once a test or a restore has met it: its
+  notice says so, and every policy concerned keeps the mark until it is
+  saved again.
 - **Not known.** A part's status, an array's state or a
   site's power the player cannot see (the site unattended and no
   hardware sensor reaching it) reads "? NOT KNOWN" in a dashed neutral

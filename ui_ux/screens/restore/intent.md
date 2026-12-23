@@ -1,7 +1,5 @@
 # Restore: intent
 
-> **New in v0.5.**
-
 The restore dialog: the one way to put data or a box back, and the one
 way to test a copy by hand. The buildable structure is in
 [handoff.md](handoff.md); the flow is

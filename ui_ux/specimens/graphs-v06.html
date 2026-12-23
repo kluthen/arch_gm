@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Figures and graphs (v0.6)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v06.js"></script>
+<script src="obs-v06.js"></script>
+<style>
+/* SPECIMEN LAYOUT ONLY: frames, nothing of a component restyled. */
+.x-w { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); }
+.x-w > iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+.x-rail-compact { width: 360px; }
+.x-rail-standard { width: 400px; }
+.x-over { overflow-x: auto; }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Figures and graphs</h1>
+  <nav><a href="index-v06.html" data-spec-carry>All v0.6 specimens</a> <a href="window-v06.html" data-spec-carry>Whole screens</a> <a href="box-v06.html" data-spec-carry>Box tab</a> <a href="map-v06.html" data-spec-carry>Map</a> <a href="alerts-v06.html" data-spec-carry>Alerts</a> <a href="monitoring-v06.html" data-spec-carry>Monitoring</a> <a href="backups-v06.html" data-spec-carry>Backups</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">A figure is in exactly one state, in words, with one picture for each. The server says which; the screen never says why.</p>
+<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the draft master spec's starting values.</p>
+<section class="spec-component" id="states">
+<h2>The states of a figure</h2>
+<p class="spec-source"><b>screens/observability/handoff.md</b> › States of a Figure</p>
+</section>
+<section class="spec-component" id="kinds">
+<h2>The other figures of a box, and a journey’s</h2>
+<p class="spec-source"><b>screens/observability/handoff.md</b> › Graphs of a Box; Graphs of a Journey; Figure Words</p>
+</section>
+<section class="spec-component" id="form">
+<h2>Setting an alert on a graph</h2>
+<p class="spec-source"><b>screens/observability/handoff.md</b> › Alerts on a Graph · <b>screens/alert-rules/handoff.md</b> › Alert Form</p>
+</section>
+<section class="spec-component" id="other">
+<h2>The rest of a card</h2>
+<p class="spec-source"><b>screens/box-details/handoff.md</b> › History Chart</p>
+</section>
+</main>
+<script>
+(function () {
+"use strict"; var O = window.Obs;
+var K = function (k, o) { return '<div style="width:420px;max-width:100%">' + O.card(k, o) + "</div>"; }, S = "§ States of a Figure › ";
+O.put("states", [
+ { t: "Arriving.", html: K("cpu", { pinned: 1, value: "44%", summary: "Last 24 h to 14:20:00 UTC: min 12%, max 78%, last 44%." }), ref: S + "Reading · ux D555" },
+ { t: "No reading yet.", d: "Its monitoring is being set up, or has read nothing so far.", html: K("resp", { state: "waiting", chart: { state: "waiting" }, summary: "No reading yet." }), ref: S + "No reading yet; During setup · ux D555, D567" },
+ { t: "First read this morning.", html: K("resp", { chart: { before: .4 }, summary: "Read since 02:10:00 UTC. Last 24 h to 14:20:00 UTC: min 96 ms, max 310 ms, last 240 ms." }), ref: "screens/box-details › Series starts later · ux D555" },
+ { t: "Stopped.", d: "The hatch and the last reading, never the cause.", html: K("resp", { state: "stopped", chart: { gap: [[.84, 1]] }, summary: "Stopped. Last reading 240 ms at 10:30:00 UTC." }), ref: S + "Stopped · ux D555, spec D669" },
+ { t: "No requests.", d: "Read, but nobody came, so there is no response time. Not a stop: no hatch.", html: K("resp", { state: "idle", chart: { idle: [[.1, .24], [.86, 1]] }, summary: "Last 24 h to 14:20:00 UTC: min 96 ms, max 310 ms, last no requests. No requests for 6 h 40 min in all." }), ref: S + "No requests · ux D566" },
+ { t: "Zero.", d: "A value like any other.", html: K("err", { value: "0%", chart: { base: 0, flat: 1, noise: 0 }, summary: "Last 24 h to 14:20:00 UTC: min 0%, max 0%, last 0%." }), ref: S + "Zero · ux D555" },
+ { t: "Cancelled.", d: "The player ended its monitoring: past readings stay.", html: K("resp", { state: "unmonitored", chart: { after: .78 }, summary: "Not monitored since 09:12:00 UTC.", noset: 1 }), ref: S + "Cancelled; screens/monitoring › What Follows a Cancellation · ux D564" },
+ { t: "Never monitored.", d: "No empty graph: one line under the others.", html: '<p class="panel ink-2">⊘ ' + O.term("Not monitored") + ' here: requests, error rate, response time, disk busy share, logged errors. <button type="button" class="link">See monitoring</button></p>', ref: "§ Graphs of a Box › Not monitored here · ux D555" },
+ { t: "Stopped, with a “has no data” alert firing.", html: K("resp", { state: "stopped", alertStopped: 1, chart: { gap: [[.84, 1]] }, summary: "Stopped. Last reading 240 ms at 10:30:00 UTC." }), ref: S + "Stopped · ux D555" }]);
+O.put("kinds", ["mem", "disk", "req", "err", "io", "loge"].map(function (k) { return { t: O.F[k].name + ".", html: K(k), ref: "§ Figure Words · ux D555" }; }).concat(["jreq", "jerr", "jresp", "check"].map(function (k) { return { t: "A journey: " + O.F[k].name.toLowerCase() + ".", html: K(k, { nopin: 1 }), ref: "§ Graphs of a Journey · ux D566" }; })));
+var W = function (h) { return '<div class="obs-grid" style="width:880px;max-width:100%">' + h + "</div>"; }, T = function (d) { return [{ v: 80, level: "warning", label: "80% avg 5 min", draft: d }, { v: 95, level: "critical", label: "95% avg 5 min", draft: d }]; };
+var A = "screens/alert-rules › Alert Form › ", C = { v: "44%" };
+O.put("form", [
+ { wide: 1, t: "Both levels, your example.", d: "Warning above 80%, critical above 95%, on the average over 5 minutes. The values show on the graph while they are typed.", html: W(O.card("cpu", { pinned: 1, form: O.form({ warn: "80", crit: "95" }), chart: { th: T(true) } })), ref: A + "Level rows; Preview; One rule per level · ux D553, spec D663" },
+ { wide: 1, t: "Only a warning.", html: W(O.card("cpu", { form: O.form({ warn: "80" }), chart: { th: [T(true)[0]] } })), ref: A + "Level rows · ux D553" },
+ { wide: 1, t: "“Has no data”.", html: W(O.card("cpu", { form: O.form({ nodata: 1 }) })), ref: A + "Has no data · ux D553" },
+ { wide: 1, t: "One set, one refused.", html: W(O.card("cpu", { form: O.form({ warn: "80", crit: "950", done: "w", err: "c", errText: "The server could not read this condition: at most 100 for a percentage." }), chart: { th: [T()[0]] } })), ref: A + "One set, one refused · ux D553" },
+ { t: "Set, and firing.", html: K("cpu", { pinned: 1, state: "alert", value: "! 84%", chart: { th: T(), spike: .86, spikeBy: 34 }, alerts: '<ul class="stack"><li class="cluster text-sm">' + O.CHIP.warn + "<span>above 80%, average over 5 min</span>" + O.btn("Acknowledge", "btn-sm") + O.btn("Delete", "btn-danger btn-sm") + '</li><li class="cluster text-sm">' + O.CHIP.ok + "<span>critical, above 95%, average over 5 min</span>" + O.btn("Delete", "btn-danger btn-sm") + "</li></ul>" }), ref: "§ Alerts on a Graph › Alerts listed; Thresholds drawn · ux D553" },
+ { t: "Another form is already open.", html: '<div class="inline-confirm"><span>Discard the alert you were writing on Main database CPU?</span>' + O.btn("Discard", "btn-sm") + O.btn("Keep writing", "btn-quiet btn-sm") + "</div>", ref: "§ Alerts on a Graph › Set an alert · ux D562" }]);
+O.put("other", [
+ { t: "Opened from an alert.", d: "The card the link named.", html: K("cpu", { target: 1, value: "44%", summary: "Last 24 h to 14:20:00 UTC: min 12%, max 78%, last 44%." }), ref: "§ Focus and Keyboard › Opened by a link" },
+ { t: "Three already pinned.", html: K("req", { full: 1 }), ref: "§ Pins › Full · ux D550" },
+ { t: "The graph could not be read.", html: K("req", { message: '<div class="chart-message">Could not load the requests history. ' + O.btn("Try again", "btn-sm") + "</div>", summary: " " }), ref: "screens/box-details › History Chart" },
+ { t: "Reconnecting.", html: K("cpu", { stale: 1, value: "44%", chart: { stale: 1 }, summary: "Last 24 h to 14:20:00 UTC: min 12%, max 78%, last 44%. Not current: reconnecting." }), ref: "§ States › Reconnecting" }]);
+})();
+</script>
+</body>
+</html>

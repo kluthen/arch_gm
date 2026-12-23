@@ -1,8 +1,9 @@
 # Costs: handoff
 
-> **Changes since v0.4**
-> - *New:* cloud object storage's row, billed per GB stored ([Components and Content](#components-and-content): Hosting table; Object storage row)
-> - *Changed:* the ledger's kinds for storage, egress and couriers ([Components and Content](#components-and-content): Ledger table)
+> **Changes since v0.5**
+> - *Changed:* a monitoring tool's monthly fee is a service fee ([Components and Content](#components-and-content): Service fees table)
+> - *New:* the ledger's word for monitoring bought once ([Components and Content](#components-and-content): Kind of a monitoring purchase)
+> - *Changed:* words that follow from the above ([Components and Content](#components-and-content): Unknown kind)
 > - *Removed:* nothing
 
 The rail's "Costs" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
@@ -79,7 +80,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     `span.ink-2` inside its `td.num`, in place of an amount; its size
     cell shows the size id as any row. The row stays, so every box on
     the map has its line of the bill; selection marks it as any row.
-  - **[v0.5 new]** **Object storage row.** Cloud object storage is
+  - **Object storage row.** Cloud object storage is
     billed per GB stored, averaged over the month and charged on the
     1st with the hosting. Its row: the box's label ("Backups"), in the
     size cell `span.data` "per GB-month · $0.023" (the price from the
@@ -115,6 +116,10 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     or the support contract's: "Office internet line", "App server
     support contract") and its monthly amount in `td.num` ("$45.00").
     No due day: service fees are paid on the 1st, as the hosting.
+  - **[v0.6 new]** **Monitoring fee row.** One per monitoring service, in
+    the block's order: its label ("Watchtower monitoring") and its
+    monthly amount. Software bought once has none: its price is a ledger
+    line. Two purchases of one service are two rows.
   - **Landlord's line.** A line on shared premises has no row: the
     rent covers it, and the costs block books no service fee for it.
     The UI adds no row of its own for it, priced or "not billed".
@@ -153,7 +158,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   History Chart): caption "Unbilled hosting", observable `unbilled`,
   money.
 - **Ledger heading.** `.panel-head` "Ledger", marked as a term.
-- **[v0.5 changed]** **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
+- **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
   "Label", "Amount" (`th.num`, over its figures); one row per entry,
   newest first; every entry kept,
   no paging in v0.2.
@@ -161,17 +166,21 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     [screens/game](../game/handoff.md#formats) (Formats: Row time):
     "02-01 00:00:00"; the header says UTC. The full instant (Formats:
     Game instant) is in a `.visually-hidden` span.
-  - **Kind.** In words: `subscription_revenue`
+  - **[v0.6 changed]** **Kind.** In words: `subscription_revenue`
     "Subscription revenue", `hosting_charge` "Hosting charge",
     `recurring_expense` "Recurring expense", `invoice_payment` "Invoice
     payment", `refund` "Refund", `offer_payment` "Offer payment",
     `hardware_purchase` "Hardware purchase", `travel` "Travel",
     `remote_hands_fee` "Remote hands fee", `contractor_fee` "Contractor
-    fee", `service_fee` "Service fee"; an unknown kind shows its code
+    fee", `service_fee` "Service fee";
+  - **[v0.6 new]** **Kind of a monitoring purchase.** "Monitoring
+    purchase", for software or a hardware sensor paid once (the code is
+    the server's); a service's payments are "Service fee".
+  - **[v0.6 changed]** **Unknown kind.** An unknown kind shows its code
     in `.data`. A cell is a value, so it carries no term: "remote
     hands", "contractor", "hardware purchase", "travel cost" and
     "service fee" are in the glossary drawer.
-  - **[v0.5 new]** **Durability kinds.** `storage` "Storage": cloud
+  - **Durability kinds.** `storage` "Storage": cloud
     object storage, per GB-month on the month's mean stored size,
     booked on the 1st with the hosting; `egress` "Egress": data leaving
     the cloud for a site, booked as it moves, once the month's 100 GB

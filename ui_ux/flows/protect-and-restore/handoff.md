@@ -1,7 +1,5 @@
 # Protect and restore: handoff
 
-> **New in v0.5.**
-
 Set a backup policy on a box, run it, read its runs and copies, test a
 copy, restore data after a loss, and bring an encrypted or lost box
 back. Screens: [screens/box-details](../../screens/box-details/handoff.md)

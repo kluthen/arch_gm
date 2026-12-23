@@ -1,7 +1,5 @@
 # Read the lanes: handoff
 
-> **New in v0.5.**
-
 How the player moves from the map of boxes to the traffic crossing it:
 switching to the Lanes view, regrouping the colours, showing one lane's
 route, narrowing to the lanes through a box, and coming back. The

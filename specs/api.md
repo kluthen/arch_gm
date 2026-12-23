@@ -1,6 +1,7 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v14 (2026-12-14, object storage has no `cpu`/`mem`
+Status: draft v15 (2026-12-23, §3's conditions as built and v0.6's
+rulings, "From v0.6"); v14 (2026-12-14, object storage has no `cpu`/`mem`
 metric, spec D529); v13 (2026-12-09, v0.3's additions, §9, spec D201); v12 (2026-12-09, v0.2's release gate: the accepted origins
 follow the accepted hosts, and the UI's files are served at any address,
 D194; the v0.2 master spec §6 states it); v11 (2026-12-09, wave 7: a playtest server's game from a
@@ -200,9 +201,9 @@ playtest launcher reads it ([agents.md](agents.md) §3).
 ## 3. Alert rules — D43
 
 The player's own alerts, on what the player can see (concept notes C32,
-C33). In v0.1 they watch the free basic host metrics and the business
-figures; bought monitoring (v0.6) widens what they can watch and adds
-alert policies and silences.
+C33). They watch the free host metrics, the hardware sensor's figures
+where a site has it, and the business figures. What v0.6 changes is
+under "From v0.6" below.
 
 ### Rules
 
@@ -211,10 +212,12 @@ An **alert rule** has an id chosen by the player (an identifier,
 
 | Condition | Form | Example |
 |---|---|---|
-| threshold on a metric | `<box>.cpu` or `<box>.mem` (a server or a database; object storage has neither, v0.5 MS §21.1), then `<`, `<=`, `>` or `>=`, then an integer percent | `app.cpu>80`, `db.mem>=90` |
-| no data | `<box>.cpu=nodata` or `<box>.mem=nodata` | `app.cpu=nodata` |
+| threshold on a metric | `<box>.cpu`, `<box>.mem` (a server or a database; object storage has neither, v0.5 MS §21.1) or `<box>.disk` (a box that holds data), then `<`, `<=`, `>` or `>=`, then an integer percent | `app.cpu>80`, `db.disk>=90` |
+| no data | `<box>.cpu`, `<box>.mem` or `<box>.disk`, then `=nodata` | `app.cpu=nodata` |
 | customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |
-| money | `cash`, `mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
+| signals | `<segment>.tickets` or `social`, an operator, an integer | `social>=3` |
+| money | `cash`, `mrr`, `<segment>.mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
+| hardware code | `<part>.status`, `<box>.array` or `<site>.power`, then an operator and an integer code, or `=nodata` | `db.array>=1` |
 
 - A condition may name only an observable in the player's view
   ([visibility-and-availability.md](visibility-and-availability.md) §2),
@@ -244,8 +247,8 @@ its state:
 | `firing`, acknowledged | the player acknowledges a firing alert | no more notifications; no longer holds the speed; it cannot fire again until it has resolved |
 
 Deleting the rule removes it and resolves its alert; setting it again is
-the player's decision. Basic alerts have no timed silence: silences are a
-feature of bought monitoring tools (v0.6).
+the player's decision. There is no timed silence: silences are a feature
+of bought monitoring tools, in a later version (D661).
 
 **When an alert fires** it enters the alert log (`alert_log`) and the
 stream (an `alert` message, §7). In a live game the speed drops to x1 at
@@ -257,6 +260,20 @@ Acknowledging it or deleting its rule releases the speed as soon as the
 alert action is accepted, before the tick it is stamped with runs
 (D139); it does not restore the previous speed, which the player sets
 again.
+
+### From v0.6 (ruled 2026-12-23, not built)
+
+- **Levels** (D663): an alert is a *warning* (notifies, the speed
+  unchanged) or *critical* (notifies, drops the speed to x1 and holds it
+  as above). Details, with averages and stopped figures: the
+  [v0.6 master spec](versions/v0.6/master-spec.md) §9.
+- **Averages** (D663): a condition may watch a figure's average over a
+  period, such as the CPU's over 5 minutes.
+- **A figure that stops** (D669): a rule whose figure stopped arriving
+  says so; its alert is not `resolved`.
+- **A data loss the player is told about** (D670) drops the speed to x1,
+  once, without an alert rule, and ends the wait.
+- An alert triggers no action (D664); its shape leaves room for one.
 
 ### The alert actions
 

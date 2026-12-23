@@ -9,7 +9,8 @@ releases, v0.5.1 to v0.5.4, before v0.6, spec D548) and the same day
 again (three of them renumbered v0.6.1, v0.7.1 and v0.8.1 and moved
 after their new parent versions, spec D573; v0.8.1 since v0.7.2,
 D574), and again (a new v0.5.2, the engine reorganized, spec D577):
-see "Renumbered after v0.5.1" below.
+see "Renumbered after v0.5.1" below; 2026-12-23 (v0.6's contents ruled, the
+board meeting placed at v1.x, spec D661–D671).
 The order is the proposal.
 Version contents will be refined into specs one version at a time, as
 db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
@@ -45,17 +46,17 @@ where they first fit, as material for that version's events.
 | v0.2 | **UI:** the map, panels, speed control, live stream for observers later | (Same game, now visible) |
 | v0.3 | **Customers and business, in depth** | Segments, journeys, contracts, delayed signals, opportunities, marketing pushes |
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
-| v0.5 | Data durability: more boxes, then backups and restore | That one box at the entry is a single point of failure and a box down fails only the journeys through it; that replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
+| v0.5 | Data durability: more boxes, then backups and restore | That one box at the entry is a single point of failure and a box down fails only the journeys through it; that RAID is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.5.1 | **Code quality:** a refactor, no new behaviour | (Same game; the engine and the UI reorganised so the next versions cost less) |
 | v0.5.2 | **The engine reorganized:** the engine decoupled, no new behaviour (released 2026-12-22) | (Same game; the engine's parts separated so the next versions cost less) |
-| v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
+| v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts and their levels; monitoring handmade, bought or rented as a service, each with its trade-off; monitoring that fails along with what it runs on |
 | v0.6.1 | **The tick cost** | (Same game, cheaper per tick) |
 | v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
 | v0.7.1 | **Moving boxes during a game,** the paths following | (Same lessons; a box can be moved during a game) |
 | v0.7.2 | **Expandability:** a new kind is one object, registered centrally | (Same game; a new hardware kind or box kind added in one place) |
 | v0.8 | **The service's architecture:** modules and where they run | That the software and the machines it runs on are separate choices; that a split has costs (a network hop and its delay, shared fate, noisy neighbours, more to deploy); that a module failing degrades the service rather than stopping it; which module sends what on a line |
 
-| v0.9 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
+| v0.9 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances; that replication is not a backup |
 | v0.10 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
 | v0.11 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
 | v0.12 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
@@ -65,7 +66,7 @@ where they first fit, as material for that version's events.
 | v1.0 | First release: a campaign | A sequence of GM-generated scenarios from the office server to a global service |
 | v1.x | Product evolution | New features and requirements, new customer profiles, opportunities that change the product, open-ended scenarios |
 | v1.x | Online | Accounts, a public scenario library, saved games, observers, then a paid online GM |
-| (candidate, unscheduled) | Board meeting | That the platform is one voice among the company's: pricing, growth targets, hiring and campaigns decided with the player at the table, and the platform's capacity as a promise made to the board |
+| v1.x | Board meeting | That the platform is one voice among the company's: pricing, growth targets, hiring and campaigns decided with the player at the table, and the platform's capacity as a promise made to the board |
 
 
 **What moved, and why** (reorder of 2026-12-07):
@@ -409,25 +410,43 @@ Released 2026-12-22 (spec D657):
 
 ### v0.6: observability and alerting
 
-- **Monitoring options:**
-  - from host metrics (the foundation's default) to the golden signals (latency,
-    traffic, errors, saturation) and per-endpoint RED metrics, then logs
-    and traces;
-  - each with its cost (per host, per GB ingested).
-- **Visibility is gated:** what is not monitored is not shown (P10).
-- **Alerts:** the player defines rules. An alert slows the game to x1
-  (P3).
-- **Where monitoring runs matters:** monitoring on the same box can fail
-  with it.
-- **The capacity estimate** (owner's ruling, spec D305): the player
-  tells the company how many customers the platform can hold, whether
-  it has headroom, probably with a slider, resting on what monitoring
-  measures at peak; the company proposes marketing pushes on it, and an
-  over-estimate brings prospects to a failing service.
-- **An overview of every backup policy** (owner's ruling, spec D482):
-  every policy and every copy on one screen, the 3-2-1 rule at a
-  glance (three copies, two kinds of media, one off site); v0.5 reads
-  backups per box only.
+The owner's rulings of 2026-12-23 (spec D661–D670), after the
+[pre-spec review](../specs/versions/v0.6/README.md).
+
+- **Already there** (since v0.1): what is not monitored is marked so,
+  never shown as zero (P10); the player sets alert rules, and a firing
+  alert slows the game to x1 (P3); the free host metrics die with their
+  box. All of it stays free (spec D668).
+- **New figures to buy** (spec D661): request figures (the golden
+  signals: latency, traffic, errors, beside the saturation already
+  shown), how busy a disk is, and an outside check, which sees the
+  service as customers do.
+- **Three sources of monitoring** (spec D667): handmade scripts, free and
+  few; software bought for one of the player's own boxes; a service
+  hosted by a provider, billed monthly per box. Paid monitoring is
+  bought, and stopped, at any time during a game.
+- **Where monitoring runs matters:** software on a box uses its capacity
+  and fails with it; a provider outlives the player's failures and has
+  outages of its own.
+- **Logs and traces as counts** of errors and warnings, nothing more
+  (spec D665); their detail comes with v0.8.
+- **Its own window** (spec D662), apart from the side column: the graphs,
+  the alerts set on each, and installing monitoring. The side column
+  shows the graphs pinned for the box, three at most.
+- **Alert levels** (spec D663): a warning notifies, a critical alert also
+  drops the speed to x1; a rule may watch an average over a period.
+- **Going blind shows** (spec D669): a figure that stops arriving shows
+  as stopped, its alert never as resolved, and the game does not say why.
+- **Backups:** alerts on them (spec D661); **an overview of every backup
+  policy** (owner's ruling, spec D482): every policy and every copy on
+  one screen, the 3-2-1 rule at a glance (three copies, two kinds of
+  media, one off site); v0.5's screens read backups per box only.
+- **A data loss the player is told about** drops the speed to x1 (spec
+  D670).
+- **Not in v0.6:** editing the map; alerts that act by themselves
+  (automated remediation, spec D664; alerts are designed to allow it
+  later); the capacity estimate, which goes with the board meeting to
+  v1.x (spec D666, D671); timed silences and forecasts.
 - Incident material: AWS S3 2017 (status page down), Facebook 2021.
 - **Prepares for v0.8** (spec D407; nothing of v0.8 built here):
   - a metric and an alert rule name what they watch by its kind and
@@ -521,8 +540,8 @@ prepared.
 
 Was v0.5.3 (spec D548, renumbered by D573). A box can be moved during
 a game, the paths following the move. Adding or removing a box during
-a game is out of scope; altering the graph, alerts and sensors come
-with the monitoring version. What a move is exactly is the scoping
+a game is out of scope; alerts and sensors come with v0.6, which does
+not edit the map (spec D661). What a move is exactly is the scoping
 session's. It comes before v0.8, which decides where modules run: a
 placement that can change during a game is its groundwork.
 
@@ -614,8 +633,8 @@ plan: its master spec comes when it is prepared.
   prepare for it (spec D407): each keeps the data, the software and
   the machine apart where it touches them.
 - **Network and data traffic** (folded in by the owner's ruling, spec
-  D409). Today traffic comes as a single line; v0.6's monitoring shows
-  some data on it, and that is all.
+  D409). Since v0.5 a line shows one lane per traffic source, without
+  figures; v0.6's monitoring adds request figures (spec D661).
   - **Traffic attribution:** which module sends what on a line, so the
     player sees which one hogs the system (one with ten times the
     requests per second of another suggests a split). Not a full
@@ -624,6 +643,8 @@ plan: its master spec comes when it is prepared.
     notification, an SMS or an e-mail to the same customer; possibly
     several links to the same third party.
   - It complements v0.6's observability.
+- **Logs and traces in detail** (owner's ruling, spec D665): their types
+  and contents, on v0.6's counts of errors and warnings.
   - A note: it overlaps third parties (v0.14), since the providers that
     deliver SMS, e-mail or push notifications are third parties; v0.8
     reaches the customer by several channels, v0.14 brings the
@@ -780,10 +801,10 @@ plan: its master spec comes when it is prepared.
 - A demonstration-ready local build: one command starts the server and
   the UI.
 
-### Candidate, unscheduled: the board meeting
+### v1.x: the board meeting (after v1.0)
 
-Added 2026-12-10 on the owner's input (spec D294); not placed in the
-order above.
+Added 2026-12-10 on the owner's input (spec D294) as a candidate without
+a version; placed at v1.x by the owner on 2026-12-23 (spec D671).
 
 - **The player takes part in the company's decisions,** beyond
   approving offers: a recurring board meeting where pricing, growth
@@ -793,9 +814,12 @@ order above.
   consulted on, until then: spec D303) **and where consultation
   arrives:** offers on which the player's answer is advice, with the
   chance of being overruled (until then every offer binds: D304).
-- It builds on v0.6's capacity estimate (D305).
-- To decide when it is specified: its place in the order, how often
-  the board meets, and what the player's vote weighs.
+- **The capacity estimate** is used there (spec D305, D666): the player
+  tells the board how many customers the platform can hold. The figure
+  is the player's own, read from their monitoring; the engine computes
+  none.
+- To decide when it is specified: its place among the v1.x items, how
+  often the board meets, and what the player's vote weighs.
 
 ### v1.x: product evolution and open-ended play (after v1.0)
 

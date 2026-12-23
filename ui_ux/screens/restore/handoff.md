@@ -1,6 +1,8 @@
 # Restore: handoff
 
-> **New in v0.5.**
+> **Changes since v0.5**
+> - *Changed:* the dialog's alert slot holds critical alerts only ([Layout Tree](#layout-tree))
+> - *Removed:* nothing
 
 The restore dialog: the modal opened by "Restore…" in the Box tab's
 backups part ([screens/box-details](../box-details/handoff.md#backups)).
@@ -25,7 +27,7 @@ to "Home") and `db-image`; the spare database "Replica database"
 
 ```
 restore                     (.dialog .restore-dialog, modal, showModal; aria-labelledby its head)
-├─ .dialog-alert-slot       (firing, unacknowledged alerts; empty: hidden)
+├─ .dialog-alert-slot       (critical alerts firing, unacknowledged; empty: hidden; v0.6 changed)
 ├─ .dialog-head             "Restore Main database"
 ├─ .dialog-body             (form; scrolls, the head and the foot do not)
 │  ├─ fs-what               (fieldset .restore-fieldset: .choice radios, or p when one)

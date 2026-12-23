@@ -33,6 +33,9 @@ archived in
 Q83, closed by spec D539 and applied by D520, is archived in
 [archive/v0.5/](archive/v0.5/open-questions-Q83.md).
 
+v0.6's Q88, Q89 and Q91 to Q95 are closed (D563 to D566) and archived in
+[archive/2026-12-23-v0.6-spec-answers/](archive/2026-12-23-v0.6-spec-answers/README.md).
+
 ## v0.5's keyboard-only pass (H1)
 
 Three focus points the release gate's keyboard-only pass found
@@ -78,3 +81,25 @@ correction to `versions/v0.5/` too, since v0.5 shipped without it.
   stays there. See
   [screens/box-details](screens/box-details/handoff.md#focus-and-keyboard)
   (Back up now; Refused control gone).
+
+## v0.6, observability and alerting
+
+For the owner, at the specimens (spec O96 is confirmed there too):
+
+- **Q87 — does a box on the map show its pinned figures, or always CPU,
+  memory and disk?** **Recommended:** the pinned ones; the default pins
+  are those three. Against: two boxes may then show different figures.
+  Blocks the map's build. Cheap to reverse: one rule. See
+  [screens/game](screens/game/handoff.md#map) (Gauges).
+
+For the architect (`specs/versions/v0.6/`):
+
+- **Q90 — what is left of the alert's shape on the wire.** The structural
+  design settles the level, the stopped mark and the average. Left: log
+  entries for "stopped" and "read again", the average as the observed
+  value, the reason's name when a told data loss drops the speed, the
+  refusals' codes when buying monitoring. For the API's document. See
+  [flows/alerts](flows/alerts/handoff.md#the-figure-stops).
+
+For spec-writer (the v0.6 master spec): nothing open; a change to its
+draft while the owner reviews it reopens the point it touches.

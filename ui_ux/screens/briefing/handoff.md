@@ -1,5 +1,10 @@
 # Briefing: handoff
 
+> **Changes since v0.5**
+> - *New:* the words of the two objectives on data losses ([Objective Wording](#objective-wording): Recovery objectives; Instant or period)
+> - *Changed:* words that follow from the above ([Objective Wording](#objective-wording): Customer count)
+> - *Removed:* nothing
+
 Route `/scenarios/{id}`: a scenario's briefing and objectives, and the
 start of a game. The same content opens in game as `drawer-briefing`, a
 non-modal drawer over the map column. The reasoning is in
@@ -289,8 +294,9 @@ scenarios listing and the game's state give it. The same words are
 used wherever an objective is named: this screen, the drawer, the
 result screen and the home list's reasons.
 
-- **Instant or period.** Every objective but
-  `survive`, `account_renews` and `push_prospects_lost_at_most` ends
+- **[v0.6 changed]** **Instant or period.** Every objective but
+  `survive`, `account_renews`, `push_prospects_lost_at_most`, `rpo_met`
+  and `rto_met` ends
   with when it is judged, from its `on` (an
   instant) or its `during` (a period, `from` and `to`), as the source
   gives them, the kind's default already filled in by the server.
@@ -313,7 +319,7 @@ result screen and the home list's reasons.
     in the scenario arrives as an instant), and is worded as any
     other.
 - **Survive.** `survive`: "Survive to the end without going bankrupt"
-- **Customer count.** `customer_count`, `at_least`
+- **[v0.6 changed]** **Customer count.** `customer_count`, `at_least`
   n, `segment` optional, worded as a floor the player keeps (the
   player character's rule on objectives,
   [specs/player-character.md](../../../specs/player-character.md)
@@ -432,6 +438,16 @@ result screen and the home list's reasons.
     named by its target segment, the objective's `segment`, as "the
     {segment} marketing push", as its notices name it ("A marketing
     push for Bakeries starts …"). Never by its id.
+- **[v0.6 new]** **Recovery objectives.** `rpo_met` and `rto_met`, with an
+  optional `data`, named by its label ([game screen](../game/handoff.md)):
+  - **RPO.** `rpo_met`: "Restore Orders within its RPO target after every
+    loss"; with no `data`, "Restore every data within its RPO target
+    after every loss".
+  - **RTO.** `rto_met`: "Bring Orders back within its RTO target after
+    every loss"; with no `data`, "Bring every data back within its RTO
+    target after every loss".
+  - **The target itself.** Added when the source gives it: " (1 h)".
+  - **Whole game.** Judged loss by loss, so no period is written.
 - **Unknown kind.** A kind this version does not
   know, or a known kind whose parameters the words cannot use (an
   amount missing, a period without its end): "Objective: " followed by

@@ -1,6 +1,8 @@
 # Backup policy: intent
 
-> **New in v0.5.**
+> **Changes since v0.5**
+> - *Changed:* two points the spec has settled ([The Estimate Is the Server's](#the-estimate-is-the-servers); [Delete](#delete))
+> - *Removed:* nothing
 
 The policy editor, where the player says what to copy, when, where and
 for how long, and sees what that costs and protects before saving. The
@@ -97,9 +99,9 @@ digit, and shows each line marked "≈ estimate". While an answer is
 awaited, the old lines stay, greyed, rather than vanish: the player
 keeps their bearings. A failed estimate never blocks Save: the player
 may have good reasons to save anyway, and the reports will say what
-really happened. The way the UI asks for an estimate of an unsaved
-policy is not yet settled with the spec; the design assumes a
-read-only request with the draft.
+really happened. **[v0.6 changed]** The UI asks for the estimate of an
+unsaved policy by a read-only request with the draft: no game time moves
+and nothing is saved.
 
 ## Destinations, in Order
 
@@ -128,9 +130,9 @@ even unchanged, is the fix.
 
 ## Delete
 
-Deleting a policy stops its runs; the confirmation says so and says
-what becomes of its copies (kept until their retention ends, the
-default until the spec settles it), because a player deleting a
+**[v0.6 changed]** Deleting a policy stops its runs; the confirmation
+says so and says what becomes of its copies (kept until their retention,
+and any lock, ends), because a player deleting a
 policy to start over should not believe their old copies vanished,
 or that they still protect.
 

@@ -89,7 +89,7 @@ never fails on them.
 | Mean tick, v0.1 topology | ≤ 2 µs (ceiling 10 µs) | x10,000 allows 100 µs per tick; the rest is headroom for later topologies |
 | Idle run of a six-week scenario (3.6 M ticks) | ≤ 10 s | the validator runs several |
 | Full validation of the simplest scenario | ≤ 60 s | the GM iterates on it |
-| Load and resume from a snapshot, at any point of a game up to 366 days | ≤ 1 s | a server start, a join after a restart, each author command ([saves-and-replay.md](saves-and-replay.md) §4) |
+| Load and resume from a snapshot, at any point of a game up to 366 days | ≤ 1 s on small games; at v0.5's caps the replay since the last game midnight, up to 23 h, adds about 7 s (computed, 2026-12-23) | a server start, a join after a restart, each author command ([saves-and-replay.md](saves-and-replay.md) §4) |
 | A full verified replay of a 60-day game (no snapshot) | ≤ 15 s | `archgm replay --verify`, the first load after an engine change; at the tick target it takes about 10 s |
 | Live game at x10,000 | achieved ≥ 95% of target, for a scenario whose mean tick is within 95 µs; beyond it (a scenario at v0.5's caps), the achieved speed shown as it is (D430) | the speed ladder must be honest |
 | A player's request in a live game, at any speed | applied or answered within 50 ms | batches last at most 10 ms of real time |
