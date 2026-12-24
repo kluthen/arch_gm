@@ -113,3 +113,30 @@ preflight found, each gate's results, what moved and why, the figures.
   five. Tags older than the wave and still file-wide:
   `internal/live/store.go:3`, `internal/sim/flow_layout.go:6`.
 - **Reported to the owner, 2026-12-24;** six rulings and the merge asked.
+- **The owner agreed to all six and to the merge and push, 2026-12-24**
+  (D700–D705). spec-writer: plan v8 (bae65878), with everything the
+  architect's two reports and the probe notes ask of later chunks.
+  architect: `design.md` corrected (ae8bc6ec). The baseline's one figure
+  moved under D700.
+- **Wave 1 cost, sync and closing included:** 12 agents, 423 tool calls,
+  42.8M tokens in / 390k out, $24.15 at API prices.
+
+### For the driver of wave 2
+
+- **Order:** 31, 4, 5, 6, κ=1. First G4: documentalist ingests the master
+  spec as it now stands; then the wave preflight, which must include
+  chunk 31 (added after the plan's approval).
+- **Chunk 31** may not fit its size rows (`tools/quality/shape` 33 / 799,
+  `web/`'s own files 11 / 302): it stops and reports, raising a row is the
+  owner's decision. Until it is merged, run `git diff main --
+  tools/quality/package-sizes.txt` at the gate.
+- **To tell the owner:** D706 is the architect's call, for their review.
+  At stop 1, show the save's brief memory need (about 234 MB, calculated,
+  against the 200 MB limit on what a game keeps) and its 0.3 s pause.
+- **Open with the owner:** O103 (someone to listen with a screen reader at
+  stop 2). G5's list of figure names is shown to them before chunk 7.
+- **Left open:** `save.MaxSnapshotSize` stays a variable tests set; the
+  architect's reports differ on making it a constant again.
+- **Branch kept:** `v0.6-c3-scratch` (probe code, tip 7cb24149), never
+  merged, to consult until its mechanisms are built. M0's binary, if
+  still there: `arch_gm-wt/v0.6-m0/archgm`.

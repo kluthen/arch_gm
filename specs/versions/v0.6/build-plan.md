@@ -1,7 +1,7 @@
 # v0.6 — Build plan
 
-Status: **approved by the owner** (2026-12-24, spec D692); wave 1 in
-progress. v8 (2026-12-24): chunk 31 opens wave 2; what wave 1's probes and
+Status: **approved by the owner** (2026-12-24, spec D692); wave 1
+merged, wave 2 next. v8 (2026-12-24): chunk 31 opens wave 2; what wave 1's probes and
 reviews taught, and the owner's rulings on them (spec D700–D705), written
 into the chunks to come. v7 (2026-12-24): chunk 2 corrected by the wave 1
 preflight. From the approved [master spec](master-spec.md) (MS; spec D689)
@@ -77,7 +77,7 @@ plan is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3 | G2, G14 | in progress |
+| 1 | 1, 2, 3 | G2, G14 | merged (2026-12-24) |
 | 2 | 31, 4, 5, 6, started in that order | wave 1, G4 | planned |
 | 3 | 7, 8, 9 | wave 2, G5 | planned; then G8 |
 | 4 | 10, 11, 12 | G8 | planned |

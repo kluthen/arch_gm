@@ -213,8 +213,8 @@ returns a value **and** how it arrives:
   watch each box or journey a condition names, for the whole game. It is
   derived from the scenario, so nothing more is saved, and it alone gives
   the figure no history. The validator accepts the condition only if the
-  scenario sells a product that gives the figure; otherwise the figure is
-  unknown. So the save part stays absent where nothing is sold.
+  scenario sells a product that gives the figure (D706); otherwise the
+  figure is unknown. So the save part stays absent where nothing is sold.
 - **On one of the player's boxes:** working means that box is up. Its load
   is one more set of requests on its own box, in proportion to the boxes
   it watches, plus resident memory. It is modelled as one step on the host,
