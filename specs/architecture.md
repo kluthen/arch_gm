@@ -93,6 +93,10 @@ package under `sim` lists only the ones below it.
   `customers`, `detmath`, `flow`, `registry`, `scenario`, the codec and
   `traffic`). `sim` keeps `pathStep` and `handle` as aliases of traffic's
   (`state.go`) and names the rest in full.
+- **Under `sim`, the minute's figures** (chunk 5, v0.6): `sim/figures`
+  (the `Figures`; imports `registry`, `boxes`, `boxlife` and `traffic`).
+  It sits above `traffic`, `workloads`, `durability`, `market` and `books`,
+  and never imports `monitoring`: a figure is not a tool.
 - **Under `sim`, durability** (chunk 20, v0.5.2): `sim/durability` (the
   `Front`, its nine types, the `View`; imports `calendar`, `detmath`,
   `flow`, `ledger`, `money`, `registry`, `scenario`, `boxes`, `books`,
@@ -229,11 +233,12 @@ The adapters hold the game, as the coordinator's types: a method of theirs
 is one command, what it decided being its owner's (the draw of a duration
 the schedule's, a console's answer the site's).
 
-Ten subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17,
-20, 24 and 29): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`,
-`workloads`, `durability`, `market` and `monitoring` (§2); no subsystem
+Eleven subsystems are packages under `sim` (v0.5.2 chunks 11 to 13, 17,
+20, 24 and 29; v0.6 chunk 5): `boxes`, `books`, `site`, `disks`, `boxlife`,
+`traffic`, `workloads`, `durability`, `market`, `monitoring` and `figures`
+(§2); no subsystem
 is left in `sim`, whose types are the coordinator's (the events, the
-objectives, the availability, the adapters, the joins). Those ten are
+objectives, the availability, the adapters, the joins). Those eleven are
 **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Two embedded
@@ -242,9 +247,10 @@ structs of `Game` (`internal/sim/subsystems.go`) group subsystems' fields:
 (`front`) and `boxlife` (§3.1, §3.3; D605, D608), each a package's
 type with its code in its package; the flow's working values are
 `traffic`'s, its `Traffic` a field of the embedded `flowPlan` with the
-`workloads` (§3.6), which the others reach through its handles. A third,
+`workloads` and the `figures` (§3.6), which the others reach through its
+handles. A third,
 `stateEncoding` (`state.go`), holds the encoder and the optional sections the
-game has. `Game` declares 58 methods and 25 fields, over both limits (§8) by
+game has. `Game` declares 56 methods and 25 fields, over both limits (§8) by
 the owner's temporary lease until v0.8 (spec D647, D650): no new declared
 method, and within the limits before v0.8 closes.
 
@@ -283,10 +289,12 @@ package (`Reading`, `Value`, `InPlayerView`, `OmniscientValue` and
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
 
 `boxes.Fleet` owns the boxes, their lookup by id, the sizes, the sensors,
-the boxes' minute sums (`minutes.go`). Needs no other subsystem; handed
-the catalogue's sizes and the components registry at `Build`, the metering
-order per call. A box's state is assigned by one method, `SetState` (the
-state and a new generation), whose only caller is `boxlife`; loading a
+the boxes' minute sums (`minutes.go`), which it hands out by value alone:
+`figures` feeds them by one command, `AddTick` (§3.6). Needs no other
+subsystem; handed the catalogue's sizes and the components registry at
+`Build`, the metering order per call. A box's state is assigned by one
+method, `SetState` (the state and a new generation), whose only caller is
+`boxlife`; loading a
 save sets it in `Decode`, and `StateCode` with its inverse `DecodeState`
 is the one number of a state each way. Beside it, `Await` (the pending
 completion), `EmptyQueue`, `Bill`, `RunBilled`, `Completion` and `Due`
@@ -819,13 +827,13 @@ storage bills), the anniversary bills and the paying of an invoice (a
 function), and turns the tally it returns into the billing notice.
 State: section 6 (handed `*boxes.Fleet`), `daily_batch`, `contract_invoices`.
 
-### 3.6 The flow plan: `traffic` (`sim/traffic`), and the `workloads` (`sim/workloads`), in the embedded `flowPlan`
+### 3.6 The flow plan: `traffic` (`sim/traffic`), the `workloads` (`sim/workloads`) and the `figures` (`sim/figures`), in the embedded `flowPlan`
 
 `traffic` (v0.5.2 chunks 14 and 17, MS v0.5.2 §7.2) is a package under
 `sim`, holding no pointer to the game, its `Traffic` the field `traffic`
 of the embedded struct `flowPlan` (`subsystems.go`), which also holds its
-groups and the boxes' metering order (the coordinator's) and the
-`workloads`. A source describes each of its call trees once
+groups and the boxes' metering order (the coordinator's), the `workloads`
+and the `figures`. A source describes each of its call trees once
 (`traffic.CallTree`: Apdex threshold, timeout, path, whether
 its classes give the boxes their own fields, whether its first step
 makes no call, an internal workload's) and gets a handle:
@@ -853,8 +861,8 @@ laid out with the input. `traffic` alone writes the input: `Run` fills,
 in place, each reached box's entry through the concrete pointers it is
 handed at `Build` (`*boxes.Fleet`, `*boxlife.Boxlife`, `*disks.Disks`;
 no interface, no coordinator adapter): the box's size, spec and backlog
-from `boxes`, whether it serves from `boxlife`, its disk's figures set
-by `Disks.Input` in the entry handed for that one call, which keeps no
+from `boxes`, its resident memory from `BoxReads` (below), whether it
+serves from `boxlife`, its disk's figures set by `Disks.Input` in the entry handed for that one call, which keeps no
 pointer to it), marks the classes when an input of the
 marks moved, feeds the back edges, runs `flow.Run`, keeps the back edges
 and the gates' success. A reader that needs a box's input reads a value
@@ -863,6 +871,14 @@ disk's queue (`BoxOut`, which the coordinator keeps in `boxes` and
 `disks`) and its writes (`Written`, through `Disks.AddWritten` per
 writing class, in the input's order). Its saved parts are free functions (`codec.go`: `EncodeSuccesses`, `DecodeSuccesses`, `EncodeBacks`, `DecodeBacks`,
 which `sim`'s `gates` and `back_edges` sections call part by part).
+
+**The reads per box** are on a small type of their own, `BoxReads`
+(`box_reads.go`, `BoxReadsOf`), held to the view rule, so that `Traffic`
+gains no method. `Resident(b)` is the one place a box's resident memory is
+worked out, today its base size: the run fills the flow's input from it,
+and `figures` asks it for a box that is up and serves nobody. It answers
+for every box, one no class reaches included, which has no entry in the
+input.
 
 **The marks** (MS v0.5.2 §7.1) are `traffic`'s alone (`marks`, in
 `marks.go`): each laid-out tree's classes, a call unreached when its
@@ -929,6 +945,16 @@ are registered by `sim` (`workloads_game.go`); the state section and the
 saved outputs are the package's free functions (`codec.go`), the section
 registered by `sim`. A workload's caller is `traffic.CallerBox`; its back
 edges are set by `traffic` through the handle.
+
+**The figures** (`sim/figures`, chunk 5 of v0.6) add each tick to the
+minute's sums of the boxes. `Figures` is handed `*boxes.Fleet`,
+`*boxlife.Boxlife` and `*traffic.Traffic` once, at `Build`; per call, the
+tick and the metering order. It holds the rule that says whether a box is
+up for its minute: not under an image restore or a reinstall; else when
+the run had it serving, with its busy share and its memory's; else when its
+state is up or restoring, idle at its resident memory. It feeds the
+fleet's sums (`Fleet.AddTick`), whose section of the save has not moved,
+then has the fleet check them. It has no state of its own yet.
 
 ### 3.7 Monitoring: `monitoring` (`sim/monitoring`)
 
@@ -1016,7 +1042,8 @@ the coordinator's `encode`.
    backlog and I/O queue kept, then, after that loop over the boxes,
    each out-of-memory box restarted (a kill touches only its own box and
    announces nothing), the writes handed to the disks, the transfers
-   moved, minute integrals and usage meters advanced. Then the
+   moved, the minute integrals (`addMinutes`: the market's, the boxes' by
+   `figures`, the workloads') and the usage meters advanced. Then the
    hardware's known state followed.
 4. **Minute** (a minute's last tick): the segments' minute, copies
    expired, continuous shipping, data growth, sensor readings, unseen
