@@ -122,26 +122,26 @@ func TestObservableValues(t *testing.T) {
 		t.Errorf("unbilled at tick 0 = %+v", v)
 	}
 	for _, name := range []string{"app.cpu", "db.mem", "app.calls", "journey.arrivals", "journey.tick_apdex", "journey.apdex"} {
-		if v := valueOf(t, g, name); v.Data {
+		if v := omniscient(t, g, name); v.Data {
 			t.Errorf("%s at tick 0 = %+v, want no data", name, v)
 		}
 	}
-	if v := valueOf(t, g, "app.backlog"); !v.Data {
+	if v := omniscient(t, g, "app.backlog"); !v.Data {
 		t.Errorf("app.backlog is state, yet has no data at tick 0")
 	}
-	if v := valueOf(t, g, "bakeries.base_churn_accumulator"); v != (Value{Data: true, Float: 0.5}) {
+	if v := omniscient(t, g, "bakeries.base_churn_accumulator"); v != (Value{Data: true, Float: 0.5}) {
 		t.Errorf("bakeries.base_churn_accumulator at tick 0 = %+v", v)
 	}
 
 	// After a tick: the last tick's flow, but no minute yet.
 	step(t, g, 1)
 	for _, name := range []string{"app.calls", "db.calls", "journey.arrivals", "journey.tick_apdex", "journey.activity"} {
-		if v := valueOf(t, g, name); !v.Data || v.Float <= 0 {
+		if v := omniscient(t, g, name); !v.Data || v.Float <= 0 {
 			t.Errorf("%s after a tick = %+v, want a positive value", name, v)
 		}
 	}
 	for _, name := range []string{"app.cpu", "journey.apdex", "journey.error_rate"} {
-		if v := valueOf(t, g, name); v.Data {
+		if v := omniscient(t, g, name); v.Data {
 			t.Errorf("%s before the first minute's end = %+v, want no data", name, v)
 		}
 	}
@@ -154,10 +154,10 @@ func TestObservableValues(t *testing.T) {
 	if v := valueOf(t, g, "app.cpu"); !v.Data || v.Int != g.fleet.Readings(app)[0].Value {
 		t.Errorf("app.cpu after the first minute = %+v, reading %+v", v, g.fleet.Readings(app)[0])
 	}
-	if v := valueOf(t, g, "journey.apdex"); !v.Data || v.Float <= 0 || v.Float > 1 {
+	if v := omniscient(t, g, "journey.apdex"); !v.Data || v.Float <= 0 || v.Float > 1 {
 		t.Errorf("journey.apdex after the first minute = %+v", v)
 	}
-	if v := valueOf(t, g, "journey.error_rate"); !v.Data {
+	if v := omniscient(t, g, "journey.error_rate"); !v.Data {
 		t.Errorf("journey.error_rate after the first minute = %+v", v)
 	}
 }
@@ -169,6 +169,7 @@ func TestReadingLeavesTheStateUnchanged(t *testing.T) {
 		var vs []Value
 		for i := range g.Observables() {
 			vs = append(vs, g.Value(i))
+			g.OmniscientValue(i)
 		}
 		for i := range g.Boxes() {
 			g.OwnAction(i)
@@ -549,6 +550,52 @@ func TestNoDataWaitsForTheFirstMinute(t *testing.T) {
 		t.Fatalf("Step = %+v, want alert after 1", stop)
 	}
 	wantChanges(t, g, changeSummary{crashTick + 90, "dark", ChangeFired, Value{}})
+}
+
+// How each kind of figure reaches the player in a game: the game's own
+// always arrives; a sensor's reads "no reading yet" until the first minute
+// ends and "stopped" after, on a box down since the start too; a hidden one
+// and a segment's not yet active are not monitored, whatever they hold.
+//
+// @test-link [[specification_sim_figure_access]]
+// @test-link [[rule_figure_states]]
+// @test-link [[rule_absent_data_is_data]]
+func TestHowFiguresReachThePlayer(t *testing.T) {
+	how := func(g *Game, name string, want Answer) {
+		t.Helper()
+		v, got := g.Reading(lookup(t, g, name))
+		if got != want || v.Data != (want == Arriving) || v != valueOf(t, g, name) {
+			t.Errorf("tick %d: %s %+v, %v; want %v", g.Tick(), name, v, got, want)
+		}
+	}
+	s := defaults()
+	s.events = crashAt("c", "app", "2027-01-04T00:00:00Z", "")
+	g := newGame(t, s, Options{})
+	how(g, "app.cpu", NoReadingYet)
+	how(g, "cash", Arriving)
+	step(t, g, 59)
+	how(g, "app.cpu", NoReadingYet)
+	how(g, "db.mem", NoReadingYet)
+	step(t, g, 1)
+	how(g, "app.cpu", Stopped)
+	how(g, "db.mem", Arriving)
+	how(g, "journey.apdex", NotMonitored)
+	how(g, "app.backlog", NotMonitored)
+
+	two := twoSegmentsGame(t, `label: "Cafes"`, "label: \"Cafes\"\n      active: false")
+	how(two, "cafes.customers", NotMonitored)
+	how(two, "bakeries.customers", Arriving)
+	if v := omniscient(t, two, "cafes.customers"); !v.Data {
+		t.Errorf("the omniscient cafes.customers %+v, want a value", v)
+	}
+
+	hw := powerGame(t, sensorOnOffice()...)
+	how(hw, "app.array", Arriving) // read in place, from the start
+	step(t, hw, 60)
+	fail(t, hw, "line1")
+	step(t, hw, 60)
+	how(hw, "app.array", Stopped)
+	how(hw, "app.cpu", Stopped)
 }
 
 // @test-link [[module_alert_engine]]

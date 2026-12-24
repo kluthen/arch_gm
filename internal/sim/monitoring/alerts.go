@@ -143,14 +143,16 @@ func (m *Monitoring) Apply(a AlertAction, cond Condition, tick int64) {
 		}
 		r := m.rules[i]
 		m.rules = append(m.rules[:i], m.rules[i+1:]...)
-		m.alertChanged(&r, ChangeDeleted, m.Value(r.cond.Observable, tick, true), tick)
+		v, _ := m.Read(r.cond.Observable, tick)
+		m.alertChanged(&r, ChangeDeleted, v, tick)
 	case AlertAck:
 		if i < 0 || m.rules[i].state != AlertFiring {
 			panic(fmt.Sprintf("sim: alert_ack: rule %s has no firing alert", a.Rule))
 		}
 		r := &m.rules[i]
 		r.state = AlertAcknowledged
-		m.alertChanged(r, ChangeAcknowledged, m.Value(r.cond.Observable, tick, true), tick)
+		v, _ := m.Read(r.cond.Observable, tick)
+		m.alertChanged(r, ChangeAcknowledged, v, tick)
 	}
 }
 
@@ -175,7 +177,8 @@ func (m *Monitoring) Due(t int64, cash bool) (all, evaluates bool) {
 }
 
 // Evaluate judges the rules of tick t's alert step, every rule when
-// all, else those set in the tick, and reports whether an alert fired.
+// all, else those set in the tick, and reports whether an alert fired. A
+// rule whose figure is not monitored is not judged: it keeps its state.
 // @spec-link [[module_alert_engine]]
 // @spec-link [[rule_alert_lifecycle]]
 func (m *Monitoring) Evaluate(t int64, all bool) (fired bool) {
@@ -184,7 +187,10 @@ func (m *Monitoring) Evaluate(t int64, all bool) (fired bool) {
 		if !all && !r.fresh {
 			continue
 		}
-		v := m.Value(r.cond.Observable, t+1, true)
+		v, how := m.Read(r.cond.Observable, t+1)
+		if how == NotMonitored {
+			continue
+		}
 		holds := r.cond.Holds(v) && (r.cond.Op != OpNoData || t+1 >= calendar.SecondsPerMinute)
 		switch {
 		case holds && r.state == AlertResolved:

@@ -925,16 +925,22 @@ func offers(g *sim.Game) []Offer {
 	return out
 }
 
-// readInt reads an observable that always has data, as a count.
+// readInt reads an observable that always arrives, as a count: one that
+// does not is a bug that panics, never a 0.
+// @spec-link [[specification_sim_figure_access]]
 func readInt(g *sim.Game, name string) int64 {
 	i, ok := g.Lookup(name)
 	if !ok {
 		panic("view: the game has no observable " + name)
 	}
-	return g.Value(i).Int
+	v, how := g.Reading(i)
+	if how != sim.Arriving {
+		panic(fmt.Sprintf("view: the observable %s does not arrive: %v", name, how))
+	}
+	return v.Int
 }
 
-// readMoney reads a money observable that always has data.
+// readMoney reads a money observable that always arrives.
 func readMoney(g *sim.Game, name string) string {
 	return money.Amount(readInt(g, name)).Display()
 }

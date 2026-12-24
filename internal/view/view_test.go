@@ -330,6 +330,28 @@ func TestParamsAsCanonicalJSON(t *testing.T) {
 	}
 }
 
+// A figure the documents need and the player's read does not give stops the
+// document: it never reads 0.
+//
+// @test-link [[specification_sim_figure_access]]
+func TestAFigureTheDocumentNeedsMustArrive(t *testing.T) {
+	set := registries(t)
+	g := newGame(t, load(t, set), set, sim.Options{})
+	if n := readInt(g, "customers"); n != 10 {
+		t.Errorf("customers %d, want 10", n)
+	}
+	for name, why := range map[string]string{"app.cpu": "no reading yet", "journey.apdex": "not monitored", "app.heat": "no observable"} {
+		func() {
+			defer func() {
+				if text, _ := recover().(string); !strings.Contains(text, why) || !strings.Contains(text, name) {
+					t.Errorf("%s: %q, want a panic saying %q", name, text, why)
+				}
+			}()
+			readInt(g, name)
+		}()
+	}
+}
+
 // @test-link [[rule_observables_granted_by_sensors]]
 // @test-link [[rule_alert_condition_forms]]
 // @test-link [[module_view]]

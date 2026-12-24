@@ -414,15 +414,27 @@ func (v playerReads) actionImpl(kind string) registry.Action {
 	return e.Impl
 }
 
-// Value is observable i's value now, between two ticks, as the player view
-// holds it: a box's sensor readings no data for a minute that ended while
-// the player could not reach the box, a hardware sensor's no data while
-// the player cannot reach its site.
-func (v playerReads) Value(i int) Value { return v.monitoring.Value(i, *v.tick, true) }
+// InPlayerView reports whether observable i is in the player view now:
+// something monitors it, whether or not its value arrives.
+// @spec-link [[specification_sim_figure_access]]
+func (v playerReads) InPlayerView(i int) bool { return v.monitoring.InPlayerView(i, *v.tick) }
+
+// Reading is the player's read of observable i now, between two ticks: its
+// value, and how it arrives (monitoring's gate). A box's sensor readings do
+// not arrive for a minute that ended while the player could not reach the
+// box, a hardware sensor's while the player cannot reach its site.
+// @spec-link [[specification_sim_figure_access]]
+func (v playerReads) Reading(i int) (Value, Answer) { return v.monitoring.Read(i, *v.tick) }
+
+// Value is Reading's value alone, no data whenever it does not arrive.
+func (v playerReads) Value(i int) Value {
+	val, _ := v.Reading(i)
+	return val
+}
 
 // OmniscientValue is observable i's value now, between two ticks, as the
 // omniscient view holds it: the readings whatever the player's reach.
-func (v playerReads) OmniscientValue(i int) Value { return v.monitoring.Value(i, *v.tick, false) }
+func (v playerReads) OmniscientValue(i int) Value { return v.monitoring.OmniscientRead(i, *v.tick) }
 
 // CheckCondition checks a condition in the player scope,
 // CheckConditionIn(text, false). The session's check of alert_set and the
@@ -431,18 +443,21 @@ func (v playerReads) OmniscientValue(i int) Value { return v.monitoring.Value(i,
 // @spec-link [[specification_alert_conditions]]
 // @spec-link [[rule_alert_condition_forms]]
 func (v playerReads) CheckCondition(text string) (Condition, error) {
-	return v.monitoring.CheckCondition(text, false)
+	return v.monitoring.CheckPlayer(text, *v.tick)
 }
 
 // CheckConditionIn checks a condition in a scope, in this order: its
 // syntax (invalid_condition); its name, an observable of the scope
 // (unknown_observable); its limit, which fits the observable's unit, or
 // =nodata, on an observable that can lack data (invalid_condition). The
-// player scope (omniscient false) holds the game's player observables,
-// the player view's; the omniscient scope holds every observable.
+// player scope (omniscient false) holds the figures in the player view now;
+// the omniscient scope holds every observable.
 // @spec-link [[specification_alert_conditions]]
 func (v playerReads) CheckConditionIn(text string, omniscient bool) (Condition, error) {
-	return v.monitoring.CheckCondition(text, omniscient)
+	if omniscient {
+		return v.monitoring.CheckOmniscient(text)
+	}
+	return v.CheckCondition(text)
 }
 
 // HasDurability tells whether the game has the durability section: the

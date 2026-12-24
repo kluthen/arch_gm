@@ -127,14 +127,30 @@ type obsBuilder struct {
 	src   sources
 }
 
+// granted is what grants a figure to the player, and how the figure then
+// reaches the player: both, or neither for a hidden figure. Monitoring
+// refuses one without the other.
+// @spec-link [[specification_sim_figure_access]]
+type granted struct {
+	by     string
+	access monitoring.Access
+}
+
+// The game's own grant, and none.
+var (
+	byGame   = granted{GrantGame, monitoring.Own{}}
+	byNobody = granted{}
+)
+
 // @spec-link [[specification_observable_names]]
-func (b obsBuilder) add(src monitoring.Source, name string, unit Unit, grant string, kind obsKind, idx, at int) {
-	b.mon.Add(ObservableInfo{Name: name, Unit: unit, Grant: grant}, src, monitoring.Ref{Kind: int(kind), Idx: idx, At: at})
+func (b obsBuilder) add(src monitoring.Source, name string, unit Unit, by granted, kind obsKind, idx, at int) {
+	b.mon.Add(ObservableInfo{Name: name, Unit: unit, Grant: by.by}, src, monitoring.Ref{Kind: int(kind), Idx: idx, At: at}, by.access)
 }
 
 // addSeg adds the business observable of segment seg.
-func (b obsBuilder) addSeg(seg int, src monitoring.Source, name string, unit Unit, grant string, kind obsKind, at int) {
-	b.mon.AddOfSegment(seg, ObservableInfo{Name: name, Unit: unit, Grant: grant}, src, monitoring.Ref{Kind: int(kind), Idx: seg, At: at})
+func (b obsBuilder) addSeg(seg int, src monitoring.Source, name string, unit Unit, kind obsKind, at int) {
+	b.mon.AddOfSegment(seg, ObservableInfo{Name: name, Unit: unit, Grant: byGame.by}, src,
+		monitoring.Ref{Kind: int(kind), Idx: seg, At: at}, byGame.access)
 }
 
 // buildObservables lists the game's observables in their fixed order: the
@@ -150,23 +166,23 @@ func buildObservables(g *Game) {
 	src := sourcesOf(g)
 	b := obsBuilder{mon: &g.monitoring, sc: g.sc, fleet: &g.fleet, hw: g.siteView, mk: g.marketView, disk: &g.disk, src: src}
 	mk, segs := src.market, g.marketView.Segments()
-	b.add(mk, "customers", UnitCount, GrantGame, obsCustomers, 0, 0)
+	b.add(mk, "customers", UnitCount, byGame, obsCustomers, 0, 0)
 	for i := range segs.Len() {
-		b.addSeg(i, mk, segs.Seg(i).ID()+".customers", UnitCount, GrantGame, obsSegCustomers, 0)
+		b.addSeg(i, mk, segs.Seg(i).ID()+".customers", UnitCount, obsSegCustomers, 0)
 	}
-	b.add(mk, "mrr", UnitMoney, GrantGame, obsMRR, 0, 0)
-	b.add(src.books, "cash", UnitMoney, GrantGame, obsCash, 0, 0)
-	b.add(src.books, "unbilled", UnitMoney, GrantGame, obsUnbilled, 0, 0)
+	b.add(mk, "mrr", UnitMoney, byGame, obsMRR, 0, 0)
+	b.add(src.books, "cash", UnitMoney, byGame, obsCash, 0, 0)
+	b.add(src.books, "unbilled", UnitMoney, byGame, obsUnbilled, 0, 0)
 	b.addBoxObservables()
 	// journey.* exist for one segment with one journey only.
 	if segs.Len() == 1 && segs.Seg(0).JourneyCount() == 1 {
 		for _, o := range journeyObservables {
-			b.add(src.flow, journeyPrefix+"."+o.suffix, o.unit, "", o.kind, 0, 0)
+			b.add(src.flow, journeyPrefix+"."+o.suffix, o.unit, byNobody, o.kind, 0, 0)
 		}
 	}
 	for i := range segs.Len() {
 		for _, o := range segmentObservables {
-			b.add(mk, segs.Seg(i).ID()+"."+o.suffix, o.unit, "", o.kind, i, 0)
+			b.add(mk, segs.Seg(i).ID()+"."+o.suffix, o.unit, byNobody, o.kind, i, 0)
 		}
 	}
 	b.addSegmentObservables()
@@ -178,7 +194,7 @@ func buildObservables(g *Game) {
 		for k := range s.JourneyCount() {
 			j := s.Journey(k)
 			if j.Requires() >= 0 {
-				b.add(mk, s.ID()+"."+j.ID()+".blocked", UnitNumber, "", obsSegJourneyBlocked, i, k)
+				b.add(mk, s.ID()+"."+j.ID()+".blocked", UnitNumber, byNobody, obsSegJourneyBlocked, i, k)
 			}
 		}
 	}
@@ -188,7 +204,8 @@ func buildObservables(g *Game) {
 	if len(g.fleet.SensorObservables()) > 0 {
 		for i := range g.fleet.Count() {
 			if g.disk.Observable(i) {
-				b.add(src.disks, g.fleet.ID(i)+"."+DiskMetric, UnitPercent, g.fleet.SensorObservables()[0].Sensor, obsDisk, i, 0)
+				by := granted{g.fleet.SensorObservables()[0].Sensor, src.disksAccess}
+				b.add(src.disks, g.fleet.ID(i)+"."+DiskMetric, UnitPercent, by, obsDisk, i, 0)
 			}
 		}
 	}
@@ -208,7 +225,7 @@ func (b obsBuilder) addBoxObservables() {
 		for _, s := range b.fleet.SensorObservables() {
 			for _, name := range s.Observables {
 				if hasHostMetrics {
-					b.add(src.boxes, b.fleet.ID(i)+"."+name, UnitPercent, s.Sensor, obsSensor, i, at)
+					b.add(src.boxes, b.fleet.ID(i)+"."+name, UnitPercent, granted{s.Sensor, src.boxesAccess}, obsSensor, i, at)
 				}
 				at++
 			}
@@ -216,7 +233,7 @@ func (b obsBuilder) addBoxObservables() {
 	}
 	for i := range b.fleet.Count() {
 		for _, o := range boxObservables {
-			b.add(src.boxFigure(o.kind), b.fleet.ID(i)+"."+o.suffix, o.unit, "", o.kind, i, 0)
+			b.add(src.boxFigure(o.kind), b.fleet.ID(i)+"."+o.suffix, o.unit, byNobody, o.kind, i, 0)
 		}
 	}
 }
@@ -231,7 +248,7 @@ func (b obsBuilder) addSegmentObservables() {
 	src := b.src
 	segs := b.mk.Segments()
 	for i := range segs.Len() {
-		b.addSeg(i, src.market, segs.Seg(i).ID()+".mrr", UnitMoney, GrantGame, obsSegMRR, 0)
+		b.addSeg(i, src.market, segs.Seg(i).ID()+".mrr", UnitMoney, obsSegMRR, 0)
 	}
 	for i := range segs.Len() {
 		s := segs.Seg(i)
@@ -240,21 +257,21 @@ func (b obsBuilder) addSegmentObservables() {
 		}
 		for k := range s.JourneyCount() {
 			prefix := s.ID() + "." + s.Journey(k).ID() + "."
-			b.add(src.market, prefix+"apdex", UnitNumber, "", obsSegJourneyApdex, i, k)
-			b.add(src.flow, prefix+"rate", UnitNumber, "", obsSegJourneyRate, i, k)
-			b.add(src.market, prefix+"error_rate", UnitNumber, "", obsSegJourneyErrorRate, i, k)
+			b.add(src.market, prefix+"apdex", UnitNumber, byNobody, obsSegJourneyApdex, i, k)
+			b.add(src.flow, prefix+"rate", UnitNumber, byNobody, obsSegJourneyRate, i, k)
+			b.add(src.market, prefix+"error_rate", UnitNumber, byNobody, obsSegJourneyErrorRate, i, k)
 		}
 	}
 	for i := range segs.Len() {
 		for _, o := range memoryObservables {
-			b.add(src.market, segs.Seg(i).ID()+"."+o.suffix, o.unit, "", o.kind, i, 0)
+			b.add(src.market, segs.Seg(i).ID()+"."+o.suffix, o.unit, byNobody, o.kind, i, 0)
 		}
 	}
-	b.add(src.market, "reputation", UnitNumber, "", obsReputation, 0, 0)
+	b.add(src.market, "reputation", UnitNumber, byNobody, obsReputation, 0, 0)
 	for i := range segs.Len() {
-		b.addSeg(i, src.market, segs.Seg(i).ID()+".tickets", UnitCount, GrantGame, obsSegTickets, 0)
+		b.addSeg(i, src.market, segs.Seg(i).ID()+".tickets", UnitCount, obsSegTickets, 0)
 	}
-	b.add(src.market, observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
+	b.add(src.market, observableSocial, UnitCount, byGame, obsSocial, 0, 0)
 }
 
 // addHardwareObservables adds, in a game with hardware, each hardware
@@ -291,7 +308,7 @@ func (b obsBuilder) addHardwareObservables() {
 		for _, id := range ids {
 			idx := b.hardwareIndex(o.On, id)
 			if slices.Contains(b.sc.Hardware.Sites[r.SiteOf(o.On, idx)].Sensors, o.Grant) {
-				b.add(src, id+"."+o.Name, UnitCount, o.Grant, obsHardware, idx, at)
+				b.add(src, id+"."+o.Name, UnitCount, granted{o.Grant, b.src.hardwareAccess}, obsHardware, idx, at)
 			}
 		}
 	}

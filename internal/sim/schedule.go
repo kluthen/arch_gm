@@ -218,7 +218,7 @@ func (s *schedule) buildConditionals() error {
 		}
 		p := s.sc.Events[i].Timing.Params
 		text := p[timingObservable].Text + p[timingOp].Text + strconv.FormatFloat(p[timingValue].Decimal, 'f', -1, 64)
-		c, err := s.monitoring.CheckCondition(text, true)
+		c, err := s.monitoring.CheckOmniscient(text)
 		if err != nil {
 			var ce *ConditionError
 			if errors.As(err, &ce) {
@@ -245,7 +245,7 @@ func (s *schedule) evaluate(t int64) {
 		if w == nil || e.tick >= 0 || e.outcome == EventLeftOut {
 			continue
 		}
-		if !w.cond.Holds(s.monitoring.Value(w.cond.Observable, t+1, false)) {
+		if !w.cond.Holds(s.monitoring.OmniscientRead(w.cond.Observable, t+1)) {
 			w.count = 0
 			continue
 		}

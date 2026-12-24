@@ -95,7 +95,7 @@ func TestBlockedRequestsFailAndASaveKeepsThem(t *testing.T) {
 	step(t, g, tickAt(5, 14, 0)-1)
 	downAuth(t, g)
 	step(t, g, 61) // the minute 14:00 to 14:01, then a second into the next
-	v := valueOf(t, g, "bakeries.browse.blocked")
+	v := omniscient(t, g, "bakeries.browse.blocked")
 	j := market.SeamOf(&g.market).Seg(0).Journey(browse)
 	if !v.Data || v.Float <= 0 || j.Last().ErrorRate != 1 || j.Last().Apdex != 0 {
 		t.Errorf("a minute blocked: .blocked %+v, error rate %v, Apdex %v; want blocked, 1, 0", v, j.Last().ErrorRate, j.Last().Apdex)
@@ -111,7 +111,7 @@ func TestBlockedRequestsFailAndASaveKeepsThem(t *testing.T) {
 	}
 	step(t, g, 30)
 	step(t, r, 30)
-	if a, b := valueOf(t, r, "bakeries.browse.blocked"), valueOf(t, g, "bakeries.browse.blocked"); a != b {
+	if a, b := omniscient(t, r, "bakeries.browse.blocked"), omniscient(t, g, "bakeries.browse.blocked"); a != b {
 		t.Errorf("restored mid-minute: .blocked %+v at the minute's end, want %+v", a, b)
 	}
 	if r.Hash() != g.Hash() {

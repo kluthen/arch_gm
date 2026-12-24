@@ -29,12 +29,12 @@ func bassSpec() spec {
 // @test-link [[rule_omniscient_customer_observables]]
 func TestBassAndReputationInTheGame(t *testing.T) {
 	g := newGame(t, bassSpec(), Options{})
-	if v := valueOf(t, g, "reputation"); !v.Data || v.Float != 0.8 {
+	if v := omniscient(t, g, "reputation"); !v.Data || v.Float != 0.8 {
 		t.Fatalf("reputation at the start %+v; want 0.8", v)
 	}
 	stepTo(t, g, 14*86400)
 	s := market.SeamOf(&g.market).Seg(0)
-	if s.State().Won == 0 || s.State().NotWon != 0 || valueOf(t, g, "reputation").Float != 0.8 {
+	if s.State().Won == 0 || s.State().NotWon != 0 || omniscient(t, g, "reputation").Float != 0.8 {
 		t.Errorf("two happy weeks: won %d, not won %v, reputation %v; want customers won, none turned away, 0.8",
 			s.State().Won, s.State().NotWon, g.Reputation())
 	}
@@ -50,7 +50,7 @@ func TestBassAndReputationInTheGame(t *testing.T) {
 	}
 	d := newGame(t, bassSpec(), Options{})
 	market.SeamOf(&d.market).ForceSpike()
-	if v := valueOf(t, d, "reputation"); !near(v.Float, 0.7, 1e-15) {
+	if v := omniscient(t, d, "reputation"); !near(v.Float, 0.7, 1e-15) {
 		t.Fatalf("after a spike %v; want 0.7", v.Float)
 	}
 	stepTo(t, d, 86400)

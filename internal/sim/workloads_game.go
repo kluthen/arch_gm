@@ -60,11 +60,11 @@ func addWorkloadCallers(g *Game, callers [][]int) {
 func addWorkloadObservables(g *Game, b obsBuilder, src monitoring.Source) {
 	for i := range g.workloads.Len() {
 		id := g.workloads.Workload(i).ID()
-		b.add(src, "workload."+id+".rate", UnitNumber, "", obsWorkloadRate, i, 0)
-		b.add(src, "workload."+id+".success", UnitNumber, "", obsWorkloadSuccess, i, 0)
+		b.add(src, "workload."+id+".rate", UnitNumber, byNobody, obsWorkloadRate, i, 0)
+		b.add(src, "workload."+id+".success", UnitNumber, byNobody, obsWorkloadSuccess, i, 0)
 	}
 	for i := range g.workloads.ThirdPartyLen() {
-		b.add(src, "third_party."+g.workloads.ThirdParty(i).ID()+".lost", UnitNumber, "", obsThirdPartyLost, i, 0)
+		b.add(src, "third_party."+g.workloads.ThirdParty(i).ID()+".lost", UnitNumber, byNobody, obsThirdPartyLost, i, 0)
 	}
 }
 

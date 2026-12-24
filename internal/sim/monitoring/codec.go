@@ -39,15 +39,17 @@ func (m *Monitoring) Decode(d *codec.Decoder) {
 }
 
 // CheckRules ends the rules' decoding: it checks each condition Decode read
-// as the engine does when a rule is set, in the player view of the decoded
-// state. It is called once the segments' active flags are read, which the
-// encoding holds after the rules: a rule may watch a segment activated in
-// play.
+// as the engine does when a rule is set, but for one thing: the figure must
+// exist for the player in the decoded state, not be monitored then, since a
+// rule outlives what monitored its figure. It is called once the segments'
+// active flags are read, which the encoding holds after the rules: a rule
+// may watch a segment activated in play.
 // @spec-link [[specification_state_encoding]]
+// @spec-link [[specification_sim_figure_access]]
 func (m *Monitoring) CheckRules(d *codec.Decoder) {
 	for i := range m.rules {
 		r := &m.rules[i]
-		cond, err := m.CheckCondition(r.cond.Text, false)
+		cond, err := m.check(r.cond.Text, playerScope, m.watchable)
 		if err != nil {
 			d.Fail("alert rule %q: %v", r.id, err)
 			return

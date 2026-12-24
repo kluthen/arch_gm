@@ -34,7 +34,7 @@ func TestPeakEndMemoriesInTheGame(t *testing.T) {
 		t.Fatal("a peak_end game has no memories section")
 	}
 	s := market.SeamOf(&g.market).Seg(0)
-	if r := valueOf(t, g, "bakeries.remembered"); !r.Data || r.Float != s.State().Remembered || r.Float <= s.State().Satisfaction {
+	if r := omniscient(t, g, "bakeries.remembered"); !r.Data || r.Float != s.State().Remembered || r.Float <= s.State().Satisfaction {
 		t.Errorf("remembered at the start %+v; want R %v, above the stock %v", r, s.State().Remembered, s.State().Satisfaction)
 	}
 	stepTo(t, g, 2*86400+12*3600+10*60) // 10 minutes after the restart's end
@@ -45,7 +45,7 @@ func TestPeakEndMemoriesInTheGame(t *testing.T) {
 	for name, want := range map[string]float64{
 		"bakeries.remembered": s.State().Remembered, "bakeries.worst": s.State().Worst, "bakeries.grievances": s.State().Grievances,
 	} {
-		if v := valueOf(t, g, name); !v.Data || v.Float != want {
+		if v := omniscient(t, g, name); !v.Data || v.Float != want {
 			t.Errorf("%s = %+v; want %v", name, v, want)
 		}
 	}
@@ -82,7 +82,7 @@ func TestNoMemoriesWithoutPeakEnd(t *testing.T) {
 	}
 	s := market.SeamOf(&g.market).Seg(0)
 	stepTo(t, g, 3600)
-	if v := valueOf(t, g, "bakeries.remembered"); v.Float != s.State().Satisfaction {
+	if v := omniscient(t, g, "bakeries.remembered"); v.Float != s.State().Satisfaction {
 		t.Errorf("remembered %v under asymmetric_stock; want the stock %v", v.Float, s.State().Satisfaction)
 	}
 }
