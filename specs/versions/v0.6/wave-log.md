@@ -167,3 +167,13 @@ preflight found, each gate's results, what moved and why, the figures.
     23.
   - For the owner: D706, theirs to review before chunk 10.
 - **Chunk 31 started** (chunk-builder).
+- **Architect on the preflight's open points** (0f05bc75, `design.md`
+  §2.2, §3.1, §3.2, §9): all settled, nothing for the owner. A free or
+  sensor figure without data says "no reading yet" in the game's first
+  minute, "stopped" after. `Session.Holds` keeps the omniscient read for a
+  figure outside the player's view (tried in a scratch copy: without it
+  `journey.apdex<0.85` never stops an author's run). Resident memory comes
+  from a read of `traffic` for every box; the request read moves from
+  chunk 5 to 11. Watch `sim/traffic` at cut 5: 59 or 60 functions
+  estimated, 58 planned. Sent to spec-writer (plan v9) and documentalist
+  (three captures).
