@@ -71,6 +71,19 @@ func (s *Session) Read(o Observable) (float64, bool) {
 	return float64(v.Int), true
 }
 
+// SpeedHolds lists the rules whose alerts hold the speed, in the order they
+// were set, as the engine answers it between two ticks.
+// @spec-link [[specification_sim_speed_holds_read]]
+func (s *Session) SpeedHolds() []string { return s.g.SpeedHolds() }
+
+// Unresolved drops the resolved alerts of the list Alerts gave, leaving
+// those firing, acknowledged or not, in their order.
+// @spec-link [[api_session]]
+func Unresolved(alerts []view.Alert) []view.Alert {
+	resolved := sim.AlertResolved.String()
+	return slices.DeleteFunc(alerts, func(a view.Alert) bool { return a.State == resolved })
+}
+
 // ActionLog is a copy of the accepted actions stamped at or after tick
 // since, alert actions included, in the order they were accepted: the
 // save's action log.

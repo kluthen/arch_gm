@@ -136,9 +136,8 @@ func (g *Game) waitReason(w *waiter, now time.Time) string {
 	return ""
 }
 
-// alerted reports whether an alert is firing and unacknowledged (and no
-// acknowledgement or deletion of its rule is accepted for this tick), or
-// one fired at or after tick since.
+// alerted reports whether an alert holds the speed, or one fired at or
+// after tick since.
 func (g *Game) alerted(since int64) bool {
 	if len(g.holding()) > 0 {
 		return true
@@ -175,14 +174,9 @@ func (g *Game) answer(w *waiter, reason string) {
 	tick := g.s.Tick()
 	r := WaitResult{
 		Reason: reason, Tick: tick, Time: g.timeAt(tick), Status: g.status,
-		Target: g.target(), Achieved: g.achieved(), Alerts: []view.Alert{},
+		Target: g.target(), Achieved: g.achieved(), Alerts: session.Unresolved(g.s.Alerts(view.Player)),
 		AlertChanges: g.s.AlertLog(w.since), Notices: g.s.Notices(w.since), Since: w.since,
 		AlertChangesFirst: g.s.AlertLogFirst(w.since), NoticesFirst: g.s.NoticesFirst(w.since),
-	}
-	for _, a := range g.s.Alerts(view.Player) {
-		if a.State != session.AlertResolved.String() {
-			r.Alerts = append(r.Alerts, a)
-		}
 	}
 	g.since, g.waited = tick, true
 	w.reply <- r

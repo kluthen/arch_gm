@@ -1013,9 +1013,17 @@ and the workloads. `observables.go` lists them, in the fixed order, with the
 source, the grant and the access of each; `monitoring_aliases.go` keeps
 `Value`, `Answer`, `ObservableInfo` and the alert and condition types
 reachable in `sim`. The alert step, the conditional events and `QueueAlert`
-stay on the coordinator; `Observables`, `Lookup` and `Alerts` are
-`monitoring.View`'s. State: section 10, written by `Monitoring.Encode` from
-the coordinator's `encode`.
+stay on the coordinator; `Observables`, `Lookup`, `Alerts` and `SpeedHolds`
+are `monitoring.View`'s. State: section 10, written by `Monitoring.Encode`
+from the coordinator's `encode`.
+
+The alert rules are a type of their own, `rules` (`rules.go`), embedded in
+`Monitoring`: the rules, their alerts' states and the outbox of changes. It
+holds no figure and no pointer back: `Monitoring.Apply` and `Evaluate` hand
+it `figures`, the one read it asks for. Which rules hold the speed is its
+answer, `SpeedHolds`, on their states alone; `live` takes that list through
+the session and keeps only the acknowledgements and deletions accepted
+during the tick.
 
 ## 4. The tick and the queue
 
