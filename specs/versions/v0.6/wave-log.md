@@ -40,3 +40,19 @@ preflight found, each gate's results, what moved and why, the figures.
 
   Go benchmarks, best of three: Tick 402, V03Reference 1456, V04Reference
   1222, V05Reference 2231, SixBoxes 1742, Caps 83687, CapsRestoring 74612.
+- **Chunk 1 merged** (206f48f5; ea4603c5, chunk-builder). Both quality commands
+  shown failing on a package past its margin and on a new package without
+  a row. "Today" measured again: every row as the design has it, so every
+  package but `Game` has its margin and nothing more. `Game`: 58 methods,
+  25 fields, 31 fields opened, 196 view methods, 73 functions, 43 methods
+  on holders, each at its plan.
+  - **`make quality` still exits with an error, on an older figure:**
+    `web.shape.file_lines` 4894 against 4877. The driver checked it: `main`
+    at 4ee5aff7 gives 4894, 4903 at ecb752d5 (link tags moved) and 4894
+    at a2dfe777; the chunk touches no file of `web/src`. Moving the
+    baseline is the owner's: asked, due at the wave gate.
+  - For the gate's architect: `web/src` importing code from outside
+    `web/`, and Go code in a `testdata/` real code imports, would not be
+    measured; `report.mjs` is at 600 lines, split at its next addition.
+  - Figures: 1 agents, 66 tool calls, 7.5M tokens in / 71k out, max context 179k, $2.72 at API prices
+- **Chunk 2 started.**

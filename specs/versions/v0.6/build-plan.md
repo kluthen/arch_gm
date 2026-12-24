@@ -173,7 +173,8 @@ The specimens could show none of H1 to H3: they are still drawings.
 
 ### Chunk 1 — Cut 0: the size check in `make quality`
 
-Status: in progress
+Status: merged (w1, 206f48f5)
+Record: ea4603c5. As planned; `tools/quality/shape` set at 33 / 799 and `web/`'s own files at 11 / 302, this chunk's code in (G14).
 Wave: 1
 Owner: builder
 Depends on: G2, G14
@@ -217,7 +218,7 @@ Architecture doc: §8
 
 ### Chunk 2 — Cut 0: the guards
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: chunk 1
