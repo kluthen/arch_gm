@@ -409,7 +409,8 @@ Architecture doc: §2, §3.1, §3.6, §4
 
 ### Chunk 6 — Cut 2: the engine says what holds the speed
 
-Status: in progress
+Status: merged (w2, 315a4943)
+Record: f4882a3b. The read is `monitoring.View.SpeedHolds()`, `Session.SpeedHolds()` for `live`.
 Wave: 2
 Owner: builder
 Depends on: chunk 4, chunk 5

@@ -263,3 +263,13 @@ preflight found, each gate's results, what moved and why, the figures.
     test tells `Resident` from the base size.
   - Figures: 1 agents, 46 tool calls, 4.6M tokens in / 35k out, max context 229k, $2.67 at API prices
 - **Chunk 6 started** (chunk-builder).
+- **Chunk 6 merged** (315a4943; f4882a3b, chunk-builder). Every Done when
+  met; `make test-race` and the full Go suite pass; goldens and reports
+  identical; `Game` at its plan. Over plan, inside the margin:
+  `sim/monitoring` 56 / 54 functions (no room left), 938 / 890 lines;
+  `live` 82 / 81, 1864 / 1860; `session` 1866 / 1864 lines.
+  - For the gate's architect: `session.Session` is at its ceiling of 57
+    methods; a one-line method was inlined to make room. Chunk 18's or 20's
+    wait needs an alert's level to reach `live`.
+  - Figures: 1 agents, 27 tool calls, 1.8M tokens in / 25k out, max context 103k, $0.68 at API prices
+- **Wave gate started.**
