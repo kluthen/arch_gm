@@ -3,7 +3,9 @@
 Status: **approved by the owner, with the specimens** (2026-12-23, spec
 D689). Written from the owner's rulings and, where
 they left a point open, from calls made in their stead and since accepted,
-all listed in section 17 and marked *(call)* in the text.
+all listed in section 17 and marked *(call)* in the text. The owner's
+rulings of 2026-12-24 are written in (D696, D697, D699, D702 to D705), with
+one call to review (D706).
 Figures marked *(tuning)* are starting values for scenarios and playtests
 to correct.
 
@@ -162,8 +164,9 @@ customer segment not yet active has no check.
 - `check.<segment>.<journey>.latency`: milliseconds, no value while there
   is no answer.
 - **An unreachable site gives "no answer",** not a missing figure: that
-  is what customers get. The figures of the site's boxes stop at the same
-  time.
+  is what customers get. The site's box figures stop at the same time,
+  unless the player is on that site (section 6 says which go on; spec
+  D702).
 
 ### 5.5 Free
 
@@ -180,7 +183,8 @@ whether it can be averaged); no client reads the shape of a name.
 
 A figure for something that appears during a game joins the end of the
 list: in v0.6, the status of a part ordered in play, on a site whose
-hardware is watched. A figure that goes away is hidden, never erased.
+hardware is watched or whose sensor is for sale ("not monitored" until it
+is bought). A figure that goes away is hidden, never erased.
 
 ## 6. The three sources
 
@@ -192,7 +196,7 @@ hardware is watched. A figure that goes away is hidden, never erased.
 | Pays | nothing | an upfront price | a monthly fee per box listed |
 | Ready | from the start | after its setup | sooner |
 | Costs its box | nothing | CPU and memory, growing with the boxes watched | nothing |
-| Goes dark | with its box | **all of it, when the host is down** | when the provider has an outage |
+| Goes dark | with its box | **all of it, when the host is down** or the player cannot reach it | when the provider has an outage |
 
 - **Bought and service show the same figures** *(call)*, sold whole and
   not figure by figure: the choice is about money, capacity and what
@@ -202,6 +206,12 @@ hardware is watched. A figure that goes away is hidden, never erased.
 - **Connected** means joined by any path along the map's lines, whichever
   way calls go. A watched box is read only while the network lets the
   installation, or the provider, reach it.
+  - **Software installed on a box shows its readings only while the player
+    can reach that box,** as for the free figures; a service can be read
+    from anywhere (spec D702). So when a site is cut off, what is installed
+    there goes silent, unless the player is on that site. A service cannot
+    read the boxes of the site cut off, wherever the player is. Minutes
+    missed stay a gap: they are not filled in later.
   - The lines that count *(call)* are those the scenario declares between
     the company's boxes, **whether or not a call uses them**. Customers and
     third parties are not a way through: two boxes that only share their
@@ -305,6 +315,9 @@ them are kept; the rules are not judged (section 9.3).
 - **"No requests" is not a stop:** monitoring works, and the requests
   figure beside it reads 0. The graph's line breaks there without the
   marking of a gap that failed.
+- **Where several installations read one figure, the best answer shows,**
+  best first: a reading, nothing to measure, stopped, no reading yet, not
+  monitored.
 - **The game never says why a figure stopped.** A crashed box, a site cut
   off, a dead host and a provider's outage read the same. A figure whose
   installation the player stopped is "not monitored", not "stopped".
@@ -423,8 +436,10 @@ offer *(call)*. Several losses on one tick make one drop; a critical alert
 on the same tick takes precedence and holds as usual. When several fall on
 one tick, the one reason given, for the speed and for the `wait` alike, is
 the first of: critical alert, data loss, offer (spec D697); the offer
-keeps its notice and its badge. A silent loss changes nothing and stays
-silent.
+keeps its notice and its badge. A warning alert never gives the speed's
+reason; for the `wait` it ranks after the data loss and before the offer
+(spec D705), and the answer lists the alert either way. A silent loss
+changes nothing and stays silent.
 
 ## 12. The observability window
 
@@ -472,8 +487,12 @@ The owner reviewed and approved the specimens (spec D689).
      harm is less. Both sources can win.
 - **A performance scenario:** the largest map allowed, everything
   monitored.
+- **An event's condition may name a sold figure.** It fires on the same
+  tick whether or not the player bought monitoring (spec D703).
 - **Validator.** New checks: the products' values; an outage event naming
-  a product sold. The existing warnings on a box or a line nothing uses
+  a product sold; an event's condition on a sold figure, refused as an
+  unknown figure unless the scenario sells a product that gives it *(the
+  architect's call, for the owner's review; spec D706)*. The existing warnings on a box or a line nothing uses
   stay silent for a box that can host monitoring and its line, in a
   scenario that sells bought monitoring. New warnings: a price above the starting cash; bought
   monitoring that no host could use to watch another box. The idle player
@@ -487,10 +506,13 @@ The owner reviewed and approved the specimens (spec D689).
 
 No new kind of user. The player buys, stops, sets alerts; someone
 watching a game reads everything the player view holds and changes
-nothing; the author's omniscient view sees every figure, monitored or
-not. The game master decides what is for sale. The player view never
-holds a figure nothing reads: every client gets figures through one gate,
-the engine's.
+nothing; the author's omniscient view sees every figure the engine keeps.
+A sold figure that neither an installation nor an event's condition
+watches is not kept: it reads "not monitored" there too, and an author's
+"run until" on it is refused `not_monitored`. The game master decides what
+is for sale. The player view never holds a figure nothing reads, one that
+only an event's condition watches included: every client gets figures
+through one gate, the engine's.
 
 ## 15. Structure, size and cost
 
@@ -553,7 +575,7 @@ reloaded game plays the same.
    customers, same money. Each one is listed with that proof.
 3. Each figure of sections 5 and 10 reads as defined, checked against
    the engine's own quantities; a figure nothing reads reaches no client,
-   shown by closing the gate on every figure.
+   shown by closing the gate on every figure but the game's own.
 4. Bought monitoring and a service can each be bought, run, go dark, come
    back and be stopped, with the money of section 7.3; a game saved in
    setup, mid-minute, dark and stopped goes on identically once reloaded.

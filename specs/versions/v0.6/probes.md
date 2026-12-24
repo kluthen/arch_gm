@@ -24,6 +24,9 @@ built on it. The code is thrown away: it is on the branch
 
 ## 2. For the owner (G10)
 
+**Ruled on 2026-12-24, way out A for both:** spec D702 for the first,
+D703 for the second. The third is D705. The text below is as it was asked.
+
 No mechanism failed. Two places where the documents disagree came out;
 each needs an answer before the chunks named.
 

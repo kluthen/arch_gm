@@ -1,10 +1,11 @@
 # v0.6 — Build plan
 
 Status: **approved by the owner** (2026-12-24, spec D692); wave 1 in
-progress. v7 (2026-12-24): chunk 2 corrected by the wave 1 preflight, an
-oversized snapshot written and reported, never refused. From the approved
-[master spec](master-spec.md) (MS; spec D689) and the approved
-[design](design.md) (spec D673, D675, D687).
+progress. v8 (2026-12-24): chunk 31 opens wave 2; what wave 1's probes and
+reviews taught, and the owner's rulings on them (spec D700–D705), written
+into the chunks to come. v7 (2026-12-24): chunk 2 corrected by the wave 1
+preflight. From the approved [master spec](master-spec.md) (MS; spec D689)
+and the approved [design](design.md) (spec D673, D675, D687).
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -19,7 +20,8 @@ plan is corrected.
 - **The size check is the first code** (chunk 1; spec D675, D687). From
   then on every chunk keeps to the planned sizes of
   [design §5.1](design.md#51-the-size-budget). `sim.Game` has no margin.
-  Raising a figure is the owner's decision, never a chunk's.
+  Raising a figure is the owner's decision, never a chunk's. Chunk 31
+  closes the ways round the check, before any product code (spec D701).
 - **The design's cuts are the order.** Each chunk's title names its cut.
   A cut's condition ([design §9](design.md#9-the-order-of-the-cuts)) not
   met stops the work for the owner (G10).
@@ -60,15 +62,15 @@ plan is corrected.
 | G4 | The master spec ingested as declared intent: the new business atoms written, the changes to STABLE ones named | documentalist | chunk 4 and all after it | open |
 | G5 | The names other programs will read; chunk 7's list of figures' short names, units and groups, shown with its capture before it is built | owner | chunks 7, 13, 18, 20 | open for the list alone; the names accepted (2026-12-24, spec D694) |
 | G6 | The design brought in line with D690, D691 and G5, its "(proposed)" marks for v0.6 gone. For chunk 20 alone: the width from which the top bar unfolds, settled (below 1920 px it folds by ux D560 and screens/game, from 1440 px it unfolds by `ui_common.css` 4.18, today's game and the approved specimens), and D697's order in flows/control-speed. The design is frozen at the release, as v0.5's was | ux-writer | chunk 14 and every later screen; the two points for chunk 20, that chunk alone | open: D690, D691, the marks, the names of spec D694 done (ux D571–D573), and ux Q98 closed, its wording gone (ux D575); G5's list and chunk 20's two points to come |
-| G7 | Merging each gated wave into `main`, every push. The wave's report first gives the size table and names each package over its plan, even inside the margin, with the reason | owner | the next wave | standing |
-| G8 | **Stop 1,** after wave 3 (cut 4): nothing moved, the measured cost, the size table | owner | wave 4 | open |
+| G7 | Merging each gated wave into `main`, every push. The wave's report first gives the size table and names each package over its plan, even inside the margin, with the reason, and each planned figure raised, as the gate prints it once chunk 31 is in | owner | the next wave | standing |
+| G8 | **Stop 1,** after wave 3 (cut 4): nothing moved, the measured cost, the size table; M5's memory peak, which a small server must have free (the VPS is not measured), and the pause at game midnight | owner | wave 4 | open |
 | G9 | **Stop 2,** after wave 5 (cut 5): the owner plays: buys a tool, loses its box. H1 done; H2, H3 with it | owner | wave 6 | open |
-| G10 | A cut's condition, or a probe of chunk 3, not met; a planned size to raise; a golden moved without its proof | owner | what depends on it | standing |
+| G10 | A cut's condition, or a probe of chunk 3, not met; a planned size to raise; a golden moved without its proof | owner | what depends on it | standing. Wave 1's two contradictions ([probes.md](probes.md) §2) ruled 2026-12-24: spec D702, D703 |
 | G11 | Cut 10 kept or dropped, asked after wave 8's gate. It is the first thing to leave if the version runs long (spec D677) | owner | chunk 27 | open |
 | G12 | The brief of v0.6's scenario (MS §13), drafted by spec-writer | owner | chunk 29 | open |
 | G14 | Three corrections to the size plan of design §5.1 (`avail`'s planned size; one current cut for Go and one for `web/`; the rows of `tools/quality/shape` and of `web/`'s own files taken after chunk 1's own code), then written into the design by the architect | owner, then architect | chunk 1 | done (2026-12-24, spec D693) |
 | G15 | Which reason is given when an offer opens and a data loss is told on the same tick (spec O106) | owner | chunk 20 | done (2026-12-24, spec D697): the data loss |
-| G16 | Which reason a `wait` gives when a warning fires and a data loss is told on the same tick (spec O107) | owner | chunk 20 | open |
+| G16 | Which reason a `wait` gives when a warning fires and a data loss is told on the same tick (spec O107) | owner | chunk 20 | done (2026-12-24, spec D705): the data loss |
 | G13 | **Stop 3,** before release: M1 and M2 on an idle machine, everything monitored | owner, who leaves the machine idle and reads the result | the release | open |
 
 ## Waves
@@ -76,7 +78,7 @@ plan is corrected.
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3 | G2, G14 | in progress |
-| 2 | 4, 5, 6 | wave 1, G4 | planned |
+| 2 | 31, 4, 5, 6, started in that order | wave 1, G4 | planned |
 | 3 | 7, 8, 9 | wave 2, G5 | planned; then G8 |
 | 4 | 10, 11, 12 | G8 | planned |
 | 5 | 13, 14, 15, 16, 17 | wave 4, G6 | planned; then G9 |
@@ -86,7 +88,7 @@ plan is corrected.
 | 9 | 27, 28, 29, 30 | wave 8, G11 (27), G12 (29) | planned; then G13 and the release gate |
 
 ```
-1 ─┬─▶ 2
+1 ─┬─▶ 2 ══▶ 31
    └─▶ 3 ══▶ 4 ─┐
             5 ─┴─▶ 6 ══▶ 7 ─┬─▶ 8
                             └─▶ 9 ══(stop 1)══▶ 10 ─┐
@@ -99,7 +101,9 @@ plan is corrected.
 
 `══▶` is a wave's end. Edges inside a wave are at most one step, each
 fixed by the capture its first chunk names; where that chunk has none, the
-second needs only that it came first.
+second needs only that it came first. Chunk 31 goes first in wave 2 by
+choice, not by need: no other chunk builds on it, but the check must hold
+before product code grows.
 
 ## Workflow deltas
 
@@ -160,9 +164,9 @@ second needs only that it came first.
 | M0. The comparison build: `main` as chunk 1 finds it, its binary and `make bench` figures kept | driver, before chunk 1 | commit, figures, machine |
 | M1. A game that buys nothing is no slower: `make bench` against M0, the two binaries alternated, best of three | driver, every wave gate; G13 on an idle machine | figures, spread between runs, machine load |
 | M2. Everything monitored: at most 2 µs a tick on `first-server`, 10 on `api-gateway`, 100 on the largest map (design S4) | chunk 17; every wave gate after it; G13 on an idle machine | same |
-| M3. The size table against the figures before chunk 1, `sim.Game`'s five figures first | driver, every wave gate | the table, each package over plan and why |
+| M3. The size table against the figures before chunk 1, `sim.Game`'s six figures first | driver, every wave gate | the table, each package over plan and why; each change of the plan the gate prints. Until chunk 31 is in: `git diff main -- tools/quality/package-sizes.txt` |
 | M4. The screens' compressed size against v0.5.2's and the 1 MiB ceiling | driver, every wave gate from wave 5 | bytes |
-| M5. History at the largest size, 990 figures, 14 days: at most 200 MB of memory; its file under 128 MiB, written, accepted and read back within 1 s; the pause felt at midnight in a live game | chunk 9 on made-up figures; chunk 17 on the real ones | figures |
+| M5. History at the largest size, 990 figures, 14 days: at most 200 MB held between ticks, measured after a garbage collection; its file under 128 MiB, written, accepted and read back within 1 s. Recorded beside it, without a limit: the peak while the snapshot is written, the process's resident memory, and the longest pause at game midnight in a live game on a quiet machine (the probe: 0.29–0.31 s, against 0.21–0.33 s before; if it is felt, write the file outside the game's lock, not tried) | chunk 9 on made-up figures; chunk 17 on the real ones | figures |
 | H1. Keyboard only, Chromium then Firefox, on every new screen and state | driver, at the gates of waves 5, 7 and 8 | pass or fail per screen; a failure is fixed before the merge |
 | H2. A screen reader on the same screens (O103) | a person, at stop 2; again before release | what was heard, or "not checked" in the release notes |
 | H3. How many graphs are whole at 1440 × 900 and 1280 × 720, notices open and folded: about two at 1440 × 900, notices open, is accepted until then; if it annoys, ux-writer makes the graphs shorter (spec D695) | driver counts, the owner judges at stop 2 | the counts, the owner's word |
@@ -187,7 +191,7 @@ Architecture doc: §8
   [design §5.1](design.md#51-the-size-budget): the file of limits with its
   three tables, one column a cut, a current cut for Go and one for `web/`
   (G14), "today" measured again; both measures;
-  `sim.Game`'s five figures at its planned ceilings, without margin;
+  `sim.Game`'s six figures at its planned ceilings, without margin;
   every row checked by both `make quality` and `make quality-chunk`; the
   printed table; the new figures kept out of the ratchet and out of reach
   of `QUALITY_ALLOW`; a committed Go file outside the measured directories
@@ -297,7 +301,22 @@ Architecture doc: §3.7
   registered with its access, the five answers, the sources without their
   `player` flag, the omniscient read a method of its own; every reader for
   the player goes through it; a rule's figure checked for existence when a
-  save is loaded. Out: tools; words on a screen.
+  save is loaded.
+  - The figures the game itself grants (customers, MRR, cash, unbilled,
+    tickets, social mentions) always arrive: their access cannot be
+    closed. The state's and the result's own account of customers (`won`
+    and its parts, `lost_unhappy`, `lost_other`; `not_won` in the result
+    alone) is not a figure and does not pass the gate (MS v0.3 §11.1
+    items 2 and 8; MS §5.5). `view`'s `readInt` fails loudly when a figure
+    it needs does not arrive, never 0.
+  - In chunk 2's walk, a key whose value is null shows no figure. Part,
+    array and power statuses are left to `internal/view/v04_test.go`: the
+    player also learns them by being on site.
+  - `player_figures_test.go` gains a table written by hand, never read
+    from the registration: each kind of figure and who grants it (the
+    game, a named sensor, nobody). Every figure of every scenario walked
+    must match one row; one without a row fails.
+  - Out: tools; words on a screen.
 - Creates: `internal/sim/monitoring/access.go`,
   `internal/sim/monitoring/access_test.go`.
 - Changes: `internal/sim/monitoring/monitoring.go`,
@@ -322,8 +341,12 @@ Architecture doc: §3.7
 - Revisions: `specification_sim_monitoring_source` (no `player` flag),
   `rule_observables_granted_by_sensors` (one gate grants).
 - Done when: no source knows who reads it; with the gate closed on every
-  figure, chunk 2's walk finds nothing; a figure registered without its
-  access refuses to build; goldens and reports identical.
+  figure a sensor grants, chunk 2's walk finds no value of one by any way;
+  the closing is done by test code, with no switch in the product (how it
+  reaches the gate from `session`'s external tests is the builder's to
+  find, and to report); a wrong grant planted in a registration fails; a
+  figure registered without its access refuses to build; goldens and
+  reports identical.
 - Verification: chunk checks.
 
 ### Chunk 5 — Cut 2: who adds up the minute
@@ -340,7 +363,10 @@ Architecture doc: §2, §3.1, §3.6, §4
 - Scope: in: `sim/figures` with `meterBox`'s rule and the command that
   feeds the fleet's sums; `Fleet.Minute` gone; `traffic`'s read per box,
   on a type of its own; the package in the direction, ownership and
-  determinism checks. Out: request figures (chunk 11).
+  determinism checks. A box's memory share takes its resident memory from
+  the flow's input, where a tool's memory will be added (chunk 12), never
+  from its base size: otherwise the gauge of a host cut off drops. Out:
+  request figures (chunk 11).
 - Creates: `internal/sim/figures/figures.go`,
   `internal/sim/figures/figures_test.go`,
   `internal/sim/traffic/box_reads.go`.
@@ -495,7 +521,9 @@ Architecture doc: §6
 - Goal: the largest game keeps 14 days of every figure it may monitor.
 - Scope: in: [design §3.5](design.md#35-the-history): value and state in
   two widths, a ring only for a figure monitored once, figures matched by
-  name, the limit at 128 MiB when read and written; the history read gives
+  name, the limit at 128 MiB when read and written, the messages that name
+  it taking it from `MaxSnapshotSize`, where two say "64 MiB" today; the
+  history read gives
   each minute's state beside its value: before the first reading, stopped,
   no requests, no longer monitored (`waiting`, `stopped`,
   `nothing_to_measure`, `not_monitored`; spec D694). Out: figures growing in play
@@ -569,7 +597,12 @@ Architecture doc: §3.6, §4, §6
   §5.1 to §5.3 sell.
 - Scope: in: the sums and the last minute's readings; the watch counts;
   the slow share beside the Apdex in `flow`; the save part's second half,
-  for the section chunk 12 registers. Out: who is watching (chunk 12): tests watch by
+  for the section chunk 12 registers. In
+  [design §4](design.md#4-the-tick-and-the-save)'s order, `figures` closes
+  the minute after the workloads and before the scenario's conditional
+  events; the sums are emptied after those. Requests that cannot reach a
+  box, which the flow still offers it, are not counted at it. Out: who is
+  watching (chunk 12: a tool, or an event's condition); tests watch by
   command.
 - Creates: `internal/sim/figures/sums.go`,
   `internal/sim/figures/codec.go`, `internal/sim/figures/view.go`,
@@ -585,7 +618,8 @@ Architecture doc: §3.6, §4, §6
 - Atoms: `entity_flow_minute_integrals`, G4's.
 - Done when: each figure equals the engine's own quantities over the
   minute, a refusal at the entry box counted once and a call failed for
-  lost data counted; a box down logs nothing; a push's visitors count;
+  lost data counted; a box down logs nothing; a box cut off shows 0
+  requests; a push's visitors count;
   with nothing watched, no sum is kept and nothing is allocated.
 - Verification: chunk checks; `make bench` on `first-server` against M0.
 
@@ -604,8 +638,37 @@ Architecture doc: §2, §3.6, §4, §5, §6
   purchase, setup, coverage along the map's lines, load and memory on the
   host, the readings that arrive, cancelling, the ledger line, the limit
   of 16; the sold figures registered through the gate; the save part,
-  appended last. A cancelled tool's rules are kept and not judged. Out:
-  service (chunk 22); stopped alerts (chunk 18).
+  appended last. A cancelled tool's rules are kept and not judged.
+  - **Which readings arrive** (MS §6, spec D702): the tool is working, the
+    player reaches its host (`boxlife`'s `PlayerReaches`), the network
+    joins host and box, asked about both ends, and the box was up for part
+    of the minute. The flow's own reach asks about the called box's site
+    alone: with it, a tool on a site cut off would read the others. A
+    minute missed stays a gap.
+  - **The best answer wins,** best first: arriving, nothing to measure,
+    stopped, no reading yet, not monitored. The gate asks `tools`, never
+    `figures`' watch count.
+  - **The tools' requests** sit in the order of purchase, never in the
+    order setups end, and are marked as coming from inside: a cut of its
+    site does not stop a tool's own request. Their group is registered
+    last and in every game, one that sells nothing included, and appended
+    to the list in `TestToolsGroupIsLaidOutLast`; a real tool's request is
+    shown laid out after a transfer started later.
+  - **A condition's name** may have as many dotted parts as the names of
+    MS §5 and §10 have (today one dot at most, so `box.app.requests>5` is
+    refused `invalid_condition`), for rules, events and "run until" alike.
+  - **An event's condition on a sold figure** (spec D703): when the game
+    is built and again after loading, the coordinator tells `figures` to
+    watch each box or journey a condition names, for the whole game;
+    nothing more is saved, and the figure gains no history by it. In a
+    scenario that sells no product giving the figure, the condition is
+    refused as an unknown figure (spec D706). To the omniscient read, a
+    sold figure nothing watches is "not monitored", without a value.
+  - **The minute's order** is [design §4](design.md#4-the-tick-and-the-save)'s:
+    `figures` closes the minute, `tools` settles what arrived, then the
+    conditional events, then the sums are emptied.
+  - The sold figures' rows in the table of grants (chunk 4).
+  - Out: service (chunk 22); stopped alerts (chunk 18).
 - Creates: `internal/sim/tools/tools.go`, `internal/sim/tools/coverage.go`,
   `internal/sim/tools/load.go`, `internal/sim/tools/view.go`,
   `internal/sim/tools/codec.go`, `internal/sim/tools/tools_test.go`,
@@ -624,6 +687,10 @@ Architecture doc: §2, §3.6, §4, §5, §6
   `internal/sim/observables.go`, `internal/sim/monitoring_sources.go`,
   `internal/sim/traffic/marks.go`, `internal/sim/books/books.go`,
   `internal/ledger/journal.go`, `internal/sim/flow_groups_test.go`,
+  `internal/sim/schedule.go`, `internal/sim/conditional_test.go`,
+  `internal/sim/monitoring/conditions.go`,
+  `internal/sim/conditions_test.go`,
+  `internal/session/player_figures_test.go`,
   `internal/content/content_test.go`.
 - Shared: `internal/deps_test.go`, `tools/quality/ownership/owners.txt`,
   `internal/content/register.go`, `internal/content/ledger_entry_kinds.go`,
@@ -631,25 +698,38 @@ Architecture doc: §2, §3.6, §4, §5, §6
   `.claude/skills/scenario-catalog/catalog.md`,
   `.claude/skills/player-cli/reference.md`, `specs/architecture.md`.
 - Spec sections: [MS §6](master-spec.md#6-the-three-sources),
-  [MS §7](master-spec.md#7-buying-running-and-stopping); items 4, 5.
+  [MS §7](master-spec.md#7-buying-running-and-stopping),
+  [MS §8](master-spec.md#8-what-a-figure-says),
+  [MS §13](master-spec.md#13-scenarios-validator-playtest); items 3, 4, 5.
 - Atoms: `module_simulation`, `module_internal_packages`,
   `specification_package_dependencies`,
   `specification_state_optional_sections`, `entity_ledger_entry`,
-  `rule_tick_processing_order`, G4's.
+  `rule_tick_processing_order`, `specification_alert_conditions`,
+  `rule_conditional_timing`, `specification_conditional_event_state`, G4's.
 - Revisions: `module_internal_packages`,
   `specification_package_dependencies` (`tools` joins),
   `specification_state_optional_sections` (the new part, last),
-  `entity_ledger_entry` (the purchase).
+  `entity_ledger_entry` (the purchase), `specification_alert_conditions`
+  (names of several parts).
 - Done when: saved and reloaded in setup, in mid-minute, dark and
   cancelled with a rule on its figure, the game goes on identically, each
   a test and a golden case of its own; the host's death stops all it
   watched and no free figure of a box still up; a spare box joined by a
-  line no call uses can host; existing goldens identical. `ledger` has no
+  line no call uses can host; existing goldens identical. Two setups
+  ending in the other order than bought, reloaded, go on identically. A
+  site cut off silences the tool installed there, and not while the player
+  is on that site. A rule on `box.<id>.requests` is set and fires. A
+  conditional event on a sold figure fires on the same tick whether or not
+  the player monitors it, and after a reload, and the player's walk does
+  not show that figure; the same scenario with nothing for sale is
+  refused. A test shows the minute's order: `figures`, `tools`, the
+  conditional events, then the sums emptied. `ledger` has no
   planned growth: the purchase stays within its margin, booked as one
   entry kind, and is named at the wave gate.
 - Verification: chunk checks; `make bench` against M0.
-- Split rule: 12a the package `tools`, its coverage and save; 12b its
-  load, its money, the port and the two actions.
+- Split rule: 12a the package `tools`, its coverage and save, the names in
+  conditions, the events' conditions and the minute's order; 12b its load,
+  its money, the port and the two actions.
 
 ### Chunk 13 — Cut 5: buying through the API and the command line
 
@@ -669,11 +749,14 @@ Architecture doc: §5
   `already_installed`, `already_watched`, `too_many_installations` and
   `price_changed` (spec D694); too little cash judged as for a hardware
   order: booked, never refused (MS §7.1, spec D696); the command line's
-  equivalents, the figures' descriptions and states included. Out: screens.
+  equivalents, the figures' descriptions and states included; an author's
+  "run until" on a sold figure nothing watches refused `not_monitored`,
+  since it would never stop (MS §14). Out: screens.
 - Creates: `internal/avail/monitoring.go`,
   `internal/avail/monitoring_test.go`, `internal/httpapi/monitoring.go`,
   `internal/httpapi/monitoring_test.go`, `internal/cli/game_monitoring.go`.
 - Changes: `internal/avail/avail.go`, `internal/session/act.go`,
+  `internal/session/conditions.go`, `internal/session/conditions_test.go`,
   `internal/session/session.go`, `internal/view/monitoring.go`,
   `internal/view/monitoring_test.go`, `internal/stream/messages.go`,
   `internal/stream/live.go`, `internal/httpapi/routes.go`,
@@ -987,7 +1070,10 @@ Architecture doc: §3.7, §6
 - Goal: a rule may watch a figure's average over 5, 15 or 60 minutes.
 - Scope: in: MS §9.2 whole: the syntax, which figures, the first judgement
   after a full period, minutes left out, decimals; the readings saved only
-  for such rules.
+  for such rules. A reading is kept at the minute's end alone, never when
+  cash moves, though rules are judged then too: it would count its minute
+  twice. A rule set in mid-minute saves a mark that its first minute is
+  partial and does not count.
 - Creates: `internal/sim/monitoring/averages.go`,
   `internal/sim/monitoring/averages_test.go`.
 - Changes: `internal/sim/monitoring/conditions.go`,
@@ -1006,7 +1092,9 @@ Architecture doc: §3.7, §6
 - Done when: the owner's example works as two rules,
   `avg(app.cpu,5m)>80` a warning and `>95` critical; a game saved in the
   middle of a period goes on identically; a game without averages saves
-  the same bytes.
+  the same bytes; averages equal the plain mean of the history's readings
+  in a game where cash moves in mid-minute, and a rule set in mid-minute
+  is first judged after its full period, saved and reloaded in between.
 - Verification: chunk checks.
 
 ### Chunk 20 — Cut 6: a data loss the player is told about
@@ -1024,7 +1112,10 @@ Architecture doc: §3.3, §4
 - Scope: in: MS §11 whole, on the live and the author path; the reason,
   for the drop and for the wait's end, is `data_loss` (spec D694); of
   several on one tick, the reason is the first of critical alert, data
-  loss, offer (spec D697). The top bar's fold: code, stylesheet and design
+  loss, offer (spec D697), with, for the wait alone, a warning between the
+  last two (spec D705): `internal/live/wait.go` looks at every alert first
+  today, and must tell a critical one from a warning. The top bar's fold:
+  code, stylesheet and design
   brought to the one width ux-writer settled (G6), never one the chunk
   picks. The three browser tests below other than `speed.spec.ts` press
   the unfolded bar's buttons at 1440 px: they change only if the bar is
@@ -1058,9 +1149,12 @@ Architecture doc: §3.3, §4
   `rule_notices_are_not_alerts` (the one notice that comes with a drop),
   `specification_offer_speed_wait_and_strides`.
 - Done when: a told loss drops the speed once and holds nothing; several
-  on one tick make one drop; a silent loss changes nothing; on one tick a
-  critical alert comes before the loss and the loss before an offer, a
-  test of each pair for the speed's reason and for the wait's;
+  on one tick make one drop, and an array lost with its disks makes one
+  too; a silent loss changes nothing; the author's path stops on a told
+  loss; on one tick a critical alert comes before the loss and the loss
+  before an offer, a test of each pair for the speed's reason and for the
+  wait's; for the wait, the loss also comes before a warning and the
+  warning before an offer, each tested, the alert listed in the answer;
   `TopBar.vue`, `ui_common.css` 4.18 and screens/game give one same width
   for the fold; a browser test at 1440 × 900 shows the bar folded or
   unfolded as that width says, and fitting on one line with the speed free
@@ -1168,7 +1262,11 @@ Architecture doc: §3.6, §7
   its product says so; the check read as
   [design §3.3](design.md#33-the-outside-check) says; the listing, which
   gives for each number of boxes the first payment and the monthly fee;
-  command line, validator. Out: screens (chunk 24).
+  command line, validator. A service's readings do not depend on where the
+  player is, but it cannot read a box cut off from outside (MS §6). An
+  event's condition on a check's figure watches it as chunk 12's do. The
+  new figures' rows in the table of grants (chunk 4). Out: screens
+  (chunk 24).
 - Creates: `internal/sim/tools/service.go`,
   `internal/sim/tools/service_test.go`, `internal/sim/figures/check.go`,
   `internal/sim/figures/check_test.go`,
@@ -1183,6 +1281,8 @@ Architecture doc: §3.6, §7
   `internal/view/monitoring.go`, `internal/cli/game_monitoring.go`,
   `internal/content/content_test.go`, `internal/sim/result_reads.go`,
   `internal/sim/player_reads.go`, `internal/view/view.go`,
+  `internal/sim/schedule.go`, `internal/sim/conditional_test.go`,
+  `internal/session/player_figures_test.go`,
   `internal/ledger/hardware.go`.
 - Shared: `internal/content/register.go`, `testdata/scenarios/`,
   `internal/httpapi/schema.go`, `web/src/api/types.gen.ts`,
@@ -1200,7 +1300,11 @@ Architecture doc: §3.6, §7
 - Revisions: `rule_event_target_and_expect_by_kind` (the new event).
 - Done when: the check says "no answer" when its journey fails with no
   customer online, and when a site is cut off; the provider's outage stops
-  its figures and gives no notice; the fee is charged for the rest of the
+  its figures and gives no notice; an outage of one product leaves the
+  others working; a region's outage reaches only the product that says so;
+  with a site cut off, a service still reads the other sites' boxes,
+  wherever the player is, while software installed on the site cut off is
+  silent unless the player is there; the fee is charged for the rest of the
   month, then on each 1st; a company without hardware sees it in its costs
   and upcoming payments, and it never counts as a hardware cost; saved and
   reloaded in every state, the game
@@ -1218,14 +1322,15 @@ Architecture capture: the backup figures' adapter; the 3-2-1 read
 Architecture doc: §3.3, §3.7
 
 - Goal: an alert can watch whether a backup is there.
-- Scope: in: the three free figures by data, their rules, the overview's
-  data and its three counts, by API and command line. Out: the screen
-  (chunk 25).
+- Scope: in: the three free figures by data, their rules, their rows in
+  the table of grants (chunk 4), the overview's data and its three counts,
+  by API and command line. Out: the screen (chunk 25).
 - Creates: `internal/sim/durability/backup_report.go` (each figure's
   rules), `internal/sim/backup_reads.go` (the adapter and the 3-2-1 join
   alone), `internal/sim/backup_reads_test.go`.
 - Changes: `internal/sim/durability/durability_view.go`,
   `internal/sim/monitoring_sources.go`, `internal/sim/observables.go`,
+  `internal/session/player_figures_test.go`,
   `internal/view/durability.go`, `internal/view/durability_test.go`,
   `internal/cli/durability.go`, `internal/cli/durability_test.go`.
 - Shared: `tools/quality/ownership/owners.txt`,
@@ -1338,11 +1443,13 @@ Architecture doc: §3.2, §3.7, §6
   erased, in the rules, the history, the stream and the screens; the
   status rows of a site in the window and the list's Hardware items; `site`
   reports a part installed on a site as a fact, which the coordinator hands
-  on ([growth.md](../../growth.md) §3). Out: figures of anything else that
-  appears.
+  on ([growth.md](../../growth.md) §3). On loading, the list is grown
+  before the snapshot's figures are matched, or the snapshot is refused
+  and the game replayed whole. Out: figures of anything else that appears.
 - Creates: `internal/sim/growing_figures_test.go`,
   `web/tests/site-statuses.test.ts`.
 - Changes: `internal/sim/monitoring/monitoring.go`,
+  `internal/sim/monitoring/monitoring_test.go`,
   `internal/sim/monitoring/observables.go`, `internal/sim/observables.go`,
   `internal/sim/monitoring_sources.go`, `internal/sim/decode.go`,
   `internal/sim/facts.go`, `internal/sim/site/facts.go`,
@@ -1367,8 +1474,11 @@ Architecture doc: §3.2, §3.7, §6
   its status), `specification_sim_site_facts` (the new fact),
   `specification_sim_fact_routing` (its row).
 - Done when: a UPS bought in play on a watched site has a status and an
-  alert, through save and reload; its figure stays hidden, not removed,
-  once the part is gone; existing goldens identical.
+  alert, through save and reload, its snapshot accepted; two parts ordered
+  in one game each have theirs; a part on a site without the sensor brings
+  no figure; a part replaced keeps its name and its figure; hiding is
+  tested in `monitoring` alone, until something in the game can remove a
+  part; existing goldens identical.
 - Verification: chunk checks.
 
 ### Chunk 27 — Cut 10: the hardware sensor for sale
@@ -1377,7 +1487,7 @@ Status: planned
 Wave: 9
 Owner: senior (`site` must hear again, after loading, what is covered)
 Depends on: chunk 24, chunk 26, G11
-Architecture capture: `site`'s command "this site is covered or not"
+Architecture capture: `site`'s command "this site is covered or not"; its statuses registered wherever the sensor is granted or sold
 Architecture doc: §3.2
 
 - Goal: a player buys, for one site, what a scenario can grant today.
@@ -1385,14 +1495,23 @@ Architecture doc: §3.2
   29 must not mention or sell it.
 - Scope: in: [design §3.8](design.md#38-the-hardware-sensor-for-sale), the
   product, its place on screen, its lines in the references and the game
-  master's skill.
+  master's skill. In a scenario that sells the sensor, the statuses of
+  each site it is sold for are registered when the game is built, not
+  monitored until the sensor is bought and ready; without that, a bought
+  sensor would have no figure, history or alert. A part ordered in play on
+  such a site joins the list as in chunk 26, sensor bought or not. The
+  figures' access and `site`'s "covered" change together. The figures'
+  rows in the table of grants (chunk 4).
 - Creates: `internal/sim/tools/sensor.go`,
   `internal/sim/tools/sensor_test.go`.
 - Changes: `internal/sim/tools/tools.go`, `internal/sim/tools/codec.go`,
   `internal/sim/site/front.go`, `internal/sim/site/known.go`,
   `internal/sim/tools_game.go`, `internal/scenario/monitoring.go`,
   `internal/validate/monitoring.go`, `internal/avail/monitoring.go`,
-  `internal/content/buy_monitoring.go`,
+  `internal/content/buy_monitoring.go`, `internal/sim/observables.go`,
+  `internal/sim/monitoring_sources.go`, `internal/sim/known_test.go`,
+  `internal/sim/growing_figures_test.go`, `internal/view/v04_test.go`,
+  `internal/session/player_figures_test.go`,
   `web/src/components/observability/InstallForm.vue`,
   `web/src/components/observability/ToolRow.vue`,
   `.claude/skills/scenario-writing/tuning-hardware.md`.
@@ -1411,7 +1530,12 @@ Architecture doc: §3.2
   `rule_observables_granted_by_sensors`.
 - Revisions: both (the sensor may be bought).
 - Done when: bought, it shows exactly what a granted one shows, through
-  save and reload; not bought, nothing moves.
+  save and reload, a part ordered before the purchase included; not
+  bought, nothing moves; a test compares the document's statuses and the
+  figures' answers on a site: not bought, in setup, working, cut off,
+  stopped, reloaded, each with the player away and on site. On site
+  without a working sensor, the document shows the statuses and the
+  figures stay unmonitored.
 - Verification: chunk checks.
 
 ### Chunk 28 — The game master's, the player's and the playtester's skills
@@ -1500,6 +1624,58 @@ Architecture doc: §3.7, §7
 - Done when: the manual's steps, followed on a scratch figure, need no
   file it does not name; each record of map §9 is corrected.
 - Verification: chunk checks; the glossary's lexicon test.
+
+### Chunk 31 — Cut 0: the ways round the size check
+
+Status: planned
+Wave: 2
+Owner: builder
+Depends on: chunk 1
+Architecture capture: none
+Architecture doc: §8
+
+- Goal: code cannot escape the size check, and nobody raises a planned
+  figure unseen (spec D701).
+- Scope: in: first the size part of `report.mjs`, which is at 600 lines,
+  moves to a file of its own, its tests with it. Then the ways round of
+  [design §5.1](design.md#51-the-size-budget), each found to pass today:
+  - `shape`: a measured file, tests apart, that imports a path containing
+    `/testdata/` fails;
+  - a committed Go file marked `Code generated` fails unless a named list
+    in the tool holds it; the list starts empty, none is committed today;
+  - `size/measure` reports any relative import that leaves `web/`, beside
+    those from `tests/`, and reads the `src` of a `.vue` script block the
+    same way (`styles.css`'s import of `ui_ux/ui_common.css` is not one);
+  - a `size/measure` message suppressed by an ESLint comment fails;
+  - the count of types that hold `Game` looks through nested structs,
+    slices and maps, and the count of functions handed it through
+    `...*Game`; the holders were tried and still count 43;
+  - both quality commands print each planned figure raised, each row added
+    or removed and each "current" line moved, against the merge base with
+    `main`, or say that nothing was. They print and do not fail: the tool
+    cannot know who approved. Without a `main` to compare with, they say so.
+
+  Out: any figure of the plan; code outside the tools.
+- Creates: `tools/quality/sizes.mjs`, `tools/quality/sizes.test.mjs`.
+- Changes: `tools/quality/report.mjs`, `tools/quality/report.test.mjs`,
+  `tools/quality/quality.sh`, `tools/quality/shape/main.go`,
+  `tools/quality/shape/sizes.go`, `tools/quality/shape/sizes_test.go`,
+  `web/eslint.quality.config.js`, `docs/quality.md`.
+- Shared: `specs/architecture.md`.
+- Interfaces: the plan's file and its format — `tools/quality/package-sizes.txt`.
+- Spec sections: [MS §15](master-spec.md#15-structure-size-and-cost); item 1.
+- Atoms: none: tooling, no link tags.
+- Done when: each way round above, planted, fails in a test, the import
+  by `testdata/` once under `internal/` and once under `tools/`; a figure
+  raised, a row added, a row removed and a "current" line moved are each
+  printed by both commands, shown in the commit; `report.mjs` holds nothing
+  of the size check; the tree as it is passes, no planned figure moved.
+  **`tools/quality/shape` (planned 33 functions / 799 lines) and `web/`'s
+  own files (11 / 302) have a margin of 2 functions and 60 lines only:** if
+  either row, or one of `Game`'s six figures, does not fit, the chunk stops
+  and reports (G10). Raising it is the owner's decision.
+- Verification: chunk checks; `make quality` whole, once: this chunk's
+  point.
 
 ## Release gate
 
