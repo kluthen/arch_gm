@@ -303,3 +303,21 @@ preflight found, each gate's results, what moved and why, the figures.
     told data loss; spec-writer recommends only when asked; blocks that
     part of chunk 20 alone). STABLE revisions written, **for the owner's
     approval:** `rule_run_until_bound` (20), `req_ui_game_screen` (16).
+  - **`make quality` passes**, no figure worse than the baseline.
+  - **M3.** `Game` at its plan: 56 / 25 / 32 / 198 / 73 / 43. No planned
+    figure raised, no row added; "current go" moved 0 → 2. Over plan
+    inside the margin (functions, lines):
+
+    | Package | Functions | Lines | Why |
+    |---|---|---|---|
+    | `sim/monitoring` | 56 / 54 | 936 / 890 | the gate, the rules' own type |
+    | `tools/quality/shape` | 35 / 33 | 839 / 799 | chunk 31's checks |
+    | `save` | 30 / 30 | 815 / 804 | wave 1's oversize warning |
+    | `view` | 70 / 70 | 2784 / 2778 | the gate's answers |
+    | `cli` | 157 / 157 | 4417 / 4412 | wave 1 |
+    | `live` | 82 / 81 | 1864 / 1860 | wave 1 (+5), chunk 6 |
+    | `session` | 98 / 98 | 1866 / 1864 | the engine's read passed on |
+    | `web/`'s own files | 12 / 11 | 319 / 302 | chunk 31's checks |
+
+    All Go: 3800 / 3801 functions, 74009 / 74040 lines.
+- **Wave sync started** (documentalist).
