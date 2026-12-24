@@ -41,6 +41,7 @@ func fixture(t *testing.T, marks string) []Violation {
 }
 
 // The planted fault: a foreign private field read inside an owner marked split.
+// @test-link [[specification_quality_shared_lists]]
 func TestAForeignFieldInASplitOwnerFails(t *testing.T) {
 	v := fixture(t, "split second\n")
 	got := make([]string, len(v))

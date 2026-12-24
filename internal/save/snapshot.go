@@ -18,6 +18,7 @@ const SnapshotVersion = 1
 // MaxSnapshotSize is the largest snapshot read, in bytes: 64 MiB. A
 // year-long game's snapshot is a few MiB, most of it the 14-day minute
 // histories. Only tests change it, to go over it with a small game.
+// @spec-link [[entity_snapshot_file]]
 var MaxSnapshotSize int64 = 64 << 20
 
 // snapshotMagic opens every snapshot file.

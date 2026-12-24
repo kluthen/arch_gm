@@ -24,6 +24,7 @@ A snapshot is one small binary file beside its save, read strictly and written a
 - The encoding, binary, little-endian: the bytes archgm-snapshot with no length prefix; the snapshot format version, 1, as an int64; Engine, Scenario and ActionsHash each as an int64 byte length then their UTF-8 bytes; Tick and Actions as int64; the payload as an int64 byte length then its bytes; then the 32 bytes of the SHA-256 of everything before them.
 - Reading (ReadSnapshot): the size is checked first against MaxSnapshotSize, then read through a limit one byte above it; refused, wrapping ErrInvalid or ErrTooLarge, are a wrong header, another format version, a length running past the end, a checksum that differs, and anything after the checksum. A refused snapshot is a cache miss for its caller, never a game error.
 - Writing (WriteSnapshot): encoded in full first, then written to a new temporary file in the target's directory, synced, closed and renamed over the target, the temporary file removed on any failure, as save.WriteFile does.
+- The size is checked when the file is written too: a snapshot over MaxSnapshotSize (64 MiB; a variable only tests change) is written all the same, never refused, and WriteSnapshot then returns an error wrapping ErrTooLarge, a report and not a failed write. Both writers warn of it and go on: the live server logs a warning, an author command prints one on stderr and exits as it would without it. The next load ignores the file and replays the save.
 - SnapshotPath(savePath) is the save's path with .snap added (game.json.snap). The file is git-ignored and never handed to a player.
 
 ## TECHNICAL INTERFACE
@@ -33,3 +34,4 @@ internal/save/snapshot.go: Snapshot, SnapshotVersion, MaxSnapshotSize, ReadSnaps
 - A snapshot written and read back gives the same fields and payload.
 - A snapshot with a byte changed, truncated, with trailing data, or of another format version is refused.
 - A write interrupted before its rename leaves the previous snapshot intact.
+- A snapshot over the size limit is on disk after its write and reported; the next load ignores it and replays the save.
