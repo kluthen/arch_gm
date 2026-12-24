@@ -227,7 +227,7 @@ done  restores
 
 owner monitoring
 type  monitoring internal/sim/monitoring Monitoring observable alertRule View
-files monitoring internal/sim/monitoring/view.go internal/sim/monitoring/monitoring.go internal/sim/monitoring/observables.go internal/sim/monitoring/alerts.go internal/sim/monitoring/conditions.go internal/sim/monitoring/codec.go internal/sim/monitoring/force.go
+files monitoring internal/sim/monitoring/view.go internal/sim/monitoring/access.go internal/sim/monitoring/monitoring.go internal/sim/monitoring/observables.go internal/sim/monitoring/alerts.go internal/sim/monitoring/conditions.go internal/sim/monitoring/codec.go internal/sim/monitoring/force.go
 done  monitoring
 
 # The coordinator's own types (chunk 30, v0.5.2): the two join types (spec

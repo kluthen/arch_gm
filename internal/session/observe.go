@@ -57,10 +57,11 @@ func (s *Session) Active(o Observable) bool { return s.g.InPlayerView(o.index) }
 // reads it, or the real value for an observable of the omniscient view.
 // @spec-link [[specification_state_stream]]
 func (s *Session) Read(o Observable) (float64, bool) {
-	v := s.g.Value(o.index)
+	read := s.g.Value
 	if o.omni {
-		v = s.g.OmniscientValue(o.index)
+		read = s.g.OmniscientValue
 	}
+	v := read(o.index)
 	if !v.Data {
 		return 0, false
 	}

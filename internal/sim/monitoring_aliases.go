@@ -10,6 +10,7 @@ type (
 	Unit           = monitoring.Unit
 	ObservableInfo = monitoring.ObservableInfo
 	Value          = monitoring.Value
+	Answer         = monitoring.Answer
 	AlertAction    = monitoring.AlertAction
 	AlertState     = monitoring.AlertState
 	AlertStatus    = monitoring.AlertStatus
@@ -18,6 +19,15 @@ type (
 	Condition      = monitoring.Condition
 	ConditionError = monitoring.ConditionError
 	Op             = monitoring.Op
+)
+
+// How a figure reaches the player, worst to best.
+const (
+	NotMonitored     = monitoring.NotMonitored
+	NoReadingYet     = monitoring.NoReadingYet
+	Stopped          = monitoring.Stopped
+	NothingToMeasure = monitoring.NothingToMeasure
+	Arriving         = monitoring.Arriving
 )
 
 // The units, the grant and the disk gauge's name.

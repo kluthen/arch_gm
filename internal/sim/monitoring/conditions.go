@@ -53,8 +53,8 @@ const noDataSuffix = "=nodata"
 
 // Condition is an alert condition: the text the player set, the
 // observable it names, its comparison and its limit as written.
-// ParseCondition fills those; Game.CheckCondition also resolves the
-// observable and reads the limit in its unit.
+// ParseCondition fills those; CheckPlayer and CheckOmniscient also resolve
+// the observable and read the limit in its unit.
 type Condition struct {
 	Text  string
 	Name  string
@@ -152,20 +152,35 @@ func allDigits(s string) bool {
 	return true
 }
 
-// CheckCondition checks a condition in a scope (CheckConditionIn).
+// playerScope is where a refused condition's figure was looked for, in the
+// player's view.
+const playerScope = "the player's view"
+
+// CheckPlayer checks a condition the player sets once ticks 0 … at−1 have
+// run: on a figure in the player view then.
 // @spec-link [[specification_alert_conditions]]
 // @spec-link [[rule_alert_condition_forms]]
-func (m *Monitoring) CheckCondition(text string, omniscient bool) (Condition, error) {
+func (m *Monitoring) CheckPlayer(text string, at int64) (Condition, error) {
+	return m.check(text, playerScope, func(i int) bool { return m.InPlayerView(i, at) })
+}
+
+// CheckOmniscient checks a condition on any figure of the game.
+// @spec-link [[specification_alert_conditions]]
+func (m *Monitoring) CheckOmniscient(text string) (Condition, error) {
+	return m.check(text, "this game", func(int) bool { return true })
+}
+
+// check checks a condition on the observables holds accepts, scope naming
+// them in the refusal of any other.
+// @spec-link [[specification_alert_conditions]]
+// @spec-link [[rule_alert_condition_forms]]
+func (m *Monitoring) check(text, scope string, holds func(i int) bool) (Condition, error) {
 	c, err := ParseCondition(text)
 	if err != nil {
 		return c, err
 	}
 	i, ok := m.byName[c.Name]
-	if !ok || (!omniscient && !m.InPlayerView(i)) {
-		scope := "the player's view"
-		if omniscient {
-			scope = "this game"
-		}
+	if !ok || !holds(i) {
 		return c, &ConditionError{Code: CodeUnknownObservable, Condition: text, Reason: c.Name + " is not an observable of " + scope}
 	}
 	info := m.observables[i].info

@@ -62,10 +62,11 @@ func newHistories(g *sim.Game, start time.Time) *histories {
 	return h
 }
 
-// sample records each observable's value when the game is at the end of a
-// minute it has not sampled yet: the game's tick a multiple of 60, the
-// start lying on a whole minute.
+// sample records each observable's value, as the player reads it, when the
+// game is at the end of a minute it has not sampled yet: the game's tick a
+// multiple of 60, the start lying on a whole minute.
 // @spec-link [[api_session]]
+// @spec-link [[specification_segment_activation]]
 func (h *histories) sample(g *sim.Game) {
 	t := g.Tick()
 	if t == 0 || t%60 != 0 || t == h.last {
@@ -75,26 +76,16 @@ func (h *histories) sample(g *sim.Game) {
 	if h.n < h.size {
 		h.ticks = append(h.ticks, t-60)
 		for k, i := range h.index {
-			h.values[k] = append(h.values[k], viewValue(g, i))
+			h.values[k] = append(h.values[k], g.Value(i))
 		}
 		h.n++
 		return
 	}
 	h.ticks[h.head] = t - 60
 	for k, i := range h.index {
-		h.values[k][h.head] = viewValue(g, i)
+		h.values[k][h.head] = g.Value(i)
 	}
 	h.head = (h.head + 1) % h.size
-}
-
-// viewValue is observable i's value as the player view holds it now: no
-// data while it is outside the view, its segment not active.
-// @spec-link [[specification_segment_activation]]
-func viewValue(g *sim.Game, i int) sim.Value {
-	if !g.InPlayerView(i) {
-		return sim.Value{}
-	}
-	return g.Value(i)
 }
 
 // History is the series of an observable of the player view now, the

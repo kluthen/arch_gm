@@ -3,8 +3,8 @@ package view
 import "github.com/kluthen/arch_gm/internal/sim"
 
 // Observables lists the observables view v holds, in the game's order: for
-// the player view those something grants (the game or a sensor) but a
-// segment's not yet active, for the omniscient view all of them. The
+// the player view those something monitors now (the game or a sensor), a
+// segment's not yet active left out, for the omniscient view all of them. The
 // stream's hello and the history read this list; the game's CheckCondition
 // accepts exactly the player view's.
 // @spec-link [[module_view]]

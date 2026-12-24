@@ -276,7 +276,8 @@ limits with a map or a slice of the game's own inside the value they return,
 which callers only read: `ObjectiveTerms` (each objective's `Params`),
 `Offers` (each effect's `Params`) and the offers' `Terms` (the event's
 effects). A read that needs more than its
-package (`Value`, `OmniscientValue` and `TicketTerms`, which take the tick;
+package (`Reading`, `Value`, `InPlayerView`, `OmniscientValue` and
+`TicketTerms`, which take the tick;
 `Offers`, which adds the effects' words; the site's joins) is on a join type.
 
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
@@ -935,10 +936,46 @@ edges are set by `traffic` through the handle.
 tick and a minute have run, the alert rules and their outbox, the
 conditions' syntax and judgement, and the rules' section of the encoding
 (`Encode`, `Decode`). It imports no subsystem: a figure is read through
-`monitoring.Source`, one method, `Read(Ref, at, player) Value`, a `Ref`
-being the source's own numbering of its figures (kind, index, position).
-Handed once by `Open`: the one question it asks of what lies above, whether a
-segment is active.
+`monitoring.Source`, one method, `Read(Ref, at) Value`, a `Ref` being the
+source's own numbering of its figures (kind, index, position). A source is
+not told who reads it. Handed once by `Open`: the one question it asks of
+what lies above, whether a segment is active.
+
+It is also the gate (`access.go`): the one place that decides how a figure
+reaches the player. Every figure is registered with its grant and its
+`monitoring.Access`, one method, `Answer(Ref, at) Answer`; a grant without
+an access, or an access without a grant, panics, so the game is not built.
+The answers, best first: `Arriving`, `NothingToMeasure`, `Stopped`,
+`NoReadingYet`, `NotMonitored`.
+
+- **The player's read**, `Read(i, at) (Value, Answer)`, answers "not
+  monitored" without asking for a figure nothing grants or of a segment not
+  active; else asks the access, and reads the source on `Arriving` alone: no
+  value there is `NothingToMeasure`. An access never gives that one.
+- **The game's own figures** (customers, money, tickets, social mentions)
+  take the access `Own`, which always arrives and holds no state; one of
+  them can be registered with no other, nor `Own` with any other figure.
+- **A sensor's figure** takes `sensorAccess` (`monitoring_sources.go`): it
+  arrives when the player reaches what the sensor runs on and the source has
+  a reading; else the clock says "no reading yet" before the game's first
+  minute has ended, "stopped" after.
+- **In the player view** (`InPlayerView`) is any figure whose answer is not
+  "not monitored": what is listed, what a new rule may watch (`CheckPlayer`)
+  and what the history serves. A rule whose figure is not monitored keeps
+  its state and is not judged. A save's rules are checked for a figure that
+  something grants, of an active segment, monitored or not (`CheckRules`).
+- **The omniscient read**, `OmniscientRead(i, at) Value`, reads the source
+  alone: for the author, the validator and the scenario's events, whose
+  conditions `CheckOmniscient` checks.
+
+Outside `sim`, the reads are `playerReads`' `Reading` (value and answer),
+`Value` (the value alone) and `OmniscientValue`. `view`'s `readInt` panics on
+a figure that does not arrive; `session.Holds` takes the player's read for a
+figure in the player view, the omniscient read for any other. The state's
+and the result's account of customers won and lost is not a figure and does
+not pass the gate. `internal/session/player_figures_test.go` walks every way
+a figure reaches the player, the gate open and closed, against a table of
+grants written by hand.
 
 The sources are adapters in `sim` (`monitoring_sources.go`), each over one
 subsystem's reads and deciding nothing, because their figures come in the
@@ -946,13 +983,13 @@ subsystems' own types: the market (customers, segments, reputation,
 signals), the books (cash, unbilled), the boxes (sensor readings, backlog),
 the flow's outputs (a box's and a journey's figures of the last tick), the
 hardware sensors, the disks (a percent and a flag, `sim` builds the `Value`)
-and the workloads. In the player view a source answers no data where the
-player cannot reach the figure. `observables.go` lists them, in the fixed
-order, with the source of each; `monitoring_aliases.go` keeps `Value`,
-`ObservableInfo` and the alert and condition types reachable in `sim`. The
-alert step, the conditional events and `QueueAlert` stay on the coordinator;
-`InPlayerView`, `Observables`, `Lookup` and `Alerts` are `monitoring.View`'s. State: section 10, written
-by `Monitoring.Encode` from the coordinator's `encode`.
+and the workloads. `observables.go` lists them, in the fixed order, with the
+source, the grant and the access of each; `monitoring_aliases.go` keeps
+`Value`, `Answer`, `ObservableInfo` and the alert and condition types
+reachable in `sim`. The alert step, the conditional events and `QueueAlert`
+stay on the coordinator; `Observables`, `Lookup` and `Alerts` are
+`monitoring.View`'s. State: section 10, written by `Monitoring.Encode` from
+the coordinator's `encode`.
 
 ## 4. The tick and the queue
 

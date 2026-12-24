@@ -100,6 +100,44 @@ func TestHoldsOnExactIntegers(t *testing.T) {
 	}
 }
 
+// Holds judges a figure out of the player's view on its omniscient value,
+// one in it as the player reads it, in either view: no data for a box the
+// player cannot reach, whatever its real reading.
+//
+// @test-link [[specification_sim_figure_access]]
+// @test-link [[specification_author_stop_conditions]]
+func TestHoldsReadsEachFigureItsWay(t *testing.T) {
+	holds := func(s *Session, v view.View, text string, want bool) {
+		t.Helper()
+		c, err := s.CheckCondition(v, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := s.Holds(c); got != want {
+			t.Errorf("%v %s holds %v; want %v", v, text, got, want)
+		}
+	}
+	s := newSession(t, firstScenario)
+	step(t, s, 12*3600)
+	holds(s, view.Omniscient, "journey.apdex>0", true)
+	holds(s, view.Omniscient, "journey.apdex=nodata", false)
+
+	cut := partsSession(t, "", partFailure("line1")...)
+	step(t, cut, 3600)
+	for _, o := range cut.Observables(view.Omniscient) {
+		if o.Name != "app.cpu" {
+			continue
+		}
+		if _, data := cut.Read(o); !data {
+			t.Fatal("app.cpu has no reading: the player's lack of one shows nothing")
+		}
+	}
+	for _, v := range []view.View{view.Player, view.Omniscient} {
+		holds(cut, v, "app.cpu=nodata", true)
+		holds(cut, v, "app.cpu>=0", false)
+	}
+}
+
 // Run conditions take v0.3's business observables as alert rules do: the
 // signals with an integer, a segment's MRR with an amount, judged on the
 // values now.

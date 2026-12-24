@@ -40,8 +40,8 @@ func sameGame(t *testing.T, got, want *Game) {
 		t.Fatal("the outputs differ")
 	}
 	for i := range want.Observables() {
-		if got.Value(i) != want.Value(i) {
-			t.Errorf("%s = %+v, want %+v", want.Observables()[i].Name, got.Value(i), want.Value(i))
+		if got.Value(i) != want.Value(i) || got.OmniscientValue(i) != want.OmniscientValue(i) {
+			t.Errorf("%s = %+v, want %+v", want.Observables()[i].Name, got.OmniscientValue(i), want.OmniscientValue(i))
 		}
 	}
 	if !reflect.DeepEqual(got.Alerts(), want.Alerts()) || !reflect.DeepEqual(got.Events(), want.Events()) ||

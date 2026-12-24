@@ -40,8 +40,14 @@ func (s *Session) NextCashCheck() int64 { return s.g.NextCashCheck() }
 
 // Holds judges a condition CheckCondition accepted on the values now,
 // between two ticks, with the alert rules' own judgment on the
-// observable's value: counts and money compare as exact integers.
+// observable's value: counts and money compare as exact integers. A figure
+// in the player's view is judged as the player reads it, whatever the view
+// the condition was checked in; any other as the omniscient view reads it.
 // @spec-link [[specification_author_stop_conditions]]
+// @spec-link [[specification_sim_figure_access]]
 func (s *Session) Holds(c sim.Condition) bool {
-	return c.Holds(s.g.Value(c.Observable))
+	if s.g.InPlayerView(c.Observable) {
+		return c.Holds(s.g.Value(c.Observable))
+	}
+	return c.Holds(s.g.OmniscientValue(c.Observable))
 }
