@@ -321,3 +321,71 @@ preflight found, each gate's results, what moved and why, the figures.
 
     All Go: 3800 / 3801 functions, 74009 / 74040 lines.
 - **Wave sync started** (documentalist).
+- **Sync** (documentalist, abc1ce69): the six Revisions applied, the
+  captures brought to what was built (still DRAFT), six more atoms
+  corrected where they name where code lives. No visible change stated.
+  Four Go files gained comment lines only; their tests and lint pass.
+- **Drift for the owner**, `specification_author_stop_conditions`
+  (STABLE, untouched). Proposed: (1) first bullet, last sentence: "Its
+  conditions on observables are checked in the view --view names, player
+  or omniscient, the player view by default; how one is judged does not
+  depend on it." (2) The paragraph "A condition on an observable is
+  written, checked and judged by…": "A condition on an observable is
+  written, checked and judged by the alert condition code
+  (specification_alert_conditions): the same operators, limits, refusals
+  and judgment. It is checked in the run's view: the player view accepts
+  exactly what an alert rule may watch, the omniscient view any
+  observable. It is judged, in either view, on the player's read for an
+  observable of the player view (no data for a box or site the player
+  cannot reach), and on the omniscient read for any other." The `--view`
+  help and a comment in `internal/cli/author_run.go` (lines 121 and 145)
+  say the same as the atom: for chunk 12, which revises both.
+- **Reported to the owner, 2026-12-24.** Asked: the merge (and the push);
+  O108; the STABLE revisions added after the plan's approval; the drift's
+  wording. For review: D706, D711, the two readings of the spec.
+- **Wave 2 figures** (`agent-stats`, to the sync):
+
+- Time: 2026-12-24 17:03 → 2026-12-24 19:01 (1h58)
+- Agents: 14 · tool calls: 400 · model turns: 246
+- Tokens in: 32.7M (fresh 498, cache write 2.1M, cache read 30.6M) · out: 368k
+- Max context: 290k (senior-executor: Build chunk 4)
+- Cost: $20.57 at API list prices (checked 2026-12-21)
+- Ends: at its last tagged agent (not merged yet)
+
+#### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 2 | 100 | 12.5M | 114k | $7.24 | 35% | 290k |
+| architect | 3 | 72 | 3.1M | 49k | $3.91 | 19% | 189k |
+| spec-writer | 3 | 45 | 2.1M | 39k | $2.87 | 14% | 135k |
+| driver (top level) | 1 | 35 | 5.3M | 42k | $2.64 | 13% | 176k |
+| documentalist | 3 | 89 | 5.2M | 60k | $2.26 | 11% | 236k |
+| chunk-builder | 2 | 59 | 4.5M | 64k | $1.66 | 8% | 134k |
+
+#### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 1 | 54 | 7.9M | 79k | $4.56 | 22% | 290k |
+| 5 | 1 | 46 | 4.6M | 35k | $2.67 | 13% | 229k |
+| 6 | 1 | 27 | 1.8M | 25k | $0.68 | 3% | 103k |
+| 31 | 1 | 32 | 2.6M | 39k | $0.98 | 5% | 134k |
+| outside chunks |  |  |  |  | $11.68 | 57% |  |
+
+### For the driver of wave 3
+
+- **Order:** 7, 8, 9, κ=1. **G5 first:** chunk 7's list of figures' short
+  names, units and groups is shown to the owner with its capture, before
+  chunk 7 is built. After the wave: stop 1 (G8).
+- **At stop 1**, show the save's brief memory need (about 234 MB,
+  calculated, against the 200 MB limit on what a game keeps) and its 0.3 s
+  pause.
+- **Room left:** `sim/monitoring` has none at cut 2; at cut 3 its limit is
+  64 functions, 8 more, exactly chunk 7's plan. `tools/quality/shape` has
+  none. `session.Session` is at 57 methods: chunk 7 must make room.
+- **Open with the owner:** O108 (before chunk 12), O109 (chunk 20's author
+  part, G17), O103 (a screen reader at stop 2), the 34 DRAFT business atoms
+  of G4, and whatever of this wave's report is unanswered.
+- **G13:** v03 and v04 1.5 to 1.7 % slower than M0 here, cause not found.
+- **Branches kept:** `v0.6-c3-scratch`; M0's binary in
+  `arch_gm-wt/v0.6-m0/`. The chunk branches `v0.6-c31-*`, `v0.6-c4-gate`,
+  `v0.6-c5-figures`, `v0.6-c6-speed-holds` go with the wave's merge.
