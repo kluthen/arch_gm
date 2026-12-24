@@ -140,3 +140,9 @@ preflight found, each gate's results, what moved and why, the figures.
 - **Branch kept:** `v0.6-c3-scratch` (probe code, tip 7cb24149), never
   merged, to consult until its mechanisms are built. M0's binary, if
   still there: `arch_gm-wt/v0.6-m0/archgm`.
+
+## Wave 2 — chunks 31, 4, 5, 6 (cuts 0, 1, 2)
+
+- **2026-12-24, start.** Branch `v0.6-w2` from `main` at eda0ed2b; κ = 1,
+  in the order 31, 4, 5, 6. G4 (the master spec ingested) goes first, then
+  the wave preflight, chunk 31 included.
