@@ -131,7 +131,6 @@ type gamePackage struct {
 // read-only view, as the ownership check holds it, is a type called View or
 // ending in View in that package or under it, or one of views ("pkgdir
 // Type", the table's "view" records).
-// @spec-link [[specification_quality_shared_lists]]
 func MeasureGame(dir, name string, views []string) (*GameSize, error) {
 	p, err := loadGame(dir, name)
 	if err != nil {

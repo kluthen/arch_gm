@@ -43,7 +43,7 @@ quality`; *reviewed* ones are read at review.
 - **Size budget (checked, hard).** Every Go package and every folder of
   `web/` has a planned size in functions and lines,
   `tools/quality/package-sizes.txt`, one column a cut, and `sim.Game`
-  five planned figures of its own. `make quality` and `make
+  six planned figures of its own. `make quality` and `make
   quality-chunk` fail on a package or folder over its plan plus the
   margin (2 functions or 2 %, 60 lines or 3 %, the larger), one without
   a row, a row without one, or a `Game` figure over its plan (no

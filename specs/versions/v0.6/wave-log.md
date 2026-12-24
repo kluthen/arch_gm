@@ -107,3 +107,9 @@ preflight found, each gate's results, what moved and why, the figures.
     chunks 2 and 3, before wave 2.
   - **With the owner:** the baseline's 17 lines; MS §16 item 3's wording;
     the two contradictions of probes.md §2; spec O107; the merge.
+- **Sync** (documentalist, d4480b22): both Revisions applied, no drift.
+  The driver took back its three tags on tooling (tooling takes no link
+  tags) and corrected `CLAUDE.md`: `Game` has six planned figures, not
+  five. Tags older than the wave and still file-wide:
+  `internal/live/store.go:3`, `internal/sim/flow_layout.go:6`.
+- **Reported to the owner, 2026-12-24;** six rulings and the merge asked.

@@ -63,7 +63,6 @@ func sameGame(a, b GameSize) bool {
 }
 
 // Each planted fault moves its figure by one and no other (design §5.1).
-// @test-link [[specification_quality_shared_lists]]
 func TestEachWayOfGrowingTheGameIsCounted(t *testing.T) {
 	base := GameSize{OwnMethods: 1, Fields: 3, FieldsOpened: 3, ViewMethods: 1, Handed: 2, HolderMethods: 1}
 	if got := measureGame(t, nil); !sameGame(got, base) {
