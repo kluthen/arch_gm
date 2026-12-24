@@ -40,6 +40,16 @@ quality`; *reviewed* ones are read at review.
   (adding a line or raising a ceiling is the owner's decision), or the
   gate fails. `sim.Game` is at its ceilings: a new subsystem adds no
   field or method to it.
+- **Size budget (checked, hard).** Every Go package and every folder of
+  `web/` has a planned size in functions and lines,
+  `tools/quality/package-sizes.txt`, one column a cut, and `sim.Game`
+  five planned figures of its own. `make quality` and `make
+  quality-chunk` fail on a package or folder over its plan plus the
+  margin (2 functions or 2 %, 60 lines or 3 %, the larger), one without
+  a row, a row without one, or a `Game` figure over its plan (no
+  margin). It is outside the ratchet: neither the baseline nor
+  `QUALITY_ALLOW` reaches it. Lowering a figure is anyone's; raising one
+  or adding a row is the owner's decision. It holds for every version.
 - **Ownership (checked, in `make test-go`).** `tools/quality/ownership`,
   for the owners its table (`owners.txt`) marks split or done: no
   function touches an unexported field of another owner's type, and none
