@@ -229,3 +229,14 @@ preflight found, each gate's results, what moved and why, the figures.
     read.
   - Figures: 1 agents, 54 tool calls, 7.9M tokens in / 79k out, max context 290k, $4.56 at API prices
 - **Chunk 5 started** (senior-executor).
+- **Architect on chunk 4** (af404e4b, `design.md` §3.1, §3.4, §3.5):
+  chunk 4 stands, nothing to fix in this wave. A save's rule is checked as
+  the builder did; `History` opens to a cancelled figure in chunk 9;
+  `=nodata` fires on "stopped" alone (MS §9.3, D678), built in chunk 12
+  rather than 18. Sent to spec-writer (plan v10).
+  **For the owner in the wave's report:** two more STABLE atoms chunk 12
+  revises, `specification_alert_conditions` and
+  `specification_author_stop_conditions`; two readings of the spec: an
+  alert firing when its tool was cancelled stays firing until a new
+  tool's first reading, and the history of a sold figure never monitored
+  is refused, not empty.
