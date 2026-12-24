@@ -2409,3 +2409,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   is the graver news, and the offer keeps its notice and its badge. Closes
   O106. Now in: MS v0.6 §11; the
   [build plan](versions/v0.6/build-plan.md), G15 and chunk 20.
+- **D699 (2026-12-24): the player sessions no longer hold up v0.6's build;
+  amends D688 (the owner: "that won't happend soon sadly, and i wish we go
+  onward").** They are held whenever people are available, and what they
+  teach goes into the waves not yet built. Now in: the
+  [build plan](versions/v0.6/build-plan.md), G3;
+  [what to observe](versions/v0.6/player-sessions.md); MS v0.6 §18.

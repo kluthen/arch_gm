@@ -621,10 +621,10 @@ measured, and the condition for release.
 **Unanswered by the owner, outside this version:** a short explanation of
 a finished game before v1.0.
 
-**Before the build starts:** two or three people play today's game
+**Whenever people are available:** two or three play the game
 ([what to observe](player-sessions.md)). The owner finds them; the build
-plan does not wait. What they show may change words, prices or figures
-here.
+does not wait. What they show may change words, prices or figures here,
+for the parts not yet built.
 
 **Known simplifications:** an average weighs a quiet minute like a busy
 one; a call's failure is counted by each box that logs it; the check

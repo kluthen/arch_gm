@@ -17,7 +17,7 @@ Nothing is built, and nothing may start yet: see Next.
 | [master-spec.md](master-spec.md) | What v0.6 builds and how done is judged; its section 17 lists the calls to review |
 | [build-plan.md](build-plan.md) | How v0.6 is built: chunks, waves, gates. Approved |
 | [design.md](design.md), [map.md](map.md) | The architect's structural design, approved, and the code as it was found |
-| [player-sessions.md](player-sessions.md) | What to observe when two or three people play, before the build |
+| [player-sessions.md](player-sessions.md) | What to observe when two or three people play, whenever they are available |
 | [pre-spec-review/](pre-spec-review/) | What had been written for v0.6, checked against `main` at 4ee5aff7: [product](pre-spec-review/spec.md) (S1–S28), [structure](pre-spec-review/architecture.md) (A1–A19), [design](pre-spec-review/ux.md) (U1–U18). Dated reviews: where they differ from the rulings, the rulings win |
 
 ## Ruled
@@ -82,7 +82,10 @@ In plain words, with what else was possible: the
 1. The owner is asked to merge `v0.6-prep` into `main` (G2).
 2. documentalist brings the declared intent in line with the master spec
    (G4).
-3. **Before the build starts:** two or three people play first-server and
-   coworking-space ([player-sessions.md](player-sessions.md)). Finding
-   them is the owner's (D688). They play on `main` or the online v0.5, not
-   on `v0.6-prep`. Not done yet (G3).
+3. Once G2 is met, wave 1 starts.
+
+**Whenever people are available,** holding up nothing (D699): two or three
+play first-server and coworking-space
+([player-sessions.md](player-sessions.md) says on which build). Finding
+them is the owner's (D688). What they teach goes into the waves not yet
+built. Not held yet (G3).

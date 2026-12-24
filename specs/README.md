@@ -27,9 +27,9 @@ its scope and main rules (D661–D671) and approved its
 its [master spec](versions/v0.6/master-spec.md) and the UI specimens are
 approved (D689–D691), and so is its
 [build plan](versions/v0.6/build-plan.md) (D692–D697, 2026-12-24); the
-build itself waits for two or three people to play (D688) and for the
-merge of `v0.6-prep` into `main`
-([its page](versions/v0.6/README.md)). The board meeting,
+build itself waits for the merge of `v0.6-prep` into `main`, and no longer
+for people to play (D699; [its page](versions/v0.6/README.md)). The board
+meeting,
 with the capacity estimate, is v1.x's (D671).
 
 After it: v0.6.1 the tick cost, v0.7.1 moving boxes during a game, v0.7.2

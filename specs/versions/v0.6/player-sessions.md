@@ -1,15 +1,20 @@
-# Two or three people play, before v0.6 is built
+# Two or three people play, whenever they are available
 
 No person's game is on record, only the playtester agent's. v0.6 is about what a
 player fails to see, so what real players miss today is worth knowing
-first. The owner finds the players; the build plan does not wait for them.
+early. The owner finds the players. v0.6's build does not wait for them:
+what they teach goes into the waves not yet built (D688, D699). No session
+has been held yet.
 
 **Who.** Two or three people who did not work on the game, ideally
 computing students: the Learner of the [personas](../../personas.md).
 
-**Where.** On `main` or the online v0.5, never on the branch `v0.6-prep`.
-The game's screens use `ui_ux/ui_common.css`, which that branch already
-changes for v0.6: a gap in a gauge is marked "■" there instead of "⊘".
+**Where.** On the online v0.5, or on `main` until `v0.6-prep` is merged
+into it; never on that branch. The game's screens use
+`ui_ux/ui_common.css`, which it already changes for v0.6: a gap in a gauge
+is marked "■" there instead of "⊘". Once v0.6 has a build the owner can
+play (stop 2 of the [build plan](build-plan.md), after wave 5), later
+sessions may use that build instead. Note which one was played.
 
 **What.** In the browser, from the start to the end of the game:
 
@@ -50,5 +55,5 @@ student" is enough.
 
 **What it may change.** Which figures v0.6 sells and how they are named;
 the words for a missing figure; the starting prices; the need for an
-explanation at the game's end. Findings go to spec-writer and ux-writer
-before the part they touch is built.
+explanation at the game's end. Findings go to spec-writer and ux-writer,
+who bring them into the waves not yet built.

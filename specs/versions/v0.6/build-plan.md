@@ -1,8 +1,8 @@
 # v0.6 — Build plan
 
 Status: **approved by the owner** (2026-12-24, spec D692); nothing may
-start yet (G2, G3). v5 (2026-12-24): the owner's rulings D693–D697
-written in, the top bar's fold added to chunk 20. From the approved
+start before `v0.6-prep` is merged (G2). v6 (2026-12-24): the player
+sessions no longer block (G3, spec D699). From the approved
 [master spec](master-spec.md) (MS; spec D689) and the approved
 [design](design.md) (spec D673, D675, D687).
 
@@ -13,8 +13,9 @@ plan is corrected.
 
 ## Read first
 
-- **Nothing starts before people have played** (G3, spec D688): not the
-  size check either.
+- **The player sessions block nothing** (G3, spec D699). When one is held,
+  what it teaches goes into the waves not yet built, as a revision of this
+  plan.
 - **The size check is the first code** (chunk 1; spec D675, D687). From
   then on every chunk keeps to the planned sizes of
   [design §5.1](design.md#51-the-size-budget). `sim.Game` has no margin.
@@ -55,7 +56,7 @@ plan is corrected.
 |---|---|---|---|---|
 | G1 | Structural design, master spec, UI specimens approved | owner | every chunk | done (2026-12-23, spec D673, D689) |
 | G2 | This plan approved, after the architect's review, and `v0.6-prep` merged into `main` | owner | every chunk | half met: approved (2026-12-24, spec D692); not merged, to be asked separately |
-| G3 | **Two or three people have played** first-server and coworking-space ([player-sessions.md](player-sessions.md); spec D688). Their notes go to spec-writer and ux-writer, who change the spec, the design and this plan where needed | owner, who finds the players | every chunk | open: has not happened. Played on `main` or the online v0.5, never on `v0.6-prep` |
+| G3 | Two or three people play first-server and coworking-space, whenever they are available ([player-sessions.md](player-sessions.md); spec D688, D699). Their notes go to spec-writer and ux-writer, who change the spec, the design and this plan for the waves not yet built | owner, who finds the players | nothing | not held yet. Played on `main` or the online v0.5; from stop 2 (G9), v0.6's own build may be used instead |
 | G4 | The master spec ingested as declared intent: the new business atoms written, the changes to STABLE ones named | documentalist | chunk 4 and all after it | open |
 | G5 | The names other programs will read; chunk 7's list of figures' short names, units and groups, shown with its capture before it is built | owner | chunks 7, 13, 18, 20 | open for the list alone; the names accepted (2026-12-24, spec D694) |
 | G6 | The design brought in line with D690, D691 and G5, its "(proposed)" marks for v0.6 gone. For chunk 20 alone: the width from which the top bar unfolds, settled (below 1920 px it folds by ux D560 and screens/game, from 1440 px it unfolds by `ui_common.css` 4.18, today's game and the approved specimens), and D697's order in flows/control-speed. The design is frozen at the release, as v0.5's was | ux-writer | chunk 14 and every later screen; the two points for chunk 20, that chunk alone | open: D690, D691, the marks, the names of spec D694 done (ux D571–D573), and ux Q98 closed, its wording gone (ux D575); G5's list and chunk 20's two points to come |
@@ -74,7 +75,7 @@ plan is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3 | G2, G3, G14 | planned |
+| 1 | 1, 2, 3 | G2, G14 | planned |
 | 2 | 4, 5, 6 | wave 1, G4 | planned |
 | 3 | 7, 8, 9 | wave 2, G5 | planned; then G8 |
 | 4 | 10, 11, 12 | G8 | planned |
@@ -175,7 +176,7 @@ The specimens could show none of H1 to H3: they are still drawings.
 Status: planned
 Wave: 1
 Owner: builder
-Depends on: G2, G3, G14
+Depends on: G2, G14
 Architecture capture: none
 Architecture doc: §8
 
