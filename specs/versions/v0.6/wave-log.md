@@ -287,3 +287,11 @@ preflight found, each gate's results, what moved and why, the figures.
     It comes and goes between builds (chunk 5, with the gate in it, is
     under M0 on v03): no single chunk's lasting cost shown, and none ruled
     out. G13 decides on an idle machine.
+  - **Architect: ON COURSE** (8acb0345). Dependencies point down, no
+    cycle, the gate is the player's only read. Chunk 31's remaining ways
+    round are left open on purpose (design §5.1). `=nodata` on a figure
+    only an event watches never holds and is refused at the start of a
+    `run until`: an extension of MS §14, for the owner's review. Plan
+    lines for M3, 7, 11, 12, 13, 18, 20 sent to spec-writer (v11).
+  - **For the owner, before chunk 12:** `sim/monitoring` will likely pass
+    its planned size; proposed +4 functions and +60 lines from cut 5 on.
