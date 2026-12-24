@@ -71,3 +71,10 @@ preflight found, each gate's results, what moved and why, the figures.
     variable; the figure test trusts each observable's own grant.
   - Figures: 1 agents, 58 tool calls, 5.3M tokens in / 40k out, max context 179k, $1.35 at API prices
 - **Chunk 3 started** (senior-executor).
+- **Architect on chunk 2's findings:** chunk 2 stands. Corrections due in
+  chunks 4, 9, 12 and 27 and in design §3.1, §3.8, §9, before wave 2; two
+  gaps found on the way: no chunk lets a rule name a sold figure
+  (`box.app.requests` has two dots), and a bought hardware sensor would
+  have no figures. They go to spec-writer with chunk 3's results. MS §16
+  item 3 is an acceptance item the owner approved: its new wording is
+  asked of them.
