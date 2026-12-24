@@ -371,6 +371,10 @@ preflight found, each gate's results, what moved and why, the figures.
 | 31 | 1 | 32 | 2.6M | 39k | $0.98 | 5% | 134k |
 | outside chunks |  |  |  |  | $11.68 | 57% |  |
 
+- **The owner agreed to the merge and the push, 2026-12-24.** The other
+  questions of the report (O108, O109, the STABLE revisions, the drift's
+  wording, the reviews) are not answered yet: ask again before wave 3.
+
 ### For the driver of wave 3
 
 - **Order:** 7, 8, 9, κ=1. **G5 first:** chunk 7's list of figures' short
