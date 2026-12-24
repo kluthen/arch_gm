@@ -1,0 +1,95 @@
+# The size budget (specs/versions/v0.6/design.md §5.1): the planned size of
+# sim.Game, of every Go package and of every folder of web/, one column a cut.
+# make quality and make quality-chunk check every row
+# (tools/quality/report.mjs, "sizes") and fail on a package or folder past its
+# plan plus the margin (2 functions or 2 %, 60 lines or 3 %, the larger),
+# one without a row, a row without one, or a figure of sim.Game past its plan
+# (no margin). A shared list.
+#
+# Lowering a figure: anyone. Moving a "current" line, forward only: the first
+# chunk of that cut that changes that side, Go (and sim.Game) or web/.
+# Raising a figure or adding a row: the owner's decision, named at the wave
+# gate.
+#
+# Cells: a figure, "." unchanged from the column before, "-" none yet.
+# A package's is functions/lines: methods and free functions, and every line
+# of its files, tests and generated files out. A folder's counts its own
+# files, not its subfolders': every named function and computed value, and
+# every line. "." is web/'s top-level files; a package under internal/ is
+# named without it.
+
+current go 0
+current web 0
+
+[game]
+cut                0         1         2         3         4         5         6         7         8         9         10
+own_methods        58        .         56        .         .         .         .         .         .         .         .
+fields             25        .         .         .         .         .         .         .         .         .         .
+fields_opened      31        .         32        .         .         33        .         .         .         .         .
+view_methods       196       197       198       200       .         207       209       .         .         210       .
+handed_the_game    73        .         .         .         .         75        .         .         .         .         .
+holder_methods     43        .         .         .         .         44        .         .         .         .         .
+
+[go]
+cut                          0         1         2         3         4         5         6         7         8         9         10
+sim                          290/6691  296/6790  292/6750  297/6850  .         306/7050  308/7100  311/7160  313/7220  317/7300  318/7320
+sim/monitoring               47/773    52/860    54/890    62/1060   .         .         78/1350   .         .         82/1420   .
+sim/figures                  -         -         8/140     .         .         22/330    .         24/360    .         .         .
+sim/tools                    -         -         -         -         -         38/560    .         50/740    .         .         53/790
+sim/traffic                  55/922    .         57/970    .         .         58/990    .         .         .         .         .
+sim/boxes                    61/491    .         61/500    63/530    .         .         .         .         .         .         .
+sim/books                    32/380    .         .         .         .         35/430    .         .         .         .         .
+sim/durability               523/7681  .         .         .         .         .         525/7720  .         534/7930  .         .
+sim/site                     373/4964  .         .         .         .         .         .         .         .         375/5000  379/5080
+flow                         31/922    .         .         .         .         32/940    .         .         .         .         .
+registry                     95/3452   .         .         .         .         101/3600  .         103/3650  .         .         .
+scenario                     261/6995  .         .         .         .         273/7300  .         277/7390  .         .         .
+content                      315/5163  .         .         .         .         323/5330  324/5350  330/5500  .         .         332/5540
+session                      98/1864   .         .         100/1900  112/2080  118/2180  119/2200  .         .         120/2230  .
+live                         82/1865   .         81/1860   .         .         .         84/1910   .         .         .         .
+view                         70/2778   .         .         74/2880   .         82/3080   83/3110   .         88/3230   .         .
+stream                       54/1535   .         .         57/1610   .         58/1630   .         .         .         60/1670   .
+httpapi                      84/2956   .         .         85/2990   .         88/3090   89/3110   .         .         .         .
+client                       33/407    .         .         .         .         34/425    .         .         .         .         .
+cli                          157/4412  .         .         .         .         160/4490  161/4510  .         .         .         .
+validate                     101/3572  .         .         .         .         107/3760  .         108/3790  .         .         .
+avail                        20/688    .         .         .         .         24/840    .         26/890    .         .         27/910
+save                         30/804    .         .         .         34/860    .         .         .         .         .         .
+cmd/archgm                   1/15      .         .         .         .         .         .         .         .         .         .
+calendar                     3/48      .         .         .         .         .         .         .         .         .         .
+customers                    73/1246   .         .         .         .         .         .         .         .         .         .
+detmath                      6/246     .         .         .         .         .         .         .         .         .         .
+hardware                     21/731    .         .         .         .         .         .         .         .         .         .
+jsonschema                   16/315    .         .         .         .         .         .         .         .         .         .
+ledger                       70/1298   .         .         .         .         .         .         .         .         .         .
+money                        8/189     .         .         .         .         .         .         .         .         .         .
+rng                          8/108     .         .         .         .         .         .         .         .         .         .
+sim/boxlife                  43/534    .         .         .         .         .         .         .         .         .         .
+sim/clock                    8/86      .         .         .         .         .         .         .         .         .         .
+sim/codec                    22/171    .         .         .         .         .         .         .         .         .         .
+sim/disks                    42/475    .         .         .         .         .         .         .         .         .         .
+sim/market                   492/5142  .         .         .         .         .         .         .         .         .         .
+sim/notice                   5/83      .         .         .         .         .         .         .         .         .         .
+sim/workloads                27/375    .         .         .         .         .         .         .         .         .         .
+version                      0/11      .         .         .         .         .         .         .         .         .         .
+webui                        5/131     .         .         .         .         .         .         .         .         .         .
+tools/playtest               34/1141   .         .         .         .         .         .         .         .         .         .
+tools/quality/ownership      54/1213   .         .         .         .         .         .         .         .         .         .
+tools/quality/shape          33/799    .         .         .         .         .         .         .         .         .         .
+
+[web]
+cut                          0         1         2         3         4         5         6         7         8         9         10
+src                          356/7599  .         .         362/7700  .         372/8050  380/8250  382/8330  384/8420  385/8440  385/8460
+src/api                      49/543    .         .         50/560    .         53/610    54/620    .         .         .         .
+src/chart                    5/175     .         .         .         .         8/240     .         .         .         .         .
+src/components               425/7761  .         .         .         .         433/7920  441/8080  .         .         .         .
+src/components/map           260/4987  .         .         .         .         268/5110  270/5140  .         .         .         .
+src/components/observability -         -         -         -         -         110/2500  165/3500  180/3800  205/4250  208/4310  211/4380
+src/components/rail          331/5450  .         .         .         .         .         294/4830  .         .         .         .
+src/components/rail/box      81/1516   .         .         .         .         93/1720   .         .         .         .         .
+src/durability               77/1238   .         .         .         .         .         .         .         81/1310   .         .
+src/observability            -         -         -         -         -         30/420    36/500    40/560    .         .         .
+src/stores                   74/1197   .         .         75/1215   .         79/1290   81/1320   .         .         .         .
+src/views                    77/1976   .         .         .         .         79/2010   .         .         .         .         .
+scripts                      3/93      .         .         .         .         .         .         .         .         .         .
+.                            11/302    .         .         .         .         .         .         .         .         .         .
