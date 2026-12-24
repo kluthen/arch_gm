@@ -368,7 +368,8 @@ Architecture doc: §3.7
 
 ### Chunk 5 — Cut 2: who adds up the minute
 
-Status: in progress
+Status: merged (w2, 11d28702)
+Record: cc73ef51. `flow_layout.go` and `views_test.go` needed no change.
 Wave: 2
 Owner: senior (the order of the minute's sums is in every saved state)
 Depends on: chunk 3
@@ -408,7 +409,7 @@ Architecture doc: §2, §3.1, §3.6, §4
 
 ### Chunk 6 — Cut 2: the engine says what holds the speed
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: builder
 Depends on: chunk 4, chunk 5

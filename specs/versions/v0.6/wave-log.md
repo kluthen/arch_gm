@@ -247,3 +247,19 @@ preflight found, each gate's results, what moved and why, the figures.
     `run until <sold figure>=nodata`, when only an event's condition
     watches the figure: the omniscient read never answers "stopped", so
     the run would never stop.
+- **Chunk 5 merged** (11d28702; cc73ef51, senior-executor). Every Done
+  when met; `Game` at 56 methods; goldens and reports identical; no
+  package it touched over plan. `sim/traffic` 57 functions, 58 planned at
+  cut 5: chunks 11 and 12 have three between them, margin included.
+  - **M1, to look into at the gate:** first-server 351.5–360.7 ns a tick on
+    M0, 366.2–374.4 on the wave branch before chunk 5, 359.4–365.6 after.
+    About 2 % slower, from chunk 4 it seems (the only engine change
+    before); cause not looked for. api-gateway unchanged.
+  - For the sync: `entity_flow_minute_integrals` names `tick.go`, now
+    `sim/figures/figures.go`. For the gate: `Game`'s ceiling in
+    `type-exceptions.txt` can fall from 58 to 56, with
+    `docs/adding-a-subsystem.md` line 81.
+  - For chunk 12: test a cut-off host that has a tool on it; until then no
+    test tells `Resident` from the base size.
+  - Figures: 1 agents, 46 tool calls, 4.6M tokens in / 35k out, max context 229k, $2.67 at API prices
+- **Chunk 6 started** (chunk-builder).
