@@ -6,9 +6,9 @@ import "github.com/kluthen/arch_gm/internal/sim/codec"
 // each as its id, its condition as set and its alert's state.
 // @spec-link [[specification_state_encoding]]
 func (m *Monitoring) Encode(e *codec.Encoder) {
-	e.Int(int64(len(m.rules)))
-	for i := range m.rules {
-		r := &m.rules[i]
+	e.Int(int64(len(m.list)))
+	for i := range m.list {
+		r := &m.list[i]
 		e.String(r.id)
 		e.String(r.cond.Text)
 		e.Byte(uint8(r.state))
@@ -34,7 +34,7 @@ func (m *Monitoring) Decode(d *codec.Decoder) {
 			d.Fail("alert rule %q set twice", id)
 			break
 		}
-		m.rules = append(m.rules, alertRule{id: id, cond: Condition{Text: text, Observable: -1}, state: st})
+		m.list = append(m.list, alertRule{id: id, cond: Condition{Text: text, Observable: -1}, state: st})
 	}
 }
 
@@ -47,8 +47,8 @@ func (m *Monitoring) Decode(d *codec.Decoder) {
 // @spec-link [[specification_state_encoding]]
 // @spec-link [[specification_sim_figure_access]]
 func (m *Monitoring) CheckRules(d *codec.Decoder) {
-	for i := range m.rules {
-		r := &m.rules[i]
+	for i := range m.list {
+		r := &m.list[i]
 		cond, err := m.check(r.cond.Text, playerScope, m.watchable)
 		if err != nil {
 			d.Fail("alert rule %q: %v", r.id, err)

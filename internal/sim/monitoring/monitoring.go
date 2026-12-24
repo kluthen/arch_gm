@@ -32,8 +32,8 @@ type observable struct {
 	access Access
 }
 
-// Monitoring is the observables and their lookup, the alert rules and their
-// outbox.
+// Monitoring is the observables and their lookup, and the alert rules
+// (rules).
 // @spec-link [[module_alert_engine]]
 type Monitoring struct {
 	observables []observable
@@ -43,8 +43,7 @@ type Monitoring struct {
 	flowRan   bool // a tick has run since the game was built
 	minuteRan bool // a minute has ended since the game was built
 
-	rules  []alertRule // in the order they were set
-	outbox []AlertChange
+	rules
 
 	// active tells whether segment i is active, handed once and never encoded.
 	active func(seg int) bool

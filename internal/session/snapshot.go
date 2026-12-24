@@ -36,7 +36,7 @@ func (s *Session) Snapshot() (*save.Snapshot, error) {
 	if len(s.checkpoints) == 0 || s.checkpoints[len(s.checkpoints)-1].Tick != t {
 		return nil, fmt.Errorf("session: a snapshot is taken at a daily checkpoint; tick %d is not the last one", t)
 	}
-	before := s.actionsBefore(t)
+	before := stampedBefore(s.actions, t)
 	var p pbuf
 	p.bytes(s.g.Encode())
 	p.bytes(s.g.EncodeOutputs())
@@ -50,11 +50,6 @@ func (s *Session) Snapshot() (*save.Snapshot, error) {
 // FromSnapshot reports whether Load restored the session from its
 // snapshot rather than replaying the save in full.
 func (s *Session) FromSnapshot() bool { return s.fromSnapshot }
-
-// actionsBefore are the logged actions stamped before tick t.
-func (s *Session) actionsBefore(t int64) []save.Action {
-	return stampedBefore(s.actions, t)
-}
 
 // stampedBefore are the actions, in tick order, stamped before tick t.
 func stampedBefore(actions []save.Action, t int64) []save.Action {

@@ -1,19 +1,26 @@
 package monitoring
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
 // fake is a source whose one figure the test sets.
-type fake struct{ v Value }
+type fake struct {
+	v    Value
+	gone bool // the figure is no longer monitored
+}
 
 // @test-link [[specification_sim_monitoring_source]]
 func (f *fake) Read(Ref, int64) Value { return f.v }
 
-// Answer lets the figure arrive whenever it has a value.
+// Answer lets the figure arrive whenever it has a value, unless it is gone.
 func (f *fake) Answer(Ref, int64) Answer {
+	if f.gone {
+		return NotMonitored
+	}
 	if f.v.Data {
 		return Arriving
 	}
@@ -30,7 +37,7 @@ func newMonitoring(src *fake) *Monitoring {
 
 // @test-link [[module_alert_engine]]
 func TestRuleFiresAndResolves(t *testing.T) {
-	f := &fake{Value{Data: true, Int: 3}}
+	f := &fake{v: Value{Data: true, Int: 3}}
 	m := newMonitoring(f)
 	c, err := m.CheckPlayer("load>5", 0)
 	if err != nil {
@@ -60,6 +67,43 @@ func TestRuleFiresAndResolves(t *testing.T) {
 	}
 	if len(m.TakeChanges()) != 0 {
 		t.Error("the outbox was not emptied")
+	}
+}
+
+// The firing, unacknowledged alerts' rules hold the speed, in the order they
+// were set, whether or not their figure is still monitored.
+//
+// @test-link [[specification_sim_speed_holds_read]]
+// @test-link [[rule_firing_alert_drops_speed_to_x1]]
+func TestSpeedHolds(t *testing.T) {
+	f := &fake{v: Value{Data: true, Int: 9}}
+	m := newMonitoring(f)
+	view := ViewOf(m)
+	for _, r := range [][2]string{{"z", "load>5"}, {"quiet", "load>50"}, {"acked", "load>1"}, {"a", "load>2"}} {
+		c, err := m.CheckPlayer(r[1], 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.Apply(AlertAction{Kind: AlertSet, Rule: r[0]}, c, 0)
+	}
+	if got := view.SpeedHolds(); len(got) != 0 {
+		t.Fatalf("before any judgement: %v", got)
+	}
+	m.Evaluate(59, true)
+	m.Apply(AlertAction{Kind: AlertAck, Rule: "acked"}, Condition{}, 59)
+	want := []string{"z", "a"}
+	if got := view.SpeedHolds(); !slices.Equal(got, want) {
+		t.Fatalf("SpeedHolds = %v, want %v", got, want)
+	}
+	f.gone, f.v.Int = true, 0
+	m.Evaluate(119, true)
+	if got := view.SpeedHolds(); !slices.Equal(got, want) {
+		t.Fatalf("figure not monitored: SpeedHolds = %v, want %v", got, want)
+	}
+	f.gone = false
+	m.Evaluate(179, true)
+	if got := view.SpeedHolds(); len(got) != 0 {
+		t.Fatalf("resolved: SpeedHolds = %v", got)
 	}
 }
 
