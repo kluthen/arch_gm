@@ -1870,7 +1870,8 @@ autonomous work), for the owner's end review with v0.4's specimens.
   D691), changing the default pins leaves customised boxes alone and
   "Apply to all boxes" replaces theirs (spec D690): D552 and D550 stand,
   as do the calls marked delegated from D547 on. The set is frozen in
-  `versions/v0.6/` at the release, since people play first (spec D688).
+  `versions/v0.6/` at the release (corrected by D577: the reason given
+  here, that people play first, no longer holds).
   Now in: [screens/game](screens/game/handoff.md#map) (Gauges); [screens/observability](screens/observability/handoff.md#pins).
 
 - **D572 (2026-12-23): `ux-critic`'s seventh pass applied** (DRIFT, five
@@ -1905,3 +1906,9 @@ autonomous work), for the owner's end review with v0.4's specimens.
   "(proposed)" in D573, are removed. The form shows no balance and no
   warning, because the hardware order form shows none.
   Now in: [screens/monitoring](screens/monitoring/handoff.md#components-and-content) (Too little cash).
+
+- **D577 (2026-12-24): one tick, one reason; the player sessions no longer
+  come first** (the owner, spec D697 and spec D699). The speed's reason is
+  the first of critical alert, data loss, offer. The build does not wait
+  for the sessions, which corrects D571; the freeze stays at the release.
+  Now in: [flows/control-speed](flows/control-speed/handoff.md#drop-to-x1) (A data loss); [screens/game](screens/game/handoff.md#stream-to-screen) (Speed message).

@@ -1584,7 +1584,8 @@ are applied (`flows/connection`, Connecting).
   `data_loss` included: an offer opened, or a data loss was reported, and
   the speed dropped to x1, once, with nothing
   holding it. When a critical alert fires on that same tick, the
-  reason is `alert`, never either of them. A status of `stopped` while
+  reason is `alert`, never either of them; when a data loss and an offer
+  fall on one tick, it is `data_loss`. A status of `stopped` while
   this tab plays: Game left; while watching: Waiting for its player.
 - **Action message.** The box's progress row starts from the message's
   action in progress (`kind`, `started_tick`, `done_tick`, and `size`
