@@ -1159,5 +1159,7 @@ A third shared list, `tools/quality/package-sizes.txt`, holds the planned
 size of `sim.Game`, of every Go package and of every folder of `web/`;
 `make quality` and `make quality-chunk` fail when one is outgrown
 ([quality.md](../docs/quality.md), "The size budget"). `shape` and ESLint
-measure, `tools/quality/report.mjs` compares; `shape` reads the views
+measure, `tools/quality/sizes.mjs` compares and prints what the plan
+changed since `main` (`report.mjs`, the ratchet, shares only `files.mjs`
+with it); `shape` reads the views
 `Game` may embed from the ownership table.

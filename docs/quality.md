@@ -43,8 +43,8 @@ package the chunk didn't change, or the UI's total, shows only there.
 | golangci-lint | v2.15.0 | issues by linter: errcheck, govet, ineffassign, staticcheck, unused, dupl; gocyclo's functions over complexity 15 | `.golangci.yml` |
 | deadcode | golang.org/x/tools v0.53.0 | Go functions unreachable from any `main` or test | `-test` |
 | go test -cover | the toolchain's (go.mod) | coverage per package and in total, read from one merged profile (the engine's packages, `internal/sim` and under, counted by every test of the run through `-coverpkg=./internal/sim/...`, so moving code into a sub-package keeps its figure; any other package by its own tests); tests passed and failed | none |
-| shape (`tools/quality/shape`, stdlib `go/ast` and `go/types`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines; per type, methods and fields; and for the size budget, each package's functions and lines and `sim.Game`'s figures | limits in its source; the per-type exceptions in `tools/quality/type-exceptions.txt`; the planned sizes in `tools/quality/package-sizes.txt` |
-| ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15; the UI's size limits (`max-lines-per-function`, `max-depth`, `max-lines` over `src/`); and for the size budget, each code file's functions and lines and `src/`'s imports from `tests/` (`size/measure`, the config's own rule) | `web/eslint.quality.config.js` |
+| shape (`tools/quality/shape`, stdlib `go/ast` and `go/types`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines; per type, methods and fields; and for the size budget, each package's functions and lines and `sim.Game`'s figures; it fails on an import of a package under a `testdata/` folder | limits in its source; the per-type exceptions in `tools/quality/type-exceptions.txt`; the planned sizes in `tools/quality/package-sizes.txt` |
+| ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15; the UI's size limits (`max-lines-per-function`, `max-depth`, `max-lines` over `src/`); and for the size budget, each code file's functions and lines, `src/`'s imports from `tests/` and every relative import that leaves `web/` (`size/measure`, the config's own rule) | `web/eslint.quality.config.js` |
 | knip | 6.50.0 | unused files, exports, types and dependencies in `web/` | `web/knip.json` |
 | vitest + @vitest/coverage-v8 | 5.1.2 | the UI's unit-test coverage over `web/src` (lines, statements, branches, functions) | flags in `tools/quality/quality.sh` |
 | jscpd | 5.4.3 | duplication % and clones over the Go and the UI's non-test code | flags in `tools/quality/quality.sh` |
@@ -68,6 +68,9 @@ baseline move (below).
 - Dead code counts tests as users, on both sides (`deadcode -test`, knip
   with the tests in its project): an export kept for its unit test is not
   dead.
+- ESLint's quality config turns off `vue/comment-directive`: an HTML
+  comment's `eslint-disable` is ignored there, as it would drop reports
+  with no trace. A script comment's still holds, `size/measure` apart.
 - ESLint's quality config turns off the Vue layout rules of
   `flat/recommended` (Prettier owns the layout), the list
   eslint-config-prettier turns off.
@@ -133,8 +136,9 @@ of it. A call through an interface or a function value, a call into
 another package (`slices.Clip` and `slices.Grow` excepted) and a value
 stored into an element or field of a local are not followed.
 
-`tools/quality/report.test.mjs` tests the ratchet and the size budget on
-fixtures (`make test-web`).
+`tools/quality/report.test.mjs` tests the ratchet and
+`tools/quality/sizes.test.mjs` the size budget on fixtures
+(`make test-web`).
 
 ## The size budget
 
@@ -144,7 +148,7 @@ cut of the version's build, and `make quality` fails when one outgrows it
 `tools/quality/package-sizes.txt`: one table for `sim.Game`, one for the
 Go packages, one for the folders of `web/`, one column a cut, and two
 lines naming the current cut, one for Go and `Game`, one for `web/`.
-`node tools/quality/report.mjs sizes` compares it with what shape and
+`node tools/quality/sizes.mjs` compares it with what shape and
 ESLint measured, over every row, in `make quality`,
 `quality-baseline` and `quality-chunk` alike, and prints the table:
 figure, plan, difference, largest type or file, `sim.Game` first, those
@@ -161,13 +165,25 @@ over plan at the top. No baseline holds these figures and
   one); the methods it gets by embedding its read-only views (a type
   called View or ending in View, or one a `view` record of the ownership
   table names); the functions and literals that take the whole game; the
-  methods on the other types that hold it. A method got by embedding
-  anything else fails.
+  methods on the other types that hold it, themselves or through structs,
+  pointers, slices, arrays, channels and maps (a function handed it
+  through `...*Game` counts too). A method got by embedding anything else
+  fails.
 - **Margin**: 2 functions or 2 %, and 60 lines or 3 %, the larger.
 - **Also failing**: a package or folder without a row, a row without one,
   a committed Go file outside `cmd`, `internal` and `tools`, a committed
   code file under `web/` (tests apart) that ESLint did not measure,
   whatever its extension, and an import from `tests/` in `web/src`.
+- **Ways round, failing too** (spec D701): a non-test Go file that imports
+  a path holding a `testdata` folder (`shape`); a committed Go file marked
+  `Code generated` that `GENERATED_GO` in `sizes.mjs` does not list (it
+  lists none); a relative import that leaves `web/`, from any measured
+  file, a `.vue` script block's `src` included; and a `size/measure` report
+  an ESLint comment suppressed.
+- **The plan's changes** are printed against the merge base with `main`:
+  each figure raised, row added or removed and "current" line moved, or
+  that there is none. They never fail the gate, which cannot know who
+  approved; without a `main` it says it cannot compare.
 - **Not covered**: code that reaches `Game` through an interface or a
   stored function, the texts of `web/src/glossary.json` and
   `web/src/styles.css`.

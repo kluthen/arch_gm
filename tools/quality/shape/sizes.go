@@ -2,7 +2,7 @@ package main
 
 // The size budget's measures (specs/versions/v0.6/design.md §5.1): each Go
 // package's functions and lines, and the figures of sim.Game. shape only
-// measures them; tools/quality/report.mjs holds them to
+// measures them; tools/quality/sizes.mjs holds them to
 // tools/quality/package-sizes.txt.
 
 import (
@@ -244,7 +244,13 @@ func (p *gamePackage) handed() int {
 			default:
 				return true
 			}
-			if slices.ContainsFunc(sig.Params.List, func(a *ast.Field) bool { return p.isGame(p.info.Types[a.Type].Type) }) {
+			if slices.ContainsFunc(sig.Params.List, func(a *ast.Field) bool {
+				t := a.Type
+				if v, ok := t.(*ast.Ellipsis); ok {
+					t = v.Elt
+				}
+				return p.isGame(p.info.Types[t].Type)
+			}) {
 				n++
 			}
 			return true
@@ -253,8 +259,33 @@ func (p *gamePackage) handed() int {
 	return n
 }
 
-// holderMethods counts the methods of the package's other types that have the
-// game in a field, or are declared over its struct.
+// holds tells whether a value of t has the game in it: the game itself, or
+// through pointers, structs, slices, arrays, channels and maps.
+func (p *gamePackage) holds(t types.Type, seen map[types.Type]bool) bool {
+	if p.isGame(t) {
+		return true
+	}
+	if seen[t] {
+		return false
+	}
+	seen[t] = true
+	switch u := t.Underlying().(type) {
+	case *types.Struct:
+		for i := range u.NumFields() {
+			if p.holds(u.Field(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Map:
+		return p.holds(u.Key(), seen) || p.holds(u.Elem(), seen)
+	case interface{ Elem() types.Type }:
+		return p.holds(u.Elem(), seen)
+	}
+	return false
+}
+
+// holderMethods counts the methods of the package's other types that hold the
+// game, or are declared over its struct.
 func (p *gamePackage) holderMethods() int {
 	n := 0
 	for _, name := range p.pkg.Scope().Names() {
@@ -266,15 +297,7 @@ func (p *gamePackage) holderMethods() int {
 		if !ok || named == p.game {
 			continue
 		}
-		st, ok := named.Underlying().(*types.Struct)
-		if !ok {
-			continue
-		}
-		holds := st == p.game.Underlying()
-		for i := range st.NumFields() {
-			holds = holds || p.isGame(st.Field(i).Type())
-		}
-		if holds {
+		if u := named.Underlying(); u == p.game.Underlying() || p.holds(u, map[types.Type]bool{}) {
 			n += named.NumMethods()
 		}
 	}
