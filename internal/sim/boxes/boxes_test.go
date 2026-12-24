@@ -45,6 +45,7 @@ func TestSetStateBumpsTheGenerationAndAForceDoesNot(t *testing.T) {
 }
 
 // @test-link [[specification_sim_boxes_api]]
+// @test-link [[entity_flow_minute_integrals]]
 func TestAddTickAddsAnUpTickToTheBoxAlone(t *testing.T) {
 	f := &Fleet{boxes: []box{{id: "a"}, {id: "b"}}}
 	f.make(2)

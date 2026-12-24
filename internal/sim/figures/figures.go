@@ -40,6 +40,9 @@ func (f *Figures) AddMinute(t int64, order []int) error {
 // memory), a box no journey reaches or none of its callers does. A box running
 // its restore of data is up; one under an image restore or a reinstall, which
 // remake its system (MS v0.5 §21.1), is down.
+// @spec-link [[module_sim_figures]]
+// @spec-link [[entity_flow_minute_integrals]]
+// @spec-link [[specification_sim_traffic_box_read]]
 func (f *Figures) addBox(b int) {
 	if f.life.Recovery(b) != boxlife.RecoveryNone {
 		return

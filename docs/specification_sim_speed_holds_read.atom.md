@@ -26,7 +26,7 @@ What an alert does is decided by the engine; the live server only paces.
 - The alert rules are a type of their own within the monitoring package.
 
 ## TECHNICAL INTERFACE
-A read of the monitoring's read-only view (internal/sim/monitoring), reached through the session by internal/live; no method is added to sim.Game. Its name is not settled.
+monitoring.View.SpeedHolds() (internal/sim/monitoring/view.go, over the rules in rules.go), reached by internal/live through Session.SpeedHolds(); sim.Game declares no method for it.
 
 ## EXPECTATION
-- Every firing, unacknowledged alert's rule is listed, in the order the rules were set.
+- Every firing, unacknowledged alert's rule is listed, in the order the rules were set, one whose figure is not monitored included: the read uses the rules' states alone.

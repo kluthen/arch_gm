@@ -19,6 +19,7 @@ func (m *minutes) BoxMinute(i int) flow.BoxMinute { return m.sums[i] }
 
 // AddTick adds one tick box i was up to its minute sums: its busy share and
 // its memory's share of its RAM.
+// @spec-link [[entity_flow_minute_integrals]]
 func (m *minutes) AddTick(i int, busy, memShare float64) {
 	bm := &m.sums[i]
 	bm.Up++

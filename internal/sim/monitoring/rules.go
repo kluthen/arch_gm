@@ -37,6 +37,8 @@ func (rs *rules) RuleIndex(id string) int {
 }
 
 // apply applies a queued alert action (Monitoring.Apply).
+// @spec-link [[module_alert_engine]]
+// @spec-link [[rule_alert_lifecycle]]
 func (rs *rules) apply(f figures, a AlertAction, cond Condition, tick int64) {
 	i := rs.RuleIndex(a.Rule)
 	switch a.Kind {
@@ -89,6 +91,8 @@ func (rs *rules) Due(t int64, cash bool) (all, evaluates bool) {
 
 // evaluate judges the rules of tick t's alert step (Monitoring.Evaluate).
 // @spec-link [[rule_absent_data_is_data]]
+// @spec-link [[module_alert_engine]]
+// @spec-link [[rule_alert_lifecycle]]
 func (rs *rules) evaluate(f figures, t int64, all bool) (fired bool) {
 	for i := range rs.list {
 		r := &rs.list[i]
