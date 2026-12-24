@@ -3,6 +3,7 @@ package boxes
 import (
 	"testing"
 
+	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
@@ -40,5 +41,23 @@ func TestSetStateBumpsTheGenerationAndAForceDoesNot(t *testing.T) {
 	f.ForceState(0, registry.BoxUp)
 	if f.State(0) != registry.BoxUp || f.Gen(0) != 1 {
 		t.Errorf("after ForceState: %v, generation %d; want up, 1", f.State(0), f.Gen(0))
+	}
+}
+
+// @test-link [[specification_sim_boxes_api]]
+func TestAddTickAddsAnUpTickToTheBoxAlone(t *testing.T) {
+	f := &Fleet{boxes: []box{{id: "a"}, {id: "b"}}}
+	f.make(2)
+	f.AddTick(1, 0.5, 0.25)
+	f.AddTick(1, 0.25, 0.25)
+	if got, want := f.BoxMinute(1), (flow.BoxMinute{Up: 2, BusySum: 0.75, MemShareSum: 0.5}); got != want {
+		t.Errorf("after two ticks: %+v, want %+v", got, want)
+	}
+	if got := f.BoxMinute(0); got != (flow.BoxMinute{}) {
+		t.Errorf("the other box: %+v, want nothing", got)
+	}
+	f.ClearMinutes()
+	if got := f.BoxMinute(1); got != (flow.BoxMinute{}) {
+		t.Errorf("after the minute: %+v, want nothing", got)
 	}
 }

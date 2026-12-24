@@ -18,7 +18,7 @@
 # every line. "." is web/'s top-level files; a package under internal/ is
 # named without it.
 
-current go 1
+current go 2
 current web 0
 
 [game]

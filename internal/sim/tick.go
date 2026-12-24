@@ -7,7 +7,6 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
-	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/books"
 	"github.com/kluthen/arch_gm/internal/sim/site"
@@ -393,58 +392,16 @@ func (g *Game) flowPhase(t int64) error {
 }
 
 // addMinutes adds the tick to the minute integrals: the segments' and the
-// boxes', the running pushes', the workloads'.
+// running pushes' (market.AddMinute), the boxes' (figures.AddMinute), the
+// workloads'.
 func (g *Game) addMinutes(t int64) error {
 	if err := g.market.AddMinute(t, &g.traffic); err != nil {
 		return err
 	}
-	if err := g.addMinute(t); err != nil {
+	if err := g.figures.AddMinute(t, g.meterOrder); err != nil {
 		return err
 	}
 	return g.workloads.AddMinute(t, &g.traffic)
-}
-
-// addMinute adds the tick to the boxes' minute integrals: per box, in
-// metering order, its busy and memory shares while it was up, serving or
-// not: a box no journey reaches, and an up box that does not serve, giving
-// idle readings (cpu 0, memory at its base). A NaN or an infinity is an
-// error naming the tick. The segments' and the pushes' are the market's
-// (market.AddMinute).
-//
-// @spec-link [[entity_flow_minute_integrals]]
-// @spec-link [[rule_slow_layers_read_minute_integrals]]
-func (g *Game) addMinute(t int64) error {
-	for _, b := range g.meterOrder {
-		g.meterBox(b)
-	}
-	return g.fleet.CheckMinute(t, g.meterOrder)
-}
-
-// meterBox adds this tick to box b's minute sums: up when it serves, or runs
-// its restore of data; down under an image restore or a reinstall, which
-// remake its system (MS v0.5 §21.1).
-func (g *Game) meterBox(b int) {
-	bm := g.fleet.Minute(b)
-	if g.boxlife.Recovery(b) != recoveryNone {
-		return
-	}
-	if o := g.traffic.BoxOut(b); o != nil {
-		if o.Serves {
-			bm.Up++
-			bm.BusySum += o.Busy
-			if o.RAM > 0 { // object storage has no memory model
-				bm.MemShareSum += o.Mem / o.RAM
-			}
-			return
-		}
-	}
-	if st := g.fleet.State(b); st != registry.BoxUp && st != registry.BoxRestoring { // a data restore's box counts up
-		return
-	}
-	bm.Up++
-	if g.fleet.Profile(b).Memory {
-		bm.MemShareSum += float64(g.fleet.BoxSpec(b).BaseMemMB) / float64(g.fleet.CurrentSize(b).RAMMB)
-	}
 }
 
 // minutePhase runs the minute layer at the end of the minute t ends: each

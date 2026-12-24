@@ -500,9 +500,11 @@ func (t *Traffic) Run() error {
 
 // fill fills, in place, the entry of each box a class reaches with its
 // figures for the run: whether it serves the flow, its current size's
-// processors and RAM, its spec's memory and queue, the backlog carried from
-// the previous tick, and its disk's figures, set by disks in that entry.
+// processors and RAM, its resident memory (BoxReads), its spec's memory per
+// call and queue, the backlog carried from the previous tick, and its disk's
+// figures, set by disks in that entry.
 func (t *Traffic) fill() {
+	reads := BoxReadsOf(t)
 	for b, k := range t.inBox {
 		if k < 0 {
 			continue
@@ -514,7 +516,7 @@ func (t *Traffic) fill() {
 			Serves:         serves,
 			VCPUs:          int(z.VCPU),
 			RAM:            float64(z.RAMMB),
-			BaseMem:        float64(spec.BaseMemMB),
+			BaseMem:        reads.Resident(b),
 			MemPerInFlight: float64(spec.MemPerInflightMB),
 			MaxQueue:       float64(spec.MaxQueue),
 			Backlog:        t.fleet.Backlog(b),

@@ -5,6 +5,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/sim/boxlife"
 	"github.com/kluthen/arch_gm/internal/sim/disks"
 	"github.com/kluthen/arch_gm/internal/sim/durability"
+	"github.com/kluthen/arch_gm/internal/sim/figures"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 	"github.com/kluthen/arch_gm/internal/sim/workloads"
 )
@@ -31,7 +32,7 @@ type durabilityState struct {
 }
 
 // flowPlan is the flow's plan (traffic) and its groups, the boxes' metering
-// order, the workloads and the third parties.
+// order and what adds up their minute, the workloads and the third parties.
 type flowPlan struct {
 	// traffic holds the call trees, their values and the flow's input and
 	// outputs (package traffic); groups are its groups, registered at build
@@ -41,6 +42,9 @@ type flowPlan struct {
 	// meterOrder is the boxes' order for their minute sums: the server
 	// before the database.
 	meterOrder []int
+	// figures adds the boxes' tick to the minute, in that order (package
+	// figures).
+	figures figures.Figures
 	// workloads are the scenario's workloads, in file order, and its third
 	// parties (package workloads).
 	workloads workloads.Workloads
