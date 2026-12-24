@@ -117,13 +117,17 @@ game comes near it.
 | `sim/boxes` (shrinks) | the boxes and their free basic sensor | as today | unchanged |
 | `sim/traffic` (three small openings) | every request | as today | unchanged |
 
-The three openings in `traffic`: a read that adds up the requests at one
-box, on a small read type of its own; a command that sets a box's extra
-resident memory, like the existing `SetLost`; one more group of requests,
-registered last, and in every game, one that sells nothing included. Only
-the command goes on the type `Traffic`, which has 39 methods and stops at
-40. The read leaves out the requests that cannot reach the box, which the
-flow still offers it: a box cut off shows 0.
+The three openings in `traffic`: reads per box, on a small read type of
+its own; a command that sets a box's extra resident memory, like the
+existing `SetLost`; one more group of requests, registered last, and in
+every game, one that sells nothing included. Only the command goes on the
+type `Traffic`, which has 39 methods and stops at 40.
+
+The read type gives two things, each built with its first caller. At cut 2,
+a box's resident memory (§3.2). At cut 5, the requests at one box over the
+tick, as the figures of master spec §5.1 and §5.3 need them; it leaves out
+those that cannot reach the box, which the flow still offers it: a box cut
+off shows 0.
 
 ### 2.3 The graph
 
@@ -167,6 +171,19 @@ returns a value **and** how it arrives:
 
 - Several tools on one box: the best answer wins. Best first: arriving,
   nothing to measure, stopped, no reading yet, not monitored.
+- **How the answer is made.** `Access` is asked for a figure (the same
+  `Ref` its `Source` gets) and a tick, and gives an answer, never a value.
+  It never says "nothing to measure". When it says "arriving", the gate
+  reads the source: a value is "arriving", no value is "nothing to
+  measure". With any other answer the source is not read. A figure nothing
+  grants, or of a segment not yet active, is "not monitored", without
+  asking.
+- **A free or sensor figure keeps no memory of having been read,** so the
+  clock decides. Its `Access` says "arriving" only if the player can reach
+  it and its reading exists. Otherwise it says "no reading yet" before the
+  game's first minute has ended, "stopped" after, even on a box down since
+  the start. It never gives "nothing to measure". A "has no data" rule
+  already waits for that first minute, so it goes on as today.
 - **The game's own figures** (customers, money, tickets, social mentions)
   always arrive: their access cannot be closed. The documents' account of
   customers won and lost is not a figure and does not pass the gate.
@@ -177,13 +194,22 @@ returns a value **and** how it arrives:
   nobody) is also written by hand in a test's table, never read from the
   registration: a wrong grant, or a figure without a row, fails.
 - Sources lose their `player` flag. The omniscient read is a separate
-  method, for the author, the validator and scenario events. It ignores
+  method of `Monitoring`, beside the player's read, for the author, the
+  validator and scenario events. It reads the source alone and ignores
   whether a reading arrives. A sold figure that neither a tool nor a
   scenario condition watches reads "not monitored" there too, without a
   value; an author's `run until` on one is refused `not_monitored`, since
   it would never stop.
 - **The gate asks `tools`, never `figures`' watch count.** A scenario
   condition also watches (§3.2), and the player must not learn of it.
+- **An author's `run until`** may watch, in the omniscient view, a figure
+  the player's read no longer gives. It takes the player's read for a
+  figure in the player's view, as today (a box out of the player's reach
+  has no data there), and the omniscient read for any other. Tried: with
+  the player's read alone, `journey.apdex<0.85` never stops. From cut 5 the
+  judgement is told the run's view: in the omniscient one, a sold figure
+  the player does not monitor takes the omniscient read; in the player's,
+  never.
 - "Nothing to measure" comes from the figure, the other answers from the
   tool. A threshold is then false, so an alert resolves; it is not
   "stopped", which never resolves one. A backup's "no policy" is the same
@@ -231,9 +257,13 @@ returns a value **and** how it arrives:
   coordinator into `figures`, which feeds the fleet's existing sums by a
   command. That command replaces the fleet's `Minute`, which hands out its
   storage: `Fleet` is at 40 methods and gains none. The saved bytes do not
-  move. A box's memory share takes its resident memory from the flow's
-  input, tools' memory included, never from its base size: otherwise the
-  gauge of a host cut off drops.
+  move.
+- **A box's resident memory is worked out in one place,** `traffic`'s read
+  per box: its base size, plus from cut 5 its tools' memory. The flow's
+  input is filled from it, and `figures` asks it for a box that is up but
+  serves nobody. It answers for every box, one no request reaches included,
+  which has no entry in the flow's input. If `figures` took the base size
+  itself, the gauge of a host cut off would drop.
 - **"Connected" is one function** in `tools`, computed from the lines the
   scenario declares between boxes, and not saved, so v0.7.1 (moving boxes)
   only recomputes it. A service's boxes are the player's list, and saved.
@@ -633,7 +663,7 @@ Riskiest first. If a condition is not met, work stops and comes to you.
 |---|---|---|
 | **0. Size check first, then guards and probes** (built) | the first chunk, before any other v0.6 code: package sizes in `make quality` (§5.1). Then tests that pin: the last group of requests, to whose list the tools' group is added at cut 5; what reaches the player; a snapshot over the limit reported when written. Probes of what §10's prototype had not tried, thrown away after. At wave 2's start, before cut 1's code: the ways round the size check closed (D701) | each test fails on a planted fault |
 | **1. The gate** | access and status in `monitoring`; every player read through it | closed on every figure but the game's own (D704), nothing answers; every golden identical |
-| **2. Who adds up, who holds** | `figures` with `meterBox`'s rule; `traffic`'s read per box; the engine says what holds the speed | goldens identical; `Game` at 56 methods |
+| **2. Who adds up, who holds** | `figures` with `meterBox`'s rule; `traffic`'s read of a box's resident memory; the engine says what holds the speed | goldens identical; `Game` at 56 methods |
 | **3. Figures describe themselves** | description, names, units; box sensors apart from boxes; screens stop reading names | registering a test sensor moves no golden; no name parsed in `web/` |
 | **4. The history** | less space, by name, limit raised to 128 MiB and checked when writing | the largest scenario with 990 figures, 14 days full: within 200 MB held, the snapshot's own copy while writing apart; its snapshot written, accepted and read back within 1 s, the replay since midnight apart |
 | **Stop 1: end of the preparation** (cuts 0–4) | no visible change | you see: nothing moved, the measured cost, and the size table |
