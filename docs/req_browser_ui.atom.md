@@ -8,6 +8,7 @@ dependents:
   - [[domain_ui_design_tensions]]
   - [[module_ui_api_client]]
   - [[module_webui]]
+  - [[req_observability_window]]
   - [[req_ui_alert_rules]]
   - [[req_ui_browsers_and_screens]]
   - [[req_ui_game_screen]]

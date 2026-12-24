@@ -22,6 +22,7 @@ dependents:
   - [[rule_validator_events_fire_by_timing]]
   - [[rule_validator_hardware_checks]]
   - [[rule_validator_hardware_warnings]]
+  - [[rule_validator_monitoring_checks]]
   - [[rule_validator_more_boxes_warnings]]
   - [[rule_validator_reference_checks]]
   - [[rule_validator_references_for_offers_and_segments]]

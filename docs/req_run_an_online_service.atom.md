@@ -12,6 +12,7 @@ dependents:
   - [[req_economy]]
   - [[req_flow_model]]
   - [[req_marketing_pushes]]
+  - [[req_monitoring]]
   - [[req_more_boxes]]
   - [[req_offers]]
   - [[req_player_character]]
