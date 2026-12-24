@@ -2451,3 +2451,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Otherwise the validator refuses the scenario: the figure is unknown
   there, and a game that sells nothing saves nothing more. Cheap to lift.
   Now in: MS v0.6 §13; design §3.2.
+- **D711 (2026-12-24): an author's "run until" waiting for "has no data" on
+  a sold figure only an event's condition watches is refused
+  `not_monitored`, in either view. The architect's addition to MS v0.6 §14,
+  not the owner's ruling; call for the owner's review.** The engine's own
+  count never stops, so the run would go to the game's end. Cheap to lift.
+  Now in: MS v0.6 §14; design §3.1.

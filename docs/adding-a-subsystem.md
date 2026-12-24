@@ -78,7 +78,7 @@ or a small interface does. A pointer may be handed before what it points
 at is built; it is read only afterwards. Many pointers go in a struct, as
 `durability.Lower`.
 
-**The field.** `Game` is at its ceiling of 25 fields and 58 methods, both
+**The field.** `Game` is at its ceiling of 25 fields and 56 methods, both
 over the limits by the owner's temporary lease until v0.8 (spec D647,
 D650), and a ceiling only falls. So a new subsystem adds **no field and no method** to `Game`'s
 count:
@@ -273,7 +273,7 @@ The flow is `traffic`'s; the subsystem is a **source**, as `workloads`:
 | ask something of what lies above | a small interface **it declares**, answered in `sim` (`workloads.Segments`, answered by `gameSegments`; `durability.SiteAsks`); none of its methods changes the game |
 | tell a subsystem above what happened | return it or record it as a fact, handed on by the coordinator; the one table today is the site's (`routes`, `facts.go`): a new fact kind is a new row |
 | tell the player | `Notify` on the `*notice.Outbox` it is handed (`&g.outbox.Outbox`); the kind is a constant of the package, declared again in `sim` and listed last in `NoticeKinds` (`notices.go`), with its entry in `internal/content/notice_kinds.go` and in `TestNoticeKinds` |
-| show a figure, or let an alert watch it | a source adapter in `monitoring_sources.go` (one `Read`), its field in `sources` and `sourcesOf`, its `obsKind` last, and its names added **last** in `buildObservables` (`observables.go`); a figure the player cannot reach answers no data. `monitoring` doesn't change |
+| show a figure, or let an alert watch it | a source adapter in `monitoring_sources.go` (one `Read`), its field in `sources` and `sourcesOf`, its `obsKind` last, and its names added **last** in `buildObservables` (`observables.go`), each with what grants it and its access (`granted`: `byGame`, `byNobody`, or a sensor's name with its `monitoring.Access`; one without the other refuses to build). The source answers what the figure is and is not told who reads; whether the player gets it is the access's. A new kind of figure adds its row, by hand, to `grants` (`internal/session/player_figures_test.go`). `monitoring` doesn't change |
 | charge the month | the coordinator's `month()` (`tick.go`) adds its bills to the `books.Month`: `ledger.StorageBill` for GB-months, `ledger.ServiceFee` for a flat fee; a fee known ahead is also in `comingFees`, so the upcoming payments show it |
 | charge at once | `books.BookOutside`, through the pointer to the books |
 

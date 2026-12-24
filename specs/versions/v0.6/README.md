@@ -77,7 +77,12 @@ In plain words, with what else was possible: the
 - Before the build's second stop: O103, who checks the new screens with a
   screen reader.
 - To review, blocking nothing: D706, a scenario event may depend on a sold
-  figure only where the scenario sells it (the architect's call).
+  figure only where the scenario sells it; D711, an author's "run until"
+  waiting for "has no data" on a figure only an event watches is refused
+  (both the architect's calls).
+- Before chunk 12: O108, `sim/monitoring`'s planned size raised or not.
+- Before chunk 20's author's path: O109, whether an author's run stops by
+  itself on a told data loss.
 - Blocking nothing: whether a short explanation of a finished game comes
   before v1.0; O95, automated remediation, a later version.
 

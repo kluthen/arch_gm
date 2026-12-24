@@ -40,12 +40,8 @@ const (
 	SeverityCritical = sim.Critical
 )
 
-// The alert states and alert changes the callers test.
-const (
-	AlertFiring   = sim.AlertFiring
-	AlertResolved = sim.AlertResolved
-	ChangeFired   = sim.ChangeFired
-)
+// The alert changes the callers test.
+const ChangeFired = sim.ChangeFired
 
 // UnitMoney is the unit of a money condition.
 const UnitMoney = sim.UnitMoney

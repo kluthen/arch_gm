@@ -21,11 +21,12 @@
 // It also measures what the size budget holds ("sizes", sizes.go): each
 // package's functions and lines, and with -game the figures of sim.Game, the
 // read-only views read from the ownership table. It fails on none of them:
-// tools/quality/report.mjs compares them with tools/quality/package-sizes.txt.
+// tools/quality/sizes.mjs compares them with tools/quality/package-sizes.txt.
 package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"go/ast"
@@ -125,6 +126,17 @@ func goFiles(dirs []string) ([]string, error) {
 	return out, nil
 }
 
+// fromTestdata fails on each import of a package under a testdata folder,
+// which no measure reads.
+func fromTestdata(file string, af *ast.File) (errs []error) {
+	for _, im := range af.Imports {
+		if strings.Contains(im.Path.Value[1:len(im.Path.Value)-1]+"/", "/testdata/") {
+			errs = append(errs, fmt.Errorf("%s imports %s: testdata/ is not measured, so only tests may", file, im.Path.Value))
+		}
+	}
+	return errs
+}
+
 // Measure reads the code files under the directories.
 func Measure(dirs []string) (*Report, error) {
 	files, err := goFiles(dirs)
@@ -139,6 +151,7 @@ func Measure(dirs []string) (*Report, error) {
 	methods := map[string]*Offender{} // by package directory and type
 	fields := map[string]*Offender{}
 	packages := tallies{}
+	var unmeasured []error
 	r.Sizes = &Sizes{Roots: dirs, Files: files}
 	for _, f := range files {
 		src, err := os.ReadFile(f)
@@ -153,10 +166,14 @@ func Measure(dirs []string) (*Report, error) {
 		if err != nil {
 			return nil, err
 		}
+		unmeasured = append(unmeasured, fromTestdata(f, af)...)
 		lines := strings.Count(string(src), "\n") + boolInt(!strings.HasSuffix(string(src), "\n") && len(src) > 0)
 		r.FileLines.add(f, 1, f, lines)
 		packages.add(f, lines, af)
 		measureFile(r, fset, f, af, methods, fields)
+	}
+	if err := errors.Join(unmeasured...); err != nil {
+		return nil, err
 	}
 	r.Sizes.Packages = packages.sizes()
 	r.Types = typeFindings(methods, fields)

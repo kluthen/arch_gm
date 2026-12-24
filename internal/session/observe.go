@@ -57,10 +57,11 @@ func (s *Session) Active(o Observable) bool { return s.g.InPlayerView(o.index) }
 // reads it, or the real value for an observable of the omniscient view.
 // @spec-link [[specification_state_stream]]
 func (s *Session) Read(o Observable) (float64, bool) {
-	v := s.g.Value(o.index)
+	read := s.g.Value
 	if o.omni {
-		v = s.g.OmniscientValue(o.index)
+		read = s.g.OmniscientValue
 	}
+	v := read(o.index)
 	if !v.Data {
 		return 0, false
 	}
@@ -68,6 +69,19 @@ func (s *Session) Read(o Observable) (float64, bool) {
 		return v.Float, true
 	}
 	return float64(v.Int), true
+}
+
+// SpeedHolds lists the rules whose alerts hold the speed, in the order they
+// were set, as the engine answers it between two ticks.
+// @spec-link [[specification_sim_speed_holds_read]]
+func (s *Session) SpeedHolds() []string { return s.g.SpeedHolds() }
+
+// Unresolved drops the resolved alerts of the list Alerts gave, leaving
+// those firing, acknowledged or not, in their order.
+// @spec-link [[api_session]]
+func Unresolved(alerts []view.Alert) []view.Alert {
+	resolved := sim.AlertResolved.String()
+	return slices.DeleteFunc(alerts, func(a view.Alert) bool { return a.State == resolved })
 }
 
 // ActionLog is a copy of the accepted actions stamped at or after tick

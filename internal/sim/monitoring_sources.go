@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/sim/books"
@@ -16,7 +17,9 @@ import (
 
 // The sources of the observables: each is an adapter over one subsystem's
 // reads, built in sim because the figures come in the subsystem's own types
-// and Source names none. They decide nothing.
+// and Source names none. They decide nothing, and are not told who reads
+// them. Beside them, sensorAccess says how a sensor's figure reaches the
+// player.
 
 func intValue(v int64) Value          { return Value{Data: true, Int: v} }
 func moneyValue(a money.Amount) Value { return Value{Data: true, Int: int64(a)} }
@@ -31,21 +34,57 @@ type sources struct {
 	hardware  hardwareSource
 	disks     disksSource
 	workloads workloadsSource
+
+	// How the figures a sensor gives reach the player.
+	boxesAccess    sensorAccess
+	disksAccess    sensorAccess
+	hardwareAccess sensorAccess
 }
 
 // sourcesOf builds the sources over the game's subsystems.
 // @spec-link [[specification_sim_monitoring_source]]
 func sourcesOf(g *Game) sources {
-	mon := &g.monitoring
-	return sources{
+	mon, hw := &g.monitoring, &g.hardware
+	s := sources{
 		market:    marketSource{mk: g.marketView, mon: mon},
 		books:     booksSource{b: &g.books},
-		boxes:     boxesSource{fleet: &g.fleet, hw: &g.hardware},
+		boxes:     boxesSource{fleet: &g.fleet},
 		flow:      flowSource{flow: &g.flowPlan, market: g.marketView, mon: mon},
-		hardware:  hardwareSource{hw: &g.hardware},
-		disks:     disksSource{disk: &g.disk, hw: &g.hardware},
+		hardware:  hardwareSource{hw: hw},
+		disks:     disksSource{disk: &g.disk},
 		workloads: workloadsSource{w: &g.workloads, mon: mon},
 	}
+	seen := func(r monitoring.Ref) bool { return !hw.Known().Unseen(r.Idx) }
+	s.boxesAccess = sensorAccess{src: s.boxes, reaches: seen}
+	s.disksAccess = sensorAccess{src: s.disks, reaches: seen}
+	s.hardwareAccess = sensorAccess{src: s.hardware, reaches: func(r monitoring.Ref) bool {
+		k := hw.Known()
+		return k.SensorReaches(hw.Power().TargetSite(k.Observable(r.At).On, r.Idx))
+	}}
+	return s
+}
+
+// sensorAccess is how a sensor's figure reaches the player: it arrives when
+// the player can reach what the sensor runs on and the source has a reading.
+// It keeps no memory of having been read, so otherwise the clock decides: no
+// reading yet before the game's first minute has ended, stopped after.
+// @spec-link [[specification_sim_figure_access]]
+// @spec-link [[rule_figure_states]]
+// @spec-link [[rule_absent_data_is_data]]
+// @spec-link [[rule_player_reaches_site_box]]
+type sensorAccess struct {
+	src     monitoring.Source
+	reaches func(r monitoring.Ref) bool
+}
+
+func (a sensorAccess) Answer(r monitoring.Ref, at int64) monitoring.Answer {
+	switch {
+	case a.reaches(r) && a.src.Read(r, at).Data:
+		return monitoring.Arriving
+	case at < calendar.SecondsPerMinute:
+		return monitoring.NoReadingYet
+	}
+	return monitoring.Stopped
 }
 
 // boxFigure is the source that answers for a box's omniscient observable
@@ -64,7 +103,7 @@ type marketSource struct {
 	mon *monitoring.Monitoring
 }
 
-func (s marketSource) Read(o monitoring.Ref, _ int64, _ bool) Value {
+func (s marketSource) Read(o monitoring.Ref, _ int64) Value {
 	switch obsKind(o.Kind) {
 	case obsCustomers:
 		return intValue(s.mk.Segments().Customers())
@@ -136,25 +175,18 @@ func (s marketSource) segmentValue(o monitoring.Ref) Value {
 // booksSource answers for the cash and the unbilled.
 type booksSource struct{ b *books.Books }
 
-func (s booksSource) Read(o monitoring.Ref, at int64, _ bool) Value {
+func (s booksSource) Read(o monitoring.Ref, at int64) Value {
 	if obsKind(o.Kind) == obsCash {
 		return moneyValue(s.b.Ledger().Balance())
 	}
 	return moneyValue(s.b.Ledger().Unbilled(at))
 }
 
-// boxesSource answers for a box's sensor readings and its backlog: in the
-// player view, no data for a box the player has not seen.
-type boxesSource struct {
-	fleet *boxes.Fleet
-	hw    *site.Hardware
-}
+// boxesSource answers for a box's sensor readings and its backlog.
+type boxesSource struct{ fleet *boxes.Fleet }
 
 // @spec-link [[rule_absent_data_is_data]]
-func (s boxesSource) Read(o monitoring.Ref, _ int64, player bool) Value {
-	if player && s.hw.Known().Unseen(o.Idx) && obsKind(o.Kind) == obsSensor {
-		return Value{}
-	}
+func (s boxesSource) Read(o monitoring.Ref, _ int64) Value {
 	if obsKind(o.Kind) == obsBacklog {
 		return floatValue(s.fleet.Backlog(o.Idx))
 	}
@@ -162,33 +194,21 @@ func (s boxesSource) Read(o monitoring.Ref, _ int64, player bool) Value {
 	return Value{Data: r.Data, Int: r.Value}
 }
 
-// hardwareSource answers for the hardware sensors' observables: in the
-// player view, no data where the player cannot reach the sensor's site.
+// hardwareSource answers for the hardware sensors' observables.
 type hardwareSource struct{ hw *site.Hardware }
 
-// @spec-link [[rule_player_reaches_site_box]]
 // @spec-link [[rule_hardware_health_sensor]]
-func (s hardwareSource) Read(o monitoring.Ref, _ int64, player bool) Value {
+func (s hardwareSource) Read(o monitoring.Ref, _ int64) Value {
 	k := s.hw.Known()
-	if player && !k.SensorReaches(s.hw.Power().TargetSite(k.Observable(o.At).On, o.Idx)) {
-		return Value{}
-	}
 	h := k.Observable(o.At)
 	r := h.Sensor.Read(h.Name, k.HardwareWord(h.On, o.Idx))
 	return Value{Data: r.Data, Int: r.Value}
 }
 
-// disksSource answers for a data-holding box's disk gauge: in the player
-// view, no data for a box the player has not seen.
-type disksSource struct {
-	disk *disks.Disks
-	hw   *site.Hardware
-}
+// disksSource answers for a data-holding box's disk gauge.
+type disksSource struct{ disk *disks.Disks }
 
-func (s disksSource) Read(o monitoring.Ref, _ int64, player bool) Value {
-	if player && s.hw.Known().Unseen(o.Idx) {
-		return Value{}
-	}
+func (s disksSource) Read(o monitoring.Ref, _ int64) Value {
 	if p, ok := s.disk.Gauge(o.Idx); ok {
 		return intValue(p)
 	}
@@ -202,7 +222,7 @@ type workloadsSource struct {
 	mon *monitoring.Monitoring
 }
 
-func (s workloadsSource) Read(o monitoring.Ref, _ int64, _ bool) Value {
+func (s workloadsSource) Read(o monitoring.Ref, _ int64) Value {
 	if !s.mon.MinuteRan() {
 		return Value{}
 	}
@@ -226,7 +246,7 @@ type flowSource struct {
 	mon    *monitoring.Monitoring
 }
 
-func (s flowSource) Read(o monitoring.Ref, _ int64, _ bool) Value {
+func (s flowSource) Read(o monitoring.Ref, _ int64) Value {
 	k := obsKind(o.Kind)
 	switch {
 	case k == obsSegJourneyRate:

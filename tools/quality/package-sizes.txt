@@ -1,7 +1,7 @@
 # The size budget (specs/versions/v0.6/design.md §5.1): the planned size of
 # sim.Game, of every Go package and of every folder of web/, one column a cut.
 # make quality and make quality-chunk check every row
-# (tools/quality/report.mjs, "sizes") and fail on a package or folder past its
+# (tools/quality/sizes.mjs) and fail on a package or folder past its
 # plan plus the margin (2 functions or 2 %, 60 lines or 3 %, the larger),
 # one without a row, a row without one, or a figure of sim.Game past its plan
 # (no margin). A shared list.
@@ -18,7 +18,7 @@
 # every line. "." is web/'s top-level files; a package under internal/ is
 # named without it.
 
-current go 0
+current go 2
 current web 0
 
 [game]

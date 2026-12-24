@@ -153,7 +153,7 @@ echo "quality: ESLint (eslint.quality.config.js)"
 # A hard check, in both forms and under --baseline, over every row, not the
 # changed ones: two chunks can each fit and not fit together.
 echo "quality: sizes (tools/quality/package-sizes.txt)"
-node tools/quality/report.mjs sizes tools/quality/package-sizes.txt "$out/shape.json" "$out/eslint.json" || exit 1
+node tools/quality/sizes.mjs tools/quality/package-sizes.txt "$out/shape.json" "$out/eslint.json" || exit 1
 
 echo "quality: knip"
 (cd web && node_modules/.bin/knip --reporter json --no-exit-code --no-progress >"$out/knip.json") || exit 1

@@ -13,6 +13,7 @@ dependents:
   - [[rule_action_stamped_with_current_tick]]
   - [[rule_daily_state_checkpoints]]
   - [[rule_flow_reduces_to_single_class]]
+  - [[rule_monitoring_changes_nothing_for_old_games]]
   - [[rule_more_boxes_changes_nothing_for_old_games]]
   - [[rule_one_action_per_box_or_rule_per_tick]]
   - [[rule_part_failure_drawn_once_at_install]]

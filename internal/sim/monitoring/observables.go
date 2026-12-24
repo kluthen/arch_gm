@@ -52,15 +52,6 @@ type Value struct {
 	Float float64
 }
 
-// InPlayerView reports whether observable i is in the player view now: it
-// has a grant, and is not a business observable of a segment not active.
-// @spec-link [[specification_observable_names]]
-// @spec-link [[rule_observables_granted_by_sensors]]
-func (m *Monitoring) InPlayerView(i int) bool {
-	o := &m.observables[i]
-	return o.info.Grant != "" && (o.seg < 0 || m.active(o.seg))
-}
-
 // Infos lists the observables in their fixed order: a player observable has
 // a grant, an omniscient-only one none.
 func (m *Monitoring) Infos() []ObservableInfo {
@@ -75,11 +66,4 @@ func (m *Monitoring) Infos() []ObservableInfo {
 func (m *Monitoring) Lookup(name string) (int, bool) {
 	i, ok := m.byName[name]
 	return i, ok
-}
-
-// Value is observable i's value once ticks 0 … at−1 have run, in the player
-// view or the omniscient one.
-func (m *Monitoring) Value(i int, at int64, player bool) Value {
-	o := &m.observables[i]
-	return o.src.Read(o.ref, at, player)
 }

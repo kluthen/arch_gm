@@ -87,10 +87,10 @@ func TestTwoSegmentsThreeJourneys(t *testing.T) {
 
 	// Wed 6, 09:30 UTC: the bakeries' 10:30, the cafes' 04:30.
 	step(t, g, tickAt(6, 9, 30))
-	if v := valueOf(t, g, "bakeries.browse.rate"); !v.Data || v.Float <= 0 {
+	if v := omniscient(t, g, "bakeries.browse.rate"); !v.Data || v.Float <= 0 {
 		t.Errorf("bakeries.browse.rate %+v, want traffic", v)
 	}
-	if v := valueOf(t, g, "bakeries.export.apdex"); !v.Data {
+	if v := omniscient(t, g, "bakeries.export.apdex"); !v.Data {
 		t.Errorf("bakeries.export.apdex %+v, want the last minute's", v)
 	}
 	if g.traffic.Outputs()[g.place(market.SeamOf(&g.market).Seg(1).Journey(0).Tree())].Arrivals != 0 {
@@ -108,8 +108,8 @@ func TestTwoSegmentsThreeJourneys(t *testing.T) {
 		t.Error("the restored game's hash differs")
 	}
 	for i, o := range g.Observables() {
-		if r.Value(i) != g.Value(i) {
-			t.Errorf("%s: restored %+v, want %+v", o.Name, r.Value(i), g.Value(i))
+		if r.Value(i) != g.Value(i) || r.OmniscientValue(i) != g.OmniscientValue(i) {
+			t.Errorf("%s: restored %+v, want %+v", o.Name, r.OmniscientValue(i), g.OmniscientValue(i))
 		}
 	}
 	step(t, g, 3600)
@@ -244,7 +244,7 @@ func TestUnreachedDatabaseIsMeteredIdle(t *testing.T) {
 	if cpu, mem := valueOf(t, g, "db.cpu"), valueOf(t, g, "db.mem"); !cpu.Data || cpu.Int != 0 || !mem.Data || mem.Int != want {
 		t.Errorf("db.cpu %+v, db.mem %+v; want 0 and %d", cpu, mem, want)
 	}
-	if v := valueOf(t, g, "db.calls"); v.Data {
+	if v := omniscient(t, g, "db.calls"); v.Data {
 		t.Errorf("db.calls %+v, want no data", v)
 	}
 }

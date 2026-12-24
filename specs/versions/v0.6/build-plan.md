@@ -1,7 +1,15 @@
 # v0.6 — Build plan
 
 Status: **approved by the owner** (2026-12-24, spec D692); wave 1
-merged, wave 2 next. v8 (2026-12-24): chunk 31 opens wave 2; what wave 1's probes and
+merged, wave 2 in progress. v11 (2026-12-24): the architect's review at
+wave 2's gate (design §3.1, §5.1) written into M3 and chunks 7, 11, 12,
+13, 18 and 20; chunk 12 waits on spec O108, the author's part of chunk 20
+on spec O109. v10 (2026-12-24): the architect's answers on
+chunk 4's findings (design §3.1, §3.4, §3.5) written into chunks 6, 9, 12
+and 18. v9 (2026-12-24): wave 2's preflight and the
+architect's settlement written into chunks 4, 5, 6, 11 and 12, and the
+business atoms of G4 given to their chunks. v8 (2026-12-24): chunk 31
+opens wave 2; what wave 1's probes and
 reviews taught, and the owner's rulings on them (spec D700–D705), written
 into the chunks to come. v7 (2026-12-24): chunk 2 corrected by the wave 1
 preflight. From the approved [master spec](master-spec.md) (MS; spec D689)
@@ -59,18 +67,19 @@ plan is corrected.
 | G1 | Structural design, master spec, UI specimens approved | owner | every chunk | done (2026-12-23, spec D673, D689) |
 | G2 | This plan approved, after the architect's review, and `v0.6-prep` merged into `main` | owner | every chunk | done (2026-12-24, spec D692; merged at 898cdd1e and pushed on the owner's word) |
 | G3 | Two or three people play first-server and coworking-space, whenever they are available ([player-sessions.md](player-sessions.md); spec D688, D699). Their notes go to spec-writer and ux-writer, who change the spec, the design and this plan for the waves not yet built | owner, who finds the players | nothing | not held yet. Played on `main` or the online v0.5; from stop 2 (G9), v0.6's own build may be used instead |
-| G4 | The master spec ingested as declared intent: the new business atoms written, the changes to STABLE ones named | documentalist | chunk 4 and all after it | open |
+| G4 | The master spec ingested as declared intent: the new business atoms written, the changes to STABLE ones named | documentalist | chunk 4 and all after it | done (2026-12-24, 87a2e550) |
 | G5 | The names other programs will read; chunk 7's list of figures' short names, units and groups, shown with its capture before it is built | owner | chunks 7, 13, 18, 20 | open for the list alone; the names accepted (2026-12-24, spec D694) |
 | G6 | The design brought in line with D690, D691 and G5, its "(proposed)" marks for v0.6 gone. For chunk 20 alone: the width from which the top bar unfolds, settled (below 1920 px it folds by ux D560 and screens/game, from 1440 px it unfolds by `ui_common.css` 4.18, today's game and the approved specimens), and D697's order in flows/control-speed. The design is frozen at the release, as v0.5's was | ux-writer | chunk 14 and every later screen; the two points for chunk 20, that chunk alone | open: D690, D691, the marks, the names of spec D694 done (ux D571–D573), and ux Q98 closed, its wording gone (ux D575); G5's list and chunk 20's two points to come |
-| G7 | Merging each gated wave into `main`, every push. The wave's report first gives the size table and names each package over its plan, even inside the margin, with the reason, and each planned figure raised, as the gate prints it once chunk 31 is in | owner | the next wave | standing |
+| G7 | Merging each gated wave into `main`, every push. The wave's report first gives the size table and names each package over its plan, even inside the margin, with the reason, and each planned figure raised, as the gate prints it | owner | the next wave | standing |
 | G8 | **Stop 1,** after wave 3 (cut 4): nothing moved, the measured cost, the size table; M5's memory peak, which a small server must have free (the VPS is not measured), and the pause at game midnight | owner | wave 4 | open |
 | G9 | **Stop 2,** after wave 5 (cut 5): the owner plays: buys a tool, loses its box. H1 done; H2, H3 with it | owner | wave 6 | open |
-| G10 | A cut's condition, or a probe of chunk 3, not met; a planned size to raise; a golden moved without its proof | owner | what depends on it | standing. Wave 1's two contradictions ([probes.md](probes.md) §2) ruled 2026-12-24: spec D702, D703 |
+| G10 | A cut's condition, or a probe of chunk 3, not met; a planned size to raise; a golden moved without its proof | owner | what depends on it | standing. Wave 1's two contradictions ([probes.md](probes.md) §2) ruled 2026-12-24: spec D702, D703. Open: `sim/monitoring`'s planned size (spec O108), which blocks chunk 12 |
 | G11 | Cut 10 kept or dropped, asked after wave 8's gate. It is the first thing to leave if the version runs long (spec D677) | owner | chunk 27 | open |
 | G12 | The brief of v0.6's scenario (MS §13), drafted by spec-writer | owner | chunk 29 | open |
 | G14 | Three corrections to the size plan of design §5.1 (`avail`'s planned size; one current cut for Go and one for `web/`; the rows of `tools/quality/shape` and of `web/`'s own files taken after chunk 1's own code), then written into the design by the architect | owner, then architect | chunk 1 | done (2026-12-24, spec D693) |
 | G15 | Which reason is given when an offer opens and a data loss is told on the same tick (spec O106) | owner | chunk 20 | done (2026-12-24, spec D697): the data loss |
 | G16 | Which reason a `wait` gives when a warning fires and a data loss is told on the same tick (spec O107) | owner | chunk 20 | done (2026-12-24, spec D705): the data loss |
+| G17 | Whether an author's run stops on a told data loss by itself, or only when asked (spec O109) | owner | chunk 20, its author's path alone | open |
 | G13 | **Stop 3,** before release: M1 and M2 on an idle machine, everything monitored | owner, who leaves the machine idle and reads the result | the release | open |
 
 ## Waves
@@ -78,11 +87,11 @@ plan is corrected.
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3 | G2, G14 | merged (2026-12-24) |
-| 2 | 31, 4, 5, 6, started in that order | wave 1, G4 | planned |
+| 2 | 31, 4, 5, 6, started in that order | wave 1, G4 | merged (2026-12-24) |
 | 3 | 7, 8, 9 | wave 2, G5 | planned; then G8 |
-| 4 | 10, 11, 12 | G8 | planned |
+| 4 | 10, 11, 12 | G8, G10 (12) | planned |
 | 5 | 13, 14, 15, 16, 17 | wave 4, G6 | planned; then G9 |
-| 6 | 18, 19, 20 | G9, G6 and G16 (20) | planned |
+| 6 | 18, 19, 20 | G9; G6, G16 and G17 (20) | planned |
 | 7 | 21, 22, 23 | wave 6 | planned |
 | 8 | 24, 25, 26 | wave 7 | planned |
 | 9 | 27, 28, 29, 30 | wave 8, G11 (27), G12 (29) | planned; then G13 and the release gate |
@@ -164,7 +173,7 @@ before product code grows.
 | M0. The comparison build: `main` as chunk 1 finds it, its binary and `make bench` figures kept | driver, before chunk 1 | commit, figures, machine |
 | M1. A game that buys nothing is no slower: `make bench` against M0, the two binaries alternated, best of three | driver, every wave gate; G13 on an idle machine | figures, spread between runs, machine load |
 | M2. Everything monitored: at most 2 µs a tick on `first-server`, 10 on `api-gateway`, 100 on the largest map (design S4) | chunk 17; every wave gate after it; G13 on an idle machine | same |
-| M3. The size table against the figures before chunk 1, `sim.Game`'s six figures first | driver, every wave gate | the table, each package over plan and why; each change of the plan the gate prints. Until chunk 31 is in: `git diff main -- tools/quality/package-sizes.txt` |
+| M3. The size table against the figures before chunk 1, `sim.Game`'s six figures first | driver, every wave gate | the table, each package over plan and why; each change of the plan the gate prints. Also read `git diff <last wave's merge> -- tools/quality web/eslint.quality.config.js`: name any change to the margin, the generated-file list or a type ceiling |
 | M4. The screens' compressed size against v0.5.2's and the 1 MiB ceiling | driver, every wave gate from wave 5 | bytes |
 | M5. History at the largest size, 990 figures, 14 days: at most 200 MB held between ticks, measured after a garbage collection; its file under 128 MiB, written, accepted and read back within 1 s. Recorded beside it, without a limit: the peak while the snapshot is written, the process's resident memory, and the longest pause at game midnight in a live game on a quiet machine (the probe: 0.29–0.31 s, against 0.21–0.33 s before; if it is felt, write the file outside the game's lock, not tried) | chunk 9 on made-up figures; chunk 17 on the real ones | figures |
 | H1. Keyboard only, Chromium then Firefox, on every new screen and state | driver, at the gates of waves 5, 7 and 8 | pass or fail per screen; a failure is fixed before the merge |
@@ -288,11 +297,12 @@ Architecture doc: none
 
 ### Chunk 4 — Cut 1: the gate
 
-Status: planned
+Status: merged (w2, e1b59539)
+Record: 5209ce07. A save's rule is checked for a figure something grants, on an active segment, not for bare existence (wave log). `avail.go` needed no change.
 Wave: 2
 Owner: senior (one path left open leaks a hidden figure in silence)
 Depends on: chunk 2, chunk 3, G4
-Architecture capture: how a figure reaches the player: `Access`, the five answers
+Architecture capture: `specification_sim_figure_access` (how a figure reaches the player: `Access`, the five answers)
 Architecture doc: §3.7
 
 - Goal: one place, `monitoring`, decides how every figure reaches the
@@ -309,6 +319,9 @@ Architecture doc: §3.7
     alone) is not a figure and does not pass the gate (MS v0.3 §11.1
     items 2 and 8; MS §5.5). `view`'s `readInt` fails loudly when a figure
     it needs does not arrive, never 0.
+  - `Session.Holds` takes the player's read for a figure in the player's
+    view, the omniscient read for any other. A free figure's answers are
+    [design §3.1](design.md#31-the-gate-a2-d669)'s.
   - In chunk 2's walk, a key whose value is null shows no figure. Part,
     array and power statuses are left to `internal/view/v04_test.go`: the
     player also learns them by being on site.
@@ -329,15 +342,23 @@ Architecture doc: §3.7
   `internal/sim/monitoring_aliases.go`, `internal/sim/observables.go`,
   `internal/sim/conditions.go`, `internal/session/history.go`,
   `internal/session/observe.go`, `internal/session/conditions.go`,
+  `internal/session/conditions_test.go`,
   `internal/view/view.go`, `internal/view/observables.go`,
-  `internal/avail/avail.go`, `internal/session/player_figures_test.go`.
+  `internal/avail/avail.go`, `internal/session/player_figures_test.go`,
+  `internal/sim/player_reads.go`, `internal/sim/schedule.go`,
+  `internal/sim/workloads_game.go` (only if `obsBuilder.add` changes),
+  `internal/sim/export_test.go`; and the tests that read hidden figures
+  through the player's read: `internal/sim/alerts_test.go`,
+  `internal/sim/gates_test.go`, `internal/sim/memories_test.go`,
+  `internal/sim/reputation_test.go`, `internal/sim/segments_test.go`.
 - Shared: `specs/architecture.md`, `tools/quality/package-sizes.txt`,
   `tools/quality/ownership/owners.txt`.
 - Spec sections: [MS §8](master-spec.md#8-what-a-figure-says),
   [MS §14](master-spec.md#14-access); item 3.
 - Atoms: `specification_sim_monitoring_source`,
   `rule_observables_granted_by_sensors`, `rule_absent_data_is_data`,
-  `req_visibility_and_availability`.
+  `req_visibility_and_availability`, `rule_figure_states`,
+  `rule_unwatched_figure_is_not_kept`.
 - Revisions: `specification_sim_monitoring_source` (no `player` flag),
   `rule_observables_granted_by_sensors` (one gate grants).
 - Done when: no source knows who reads it; with the gate closed on every
@@ -351,29 +372,32 @@ Architecture doc: §3.7
 
 ### Chunk 5 — Cut 2: who adds up the minute
 
-Status: planned
+Status: merged (w2, 11d28702)
+Record: cc73ef51. `flow_layout.go` and `views_test.go` needed no change.
 Wave: 2
 Owner: senior (the order of the minute's sums is in every saved state)
 Depends on: chunk 3
-Architecture capture: `sim/figures`: what it owns; `traffic`'s read per box
+Architecture capture: `module_sim_figures` (what `sim/figures` owns), `specification_sim_traffic_box_read` (`traffic`'s read per box)
 Architecture doc: §2, §3.1, §3.6, §4
 
 - Goal: a package `figures` owns the minute's sums' rule, out of the
   coordinator.
 - Scope: in: `sim/figures` with `meterBox`'s rule and the command that
-  feeds the fleet's sums; `Fleet.Minute` gone; `traffic`'s read per box,
-  on a type of its own; the package in the direction, ownership and
+  feeds the fleet's sums; `Fleet.Minute` gone; `traffic`'s read of a box's
+  resident memory, for every box, on a type of its own, which also fills
+  the flow's input; the package in the direction, ownership and
   determinism checks. A box's memory share takes its resident memory from
-  the flow's input, where a tool's memory will be added (chunk 12), never
-  from its base size: otherwise the gauge of a host cut off drops. Out:
-  request figures (chunk 11).
+  that read, where a tool's memory will be added (chunk 12), never from
+  the base size read directly: otherwise the gauge of a host cut off
+  drops. Nor from the flow's input: a box no class reaches has no entry
+  there. Out: requests per box and the figures made of them (chunk 11).
 - Creates: `internal/sim/figures/figures.go`,
   `internal/sim/figures/figures_test.go`,
   `internal/sim/traffic/box_reads.go`.
 - Changes: `internal/sim/tick.go`, `internal/sim/subsystems.go`,
   `internal/sim/state.go`, `internal/sim/flow_layout.go`,
   `internal/sim/boxes/minutes.go`, `internal/sim/boxes/boxes_test.go`,
-  `internal/sim/views_test.go`.
+  `internal/sim/traffic/traffic.go`, `internal/sim/views_test.go`.
 - Shared: `internal/deps_test.go`, `tools/quality/ownership/owners.txt`,
   `tools/quality/package-sizes.txt`, `specs/architecture.md`.
 - Spec sections: [design §2.2](design.md#22-the-components),
@@ -389,21 +413,25 @@ Architecture doc: §2, §3.1, §3.6, §4
 
 ### Chunk 6 — Cut 2: the engine says what holds the speed
 
-Status: planned
+Status: merged (w2, 315a4943)
+Record: f4882a3b. The read is `monitoring.View.SpeedHolds()`, `Session.SpeedHolds()` for `live`.
 Wave: 2
 Owner: builder
 Depends on: chunk 4, chunk 5
-Architecture capture: the read "these alerts hold the speed"
+Architecture capture: `specification_sim_speed_holds_read` (the read "these alerts hold the speed")
 Architecture doc: §3.7, §4
 
 - Goal: which alerts hold the speed is the engine's answer, not the live
   server's.
 - Scope: in: the rules on a type of their own in `monitoring`; the read;
-  `live` keeps only the acknowledgements accepted during the tick. Out:
-  levels (chunk 18): every firing, unacknowledged alert still holds.
+  `live` keeps only the acknowledgements accepted during the tick. The read
+  uses the rule's state alone: a firing rule whose figure is not monitored
+  still holds; tested in `monitoring`. Out: levels (chunk 18): every firing,
+  unacknowledged alert still holds.
 - Creates: `internal/sim/monitoring/rules.go`.
 - Changes: `internal/sim/monitoring/alerts.go`,
-  `internal/sim/monitoring/view.go`, `internal/sim/alerts.go`,
+  `internal/sim/monitoring/view.go`,
+  `internal/sim/monitoring/monitoring_test.go`, `internal/sim/alerts.go`,
   `internal/live/game.go`, `internal/live/wait.go`,
   `internal/live/live_test.go`, `internal/session/observe.go`.
 - Shared: `specs/architecture.md`, `tools/quality/ownership/owners.txt`.
@@ -435,8 +463,10 @@ Architecture doc: §3.1, §3.7
   (`not_monitored`, `waiting`, `stopped`, `nothing_to_measure`,
   `arriving`; spec D694), through API and stream; a frame's
   `nodata_minutes` counts stopped minutes only, not those with no requests
-  or before the first reading. Out: any new figure; the command line
-  (chunk 13).
+  or before the first reading. `Session`'s figure reads (`Observables`,
+  `Streamed`, `observables`, `Active`, `Read`) move to a read type of their
+  own in `internal/session/observe.go`, which also takes the new reads.
+  Out: any new figure; the command line (chunk 13).
 - Creates: `internal/sim/monitoring/metrics.go`,
   `internal/sim/monitoring/metrics_test.go`,
   `internal/sim/boxes/sensors.go`, `internal/view/monitoring.go`,
@@ -450,7 +480,11 @@ Architecture doc: §3.1, §3.7
   `internal/stream/messages.go`, `internal/stream/frames.go`,
   `internal/stream/schema.go`, `internal/stream/observables_test.go`,
   `internal/httpapi/routes.go`, `internal/httpapi/guards.go`,
-  `internal/httpapi/documents.go`, `internal/httpapi/listings_test.go`.
+  `internal/httpapi/documents.go`, `internal/httpapi/listings_test.go`,
+  and the other callers of the moved reads: `internal/cli/author_test.go`,
+  `internal/session/conditions_test.go`,
+  `internal/session/hardware_test.go`,
+  `internal/session/player_figures_test.go`.
 - Shared: `specs/api.md`, `internal/cli/catalog.go`,
   `tools/quality/ownership/owners.txt`,
   `internal/httpapi/schema.go`, `schema/`,
@@ -460,13 +494,16 @@ Architecture doc: §3.1, §3.7
 - Spec sections: [MS §5.6](master-spec.md#56-names).
 - Atoms: `specification_observable_names`,
   `specification_added_observable_names`, `specification_state_stream`,
-  `api_http_server`, `entity_state_document`.
+  `api_http_server`, `entity_state_document`,
+  `rule_figures_named_and_described`.
 - Revisions: `specification_observable_names` (names that start with what
   they watch, the description, the units), `specification_state_stream`,
   `api_http_server`.
 - Done when: a test sensor registered in one place shows with its words
   and moves no golden; `testdata/golden/` identical, the UI's streams
-  differing by the added fields alone.
+  differing by the added fields alone; `Session` ends at 53 methods or
+  fewer, its ceiling staying at 57 until chunk 20; `sim/monitoring` gains
+  at most 8 functions.
 - Verification: chunk checks.
 - Split rule: 7a the engine, 7b the API and the stream.
 
@@ -526,10 +563,14 @@ Architecture doc: §6
   history read gives
   each minute's state beside its value: before the first reading, stopped,
   no requests, no longer monitored (`waiting`, `stopped`,
-  `nothing_to_measure`, `not_monitored`; spec D694). Out: figures growing in play
+  `nothing_to_measure`, `not_monitored`; spec D694). `History` answers for
+  a figure that is or ever was monitored by the player's read; a sold one
+  never monitored is refused `not_monitored`; a hidden one, or one of an
+  inactive segment, `unknown_observable`. Out: figures growing in play
   (chunk 26).
 - Creates: `internal/session/rings.go`, `internal/session/rings_test.go`.
-- Changes: `internal/session/history.go`, `internal/session/snapshot.go`,
+- Changes: `internal/session/history.go`, `internal/session/session.go`,
+  `internal/session/snapshot.go`,
   `internal/session/history_test.go`, `internal/session/snapshot_test.go`,
   `internal/session/snapshot_bench_test.go`, `internal/save/snapshot.go`,
   `internal/save/snapshot_test.go`, `internal/httpapi/documents.go`.
@@ -539,12 +580,18 @@ Architecture doc: §6
 - Spec sections: [MS §5](master-spec.md#5-the-figures),
   [MS §15](master-spec.md#15-structure-size-and-cost).
 - Atoms: `entity_snapshot_file`, `specification_snapshot_validity`,
-  `rule_snapshot_is_a_load_cache`, `api_session`.
+  `rule_snapshot_is_a_load_cache`, `api_session`,
+  `rule_figures_read_once_a_minute`, `req_performance_budget_monitoring`,
+  `specification_segment_activation`, `rule_api_errors_have_stable_codes`.
 - Revisions: `entity_snapshot_file` (format 2, 128 MiB),
-  `specification_snapshot_validity`, `api_session` (what is stored).
+  `specification_snapshot_validity`, `api_session` (what is stored, which
+  figures have a history), `specification_segment_activation` (which
+  history reads are refused), `rule_api_errors_have_stable_codes`
+  (`not_monitored`).
 - Done when: M5 holds on 990 made-up figures; a snapshot in the old
   format is ignored and rebuilt; every history read gives today's values
-  for today's figures.
+  for today's figures; on made-up figures, one no longer monitored gives
+  its past and the two refusals are told apart.
 - Verification: chunk checks; M5.
 
 ### Chunk 10 — Cut 5: monitoring for sale, in a scenario
@@ -578,7 +625,11 @@ Architecture doc: §7
   [MS §7.2](master-spec.md#72-starting-values-call-tuning),
   [MS §13](master-spec.md#13-scenarios-validator-playtest).
 - Atoms: `entity_scenario`, `rule_old_scenarios_play_unchanged`,
-  `req_validator`, G4's.
+  `req_validator`, `rule_monitoring_sold_by_scenario`,
+  `rule_validator_monitoring_checks`,
+  `rule_monitoring_changes_nothing_for_old_games`.
+- Revisions: `rule_validator_more_boxes_warnings` (silent for a box that
+  can host monitoring and its line, where bought monitoring is sold).
 - Done when: a scenario without the block reads, hashes and validates as
   before; each check has its valid and invalid fixture; `Scenario`,
   `decoder` and `semantics` gain no field or method.
@@ -595,27 +646,32 @@ Architecture doc: §3.6, §4, §6
 
 - Goal: `figures` adds up, for a watched box or journey alone, what MS
   §5.1 to §5.3 sell.
-- Scope: in: the sums and the last minute's readings; the watch counts;
+- Scope: in: `traffic`'s read of the requests at one box, on chunk 5's
+  type; the sums and the last minute's readings; the watch counts;
   the slow share beside the Apdex in `flow`; the save part's second half,
   for the section chunk 12 registers. In
   [design §4](design.md#4-the-tick-and-the-save)'s order, `figures` closes
   the minute after the workloads and before the scenario's conditional
   events; the sums are emptied after those. Requests that cannot reach a
-  box, which the flow still offers it, are not counted at it. Out: who is
-  watching (chunk 12: a tool, or an event's condition); tests watch by
-  command.
+  box, which the flow still offers it, are not counted at it.
+  One function in `sim/traffic`, no more: with chunk 12's two it reaches
+  60, 58 planned and a margin of 2. Remove from `internal/deps_test.go`
+  any import `figures` still does not use. Out:
+  who is watching (chunk 12: a tool, or an event's condition); tests watch
+  by command.
 - Creates: `internal/sim/figures/sums.go`,
   `internal/sim/figures/codec.go`, `internal/sim/figures/view.go`,
   `internal/sim/figures/sums_test.go`.
 - Changes: `internal/sim/figures/figures.go`, `internal/flow/integrals.go`,
   `internal/flow/flow_test.go`, `internal/sim/traffic/box_reads.go`,
   `internal/sim/tick.go`.
-- Shared: `tools/quality/ownership/owners.txt`,
+- Shared: `internal/deps_test.go`, `tools/quality/ownership/owners.txt`,
   `tools/quality/package-sizes.txt`, `specs/architecture.md`.
 - Spec sections: [MS §5.1](master-spec.md#51-on-a-box-sold),
   [MS §5.2](master-spec.md#52-on-a-journey-sold),
   [MS §5.3](master-spec.md#53-logged-errors-and-warnings-call); item 3.
-- Atoms: `entity_flow_minute_integrals`, G4's.
+- Atoms: `entity_flow_minute_integrals`, `rule_box_request_figures`,
+  `rule_journey_figures`, `rule_logged_errors_and_warnings`.
 - Done when: each figure equals the engine's own quantities over the
   minute, a refusal at the entry box counted once and a call failed for
   lost data counted; a box down logs nothing; a box cut off shows 0
@@ -628,7 +684,7 @@ Architecture doc: §3.6, §4, §6
 Status: planned
 Wave: 4
 Owner: senior (load, money and saved state in one order)
-Depends on: chunk 10, chunk 11
+Depends on: chunk 10, chunk 11, G10 (`sim/monitoring`'s planned size, spec O108)
 Architecture capture: `sim/tools`; `MonitoringPort`; the route of an action on no particular box
 Architecture doc: §2, §3.6, §4, §5, §6
 
@@ -667,6 +723,20 @@ Architecture doc: §2, §3.6, §4, §5, §6
   - **The minute's order** is [design §4](design.md#4-the-tick-and-the-save)'s:
     `figures` closes the minute, `tools` settles what arrived, then the
     conditional events, then the sums are emptied.
+  - **A tool's memory** is added in `traffic`'s resident read (chunk 5),
+    nowhere else. At most two functions in `sim/traffic`, one of them on
+    `Traffic`, which is then full (40 methods).
+  - **`Session.Holds` is told the run's view:** in the omniscient one, a
+    sold figure the player does not monitor takes the omniscient read; in
+    the player's, never.
+  - **When a condition is judged** (MS §9.3, design §3.1). A sold figure's
+    grant is fixed at build, never its coverage. On a granted figure
+    `=nodata` holds on "stopped" alone, for rules and `run until`. A rule
+    on "not monitored" or "no reading yet" keeps its state. `=nodata` on a
+    sold figure the player does not monitor never holds, in either view. In the player's
+    view, no condition holds on a figure cancelled mid-run. The free and
+    sensor figures answer "stopped" after the first minute, so no golden or
+    recorded game moves: a move is a stop, chunk 18 alone may make one.
   - The sold figures' rows in the table of grants (chunk 4).
   - Out: service (chunk 22); stopped alerts (chunk 18).
 - Creates: `internal/sim/tools/tools.go`, `internal/sim/tools/coverage.go`,
@@ -685,12 +755,18 @@ Architecture doc: §2, §3.6, §4, §5, §6
   `internal/sim/flow_layout.go`, `internal/sim/tick.go`,
   `internal/sim/encode.go`, `internal/sim/views.go`,
   `internal/sim/observables.go`, `internal/sim/monitoring_sources.go`,
-  `internal/sim/traffic/marks.go`, `internal/sim/books/books.go`,
+  `internal/sim/traffic/marks.go`, `internal/sim/traffic/box_reads.go`,
+  `internal/session/conditions.go`, `internal/session/conditions_test.go`,
+  `internal/cli/author_run.go`, `internal/sim/books/books.go`,
   `internal/ledger/journal.go`, `internal/sim/flow_groups_test.go`,
   `internal/sim/schedule.go`, `internal/sim/conditional_test.go`,
   `internal/sim/monitoring/conditions.go`,
+  `internal/sim/monitoring/rules.go`, `internal/sim/monitoring/alerts.go`,
+  `internal/sim/monitoring/monitoring_test.go`,
   `internal/sim/conditions_test.go`,
   `internal/session/player_figures_test.go`,
+  `internal/session/history_test.go`, `internal/httpapi/httpapi_test.go`,
+  `internal/cli/game_test.go`,
   `internal/content/content_test.go`.
 - Shared: `internal/deps_test.go`, `tools/quality/ownership/owners.txt`,
   `internal/content/register.go`, `internal/content/ledger_entry_kinds.go`,
@@ -705,12 +781,21 @@ Architecture doc: §2, §3.6, §4, §5, §6
   `specification_package_dependencies`,
   `specification_state_optional_sections`, `entity_ledger_entry`,
   `rule_tick_processing_order`, `specification_alert_conditions`,
-  `rule_conditional_timing`, `specification_conditional_event_state`, G4's.
+  `specification_author_stop_conditions`, `rule_conditional_timing`, `specification_conditional_event_state`,
+  `rule_two_views`, `rule_event_condition_on_sold_figure`,
+  `rule_monitoring_sources`,
+  `rule_bought_monitoring_watches_connected_boxes`,
+  `rule_monitoring_readable_where_reachable`, `rule_monitoring_running`,
+  `rule_monitoring_money`, `entity_flow_minute_integrals`.
 - Revisions: `module_internal_packages`,
   `specification_package_dependencies` (`tools` joins),
   `specification_state_optional_sections` (the new part, last),
   `entity_ledger_entry` (the purchase), `specification_alert_conditions`
-  (names of several parts).
+  (names of several parts; `=nodata` defined by a stop, no longer by a
+  missing value), `specification_author_stop_conditions` (the same
+  `=nodata`), `entity_flow_minute_integrals` (a box's memory
+  includes its tools'), `rule_two_views` (the omniscient view sees every
+  figure the engine keeps; a sold one nothing watches is "not monitored").
 - Done when: saved and reloaded in setup, in mid-minute, dark and
   cancelled with a rule on its figure, the game goes on identically, each
   a test and a golden case of its own; the host's death stops all it
@@ -723,12 +808,20 @@ Architecture doc: §2, §3.6, §4, §5, §6
   the player monitors it, and after a reload, and the player's walk does
   not show that figure; the same scenario with nothing for sale is
   refused. A test shows the minute's order: `figures`, `tools`, the
-  conditional events, then the sums emptied. `ledger` has no
+  conditional events, then the sums emptied. `=nodata` stays silent in
+  setup, with no requests and after cancelling, and fires when the host
+  dies; on a sold figure the player does not monitor it never holds, in
+  either view, tested with an event watching the figure. A tool on a host
+  cut off still weighs on that host's memory: no test before this one tells
+  `traffic`'s resident read from the base size. A cancelled figure's past is readable by API and command line,
+  before and after reload; the player's walk allows those past minutes
+  only. `ledger` has no
   planned growth: the purchase stays within its margin, booked as one
   entry kind, and is named at the wave gate.
 - Verification: chunk checks; `make bench` against M0.
 - Split rule: 12a the package `tools`, its coverage and save, the names in
-  conditions, the events' conditions and the minute's order; 12b its load,
+  conditions, the events' conditions, when a condition is judged and the
+  minute's order; 12b its load,
   its money, the port and the two actions.
 
 ### Chunk 13 — Cut 5: buying through the API and the command line
@@ -751,7 +844,9 @@ Architecture doc: §5
   order: booked, never refused (MS §7.1, spec D696); the command line's
   equivalents, the figures' descriptions and states included; an author's
   "run until" on a sold figure nothing watches refused `not_monitored`,
-  since it would never stop (MS §14). Out: screens.
+  since it would never stop (MS §14). `run until <sold figure>=nodata` is
+  refused `not_monitored` too when only an event's condition watches the
+  figure (spec D711), and accepted during a tool's setup. Out: screens.
 - Creates: `internal/avail/monitoring.go`,
   `internal/avail/monitoring_test.go`, `internal/httpapi/monitoring.go`,
   `internal/httpapi/monitoring_test.go`, `internal/cli/game_monitoring.go`.
@@ -773,7 +868,8 @@ Architecture doc: §5
   (Components and Content), for what the documents must carry.
 - Atoms: `api_http_server`, `api_player_client`, `entity_actions_listing`,
   `entity_state_document`, `rule_api_errors_have_stable_codes`,
-  `req_player_cli`, `rule_preconditions_depend_on_visible_state`.
+  `req_player_cli`, `rule_preconditions_depend_on_visible_state`,
+  `req_monitoring`, `rule_buying_monitoring`.
 - Revisions: `api_http_server`, `api_player_client`,
   `entity_actions_listing`, `rule_api_errors_have_stable_codes` (what was
   added).
@@ -843,8 +939,10 @@ Architecture doc: none
   [screens/glossary](../../../ui_ux/screens/glossary/handoff.md)
   (Glossary Entries; Per Screen and Region).
 - Atoms: `ui_game_screen_regions`, `req_ui_game_screen`,
-  `rule_no_data_never_looks_like_zero`, `rule_ui_accessibility`.
-- Revisions: `ui_game_screen_regions` (the third view).
+  `rule_no_data_never_looks_like_zero`, `rule_ui_accessibility`,
+  `req_observability_window`, `rule_stopped_figure_gives_no_cause`.
+- Revisions: `ui_game_screen_regions`, `req_ui_game_screen` (the third
+  view).
 - Done when: each state of a figure is told apart with no colour, and no
   screen gives a cause; the stub `pins.ts` gives every box the default
   pins; no option leads to an empty section; closing gives the map back as
@@ -945,9 +1043,11 @@ Architecture doc: none
   [flows/act-on-a-box](../../../ui_ux/flows/act-on-a-box/handoff.md)
   (Reading the Box).
 - Atoms: `rule_gauge_shows_last_and_band`, `rule_disk_gauge_host_metric`,
-  `rule_map_nodes_and_lines`.
+  `rule_map_nodes_and_lines`, `rule_pinned_graphs`, `req_ui_game_screen`.
 - Revisions: `rule_gauge_shows_last_and_band` (a box shows its pinned
-  figures; one that is not a share has no bar).
+  figures; one that is not a share has no bar), `req_ui_game_screen` (a box
+  on the map shows its pinned figures, no longer a gauge per metric its
+  sensors grant; its details show the pinned graphs).
 - Done when: a box never touched shows CPU, memory and disk usage as
   today; changing the default leaves a customised box alone; Restart stays
   in view at 1280 × 720 with three pins and a critical alert; a line no
@@ -1003,7 +1103,12 @@ Architecture doc: §3.7, §6
 - Scope: in: MS §9.1 and §9.3 in the engine, the API, the stream, the
   command line and the wait; 128 rules; the log's two new entries,
   `stopped` and `read_again` (spec D694), for every rule on the figure, a
-  "has no data" rule included, beside its `fired` and `resolved`. Out:
+  "has no data" rule included, beside its `fired` and `resolved`. A figure
+  no longer monitored logs neither. `=nodata` on a stop only is chunk
+  12's; here, thresholds and the stopped mark. The level is a field of
+  `view.Alert` and of `AlertChange`, as it was at the change, since the
+  rule may be deleted later. `live` reads it there; `Session` and
+  `live.Game` gain no method. Out:
   averages (chunk 19); the new screens (chunk 21): until then the rail's
   tab sets critical rules, and gains words for the two log entries. A
   firing warning keeps its row in the strip and the tab, but both say
@@ -1040,7 +1145,9 @@ Architecture doc: §3.7, §6
   `rule_firing_alert_reaches_player_at_once`,
   `rule_alerts_and_notices_never_look_alike`, `req_alert_rules`,
   `req_blocking_wait`, `rule_run_stop_conditions`, `module_alert_engine`,
-  `entity_alert_change`, `api_session`.
+  `entity_alert_change`, `api_session`, `rule_run_until_bound`,
+  `module_live_driver`, `rule_alert_levels`,
+  `rule_alert_on_a_stopped_figure`.
 - Revisions: `rule_firing_alert_drops_speed_to_x1` (critical only),
   `rule_alert_lifecycle` (a stopped figure resolves nothing),
   `rule_absent_data_is_data`, `rule_alert_condition_forms` (a crash no
@@ -1050,11 +1157,12 @@ Architecture doc: §3.7, §6
   `rule_alerts_and_notices_never_look_alike` (critical alerts hold),
   `req_alert_rules` (levels, 128), `req_blocking_wait` (a warning ends a
   wait), `rule_run_stop_conditions` (it does not end a "run until"),
-  `module_alert_engine`, `entity_alert_change`, `api_session`.
+  `module_alert_engine`, `entity_alert_change`, `api_session`,
+  `rule_run_until_bound`, `module_live_driver` (critical only).
 - Done when: a rule without a level acts as today; a firing critical alert
   whose figure stopped still holds the speed; a warning set from the
   command line is never shown or announced in the browser as holding it, a
-  test of the strip and the tab; "has no data" fires on a stop only; each re-recorded game is listed with its proof (Read first).
+  test of the strip and the tab; "has no data" still fires on a stop only; each re-recorded game is listed with its proof (Read first).
 - Verification: chunk checks; the whole-game golden set
   (`go test -tags wholegame ./internal/save -run '^TestWholeGame$'`).
 
@@ -1086,7 +1194,7 @@ Architecture doc: §3.7, §6
   `.claude/skills/player-cli/reference.md`, `specs/architecture.md`.
 - Spec sections: [MS §9.2](master-spec.md#92-averages); item 8.
 - Atoms: `rule_alert_condition_forms`, `specification_alert_conditions`,
-  `module_alert_engine`.
+  `module_alert_engine`, `rule_alert_on_an_average`.
 - Revisions: `rule_alert_condition_forms`,
   `specification_alert_conditions` (averages).
 - Done when: the owner's example works as two rules,
@@ -1102,19 +1210,22 @@ Architecture doc: §3.7, §6
 Status: planned
 Wave: 6
 Owner: builder
-Depends on: chunk 18, G5, G6, G15, G16
+Depends on: chunk 18, G5, G6, G15, G16, G17
 Architecture capture: "a loss was told this tick", from durability to the live server
 Architecture doc: §3.3, §4
 
 - Goal: when the game tells the player data was lost, the speed drops to
   x1 once and the wait ends; the top bar that says so folds at the width
   the design gives.
-- Scope: in: MS §11 whole, on the live and the author path; the reason,
+- Scope: in: MS §11 whole, live; on the author's path, what G17 rules (the
+  offer, its model in design §3.4, does not stop an author's run); the reason,
   for the drop and for the wait's end, is `data_loss` (spec D694); of
   several on one tick, the reason is the first of critical alert, data
   loss, offer (spec D697), with, for the wait alone, a warning between the
   last two (spec D705): `internal/live/wait.go` looks at every alert first
-  today, and must tell a critical one from a warning. The top bar's fold:
+  today, and must tell a critical one from a warning. `Session` gains at
+  most one method, for the told loss; then its ceiling falls to its count.
+  The top bar's fold:
   code, stylesheet and design
   brought to the one width ux-writer settled (G6), never one the chunk
   picks. The three browser tests below other than `speed.spec.ts` press
@@ -1126,14 +1237,15 @@ Architecture doc: §3.3, §4
   `internal/sim/losses_test.go`, `internal/live/game.go`,
   `internal/live/wait.go`, `internal/live/observer.go`,
   `internal/live/livelog.go`, `internal/live/offers_test.go`,
-  `internal/session/types.go`, `internal/cli/author_run.go`,
+  `internal/session/types.go`, `internal/session/observe.go`,
+  `internal/cli/author_run.go`,
   `internal/stream/messages.go`, `web/src/speed.ts`,
   `web/src/components/SpeedControl.vue`, `web/tests/speed.test.ts`,
   `web/src/components/TopBar.vue`, `ui_ux/ui_common.css`,
   `ui_ux/screens/game/handoff.md`, `web/tests/e2e/speed.spec.ts`,
   `web/tests/e2e/suppliers.spec.ts`, `web/tests/e2e/connection.spec.ts`,
   `web/tests/e2e/lease-watch.spec.ts`.
-- Shared: `internal/cli/catalog.go`,
+- Shared: `internal/cli/catalog.go`, `tools/quality/type-exceptions.txt`,
   `specs/api.md`, `internal/httpapi/schema.go`, `schema/`,
   `web/src/api/types.gen.ts`, `web/src/messages.ts`,
   `.claude/skills/player-cli/reference.md`, `specs/architecture.md`.
@@ -1144,14 +1256,23 @@ Architecture doc: §3.3, §4
   [screens/game](../../../ui_ux/screens/game/handoff.md)
   (Components and Content: Top Bar; Responsive Behavior).
 - Atoms: `req_blocking_wait`, `rule_notices_are_not_alerts`,
-  `rule_backup_notices`, `specification_offer_speed_wait_and_strides`.
+  `rule_backup_notices`, `specification_offer_speed_wait_and_strides`,
+  `rule_offer_drops_speed_to_x1`, `rule_offer_wakes_the_wait`,
+  `module_live_driver`, `rule_told_data_loss_drops_speed`,
+  `rule_run_until_bound`, `rule_run_stop_conditions`,
+  `rule_stepping_runs_past_alerts`.
 - Revisions: `req_blocking_wait` (one more reason),
   `rule_notices_are_not_alerts` (the one notice that comes with a drop),
-  `specification_offer_speed_wait_and_strides`.
+  `specification_offer_speed_wait_and_strides`,
+  `rule_offer_drops_speed_to_x1`, `rule_offer_wakes_the_wait`,
+  `module_live_driver` (the order of the reasons, the data loss among
+  them), `rule_run_until_bound` (a told data loss ends a "run until").
+  `rule_run_stop_conditions` only if G17 rules that an author's run stops
+  by itself.
 - Done when: a told loss drops the speed once and holds nothing; several
   on one tick make one drop, and an array lost with its disks makes one
-  too; a silent loss changes nothing; the author's path stops on a told
-  loss; on one tick a critical alert comes before the loss and the loss
+  too; a silent loss changes nothing; a told loss ends a "run until", and
+  an author's run does what G17 rules; on one tick a critical alert comes before the loss and the loss
   before an offer, a test of each pair for the speed's reason and for the
   wait's; for the wait, the loss also comes before a warning and the
   warning before an offer, each tested, the alert listed in the answer;
@@ -1296,7 +1417,10 @@ Architecture doc: §3.6, §7
   [MS §7.4](master-spec.md#74-running); items 4, 6.
 - Atoms: `rule_region_outage_event`,
   `rule_event_target_and_expect_by_kind`,
-  `rule_player_view_costs_block`, G4's.
+  `rule_player_view_costs_block`, `rule_outside_check`,
+  `rule_provider_outage`; and the service's half of
+  `rule_monitoring_sources`, `rule_monitoring_readable_where_reachable`,
+  `rule_monitoring_money`, `rule_buying_monitoring`.
 - Revisions: `rule_event_target_and_expect_by_kind` (the new event).
 - Done when: the check says "no answer" when its journey fails with no
   customer online, and when a site is cut off; the provider's outage stops
@@ -1339,9 +1463,11 @@ Architecture doc: §3.3, §3.7
   `tools/quality/package-sizes.txt`, `specs/architecture.md`.
 - Spec sections: [MS §10](master-spec.md#10-backups); items 3, 9.
 - Atoms: `rule_backup_reports_granted`, `specification_v05_durability_view`,
-  G4's.
+  `req_data_durability`, `rule_backup_figures`,
+  `rule_three_two_one_counts`.
 - Revisions: `rule_backup_reports_granted`,
-  `specification_v05_durability_view` (what was added).
+  `specification_v05_durability_view` (what was added),
+  `req_data_durability` (alerting on backups leaves its "Not here").
 - Done when: a missed backup fires an alert on its age; a copy known bad
   does not count and one secretly unusable does; a company wholly in the
   cloud reads 0 off site; `durability.View` at 40 methods, no more.
@@ -1422,7 +1548,8 @@ Architecture doc: none
   (Objective Wording);
   [screens/alert-rules](../../../ui_ux/screens/alert-rules/handoff.md)
   (Composing the Condition; Opening the Section).
-- Atoms: `specification_ui_notice_wording`, `rule_backup_notices`.
+- Atoms: `specification_ui_notice_wording`, `rule_backup_notices`,
+  `rule_backup_overview`, `rule_three_two_one_counts` (as shown).
 - Revisions: `specification_ui_notice_wording` (the reason added).
 - Done when: the counts carry no verdict and no colour; a failing test
   first shows the ransomware notice unworded, then passes with the
@@ -1527,8 +1654,9 @@ Architecture doc: §3.2
   [flows/get-monitoring](../../../ui_ux/flows/get-monitoring/handoff.md)
   (Buying).
 - Atoms: `rule_hardware_health_sensor`,
-  `rule_observables_granted_by_sensors`.
-- Revisions: both (the sensor may be bought).
+  `rule_observables_granted_by_sensors`, `rule_hardware_sensor_for_sale`.
+- Revisions: `rule_hardware_health_sensor`,
+  `rule_observables_granted_by_sensors` (the sensor may be bought).
 - Done when: bought, it shows exactly what a granted one shows, through
   save and reload, a part ordered before the purchase included; not
   bought, nothing moves; a test compares the document's statuses and the
@@ -1590,7 +1718,8 @@ Architecture doc: none
 - Changes: `README.md`.
 - Spec sections: [MS §13](master-spec.md#13-scenarios-validator-playtest);
   item 14.
-- Atoms: `req_scenario_authoring`, G4's.
+- Atoms: `req_scenario_authoring`, `req_monitoring_scenario`,
+  `domain_monitoring_lessons`.
 - Done when: the five points of MS §13 are each shown in the author's
   record: without monitoring it costs clearly more than its price, and
   both bought and service can win; a playtest is on record.
@@ -1627,7 +1756,8 @@ Architecture doc: §3.7, §7
 
 ### Chunk 31 — Cut 0: the ways round the size check
 
-Status: planned
+Status: merged (w2, 8dce09ab)
+Record: 08bd2272. Also creates `tools/quality/files.mjs`, the helpers both Node tools use.
 Wave: 2
 Owner: builder
 Depends on: chunk 1

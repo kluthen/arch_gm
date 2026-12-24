@@ -5,7 +5,7 @@ D689). Written from the owner's rulings and, where
 they left a point open, from calls made in their stead and since accepted,
 all listed in section 17 and marked *(call)* in the text. The owner's
 rulings of 2026-12-24 are written in (D696, D697, D699, D702 to D705), with
-one call to review (D706).
+two calls to review (D706, D711).
 Figures marked *(tuning)* are starting values for scenarios and playtests
 to correct.
 
@@ -509,8 +509,11 @@ watching a game reads everything the player view holds and changes
 nothing; the author's omniscient view sees every figure the engine keeps.
 A sold figure that neither an installation nor an event's condition
 watches is not kept: it reads "not monitored" there too, and an author's
-"run until" on it is refused `not_monitored`. The game master decides what
-is for sale. The player view never holds a figure nothing reads, one that
+"run until" on it is refused `not_monitored`. So is a "run until" that
+waits for "has no data" on a figure only an event's condition watches, in
+either view: the engine's own count never stops, so the run would go to
+the game's end *(the architect's call, for the owner's review; spec
+D711)*. The game master decides what is for sale. The player view never holds a figure nothing reads, one that
 only an event's condition watches included: every client gets figures
 through one gate, the engine's.
 

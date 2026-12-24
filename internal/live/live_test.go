@@ -434,6 +434,7 @@ func TestLeaveStopsTheClock(t *testing.T) {
 // @test-link [[entity_state_document]]
 // @test-link [[rule_requests_applied_between_batches]]
 // @test-link [[module_live_driver]]
+// @test-link [[specification_sim_speed_holds_read]]
 func TestFiringAlertDropsTheSpeed(t *testing.T) {
 	for _, release := range []string{"ack", "delete"} {
 		t.Run(release, func(t *testing.T) {

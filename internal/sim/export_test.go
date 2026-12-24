@@ -63,7 +63,7 @@ func (g *Game) successOf(h handle) float64 { return g.traffic.Success(h) }
 func (g *Game) backOf(h handle) []float64 { return g.traffic.BackValues(h) }
 
 // value is observable i's omniscient value once ticks 0 … at−1 have run.
-func (g *Game) value(i int, at int64) Value { return g.monitoring.Value(i, at, false) }
+func (g *Game) value(i int, at int64) Value { return g.monitoring.OmniscientRead(i, at) }
 
 // The disks' reads, as the game's (specification_sim_disks).
 

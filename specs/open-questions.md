@@ -117,6 +117,20 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   nobody does, the release notes say it was not checked. v0.6's plan, H2.
   Asked with the plan on 2026-12-24, not answered; it blocks nothing before
   that stop. Owner.
+- **O108 (2026-12-24) — may `sim/monitoring`, the engine's code for figures
+  and alerts, grow a little past its planned size?** The architect's new
+  estimates, functions / lines: 66 / 1120 after cut 5 (planned 62 / 1060),
+  82 / 1410 after cut 6 (78 / 1350), 86 / 1480 after cut 9 (82 / 1420): 4
+  and 60 more each time, and the margin is 2 functions. Not raised, the
+  gate would fail on the estimate. Recommended: yes, these three figures
+  and no other. v0.6's plan, G10; blocks chunk 12. Owner.
+- **O109 (2026-12-24) — does an author's run (`archgm author run`) stop by
+  itself when the player is told data was lost?** MS v0.6 §11 ends a "run
+  until" there, which is clear for a live game. An author's run stops
+  today on what it was asked to stop on, never on an alert or an offer by
+  itself (`rule_run_stop_conditions`, `rule_stepping_runs_past_alerts`,
+  both STABLE), and design §3.4 models the loss on the offer. Recommended:
+  only when asked. v0.6's plan, G17; blocks that part of chunk 20. Owner.
 
 
 - **O94 (2026-12-22) — which failures halt a rebuild when the array

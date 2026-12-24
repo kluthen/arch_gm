@@ -651,7 +651,7 @@ plan: its master spec comes when it is prepared.
     providers' own outages, prices and limits.
 - **The engine's `sim.Game` brought within the per-type limits** (40
   methods, 20 fields) before v0.8 closes, which ends its temporary lease
-  at 58 methods and 25 fields (spec D650); its two lines then leave
+  (spec D650), now at 56 methods and 25 fields; its two lines then leave
   `tools/quality/type-exceptions.txt`. No behaviour changes. Candidate
   splits, for the version's structural design to settle:
   - the 15 commands that span several subsystems, as a commands type;

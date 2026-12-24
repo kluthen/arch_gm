@@ -304,6 +304,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	buildOrder(g)
+	g.figures.Build(&g.fleet, &g.boxlife, &g.traffic)
 	buildReach(g)
 	g.market.PlanContract()
 	buildMeterOrder(g)

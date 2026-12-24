@@ -7,7 +7,9 @@ parents:
   - [[req_run_an_online_service]]
 dependents:
   - [[rule_backup_button]]
+  - [[rule_backup_figures]]
   - [[rule_backup_notices]]
+  - [[rule_backup_overview]]
   - [[rule_backup_policy]]
   - [[rule_backup_reports_granted]]
   - [[rule_backup_run]]
@@ -51,6 +53,8 @@ dependents:
   - [[rule_set_policy_action]]
   - [[rule_site_storage_prices]]
   - [[rule_slow_corruption]]
+  - [[rule_three_two_one_counts]]
+  - [[rule_told_data_loss_drops_speed]]
   - [[rule_transfers_progress_tick_by_tick]]
   - [[rule_untested_copy_is_slower]]
   - [[rule_unusable_copy_fails_restore_at_end]]

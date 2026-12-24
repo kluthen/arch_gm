@@ -47,7 +47,7 @@ var allowed = map[string][]string{
 	"save":       {"jsonschema", "version"},
 	"scenario":   {"calendar", "customers", "hardware", "jsonschema", "money", "registry", "version"},
 	"session":    {"avail", "calendar", "ledger", "registry", "save", "scenario", "sim", "version", "view"},
-	"sim":        {"calendar", "customers", "detmath", "flow", "hardware", "ledger", "money", "registry", "rng", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/durability", "sim/market", "sim/monitoring", "sim/notice", "sim/site", "sim/traffic", "sim/workloads"},
+	"sim":        {"calendar", "customers", "detmath", "flow", "hardware", "ledger", "money", "registry", "rng", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/durability", "sim/figures", "sim/market", "sim/monitoring", "sim/notice", "sim/site", "sim/traffic", "sim/workloads"},
 	"stream":     {"calendar", "jsonschema", "live", "money", "registry", "save", "session", "view"},
 	"validate":   {"calendar", "customers", "hardware", "jsonschema", "ledger", "money", "registry", "scenario", "sim", "version"},
 	"version":    {},
@@ -73,6 +73,7 @@ var allowed = map[string][]string{
 	"sim/workloads":  {"calendar", "customers", "detmath", "flow", "money", "registry", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
 	"sim/market":     {"calendar", "customers", "detmath", "flow", "ledger", "money", "registry", "rng", "scenario", "sim/books", "sim/clock", "sim/codec", "sim/notice", "sim/traffic"},
 	"sim/durability": {"calendar", "detmath", "flow", "ledger", "money", "registry", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
+	"sim/figures":    {"detmath", "flow", "registry", "sim/boxes", "sim/boxlife", "sim/clock", "sim/codec", "sim/traffic"},
 	"sim/monitoring": {"calendar", "money", "sim/clock", "sim/codec"},
 }
 
@@ -201,6 +202,8 @@ func TestPackageDirectionSeesNestedPackages(t *testing.T) {
 		{"save importing a nested package", "save", "sim/codec", []string{"internal/save imports internal/sim/codec (a.go)"}},
 		{"live importing a nested package", "live", "sim/clock", []string{"internal/live imports internal/sim/clock (a.go)"}},
 		{"a nested package importing one below it", "sim/site", "sim/boxes", nil},
+		{"figures importing monitoring", "sim/figures", "sim/monitoring", []string{"internal/sim/figures imports internal/sim/monitoring (a.go)"}},
+		{"traffic importing figures, upward", "sim/traffic", "sim/figures", []string{"internal/sim/traffic imports internal/sim/figures (a.go)"}},
 		{"a nested package importing sim from the outside", "sim/market", "view", []string{"internal/sim/market imports internal/view (a.go)"}},
 		{"sim importing a nested package", "sim", "sim/durability", nil},
 		{"a nested package not in the list", "sim/other", "sim/boxes", []string{"internal/sim/other is not in the allowed list"}},

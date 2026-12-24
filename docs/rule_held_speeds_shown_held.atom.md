@@ -4,7 +4,8 @@ status: STABLE
 layer: BUSINESS
 version: 0.2
 priority: 2
-dependents: []
+dependents:
+  - [[specification_sim_speed_holds_read]]
 type: RULE
 human_name: Held speeds are shown held
 tags: [v0.2, ui, game-screen, speed, alerting]

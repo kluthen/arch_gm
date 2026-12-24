@@ -9,8 +9,9 @@ lexicon, which every spec change keeps current.
 
 Phase: **v0.5.2 (the engine reorganized) released** (engine 0.5.2;
 [release notes](versions/v0.5.2/release-notes.md), with the gate items
-waived). `sim.Game` stays at 58 methods and 25 fields, ceilings that
-only fall (D647), on a temporary lease until v0.8 (D650). Its
+waived). It left `sim.Game` at 58 methods and 25 fields, ceilings that
+only fall (D647), on a temporary lease until v0.8 (D650); the ceilings are
+now 56 methods, since v0.6's wave 2, and 25 fields. v0.5.2's
 [master spec](versions/v0.5.2/master-spec.md),
 [design](versions/v0.5.2/design.md) and
 [build plan](versions/v0.5.2/build-plan.md) are approved by the owner

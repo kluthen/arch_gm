@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -541,21 +542,20 @@ func (g *Game) SetSpeed(sp Speed) error {
 	return err
 }
 
-// holding lists the rules whose alert is firing and unacknowledged, but
-// for those with an acknowledgement or a deletion accepted for the tick
-// the game is at: those hold the speed.
+// holding lists the rules that hold the speed: those the engine names, but
+// for the ones with an acknowledgement or a deletion accepted for the tick
+// the game is at.
+// @spec-link [[specification_sim_speed_holds_read]]
 // @spec-link [[rule_firing_alert_drops_speed_to_x1]]
 func (g *Game) holding() []string {
 	if g.releasedAt != g.s.Tick() {
 		clear(g.released)
 	}
-	var out []string
-	for _, a := range g.s.Alerts(view.Player) {
-		if a.State == session.AlertFiring.String() && !g.released[a.Rule] {
-			out = append(out, a.Rule)
-		}
+	held := slices.DeleteFunc(g.s.SpeedHolds(), func(rule string) bool { return g.released[rule] })
+	if len(held) == 0 {
+		return nil
 	}
-	return out
+	return held
 }
 
 // release records that rule no longer holds the speed.

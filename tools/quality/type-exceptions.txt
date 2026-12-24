@@ -14,7 +14,7 @@
 # re-evaluated with the owner at the release's close.
 
 # The engine: each line names the cut that removes it.
-internal/sim Game methods 58 the coordinator's residual after cut 6 (phases, queue, commands across subsystems, save list, entry points), temporary lease until v0.8 (spec D650)
+internal/sim Game methods 56 the coordinator's residual after cut 6 (phases, queue, commands across subsystems, save list, entry points), temporary lease until v0.8 (spec D650)
 internal/sim Game fields 25 the coordinator's residual after cut 6 (MS 10.4), temporary lease until v0.8 (spec D650)
 
 # Outside the engine.

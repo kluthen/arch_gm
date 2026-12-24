@@ -8,15 +8,18 @@
 // carries are off, the list eslint-config-prettier turns off for Vue.
 //
 // The rule size/measure measures every code file for the size budget
-// (v0.6 design §5.1): it reports each file's functions, and each import
-// from tests/ made by src/. tools/quality/report.mjs compares the figures
-// with tools/quality/package-sizes.txt.
+// (v0.6 design §5.1): it reports each file's functions, each relative
+// import that leaves web/ and each import from tests/ made by src/, a .vue
+// script block's src included. tools/quality/sizes.mjs compares the figures
+// with tools/quality/package-sizes.txt, and fails on a report of this rule
+// that an ESLint comment suppressed.
 import { dirname, resolve, sep } from "node:path";
 import js from "@eslint/js";
 import { defineConfigWithVueTs, vueTsConfigs } from "@vue/eslint-config-typescript";
 import pluginVue from "eslint-plugin-vue";
 import globals from "globals";
 
+const WEB = import.meta.dirname;
 const SRC = resolve(import.meta.dirname, "src") + sep;
 const TESTS = resolve(import.meta.dirname, "tests");
 
@@ -53,18 +56,29 @@ const measure = {
     };
     const imported = (node, source) => {
       const path = written(source);
-      if (path === undefined || !context.filename.startsWith(SRC)) return;
+      if (!path?.startsWith(".") && !path?.startsWith("/")) return;
       // A leading slash is Vite's root, web/.
       const to = path.startsWith("/")
-        ? resolve(import.meta.dirname, `.${path}`)
+        ? resolve(WEB, `.${path}`)
         : resolve(dirname(context.filename), path);
-      if (path.startsWith(".") || path.startsWith("/")) {
-        if (to === TESTS || to.startsWith(TESTS + sep))
-          context.report({ node, message: `imports from tests: ${path}` });
+      if (to !== WEB && !to.startsWith(WEB + sep))
+        context.report({ node, message: `imports from outside web: ${path}` });
+      if (context.filename.startsWith(SRC) && (to === TESTS || to.startsWith(TESTS + sep)))
+        context.report({ node, message: `imports from tests: ${path}` });
+    };
+    // A .vue file's <script src="..."> is an import too.
+    const scriptBlocks = (program) => {
+      const document = context.sourceCode.parserServices.getDocumentFragment?.();
+      for (const block of document?.children ?? []) {
+        if (block.name !== "script") continue;
+        for (const { directive, key, value } of block.startTag.attributes)
+          if (!directive && key.name === "src" && value)
+            imported(program, { type: "Literal", value: value.value });
       }
     };
     const fromSource = (node) => imported(node, node.source);
     return {
+      Program: scriptBlocks,
       FunctionDeclaration: count,
       FunctionExpression: count,
       ArrowFunctionExpression: count,
@@ -110,6 +124,9 @@ export default defineConfigWithVueTs(
     languageOptions: { globals: { ...globals.browser } },
     rules: {
       complexity: ["warn", 15],
+      // An HTML comment's eslint-disable drops reports without a trace in
+      // suppressedMessages, size/measure's among them: ignored here.
+      "vue/comment-directive": "off",
       ...Object.fromEntries(
         [
           "first-attribute-linebreak",

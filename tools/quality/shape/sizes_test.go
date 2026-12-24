@@ -1,8 +1,10 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -20,6 +22,26 @@ func TestAPackagesSizeCountsFunctionsAndMethodsTogetherAndEveryLine(t *testing.T
 	// A generated file is seen, though not counted; a test is not.
 	if len(got.Files) != 2 {
 		t.Fatalf("files = %v", got.Files)
+	}
+}
+
+func TestAFileImportingFromTestdataFailsAndATestMay(t *testing.T) {
+	for _, root := range []string{"internal", "tools"} {
+		dir := filepath.Join(t.TempDir(), root)
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		src := "package a\n\nimport _ \"m/" + root + "/a/testdata/b\"\n"
+		write(t, dir, "a_test.go", src)
+		if _, err := Measure([]string{dir}); err != nil {
+			t.Fatalf("%s: a test's import failed: %v", root, err)
+		}
+		for _, src := range []string{src, "package a\n\nimport _ \"m/" + root + "/a/testdata\"\n"} {
+			write(t, dir, "a.go", src)
+			if _, err := Measure([]string{dir}); err == nil || !strings.Contains(err.Error(), "a.go imports") {
+				t.Fatalf("%s: %q passed: %v", root, src, err)
+			}
+		}
 	}
 }
 
@@ -79,6 +101,15 @@ func TestEachWayOfGrowingTheGameIsCounted(t *testing.T) {
 		"a function taking the game": {map[string]string{"more": "func other(n int, g *Game) {}"}, func(g *GameSize) { g.Handed++ }},
 		"a literal taking it":        {map[string]string{"more": "func other() { _ = func(g Game) {} }"}, func(g *GameSize) { g.Handed++ }},
 		"a method on a holder":       {map[string]string{"more": "func (holder) I() {}"}, func(g *GameSize) { g.HolderMethods++ }},
+		"a variadic taking it":       {map[string]string{"more": "func other(gs ...*Game) {}"}, func(g *GameSize) { g.Handed++ }},
+		"a holder through a struct":  {map[string]string{"more": "type in struct{ g *Game }\ntype out struct{ i in }\nfunc (out) O() {}"}, func(g *GameSize) { g.HolderMethods++ }},
+		"a holder through a pointer": {map[string]string{"more": "type out struct{ h *struct{ g *Game } }\nfunc (out) O() {}"}, func(g *GameSize) { g.HolderMethods++ }},
+		"a holder through a slice":   {map[string]string{"more": "type out struct{ g []*Game }\nfunc (out) O() {}"}, func(g *GameSize) { g.HolderMethods++ }},
+		"a holder through an array":  {map[string]string{"more": "type out struct{ g [2]Game }\nfunc (out) O() {}"}, func(g *GameSize) { g.HolderMethods++ }},
+		"a holder through a map":     {map[string]string{"more": "type out struct{ g map[string]*Game }\nfunc (out) O() {}"}, func(g *GameSize) { g.HolderMethods++ }},
+		"a holder through a map key": {map[string]string{"more": "type out struct{ g map[*Game]int }\nfunc (out) O() {}"}, func(g *GameSize) { g.HolderMethods++ }},
+		"a slice type holding it":    {map[string]string{"more": "type out []*Game\nfunc (out) O() {}"}, func(g *GameSize) { g.HolderMethods++ }},
+		"a type that holds itself":   {map[string]string{"more": "type out struct{ next *out }\nfunc (out) O() {}"}, func(*GameSize) {}},
 		"a method on a view":         {map[string]string{"more": "func (gameView) Read2() {}"}, func(g *GameSize) { g.ViewMethods++ }},
 		"a method on a group":        {map[string]string{"more": "func (state) S() {}"}, func(g *GameSize) { g.OtherEmbedded = []string{"sim.state.S"} }},
 	} {
