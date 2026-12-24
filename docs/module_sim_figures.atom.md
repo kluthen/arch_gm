@@ -22,7 +22,7 @@ A figure is not a tool: one package adds up, over the minute, what happened, and
 ## THE RULE / LOGIC
 - internal/sim/figures adds up, over the minute, what each watched box and journey did. It owns the current minute's sums and the last minute's readings of requests, errors, response time, disk busy share, logged errors and logged warnings.
 - It owns the rule that says whether a box is up for its minute sums, which the coordinator does not hold, and feeds the fleet's existing sums by a command; the fleet hands out no storage for them, and the saved bytes do not move.
-- A box's memory share takes its resident memory from the flow's input, where a tool's memory is added, not from its base size alone: a host cut off must keep the gauge its tools' memory gives it.
+- A box's memory share takes its resident memory from traffic's read of that box, never from its base size itself. That read also fills the flow's input and answers for a box no request reaches, so a host cut off keeps the gauge its tools' memory gives it.
 - No sum is kept for what nobody watches.
 - It reads traffic, the boxes' life and the boxes, imports neither monitoring nor tools, and is joined to monitoring by the coordinator's adapters.
 
