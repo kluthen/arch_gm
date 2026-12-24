@@ -3,7 +3,7 @@
 > **Changes since v0.5**
 > - *Changed:* warnings that fired meanwhile are counted too ([Reconnecting](#reconnecting): Back)
 > - *New:* the refusals of buying monitoring ([Refusals in Words](#refusals-in-words): Monitoring not bought; not_monitored)
-> - *Changed:* what holds the speed is a critical alert; the rules' limit ([Refusals in Words](#refusals-in-words): speed_held; too_many_rules; invalid_condition)
+> - *Changed:* what holds the speed is a critical alert; the rules' limit ([Refusals in Words](#refusals-in-words): speed_held; too_many_rules; invalid_condition; On an action's settings)
 > - *Removed:* nothing
 
 How the game screen connects to a game and stays connected: what it
@@ -236,17 +236,30 @@ as markup.
     on the server any more): "This scenario is no longer on the
     server." In the briefing's start error (`screens/briefing`,
     Starting a Game: Create refused).
-  - **On an action's settings.** Any other `path`: "The server did not
+  - **[v0.6 changed]** **On an action's settings.** Any other `path`: "The server did not
     accept these settings: {message}" Under the action's button or in
-    the resize dialog (`screens/box-details`).
+    the resize dialog (`screens/box-details`). The box or site chosen for
+    monitoring has its own words (Monitoring not bought, below).
 - **[v0.6 new]** **Monitoring not bought.** Under the install form's
-  summary (`screens/monitoring`, Refused): not enough cash, "Not enough
-  cash: it costs $180.00."; the box gone or unfit, "This box cannot run
-  it."; it runs there already, "It already runs on this box."; a box the
-  service watches already, "It already watches Service A."; sixteen
-  installed, "16 of 16 installed: cancel one to add another."; the price
-  changed, "The price is now $200.00. Nothing was bought." Their codes are
-  the server's to name.
+  summary (`screens/monitoring`, Refused):
+  - **[v0.6 new]** **not_sold:** the game does not sell this product:
+    "This game does not sell it."
+  - **[v0.6 new]** **already_installed:** it is there already: "It
+    already runs on this box."; a hardware sensor, "This site already has
+    one."
+  - **[v0.6 new]** **already_watched:** a box the service watches
+    already: "It already watches Service A."
+  - **[v0.6 new]** **too_many_installations:** sixteen installed: "16 of
+    16 installed: cancel one to add another."
+  - **[v0.6 new]** **price_changed:** the price moved since the listing:
+    "The price is now $200.00. Nothing was bought."
+  - **[v0.6 new]** **A box that cannot run it.** `invalid_params` whose
+    `path` is the box chosen: "This box cannot run it."; the site chosen
+    for a hardware sensor: "This site cannot have one."
+  - **[v0.6 new]** **Too little cash.** (proposed) "Not enough cash: it
+    costs $180.00.", only if the server refuses such a purchase. A
+    hardware order is never refused for cash: it is booked, and the
+    game's cash checks follow.
 - **[v0.6 new]** **not_monitored:** "Nothing monitors this figure any
   more." Under the alert form's Watch, or in its `form-error` on a graph.
 - **already_pending:** one wording per kind of

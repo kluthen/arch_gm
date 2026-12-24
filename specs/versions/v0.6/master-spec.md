@@ -1,7 +1,7 @@
 # arch_gm v0.6 — master spec: observability and alerting
 
-Status: **draft: every call accepted by the owner, approval pending with
-the specimens** (2026-12-23). Written from the owner's rulings and, where
+Status: **approved by the owner, with the specimens** (2026-12-23, spec
+D689). Written from the owner's rulings and, where
 they left a point open, from calls made in their stead and since accepted,
 all listed in section 17 and marked *(call)* in the text.
 Figures marked *(tuning)* are starting values for scenarios and playtests
@@ -439,8 +439,10 @@ What the product requires:
   and a default selection holds for every box without its own. Pins are
   the player's display, not part of the game or its save.
 - Changing the default leaves boxes with their own pins alone; a separate
-  "apply to all" replaces them. *Recommended, to be confirmed by the
-  owner on the specimens.*
+  "Apply to all boxes" replaces them (spec D690).
+- **A box on the map shows its pinned figures.** The default pins are CPU,
+  memory and disk usage, so the map looks as today until the player
+  changes them (spec D691).
 - **Monitoring:** what is for sale and what each source shows, watches and
   costs, before paying; what is installed, on which box, watching which,
   ready when, costing what; installing and stopping. The host is named
@@ -448,7 +450,7 @@ What the product requires:
 - Everything is reachable by the command line too: figures with their
   state, products, installations, buying and stopping.
 
-The owner reviews the specimens before any screen is built.
+The owner reviewed and approved the specimens (spec D689).
 
 ## 13. Scenarios, validator, playtest
 
@@ -606,9 +608,6 @@ reverse once built come first.
 
 ## 18. Open, and left to later
 
-**Open, for the owner, blocking no engine work:** whether changing the
-default pins leaves customised boxes alone (section 12); whether a box on
-the map shows its pinned figures; the specimens.
 
 **For the build to settle, within the design:** the points the design
 lists as not probed; the true speed on an idle machine, unknown until

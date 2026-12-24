@@ -2360,3 +2360,40 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   first-server games can also close v0.2's open gate G10. Now in: the
   [version's page](versions/v0.6/README.md), Next;
   [what to observe](versions/v0.6/player-sessions.md).
+- **D689 (2026-12-23): v0.6's master spec and UI specimens approved (the
+  owner: "approved").** Asked to approve the master spec, the specimens
+  and the two recommendations left open (D690, D691) together. The build
+  may be planned; it starts once people have played (D688). Now in:
+  [MS v0.6](versions/v0.6/master-spec.md), its status and §17.
+- **D690 (2026-12-23): changing the default pinned graphs leaves the boxes
+  the player customised alone (the owner, "approved").** A separate
+  "Apply to all boxes" replaces their pins. Rejected: the default always
+  overwriting, which loses a choice with no way back. Closes O96;
+  completes D662. Now in: MS v0.6 §12.
+- **D691 (2026-12-23): a box on the map shows its pinned figures (the
+  owner, "approved").** The default pins are CPU, memory and disk usage,
+  so the map looks as today until the player changes them. Rejected:
+  always those three. Accepted with it: two boxes may show different
+  figures. Closes ux Q87. Now in: MS v0.6 §12.
+- **D692 (2026-12-24): v0.6's build plan approved (the owner,
+  "approved").** Asked together with O105, O102 and O104 (D693–D695);
+  O103, asked at the same time, was not answered. The merge of `v0.6-prep`
+  into `main` is asked apart, so gate G2 is half met. Now in: the
+  [build plan](versions/v0.6/build-plan.md), its status and gates.
+- **D693 (2026-12-24): the size plan's three corrections (the owner,
+  "approved").** (a) `avail`: 24 functions / 840 lines at cut 5, 26 / 890
+  at cut 7, 27 / 910 at cut 10, the last two estimates. (b) One current
+  cut for Go, one for `web/`; no limit rises. (c) Chunk 1 measures the
+  rows of `tools/quality/shape` and of `web/`'s own files with its own
+  code in. Closes O105. Now in: the
+  [design](versions/v0.6/design.md) §5.1; the
+  [build plan](versions/v0.6/build-plan.md), G14 and chunk 1.
+- **D694 (2026-12-24): the names other programs read in v0.6 (the owner,
+  "approved").** As O102 recommended them. Each figure's short name, unit
+  and group are not covered: that list is shown before chunk 7 is built
+  (G5). Closes O102; answers ux Q90. Now in: the
+  [build plan](versions/v0.6/build-plan.md), chunks 7, 13, 18 and 20.
+- **D695 (2026-12-24): about two whole graphs at 1440 × 900 with the
+  notices open is kept (the owner, "approved").** Judged on the real
+  window at stop 2; if it annoys, ux-writer makes the graphs shorter.
+  Closes O104. Now in: the [build plan](versions/v0.6/build-plan.md), H3.

@@ -2,7 +2,8 @@
 
 Status: **approved by the owner, 2026-12-23**, with one condition: the
 size of `Game` and of every package is tracked, in the quality gate
-(§5.1). Designed on `main` at 4ee5aff7. It rests on [map.md](map.md) and
+(§5.1). §5.1 corrected on 2026-12-24 as the owner approved (D693, O105).
+Designed on `main` at 4ee5aff7. It rests on [map.md](map.md) and
 on the rulings D661–D671. The owner has also ruled O97: **one
 installation, on a box the player chooses, watches every box connected to
 it; when that box dies, everything it watched goes dark.** Nothing here is
@@ -360,15 +361,21 @@ plan and not a promise. Blank means unchanged.
 | `client` (27) | 33 / 407 | | | | | 34 / 425 | | | | |
 | `cli` (33) | 157 / 4412 | | | | | 160 / 4490 | 161 / 4510 | | | |
 | `validate` (35) | 101 / 3572 | | | | | 107 / 3760 | | 108 / 3790 | | |
-| `avail` (1) | 20 / 688 | | | | | 21 / 705 | | | | |
+| `avail` (1) | 20 / 688 | | | | | 24 / 840 | | 26 / 890 (estimate) | | |
 | `save` (7) | 30 / 804 | | | | 34 / 860 | | | | | |
 
-Cut 10 (the hardware sensor) adds: `sim/tools` 53 / 790, `sim/site`
-379 / 5080, `sim` 318 / 7320, `content` 332 / 5540. Everything else stays
-as after cut 9, `Game`'s five figures included.
+Cut 10 (the hardware sensor) brings: `sim/tools` 53 / 790, `sim/site`
+379 / 5080, `sim` 318 / 7320, `content` 332 / 5540, `avail` 27 / 910
+(estimate). Everything else stays as after cut 9, `Game`'s five figures
+included.
 
-Every other package stays at its size today. `sim/market` (492 / 5142) is
-the largest of those.
+`avail` at cut 5 is not a guess: the offer the Monitoring screen needs,
+written on a scratch copy, came to 24 / 841 (O105).
+
+Every other package stays at its size today, but one. `sim/market`
+(492 / 5142) is the largest of those. The exception is the size check
+itself: it goes into `tools/quality/shape` (19 / 454 today), whose row is
+what the first chunk measures with its own code in (O105).
 
 **Types near a limit** (40 methods, 20 fields), measured. The existing
 check says nothing until 41:
@@ -403,9 +410,12 @@ Blank means unchanged; cuts 1, 2 and 4 change nothing.
 | `src/observability` (new) | – | | 30 / 420 | 36 / 500 | 40 / 560 | | | |
 | `src/stores` | 74 / 1197 | 75 / 1215 | 79 / 1290 | 81 / 1320 | | | | |
 | `src/views` | 77 / 1976 | | 79 / 2010 | | | | | |
-| `scripts`, and `web/`'s own files | 3 / 93, 12 / 227 | | | | | | | |
+| `scripts` | 3 / 93 | | | | | | | |
+| `web/`'s own top-level files | 12 / 227, then as measured with the first chunk's code in (O105) | | | | | | | |
 | **All** | **1750 / 32762** | | | | | | | **2052 / 38990** |
 
+- **"All"** counts `web/`'s own top-level files as they are today; it
+  moves with that row once the first chunk has measured it.
 - **What the two new folders hold.** The window, its graphs, alerts,
   backups and monitoring sections in `components/observability`; pins,
   figure states and purchases, without any drawing, in `observability`. The
@@ -427,7 +437,12 @@ code, for Go and the screens together:
 
 - **One file of limits,** `tools/quality/package-sizes.txt`: the three
   tables above, one row per package or folder and one column per cut, and
-  a line naming the current cut. The first chunk re-measures "today".
+  two lines naming the current cut, one for Go and one for `web/`. The
+  engine reaches cut 6 a wave before the screens; with a single line,
+  either `rail` or `sim/monitoring` would fail in between (O105). The
+  first chunk re-measures "today", and sets the rows of
+  `tools/quality/shape` and of `web/`'s own top-level files with its own
+  code counted.
 - **Two existing tools measure.** `tools/quality/shape` for Go. ESLint for
   `web/`, through one small rule written in `web/eslint.quality.config.js`:
   no new dependency, and 4 seconds when I tried it.
@@ -452,8 +467,9 @@ whichever is larger.** So 2 and 60 in a small package, 10 and 230 in `durability
 fix with its helper and comments fits, a feature does not. My judgment,
 not a measure. `Game` has none, because a fix in it can move code out.
 
-**Who may change the file.** Lowering a figure: anyone. Moving the "current
-cut" line: the first chunk of that cut. Raising a figure, or adding a
+**Who may change the file.** Lowering a figure: anyone. Moving a "current
+cut" line, forward only: the first chunk of that cut that changes that
+side, Go or `web/`. Raising a figure, or adding a
 package or folder that is not in these tables: the owner. As with
 `type-exceptions.txt`, the tool cannot tell who edited the file, so every
 raised figure is named at the wave gate.

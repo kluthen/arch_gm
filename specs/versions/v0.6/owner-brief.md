@@ -2,7 +2,7 @@
 
 The owner's words of 2026-12-23, in two rounds and one ruling, after the
 [pre-spec review](pre-spec-review/). Logged as
-[decisions](../../decisions.md) D661–D688; this page stays the record of
+[decisions](../../decisions.md) D661–D691; this page stays the record of
 what was said. The words come first; how they were read is kept apart
 below.
 
@@ -75,7 +75,15 @@ On five questions, each with a recommendation: "agreed".
 4. The screens' code gets the same size check, folder by folder.
 5. Two or three people play before v0.6 is built; the owner finds them.
 
-The master spec as a whole is not approved by this.
+The master spec as a whole was not approved by this; it was the same day,
+below.
+
+## The owner's word on the specimens
+
+Asked to approve the master spec, the specimens and two recommendations
+together (changing the default pins leaves customised boxes alone, with a
+separate "Apply to all boxes"; a box on the map shows its pinned
+figures): "approved". Logged as D689 to D691.
 
 ## What "agreed" covered, second round
 
@@ -116,8 +124,6 @@ Readings beyond the owner's words, marked as such in the decisions:
 
 ## Not said
 
-- Whether changing the default pinned graphs overwrites a box's own
-  choice (O96; a default is recommended, to confirm at the UI specimens).
-- Whether a box on the map shows its pinned figures (ux Q87, same moment).
+
 - Whether a short explanation of a finished game comes before v1.0.
 - What else is open is on [the version's page](README.md).

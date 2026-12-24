@@ -64,7 +64,7 @@ What the screen shows in each state of an alert:
 | **[v0.6 new]** warning, firing, not acknowledged | the warnings line | unchanged | `data-alert="warning"` | "! WARNING · FIRING" | "!" count |
 | **[v0.6 changed]** firing, acknowledged | no row | not held by it | `data-alert="acknowledged"` | "△ CRITICAL · ACKNOWLEDGED" or "△ WARNING · ACKNOWLEDGED" | "△" count |
 | **[v0.6 new]** not firing, its figure stopped | nothing | unchanged | default edge, its gauge "■ stopped" | "■ FIGURE STOPPED" | not counted |
-| **[v0.6 new]** firing, its figure stopped | its row or line, "■ stopped" | as before the stop | as before the stop, its gauge "■ stopped" | its firing chip and "■ FIGURE STOPPED" | counted as before |
+| **[v0.6 new]** firing, its figure stopped | its row or line, "■ stopped" | as before the stop | as before the stop, its gauge "■ stopped" | its firing chip and "■ FIGURE STOPPED"; a "has no data" rule, its firing chip alone | counted as before |
 | **[v0.6 new]** not firing, its monitoring cancelled | nothing | unchanged | default edge, its gauge "⊘ not monitored" | "⊘ NOT MONITORED" | not counted |
 | **[v0.6 new]** firing, its monitoring cancelled | its row or line, "⊘ not monitored" | a critical one holds x1 until acknowledged or deleted | as before, its gauge "⊘ not monitored" | its firing chip and "⊘ NOT MONITORED" | counted as before |
 
@@ -72,8 +72,9 @@ What the screen shows in each state of an alert:
 
 - **[v0.6 changed]** **Where it starts.** "Set an alert" on a graph, the
   usual way; "Set an alert" in the Box tab, which opens the window on
-  that box with the form open; or "New alert" in the Alerts section, for
-  a figure without a graph.
+  that box with the form open; "Set an alert" on a figure without a graph
+  (a hardware status, the outside check's answer, a backup's figure),
+  which opens the form in the Alerts section; or "New alert" there.
 - **[v0.6 changed]** **Composing.** The player chooses what to watch
   (settled, from a graph), each minute or an average, a condition, and a
   warning value, a critical value or both; the form proposes the rule ids
@@ -168,7 +169,7 @@ depends on neither order.
   ([screens/game](../../screens/game/handoff.md#alert-strip): Warnings
   line). No attention, no pulse on the map.
 - **The speed.** Unchanged, run until included. A `wait` on the command
-  line ends (proposed); nothing in the browser depends on it.
+  line ends; nothing in the browser depends on it.
 - **The marks.** Its box's "!" and thin amber edge, its figure "! 84%",
   its chip, the "!" badge when no critical alert is firing, "! warning
   fired" in the log.
@@ -191,6 +192,9 @@ depends on neither order.
   the observed value.
 - **Read again.** The next evaluation decides, as for any rule: it
   resolves, fires, or stays firing.
+- **In the log.** Each rule concerned gains an entry when its figure
+  stops (`stopped`) and when it is read again (`read_again`), worded by
+  [screens/alert-rules](../../screens/alert-rules/handoff.md#log).
 - **Monitoring cancelled.** The player's own act, not a stop: the rule is
   no longer judged and keeps its state, firing or not. Its row reads "⊘
   not monitored" in place of the observed value; a critical one goes on

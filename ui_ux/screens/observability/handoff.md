@@ -18,7 +18,6 @@ visual value is a token or class of
 [ui_common.css](../../ui_common.css); strings are verbatim; examples use
 the game screen's worked example.
 
-What is marked **(proposed)** rests on the review of the specimens.
 
 ## Layout Tree
 
@@ -104,7 +103,8 @@ article.graph-card                (aria-labelledby its name)
   in `.ink-2` when two share a label): the journey as its customers get
   it, and its outside check
   ([Graphs of a Journey](#graphs-of-a-journey)). One that nothing reads
-  opens on its not-monitored line. There is no total over the journeys.
+  opens on its not-monitored line. A journey of a segment not yet active
+  is not listed. There is no total over the journeys.
 - **Boxes.** Every box, in the map's order (columns left to right, then
   top to bottom), its site after its name in `.ink-2` when two boxes
   share a label.
@@ -167,8 +167,10 @@ article.graph-card                (aria-labelledby its name)
   ([Figure Words](#figure-words)), and no total is drawn from the parts.
 - **Outside check answer.** With the outside check, one `.list-row` over
   the cards: "Outside check", its answer in words ("answered", "no
-  answer"), since when, its alerts and "Set an alert". An answer is not a
-  quantity: no graph.
+  answer"), since when, its alerts and "Set an alert", which opens the
+  form in the Alerts section
+  ([screens/alert-rules](../alert-rules/handoff.md#opening-the-section):
+  Open the form on a figure). An answer is not a quantity: no graph.
 - **Outside check time.** Then a card "Outside check: response time", its
   line broken where there was no answer.
 - **Not monitored line.** "⊘ Not monitored: the outside check." A journey
@@ -199,7 +201,7 @@ article.graph-card                (aria-labelledby its name)
 - **What a pin is.** A graph kept at hand: shown in the Box tab
   ([screens/box-details](../box-details/handoff.md#pinned-graphs)) and,
   as its latest value, on the box on the map
-  ([screens/game](../game/handoff.md#map): Box) (proposed). Three at
+  ([screens/game](../game/handoff.md#map): Gauges). Three at
   most per box (`--pins-max`), figures of that box only.
 - **Pin button.** In each card's head on a box: `.btn .btn-sm` "Pin",
   `aria-pressed`, its accessible name "Pin CPU on App server". Pressed,
@@ -227,7 +229,7 @@ article.graph-card                (aria-labelledby its name)
   described by "Pin a graph first."
 - **Make this the default.** At once: the default becomes this box's
   selection, this box follows it, and every box following the default
-  shows it. Boxes with their own selection keep it (proposed). The bar
+  shows it. Boxes with their own selection keep it. The bar
   then says "Default changed on 5 boxes. 2 keep their own pins." with
   "Apply to all boxes" when any keeps its own.
 - **Use the default.** Drops the box's own selection.
@@ -263,6 +265,10 @@ article.graph-card                (aria-labelledby its name)
   an `.inline-confirm`: "Discard the alert you were writing on Main
   database CPU?" (with no figure chosen yet, "Discard the alert you were
   writing?"), "Discard" and "Keep writing".
+- **No alert to set.** On a figure nothing monitors any more (States of a
+  Figure: Cancelled), "Set an alert" is absent: the server would refuse
+  it. The rules already on it stay listed. On a figure with no reading
+  yet it is present.
 - **Thresholds drawn.** Each rule's threshold is a line on the graph,
   dashed for critical, dotted for warning, labelled "▲ 95%" or "! 80%",
   with " avg 5 min" when the rule watches an average. While the form is
@@ -275,8 +281,10 @@ article.graph-card                (aria-labelledby its name)
 
 - **Status rows.** One `.list-row` per status the player can watch (each
   part, each array, the power), as the alert form names it, with its
-  value in words ("1, degraded"), its alerts and "Set an alert". No
-  graph: a code is not a quantity. A part ordered in play joins the end.
+  value in words ("1, degraded"), its alerts and "Set an alert", which
+  opens the form in the Alerts section, as the outside check's answer
+  does. No graph: a code is not a quantity. A part ordered in play joins
+  the end.
 
 ### Monitoring Section
 
@@ -290,18 +298,18 @@ article.graph-card                (aria-labelledby its name)
 
 The policy is the strategy's
 ([Edge-case Mapping](../../strategy.md#edge-case-mapping)); these are its
-words. The server says which state a figure is in; the UI never infers
-one, and never says why.
+words. The server says how a figure arrives, by one of five names; the UI
+never infers it, and never says why.
 
-| State | Value (`.figure`) | Graph | Pinned in the Box tab |
-|---|---|---|---|
-| Never monitored | "⊘ not monitored" | no card; named in the not-monitored line | the words, no chart |
-| No reading yet | "○ no reading yet" | an empty plot: "No reading yet." | the words, an empty plot |
-| Reading | "84%" | the line | the value, the chart |
-| Zero | "0%", "0 ms", "0 a minute" | the line on the axis | as any reading |
-| No requests | "– no requests" | the line, open where there was none, no hatch | the words, the chart |
-| Stopped | "■ stopped" | the line, then the hatch from the last reading to now | the words, the hatch |
-| Cancelled | "⊘ not monitored" | the line up to its last reading, then open ground: "not monitored since 14:20" | the words, no chart |
+| State | Arrives as | Value (`.figure`) | Graph | Pinned in the Box tab |
+|---|---|---|---|---|
+| Never monitored | `not_monitored`, no past reading | "⊘ not monitored" | no card; named in the not-monitored line | the words, no chart |
+| No reading yet | `waiting` | "○ no reading yet" | an empty plot: "No reading yet." | the words, an empty plot |
+| Reading | `arriving` | "84%" | the line | the value, the chart |
+| Zero | `arriving` | "0%", "0 ms", "0 a minute" | the line on the axis | as any reading |
+| No requests | `nothing_to_measure` | "– no requests" | the line, open where there was none, no hatch | the words, the chart |
+| Stopped | `stopped` | "■ stopped" | the line, then the hatch from the last reading to now | the words, the hatch |
+| Cancelled | `not_monitored`, with past readings | "⊘ not monitored" | the line up to its last reading, then open ground: "not monitored since 14:20" | the words, no chart |
 
 - **Last reading.** Stopped, the card's summary opens "Stopped. Last
   reading 84% at 14:20:00 UTC."

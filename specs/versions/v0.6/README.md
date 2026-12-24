@@ -3,11 +3,11 @@
 The player buys the means to see: request and disk figures, an outside
 check, alerts with two levels, in a window of its own.
 
-Status: **draft master spec, every call accepted, approval pending with
-the specimens** (2026-12-23). The scope, the main rules and the structural
-design are ruled (spec D661–D675, D685, D687); the calls made in the
-owner's stead (D676–D684) are accepted (D686). Nothing is built; there is
-no build plan.
+Status: **master spec and specimens approved** (2026-12-23, D689); the
+[build plan](build-plan.md) is approved (2026-12-24, D692). The scope, the main
+rules and the structural design are ruled (spec D661–D675, D685, D687);
+the calls made in the owner's stead (D676–D684) are accepted (D686).
+Nothing is built, and nothing may start yet: see Next.
 
 ## Contents
 
@@ -15,6 +15,7 @@ no build plan.
 |---|---|
 | [owner-brief.md](owner-brief.md) | The owner's words, and how they were read |
 | [master-spec.md](master-spec.md) | What v0.6 builds and how done is judged; its section 17 lists the calls to review |
+| [build-plan.md](build-plan.md) | How v0.6 is built: chunks, waves, gates. Approved |
 | [design.md](design.md), [map.md](map.md) | The architect's structural design, approved, and the code as it was found |
 | [player-sessions.md](player-sessions.md) | What to observe when two or three people play, before the build |
 | [pre-spec-review/](pre-spec-review/) | What had been written for v0.6, checked against `main` at 4ee5aff7: [product](pre-spec-review/spec.md) (S1–S28), [structure](pre-spec-review/architecture.md) (A1–A19), [design](pre-spec-review/ux.md) (U1–U18). Dated reviews: where they differ from the rulings, the rulings win |
@@ -37,6 +38,11 @@ no build plan.
 | The window's place | a third view beside Boxes and Lanes; the Alerts tab moves into it | D674 |
 | Size of `sim.Game`, the packages and the screens' folders | checked by the quality gate, which fails; a rule for every version | D675, D687 |
 | The history file | up to 128 MiB | D685 |
+| The default pinned graphs | changing them leaves customised boxes alone; "Apply to all boxes" replaces | D690 |
+| A box on the map | shows its pinned figures | D691 |
+| The size plan's corrections | `avail`'s planned size, two current cuts, two rows measured with chunk 1's code in | D693 |
+| The names other programs read | as recommended; the list of figures' short names, units and groups still to be shown | D694 |
+| Whole graphs on a 1440 × 900 screen | about two is kept, judged when the owner plays it | D695 |
 | Capacity estimate, board meeting | v1.x | D666, D671 |
 
 ## Calls accepted by the owner (D686)
@@ -59,18 +65,20 @@ In plain words, with what else was possible: the
 
 ## Open, for the owner
 
-- At the specimens: O96, whether changing the default pins overwrites a
-  box's own; ux Q87, whether a box on the map shows its pinned figures.
+- Before the build: the merge of `v0.6-prep` into `main` (G2).
+- Before chunk 7 is built: the list of each figure's short name, unit and
+  group (G5).
+- Before the build's second stop: O103, who checks the new screens with a
+  screen reader.
 - Blocking nothing: whether a short explanation of a finished game comes
   before v1.0; O95, automated remediation, a later version.
 
 ## Next
 
-1. ux-writer finishes the specimens; the owner reviews them and approves
-   the master spec with them.
-2. The build plan, reviewed by the architect; its first chunk is the size
-   check, engine and screens. The declared intent brought in line by
-   documentalist.
+1. The owner is asked to merge `v0.6-prep` into `main` (G2).
+2. ux-writer writes D694's names into the UI design (G6); documentalist
+   brings the declared intent in line with the master spec (G4).
 3. **Before the build starts:** two or three people play first-server and
-   one later scenario ([player-sessions.md](player-sessions.md)). Finding
-   them is the owner's; steps 1 and 2 do not wait for it (D688).
+   coworking-space ([player-sessions.md](player-sessions.md)). Finding
+   them is the owner's (D688). They play on `main` or the online v0.5, not
+   on `v0.6-prep`. Not done yet (G3).

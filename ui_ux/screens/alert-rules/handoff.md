@@ -6,10 +6,10 @@
 > - *New:* acknowledging every critical alert at once, and the count of rules whose figure stopped ([Header and View Switch](#header-and-view-switch): Acknowledge all; Stopped count; Rule count; New alert button; States key)
 > - *Changed:* the chips carry the level and a stopped figure ([Rule List](#rule-list): State chip; Condition line; Observed line; Hold line; Graph button; Acknowledge button; Delete confirmation; Rules empty text)
 > - *Changed:* the log's words for levels and stopped figures ([Log](#log): Log table)
-> - *Changed:* a box's disk usage among the box metrics, whose words come from the server; backups and monitoring's figures ([Composing the Condition](#composing-the-condition): Observable kinds; Described by the server; Observable words; Value words; Average; Default condition; Raw condition; Condition in words; Proposed rule id)
+> - *Changed:* a box's disk usage among the box metrics, whose words come from the server; backups and monitoring's figures ([Composing the Condition](#composing-the-condition): Observable kinds; Described by the server; Observable words; Value words; Segments not yet active; Hardware observables; Average; Default condition; Raw condition; Condition in words; Proposed rule id)
 > - *Changed:* focus for the form, the section and Acknowledge all ([Focus and Keyboard](#focus-and-keyboard))
 > - *Changed:* states of a figure in the rules ([States](#states): No data; No requests; Many figures stopped at once; No reading yet; Not monitored; Held; Limit reached; Watching; Reconnecting; Busy)
-> - *Changed:* words that follow from the above ([Alert rules: handoff](#alert-rules-handoff); [Layout Tree](#layout-tree): One panel, two views; Scrolling; [Rule List](#rule-list): Action results announced; [Log](#log): Log cell wrapping; New log entries; [Composing the Condition](#composing-the-condition); [Focus and Keyboard](#focus-and-keyboard): Submitting; After a refusal; [Responsive Behavior](#responsive-behavior): Compact; Wide; Short; Projection mode; [States](#states): Empty; Loading; Error; Other edge cases)
+> - *Changed:* words that follow from the above ([Alert rules: handoff](#alert-rules-handoff); [Layout Tree](#layout-tree): One panel, two views; Scrolling; [Rule List](#rule-list): Action results announced; [Log](#log): Log cell wrapping; New log entries; Log empty text; [Composing the Condition](#composing-the-condition); [Focus and Keyboard](#focus-and-keyboard): Submitting; After a refusal; [Responsive Behavior](#responsive-behavior): Compact; Wide; Short; Projection mode; [States](#states): Empty; Loading; Error; Other edge cases)
 > - *Removed:* the rail's Alerts tab and its [opening requests](../../versions/v0.5/screens/alert-rules/handoff.md#opening-the-tab), and the form's [single condition with one value](../../versions/v0.5/screens/alert-rules/handoff.md#new-rule-form)
 
 **[v0.6 changed]** The "Alerts" section of the observability window
@@ -122,6 +122,7 @@ alerts-section (div.obs-content of the window, data-nav="none"; v0.6 changed)
 - **[v0.6 new]** **Stopped count.** While the figure of one rule or more
   has stopped: "■ 12 of 20 rules cannot be judged: their figures
   stopped." ("■ 1 of 20 rules cannot be judged: its figure stopped.").
+  A "has no data" rule is never counted: it was judged, and fired.
   The UI counts the rules listed, nothing more. It is not announced.
 - **[v0.6 changed]** **States key.** Under the heading, `.ink-2`, two
   lines: "An alert is ● resolved, firing, or △ firing and acknowledged.
@@ -138,7 +139,10 @@ alerts-section (div.obs-content of the window, data-nav="none"; v0.6 changed)
   view ("New alert"), and in a graph card ("New alert on App server CPU",
   [screens/observability](../observability/handoff.md#alerts-on-a-graph)).
   The same form: from a graph, what to watch is settled, so Watch is
-  absent.
+  absent. A figure without a graph (a hardware status, the outside check's
+  answer, a backup's figure) uses the first place: its "Set an alert"
+  opens the Alerts section ([Opening the
+  Section](#opening-the-section): Open the form on a figure).
 - **[v0.6 changed]** **Watch field.** `.field`, label "Watch", a
   `.select` of the observables the player can watch, worded and grouped
   as in [Composing the Condition](#composing-the-condition). First
@@ -247,7 +251,8 @@ alerts-section (div.obs-content of the window, data-nav="none"; v0.6 changed)
     STOPPED", then the level. Never "● RESOLVED": nobody can tell;
   - firing when its figure stopped: its firing or acknowledged chip, then
     "■ FIGURE STOPPED" beside it. It keeps holding the speed until
-    acknowledged;
+    acknowledged. A "has no data" rule has its firing or acknowledged chip
+    alone: the stop is what it watches for;
   - its figure not read yet: `.chip .chip-neutral` "○ NO READING YET";
   - an average in its first period: `.chip .chip-neutral` "○ NOT JUDGED
     YET".
@@ -270,7 +275,8 @@ alerts-section (div.obs-content of the window, data-nav="none"; v0.6 changed)
   key "held").
 - **[v0.6 new]** **Graph button.** `.btn .btn-quiet .btn-sm` "Graph",
   accessible name "Graph of {figure}": the window's Graphs section on
-  that figure. Absent for a hardware status.
+  that figure. Absent for a figure without a graph (a hardware status, the
+  outside check's answer, a backup's figure).
 - **[v0.6 changed]** **Acknowledge button.** "Acknowledge", only while the
   alert is firing and not acknowledged: `.btn .btn-alert .btn-sm` on a
   critical one, `.btn .btn-sm` on a warning. It does not ask. It turns
@@ -315,8 +321,8 @@ alerts-section (div.obs-content of the window, data-nav="none"; v0.6 changed)
   - "Rule": the rule id, `.data`, plain text (a deleted rule no longer
     exists, so ids are never links);
   - **[v0.6 changed]** "Change": "▲ critical fired", "! warning fired",
-    "● resolved", "△ acknowledged", "■ figure stopped", "figure read
-    again" or "rule deleted",
+    "● resolved", "△ acknowledged", "■ figure stopped" (the entry
+    `stopped`), "figure read again" (`read_again`) or "rule deleted",
     glyph and word in `.ink-1 .nowrap`, never a chip (the solid tag
     belongs to a live firing alert only);
   - **[v0.6 changed]** "Observed" (head `th.num`, cell `td.num`): the observed value as on the observed line,
@@ -336,17 +342,19 @@ alerts-section (div.obs-content of the window, data-nav="none"; v0.6 changed)
 - **[v0.6 changed]** **New log entries.** A new entry is added at the top without
   animation; the content keeps the rows the player is reading in place
   (scroll anchoring), so nothing jumps under the pointer.
-- **Log empty text.** `.empty-state`: "No alert changes yet. Every
-  firing, resolution, acknowledgement and deleted rule is listed here,
-  newest first."
+- **[v0.6 changed]** **Log empty text.** `.empty-state`: "No alert changes
+  yet. Every firing, resolution, acknowledgement and deleted rule is listed
+  here, newest first, and every time a rule's figure stops or is read
+  again."
 
 ## Composing the Condition
 
 The UI turns the player's choices into v0.1's condition syntax and into
 words; it decides nothing about the condition. The server judges it.
 
-- **Observable kinds.** Each name in the `hello`'s
-  list of observables is one of:
+- **[v0.6 changed]** **Observable kinds.** Each figure is one of these
+  kinds, by its description (Described by the server); the names show
+  which figures each kind holds and are never taken apart:
   - **[v0.6 changed]** box metric: `<box>.cpu`, `<box>.mem` or
     `<box>.disk`, where `<box>` is a box of the game's architecture;
     unit percent; "has no data" allowed. Monitoring's figures of a box
@@ -378,21 +386,20 @@ words; it decides nothing about the condition. The server judges it.
   it has averages; the form uses them as sent and never reads a name's
   shape. The kinds and words below are what those descriptions must say;
   a figure sent without one falls under "other".
-- **Segments not yet active.** The `hello` also lists
-  the observables of a segment the game has not activated yet, with no
-  data until then. A name `<id>.customers`, `<id>.tickets` or
-  `<id>.mrr` whose `<id>` is neither a box of the architecture nor a
-  segment in the game's state is such a segment's: it is not offered
-  in Watch, nor in Other. Once the state lists the segment (it is
+- **[v0.6 changed]** **Segments not yet active.** The list also holds
+  the figures of a segment the game has not activated yet, its journeys'
+  and their outside checks' included. A figure whose description names a
+  segment the game's state does not list is such a segment's: it is not
+  offered in Watch, nor in Other, and appears nowhere in the window. Once
+  the state lists the segment (it is
   re-read on `segment_activated`), its observables are offered in their
   kinds' groups, at their `hello` place. A listed rule on such an
   observable (set outside the UI) shows its raw `condition`, per
   Wording a listed rule, until then.
-- **Hardware observables.** Only when the stream's
-  `hello` lists them. A name is the hardware kind when its suffix is
-  `.status` and its prefix is a part of the asset inventory, `.array`
-  and a box of the architecture, or `.power` and a site of the game's
-  state; any other such name is "Other". Labels come from the state:
+- **[v0.6 changed]** **Hardware observables.** Only when the game lists
+  them. The description says whether the figure watches a part, a box's
+  array or a site's power, and which one; one the state does not hold is
+  "Other". Labels come from the state:
   the part's label, whole, which already names the box it sits in, or
   its site when it sits in none ("Disk d1 of App server", "Internet
   line line1 at The office"), so the UI adds no place of its own; the
@@ -517,8 +524,9 @@ words; it decides nothing about the condition. The server judges it.
   after the observable: `app-cpu-avg5-above-80`, `app-cpu-avg5-above-95`).
   Built from the observable, the operator and the
   value, all lower case:
-  - the observable with `.` replaced by `-` (`app-cpu`,
-    `bakeries-customers`, `customers`, `bakeries-tickets`, `social`);
+  - the observable with each `.` and `_` replaced by `-` (`app-cpu`,
+    `bakeries-customers`, `customers`, `bakeries-tickets`, `social`,
+    `data-orders-backup-age`);
   - then `above`, `at-or-above`, `below`, `at-or-below`, or `nodata`;
   - then the value (none for `nodata`), with a trailing `.00` or `.0`
     dropped and any other `.` replaced by `-` (`100.00` gives `100`,
@@ -526,7 +534,11 @@ words; it decides nothing about the condition. The server judges it.
   - joined by `-`: `app-cpu-above-80`, `app-cpu-nodata`,
     `customers-below-9`, `bakeries-customers-at-or-below-8`,
     `cash-below-100`, `bakeries-tickets-above-5`, `social-above-3`;
-  - cut to its first 40 characters, then any trailing `-` removed.
+  - **[v0.6 changed]** at most 40 characters: a longer id loses the end of
+    its observable part, then any `-` left at that part's end, never its
+    average, operator or value, which tell two levels apart:
+    `journey-bakeries-login-la-avg5-above-300` and
+    `journey-bakeries-login-la-avg5-above-800`.
   It follows the condition as the player composes it. Once the player
   types in the Rule id field, it stops following; emptying the field
   makes it follow again.
@@ -552,6 +564,13 @@ this section with one of these requests.
   rules on this box": the window's Graphs section on that box, whose
   graphs list its rules
   ([screens/observability](../observability/handoff.md#alerts-on-a-graph)).
+- **[v0.6 changed]** **Open on a rule.** From the strip's "Rule": the Rules
+  view, that rule's item in view, focus on its rule id; if it is gone, on
+  the "Alert rules" heading.
+- **[v0.6 changed]** **Open the form on a figure.** From "Set an alert" on
+  a figure without a graph: the Rules view, the form at its top with Watch
+  already on that figure and the condition at its default, focus on the
+  warning value.
 - **[v0.6 changed]** **Open by the section switch.** The view last shown;
   focus stays on the switch.
 
@@ -573,7 +592,8 @@ this section with one of these requests.
   field's `aria-describedby`.
 - **[v0.6 changed]** **Cancel and Escape in the form.** "Cancel", or
   Escape anywhere in the form while no `.select` is open, closes it and
-  returns focus to the button that opened it. Escape in an open `.select`
+  returns focus to the button that opened it, or to "New alert" when that
+  button is in another section. Escape in an open `.select`
   only closes the select.
 - **[v0.6 new]** **Acknowledge all asks.** Focus moves to "Acknowledge
   all" in the question; "Cancel" or Escape returns it to the button;
@@ -635,7 +655,7 @@ this section with one of these requests.
   STOPPED", its observed line "No reading since … · last observed …"
   ([Rule List](#rule-list): State chip; Observed line). Never "●
   RESOLVED", never "0", never the cause. A "has no data" rule fires then,
-  as any alert.
+  as any alert, with its firing chip alone.
 - **[v0.6 new]** **No requests.** For a rule on each minute, the minute
   was read and no request came; for a rule on an average, no request came
   in its whole period. A threshold does not hold, so the rule reads as any
@@ -645,8 +665,8 @@ this section with one of these requests.
   does not fire on a minute without requests.
 - **[v0.6 new]** **Many figures stopped at once.** Monitoring software
   watches every box it has a path to, so its loss stops many figures
-  in the same minute. Each rule says "■ FIGURE STOPPED" for itself, in its
-  place in the list; `stopped-count` under the heading adds them up
+  in the same minute. Each rule but a "has no data" one says "■ FIGURE
+  STOPPED" for itself, in its place in the list; `stopped-count` under the heading adds them up
   ([Header and View Switch](#header-and-view-switch): Stopped count). No
   words, order or grouping says that they stopped together, or why.
 - **[v0.6 new]** **No reading yet.** The rule's figure has not been read

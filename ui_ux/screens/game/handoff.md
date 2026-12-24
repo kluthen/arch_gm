@@ -6,12 +6,12 @@
 > - *Changed:* the strip's rows are critical alerts; "Graph" replaces "Rules" ([Alert Strip](#alert-strip): Alert row; Tag; Observed; Actions; More firing; Announcement; Tab title)
 > - *Changed:* a box on the map shows its pinned figures, and warnings ([Map](#map): Gauges; Alert glyph; Map key; Compact form; Box attributes; Box accessible name; Encrypted row; No hardware hint)
 > - *Changed:* four rail tabs; what opens what ([Rail](#rail): Tab bar; [Tab Switching](#tab-switching): Links open the window; Initial tab)
-> - *Changed:* a gauge's states ([Gauge Values](#gauge-values): No data; No reading yet; No requests; Not monitored gauge; Not a share; In the compact form; Alert; No-data alert)
+> - *Changed:* a gauge's states ([Gauge Values](#gauge-values): No data; No reading yet; No requests; Not monitored gauge; Not a share; In the compact form; Held value; Gap in span; Alert; No-data alert)
 > - *Changed:* the bar is folded below wide in every game ([Top Bar](#top-bar): Folded; [Responsive Behavior](#responsive-behavior): Standard); the tag never stands under a box ([Map](#map): Tag place)
 > - *New:* a line between two boxes no call uses ([Map](#map): Line no call uses)
 > - *Changed:* restore notices and formats, corrected ([Notice Wording](#notice-wording): action_failed; restore_started; restore_failed; restore_resumed; [Formats](#formats): Percentage; Duration of a request; Rate; Expected end; Duration)
 > - *Changed:* the modes and keyboard follow ([Controls by Mode](#controls-by-mode); [Focus and Keyboard](#focus-and-keyboard): Switches from the rail and strip; Map bar keys)
-> - *Changed:* words that follow from the above ([Game screen: handoff](#game-screen-handoff); [Stream to Screen](#stream-to-screen): Alert message; [Alert Strip](#alert-strip): Warnings and the strip's height; [States](#states): No reading yet; Held or not; Not monitored; Background tab; [Top Bar](#top-bar): Acceptance; [Map](#map): Rebuilding; [Controls by Mode](#controls-by-mode); [Without a Game](#without-a-game); [Focus and Keyboard](#focus-and-keyboard): After acknowledging; [Responsive Behavior](#responsive-behavior): Short)
+> - *Changed:* words that follow from the above ([Game screen: handoff](#game-screen-handoff); [Stream to Screen](#stream-to-screen): Alert message; Speed message; [Alert Strip](#alert-strip): Warnings and the strip's height; [States](#states): No reading yet; Held or not; Not monitored; Background tab; [Top Bar](#top-bar): Acceptance; [Map](#map): Rebuilding; [Controls by Mode](#controls-by-mode); [Without a Game](#without-a-game); [Focus and Keyboard](#focus-and-keyboard): After acknowledging; [Responsive Behavior](#responsive-behavior): Short)
 > - *Removed:* the [Alerts tab and its badge](../../versions/v0.5/screens/game/handoff.md#rail); the strip's ["Rules" button](../../versions/v0.5/screens/game/handoff.md#alert-strip)
 
 The game screen at `/games/{id}`: the top bar, the banners, the alert
@@ -398,7 +398,8 @@ resolved, or that the player acknowledged, leaves the strip at once.
   - **[v0.6 changed]** **Actions.** In `.alert-row-actions`:
     "Acknowledge" (`.btn .btn-alert .btn-sm`) and "Graph" (`.btn
     .btn-quiet .btn-sm`), which opens the observability window on the
-    figure's graph; on a figure without a graph (a hardware status), it
+    figure's graph; on a figure without a graph (a hardware status, the
+    outside check's answer, a backup's figure), it
     reads "Rule" and opens the rule in the Alerts section. Their
     accessible names add the rule id,
     "Acknowledge app-nodata" and "Graph for app-nodata" (`aria-label`),
@@ -419,7 +420,8 @@ resolved, or that the player acknowledged, leaves the strip at once.
   once at most. What it says:
   - **One firing.** `.chip .chip-warning` "! WARNING ALERT", the rule id, the
     condition in words, the observed value, "fired …"; "Acknowledge"
-    (`.btn .btn-sm`) and "Graph".
+    (`.btn .btn-sm`) and "Graph", or "Rule" on a figure without a graph,
+    as an alert row's Actions.
   - **Several firing.** The chip "! 3 WARNING ALERTS", then their rule ids,
     newest first, cut with "+n more"; "See alerts" (`.btn .btn-quiet
     .btn-sm`, the window's Alerts section).
@@ -525,6 +527,8 @@ listing the lines.
   `div.map-bar-controls`, on the right. In the Boxes view the legend
   reads "■ stopped · ⊘ not monitored · ▲ critical · ! warning · △
   acknowledged",
+  then, only while a box in the compact form shows one, " · ○ no reading
+  yet" and " · – no requests",
   then, only on a map with a call back to an earlier column, " · ↺
   calls back". The words
   "stopped", "not monitored", "critical", "warning", "acknowledged" and "calls
@@ -819,7 +823,7 @@ listing the lines.
     DISK alone, and a cpu or mem reading the state carries for object
     storage is not drawn. Nothing pinned on a monitored box: no gauge and
     no words. A change of the pins lays the map out again at once, like
-    a box added. Whether the map follows the pins is (proposed). Inside a
+    a box added. Inside a
     `foreignObject` in the box's words group, in a `.stack`. Cloud object
     storage, for which no figure exists, shows nothing in their place and
     no "not monitored" mark: nothing is missing, and its backups are in
@@ -1503,17 +1507,20 @@ chart (`screens/box-details`, History Chart) shows every minute instead.
   alone; a share stopped, its hatch alone; a value that is not a share,
   itself; every other state, its glyph alone: "■" (without a track), "○",
   "–", "⊘". The words are in the box's accessible name.
-- **Held value.** A frame whose span holds no new minute sample for the
+- **[v0.6 changed]** **Held value.** A frame whose span holds no new minute sample for the
   observable (its `samples` is 0, as in most live frames at x100 and
   below)
   repeats the latest sample, so it leaves the gauge as it was: its value,
   its range and its gap mark stay until a frame with `samples` above 0
-  replaces them. Only `null` means no data: the latest sample is "no
-  data", whether or not the frame has a new one.
-- **Gap in span.** `data-gap="true"` when the frame's `nodata_minutes`
-  for the observable is above 0 and its value is not `null`: some
-  minutes of the span had no data though the latest has a value. A
-  value of `null` shows No data instead.
+  replaces them. Which state shows is how the latest sample arrived, by
+  the server's name for it
+  ([screens/observability](../observability/handoff.md#states-of-a-figure)),
+  whether or not the frame has a new one. A `null` value alone never
+  means stopped: only `stopped` shows No data.
+- **[v0.6 changed]** **Gap in span.** `data-gap="true"` when the latest
+  sample has a value and some minutes of the frame's span were stopped
+  (`nodata_minutes` above 0). A minute with no requests, or one before
+  the first reading, is not a gap.
 - **[v0.6 changed]** **Alert.** `data-state="alert"` while a rule on this observable is
   firing, acknowledged or not: amber fill, and before the value "▲"
   while a critical alert is unacknowledged ("▲ 92%"), else "!" for a
@@ -1549,7 +1556,10 @@ are applied (`flows/connection`, Connecting).
   (States: Not yet known) says. No tween: each value is replaced.
 - **Notice message.** A new row at the top of the notices strip; a
   critical one is announced.
-- **[v0.6 changed]** **Alert message.** Its level decides. A critical
+- **[v0.6 changed]** **Alert message.** Its change, then its level, decide.
+  A rule's figure `stopped` or `read_again`: its row or the warnings line
+  shows "■ stopped", or the observed value again, its chip and the log
+  follow; no attention, no announcement, no speed change. A critical
   alert firing: a strip row with attention, the box mark, the view
   switch's badge, the announcement, the tab title. A warning firing: the
   strip's warnings line, the box mark, the badge while no critical alert
@@ -1568,12 +1578,13 @@ are applied (`flows/connection`, Connecting).
   reason line takes the released or the hold-ended line, its wording
   from this message (`flows/control-speed`, Reason Lines; Drop to x1:
   Hold ended by resolution).
-- **Speed message.** Status, target speed, the run-until bound
+- **[v0.6 changed]** **Speed message.** Status, target speed, the run-until bound
   (`until`), the rule ids holding the speed, and the reason line
-  (`flows/control-speed`, Reason Lines), the reason `offer` included:
-  an offer opened and the speed dropped to x1, once, with nothing
-  holding it. When an alert fires on the tick an offer opens, the
-  reason is `alert`, never `offer`. A status of `stopped` while
+  (`flows/control-speed`, Reason Lines), the reasons `offer` and
+  `data_loss` included: an offer opened, or a data loss was reported, and
+  the speed dropped to x1, once, with nothing
+  holding it. When a critical alert fires on that same tick, the
+  reason is `alert`, never either of them. A status of `stopped` while
   this tab plays: Game left; while watching: Waiting for its player.
 - **Action message.** The box's progress row starts from the message's
   action in progress (`kind`, `started_tick`, `done_tick`, and `size`

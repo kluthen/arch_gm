@@ -114,7 +114,7 @@
   };
   /* o: chips [..], level, id, words, raw, obs, hold, ack ("alert"|"plain"), confirm, nograph */
   function rule(o) {
-    var acts = o.confirm ? "" : '<div class="cluster">' + btn("Graph", "btn-quiet btn-sm") + (o.ack ? btn("Acknowledge", (o.ack === "alert" ? "btn-alert " : "") + "btn-sm") : "") + btn("Delete", "btn-danger btn-sm") + "</div>";
+    var acts = o.confirm ? "" : '<div class="cluster">' + (o.nograph ? "" : btn("Graph", "btn-quiet btn-sm")) + (o.ack ? btn("Acknowledge", (o.ack === "alert" ? "btn-alert " : "") + "btn-sm") : "") + btn("Delete", "btn-danger btn-sm") + "</div>";
     return '<li class="list-row"><div class="list-row-head"><div class="cluster">' + o.chips.map(function (c) { return CHIP[c]; }).join("") + (o.level ? '<span class="ink-2 text-sm">' + o.level + "</span>" : "") + '<h4 class="data">' + o.id + "</h4></div>" + acts + "</div>" +
       '<p>' + o.words + ' <span class="data ink-2 text-sm">' + o.raw + '</span></p><p class="data ink-2 text-sm">' + o.obs + "</p>" + (o.hold ? '<p class="ink-2 text-sm">‖ Holds speed at x1</p>' : "") + (o.confirm || "") + "</li>";
   }

@@ -29,8 +29,8 @@ O92 and O93 (by D603, D602) in
 Closed in v0.5.1 and v0.5.2, archived with v0.5.1 (D660): O87 (by D655)
 and O88 (by D576), in
 [open-questions-O87-O88.md](archive/v0.5.1/open-questions-O87-O88.md).
-Closed for v0.6: O6 (by D668), O45 (by D673), O97 (by D672), O101 (by
-D685) and, by calls the owner accepted (D686), O52, O64, O98, O99, O100 (by D677, D676, D678,
+Closed for v0.6: O6 (by D668), O45 (by D673), O96 (by D690), O97 (by
+D672), O101 (by D685), O102 (by D694), O104 (by D695), O105 (by D693) and, by calls the owner accepted (D686), O52, O64, O98, O99, O100 (by D677, D676, D678,
 D679, D680).
 Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
@@ -107,12 +107,15 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   version?** Alerts that act by themselves (restart a server, flush a
   cache or logs) are out of v0.6 (D664). Which actions, what each costs
   or risks, and when? Nothing waits for it. Owner, a later version.
-- **O96 (2026-12-23) — does changing the default pinned graphs overwrite a
-  box's own choice?** The owner wants up to three pinned graphs per box
-  and a default that spreads to every box (D662). Recommended default, to
-  confirm at v0.6's UI specimens: a box the player customised is left
-  alone, and a separate "apply to all" action overwrites. Does not block
-  the structural design. Owner.
+
+- **O103 (2026-12-23) — who checks v0.6's new screens with a screen
+  reader?** The keyboard, Firefox and what each control announces can be
+  checked by the team; how it sounds needs a person listening. v0.2's
+  same check (its H2) is still open. Recommended: the owner, or someone
+  they ask, listens for about 15 minutes at the build's second stop; if
+  nobody does, the release notes say it was not checked. v0.6's plan, H2.
+  Asked with the plan on 2026-12-24, not answered; it blocks nothing before
+  that stop. Owner.
 
 - **O94 (2026-12-22) — which failures halt a rebuild when the array
   survives?** The owner ruled that a rebuild halts when the disk it
@@ -128,6 +131,8 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 
 - **O6** (basic alerts free?): by D668. **O45** (the list of figures
   growing in play): by D673.
+- **O96 (2026-12-23) — does changing the default pinned graphs overwrite a
+  box's own choice?** Closed by D690: no.
 - **O97 (2026-12-23) — what bought monitoring watches.** Closed by D672.
 - **O52** (the hardware sensor for sale): by D677. **O64** (which source
   shows what): by D676. Both calls accepted by the owner (D686), as are the next three:
@@ -135,6 +140,13 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 - **O99 (2026-12-23) — logged errors and warnings.** Closed by D679.
 - **O100 (2026-12-23) — the 3-2-1 rule's terms.** Closed by D680.
 - **O101 (2026-12-23) — the history file's limit.** Closed by D685: 128 MiB.
+- **O102 (2026-12-23) — the names other programs will read in v0.6.** Closed
+  by D694: as recommended. The list of figures' short names, units and
+  groups is still to be shown (v0.6's plan, G5).
+- **O104 (2026-12-23) — is it enough to see about two whole graphs at
+  1440 × 900?** Closed by D695: kept, judged at stop 2.
+- **O105 (2026-12-23) — three corrections to v0.6's size plan.** Closed by
+  D693: yes to all three.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

@@ -7,6 +7,10 @@ first. The owner finds the players; the build plan does not wait for them.
 **Who.** Two or three people who did not work on the game, ideally
 computing students: the Learner of the [personas](../../personas.md).
 
+**Where.** On `main` or the online v0.5, never on the branch `v0.6-prep`.
+The game's screens use `ui_ux/ui_common.css`, which that branch already
+changes for v0.6: a gap in a gauge is marked "■" there instead of "⊘".
+
 **What.** In the browser, from the start to the end of the game:
 
 1. **first-server,** the simplest: a box crashes, customers leave.

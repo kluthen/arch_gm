@@ -25,7 +25,7 @@
 </header>
 <main class="spec-main">
 <p class="spec-lead">What the side column shows for a box: up to three graphs chosen in the window, in place of v0.5's gauges and history charts.</p>
-<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the draft master spec's starting values.</p>
+<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the master spec's starting values.</p>
 <section class="spec-component" id="screen">
 <h2>The side column in the screen</h2>
 <p class="spec-source"><b>screens/box-details/handoff.md</b> › Layout Tree; Responsive Behavior › Short</p>
@@ -43,7 +43,7 @@
 <p class="spec-source"><b>screens/box-details/handoff.md</b> › Pinned Graphs · <b>screens/observability/handoff.md</b> › States of a Figure</p>
 </section>
 <section class="spec-component" id="default">
-<h2>Changing the default pins (O96)</h2>
+<h2>Changing the default pins</h2>
 <p class="spec-source"><b>screens/observability/handoff.md</b> › Pins › Default; Make this the default; Apply to all boxes</p>
 </section>
 </main>
@@ -63,10 +63,10 @@ O.put("states", [
  { t: "Not monitored; reconnecting; zero.", d: "The first was read by a tool the player cancelled. Zero is a value.", html: c(O.pins(P("resp", { state: "unmonitored" }) + P("cpu", { stale: 1, value: "44%", chart: { stale: 1 } }) + P("err", { value: "0%", chart: { base: 0, flat: 1, noise: 0 } }))), ref: R + "Not monitored pin; screens/box-details › Reconnecting · ux D555, D564" }]);
 var chips = ["CPU", "Response time", "Error rate"];
 O.put("default", [
- { wide: 1, t: "Recommended, step 1.", d: "This box has its own pins. “Make this the default” changes every box that has none of its own.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "This box's own.", actions: B("Make this the default", "btn-sm") + B("Use the default", "btn-quiet btn-sm") }), ref: "§ Pins › Bar on a box · ux D550, spec O96" },
- { wide: 1, t: "Recommended, step 2.", d: "The two boxes the player had set up by hand are left alone, and the bar says so.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "Default changed on 4 boxes. 2 keep their own pins.", actions: B("Apply to all boxes", "btn-sm") }), ref: "§ Pins › Make this the default · ux D550, spec O96" },
- { wide: 1, t: "Recommended, step 3, only if asked for.", html: '<div class="pin-bar"><div class="inline-confirm inline-confirm-neutral"><span>Replace the pins of Main database and API gateway with the default?</span>' + B("Replace", "btn-sm") + B("Cancel", "btn-quiet btn-sm") + '</div></div>', ref: "§ Pins › Apply to all boxes · ux D550, spec O96" },
- { wide: 1, t: "The alternative: one step.", d: "The default always overwrites. Shorter; but the pins of Main database and API gateway are gone, with no way back.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "The default for all boxes. Changed on 6 boxes." }), ref: "not in the handoffs · spec O96, the other answer" },
+ { wide: 1, t: "Step 1.", d: "This box has its own pins. “Make this the default” changes every box that has none of its own.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "This box's own.", actions: B("Make this the default", "btn-sm") + B("Use the default", "btn-quiet btn-sm") }), ref: "§ Pins › Bar on a box · ux D550, spec O96" },
+ { wide: 1, t: "Step 2.", d: "The two boxes the player had set up by hand are left alone, and the bar says so.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "Default changed on 4 boxes. 2 keep their own pins.", actions: B("Apply to all boxes", "btn-sm") }), ref: "§ Pins › Make this the default · ux D550, spec O96" },
+ { wide: 1, t: "Step 3, only if asked for.", html: '<div class="pin-bar"><div class="inline-confirm inline-confirm-neutral"><span>Replace the pins of Main database and API gateway with the default?</span>' + B("Replace", "btn-sm") + B("Cancel", "btn-quiet btn-sm") + '</div></div>', ref: "§ Pins › Apply to all boxes · ux D550, spec O96" },
+ { wide: 1, t: "Rejected: one step.", d: "The default always overwrites. Shorter; but the pins of Main database and API gateway are gone, with no way back.", html: O.pinBar({ lead: "Pinned:", chips: chips, words: "The default for all boxes. Changed on 6 boxes." }), ref: "not in the handoffs · spec O96, the other answer" },
  { wide: 1, t: "The bar's other states: following the default; three pinned; none.", html: O.pinBar({ lead: "Pinned:", chips: ["CPU", "Memory"], words: "The default for all boxes." }) + O.pinBar({ lead: "Pinned:", chips: ["CPU", "Memory", "Disk usage"], words: "3 of 3 pinned: unpin one to pin another." }) + O.pinBar({ lead: "Nothing pinned.", actions: B("Make this the default", "btn-sm", 'aria-disabled="true"') + B("Use the default", "btn-quiet btn-sm") }), ref: "§ Pins › Default; Full; Empty selection · ux D550" }]);
 })();
 </script>

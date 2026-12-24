@@ -4,7 +4,7 @@
 > - *New:* up to three pinned graphs at the top of the tab ([Pinned Graphs](#pinned-graphs))
 > - *Changed:* the layout loses its gauges and its history part ([Layout Tree](#layout-tree))
 > - *Changed:* the alert rules line and its button open the observability window ([Components and Content](#components-and-content): Alert rules line; Set an alert)
-> - *Changed:* the history chart is used by the window; new kinds of value; thresholds by level; the time before monitoring ([History Chart](#history-chart); [History Chart](#history-chart): Y axis; Series starts later; No requests; Thresholds; Cursor; Summary; Value words)
+> - *Changed:* the history chart is used by the window; new kinds of value; thresholds by level; the time before monitoring ([History Chart](#history-chart); [History Chart](#history-chart): Data; Gaps; Coarse ranges; Y axis; Series starts later; No requests; Thresholds; Cursor; Summary; Value words)
 > - *Changed:* the dialog's alert slot holds critical alerts only ([Resize Confirmation](#resize-confirmation): Alert slot)
 > - *Changed:* the restore bar's accessible text ([Components and Content](#components-and-content): Restore bar's text)
 > - *Changed:* keyboard and states follow ([Focus and Keyboard](#focus-and-keyboard): Set an alert; Alert rules line; Pinned graphs stops; Tab order; [States](#states): No data; No reading yet; Disk full; Not monitored; Watching; Encrypted; Reconnecting; Limit reached)
@@ -405,9 +405,9 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     on a control's own label).
 - **[v0.6 changed]** **Set an alert.** `.btn .btn-quiet .btn-sm` "Set an
   alert", accessible name "Set an alert on App server": opens the window
-  on this box with the alert form open on its first pinned figure, else
-  its first graph. Absent on a box no figure is read on (cloud object
-  storage).
+  on this box with the alert form open on its first pinned figure that is
+  monitored, else its first graph whose figure is. Absent on a box with
+  none (cloud object storage).
 - **Data.** `box-data`, on a database and on object
   storage, cloud or NAS alike, after the size: `.panel-head` "Data" (a `.term`:
   data size) with the capacity in `.panel-figure`: "50 GB", "8 TB" on a
@@ -951,8 +951,11 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
 └─ summary             (p .chart-summary, id referenced by the plot's aria-describedby)
 ```
 
-- **Data.** `GET /v1/games/{id}/history/{observable}?from=&to=`: one
-  sample per game minute, a value or `null` for no data, from the start
+- **[v0.6 changed]** **Data.** `GET /v1/games/{id}/history/{observable}?from=&to=`: one
+  sample per game minute, its value if any and how it arrived, by the
+  names of
+  [screens/observability](../observability/handoff.md#states-of-a-figure),
+  from the start
   of the range to the game's current time. The chart draws samples as
   they are; it computes no game figure.
 - **Chart head.** `.chart-head` is the figure's `figcaption`, its first
@@ -1006,16 +1009,17 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   Where the words differ (no answer, no policy) the server's are used.
 - **Lone minute.** A valued minute between two gaps is a `.chart-point`,
   so it shows although no segment joins it.
-- **Gaps.** Each gap, a run of consecutive no-data minutes, is a
+- **[v0.6 changed]** **Gaps.** Each gap, a run of consecutive `stopped` minutes, is a
   `.chart-gap` band, the plot's full height, from half a minute before
   the gap's first minute to half a minute after its last (a one-minute gap is
   one minute wide): a gap, hatched, never a line at zero. Every chart
-  draws the `null`s its series holds, whatever its value kind; money
-  and counts normally hold none.
-- **Coarse ranges.** When a range has more minutes than the plot has
+  draws the stopped minutes its series holds, whatever its value kind;
+  money and counts hold none. A minute without a value for another reason
+  is open ground, never hatched (Series starts later; No requests).
+- **[v0.6 changed]** **Coarse ranges.** When a range has more minutes than the plot has
   pixel columns (6 h and up at rail width), each column draws the
   lowest and highest sample of its minutes as a vertical stroke of the
-  line, so a one-minute spike survives; a column holding any no-data
+  line, so a one-minute spike survives; a column holding any stopped
   minute also draws its `.chart-gap` band, so a short gap is never
   averaged away.
 - **Thresholds.** For each of the player's alert rules whose condition
@@ -1156,7 +1160,8 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
 - **Acknowledge in the dialog.** After the row leaves, focus moves to
   "Cancel". A new row never takes focus.
 - **[v0.6 changed]** **Set an alert.** Opens the observability window on
-  this box with the form open on its first pinned figure; focus in the
+  this box with the form open on the figure Components and Content names
+  (Set an alert); focus in the
   form's warning value. With an unfinished form open in the window, the
   window opens on it instead and asks its discard question
   ([screens/observability](../observability/handoff.md#focus-and-keyboard):

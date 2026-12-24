@@ -76,7 +76,9 @@ backups-section (div.obs-content of the window, data-nav="none")
   data and each place holding a copy. The cloud is one place." Absent on
   the server images.
 - **Alerts.** "Set an alert" on a data opens the alert form at
-  the top of the Alerts section with Watch on the age of its newest copy;
+  the top of the Alerts section with Watch on the age of its newest copy
+  ([screens/alert-rules](../alert-rules/handoff.md#opening-the-section):
+  Open the form on a figure);
   the data's rules are listed as on a graph. Its last run and its shipping
   are in Watch too.
 - **Open box.** "Open Main database": selects the box; the Box tab shows
@@ -109,6 +111,9 @@ backups-section (div.obs-content of the window, data-nav="none")
 - **Untested.** "○ never tested", "○ UNTESTED": never "OK".
 - **No data.** Never: these are the backup tool's reports, not readings
   of a box. A data without a policy reads "No policy copies Orders."
+- **Limit reached.** Set an alert is `aria-disabled`, described as on a
+  graph ([screens/observability](../observability/handoff.md#states):
+  Limit reached).
 - **Watching.** Everything reads; Set an alert is absent.
 - **Ended.** As Watching.
 - **Game left.** As Watching.

@@ -38,7 +38,8 @@ becomes a correction.
 **[v0.6 new]** The root works toward v0.6, observability and alerting
 ([specs/versions/v0.6/](../specs/versions/v0.6/README.md)): the
 observability window, the pinned graphs, alerts of two levels, buying
-monitoring and the backup overview. What is tentative reads "(proposed)".
+monitoring and the backup overview. The owner approved the design and its
+specimens on 2026-12-23; nothing of it is built yet.
 
 v0.5's first part is "more
 boxes" (any map of boxes and lines, journeys as call trees, third
@@ -83,7 +84,7 @@ What the root holds, and how its changes are found.
   [Monitoring](screens/monitoring/intent.md) section and the
   [Get monitoring](flows/get-monitoring/intent.md) flow, and what they
   change in the Box tab, the map, the alert strip and the speed control.
-  Drawn for the owner's review in
+  Drawn in the specimens the owner approved,
   [specimens/index-v06.html](specimens/index-v06.html).
 - **v0.3's specimens.** v0.3's new components are drawn, in every
   state, in [specimens/](specimens/index.html), as v0.2's were before

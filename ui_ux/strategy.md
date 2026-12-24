@@ -522,7 +522,7 @@ Each persona's context of use, and what it forces on the design:
   window. Rejected: keeping an Alerts tab in the rail as well, two homes
   for one list. The alert strip keeps the urgent part everywhere.
 - **[v0.6 new]** **Pins drive the map.** The box on the map shows the
-  figures pinned for it (proposed): one choice, seen in two places. The
+  figures pinned for it: one choice, seen in two places. The
   cost is that two boxes may show different figures and compare less
   easily; the default pins, the same for every box, keep the map uniform
   until the player wants otherwise. Rejected: a second choice for the
@@ -691,9 +691,10 @@ states below that it can be in, with the same names.
 What later versions will strain in this design, so that v0.2 does not
 paint them into a corner:
 
-- **[v0.6 changed]** **v0.6, what is still to settle.** Which source of
-  monitoring gives which figure, and its price: the master spec's. The
-  screens take both from the server.
+- **[v0.6 changed]** **v0.6, prices may move.** Which source of monitoring
+  gives which figure, and the starting prices, are settled in the master
+  spec; the screens take both from the server, so tuning changes no
+  screen.
 - **[v0.6 new]** **After v0.6.** Dots that mean something (density for
   rate, colour for a line over its threshold), once figures of a line
   exist; alerts that act (restart, clear a cache), whose place is under

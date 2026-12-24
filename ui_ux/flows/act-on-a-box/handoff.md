@@ -238,5 +238,5 @@ flowchart TD
   game is `aria-disabled` with "Reconnecting…"; selection and reading
   work on the last data.
 - **[v0.6 changed]** **Set an alert.** Open the window on this box, the
-  alert form open on its first pinned figure
+  alert form open on its first monitored pinned figure
   ([flows/watch-and-pin](../watch-and-pin/handoff.md#routing-rules)).

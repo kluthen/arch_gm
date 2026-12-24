@@ -25,8 +25,8 @@ calls waiting for the owner's end review of v0.3 (G6,
 archive them once that review closes. The questions they closed are
 archived in [archive/v0.3/](archive/v0.3/README.md).
 
-D547 onwards is v0.6's design; the calls marked delegated, and those
-proposed, go to the owner with the specimens.
+D547 onwards is v0.6's design, approved by the owner with its specimens
+(D571), the calls marked delegated or proposed included.
 
 D144 to D213 stay here as well: v0.4's design, the build's calls and
 the release gate's corrections,
@@ -1723,7 +1723,7 @@ autonomous work), for the owner's end review with v0.4's specimens.
 - **D550 (2026-12-23): how pins work**: three per box, that box's figures
   only; a box follows the default until its first pin; a changed default
   leaves customised boxes alone and "Apply to all boxes" overwrites them,
-  naming them (spec O96, to confirm); kept in the browser per game, not
+  naming them (spec O96, confirmed: D571); kept in the browser per game, not
   in the save.
   Now in: [screens/observability](screens/observability/handoff.md#pins).
 
@@ -1732,7 +1732,8 @@ autonomous work), for the owner's end review with v0.4's specimens.
   graphs are the window's.
   Now in: [screens/box-details](screens/box-details/handoff.md#pinned-graphs).
 
-- **D552 (2026-12-23): the map's gauges follow the pins** (proposed, Q87).
+- **D552 (2026-12-23): the map's gauges follow the pins** (Q87, confirmed:
+  D571).
   A figure that is not a share is written without a bar. The default pins
   keep today's map.
   Now in: [screens/game](screens/game/handoff.md#map) (Gauges); [strategy.md](strategy.md#trade-off-analysis) (Pins drive the map).
@@ -1863,3 +1864,38 @@ autonomous work), for the owner's end review with v0.4's specimens.
   alert form, and "has no data" is kept for what can stop; the last "no
   data" shown on screen reads "stopped"; two tags; two specimen strings.
   Now in: [screens/game](screens/game/handoff.md#stream-to-screen) (Alert message); [screens/alert-rules](screens/alert-rules/handoff.md#composing-the-condition) (Observable kinds).
+
+- **D571 (2026-12-23): v0.6's design and specimens approved by the owner**
+  (spec D689); closes Q87. A box on the map shows its pinned figures (spec
+  D691), changing the default pins leaves customised boxes alone and
+  "Apply to all boxes" replaces theirs (spec D690): D552 and D550 stand,
+  as do the calls marked delegated from D547 on. The set is frozen in
+  `versions/v0.6/` at the release, since people play first (spec D688).
+  Now in: [screens/game](screens/game/handoff.md#map) (Gauges); [screens/observability](screens/observability/handoff.md#pins).
+
+- **D572 (2026-12-23): `ux-critic`'s seventh pass applied** (DRIFT, five
+  findings and four stale texts): a figure without a graph sets its alert
+  in the Alerts section; kinds and a segment not yet active come from a
+  figure's description, never its name; a long proposed rule id keeps its
+  value, so two levels never share one; no "Set an alert" on a figure no
+  longer monitored; a "has no data" rule is not counted as unjudged; the
+  map key explains the compact form's "○" and "–". Not validated again.
+  Now in: [screens/alert-rules](screens/alert-rules/handoff.md#opening-the-section); [screens/observability](screens/observability/handoff.md#alerts-on-a-graph).
+
+- **D573 (2026-12-24): the names other programs read, written in** (the
+  owner, spec D694); narrows Q90 to the list of figures. The wording
+  shown does not change. Added here: words for `not_sold`, which had
+  none, and `invalid_params` on the box for one that cannot run it. Too
+  little cash is marked "(proposed)": the ruling rests on a refusal
+  hardware orders do not have (Q98).
+  Now in: [flows/connection](flows/connection/handoff.md#refusals-in-words) (Monitoring not bought); [flows/control-speed](flows/control-speed/handoff.md#reason-lines); [screens/observability](screens/observability/handoff.md#states-of-a-figure); [screens/alert-rules](screens/alert-rules/handoff.md#log).
+
+- **D574 (2026-12-24): `ux-critic`'s eighth pass applied** (DRIFT, five
+  findings; two of D572's fixes were incomplete): a proposed rule id
+  turns "_" into "-" too, or backup and logged-error ids were refused;
+  gauges and charts read how a figure arrived, never a bare `null`, so a
+  quiet minute is not hatched; a "has no data" rule has its firing chip
+  alone everywhere; the warnings line says "Rule" without a graph; the
+  stream's `stopped` and `read_again`; words for a sensor's site refused.
+  Not validated again.
+  Now in: [screens/game](screens/game/handoff.md#gauge-values); [screens/box-details](screens/box-details/handoff.md#history-chart); [screens/alert-rules](screens/alert-rules/handoff.md#composing-the-condition) (Proposed rule id); [flows/connection](flows/connection/handoff.md#refusals-in-words).

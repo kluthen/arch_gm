@@ -64,7 +64,9 @@ flowchart TD
 - **All graphs.** The box selected, at the top.
 - **A pinned graph's name.** That box and that card, focused.
 - **Set an alert in the Box tab.** That box, the form open on its first
-  pinned figure, else its first graph.
+  pinned figure that is monitored, else its first graph whose figure is.
+- **Set an alert on a figure without a graph.** The Alerts section, the
+  form open on that figure.
 - **Alert rules on this box.** That box, on the first card with a rule.
 - **Graph in the strip or the warnings line.** The rule's figure: its
   box's card (selecting the box), a journey's or a business figure's

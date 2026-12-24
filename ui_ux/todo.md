@@ -2,12 +2,12 @@
 
 Read this first. Then [open-questions.md](open-questions.md).
 
-## Status (2026-12-23)
+## Status (2026-12-24)
 
-- **v0.6, observability and alerting: written, specimens drawn, waiting
-  for the owner's review of the specimens** (spec D661 to spec D671, ux
-  D547 to ux D570). Marked `v0.6` at the root. No UI is built before that
-  review.
+- **v0.6, observability and alerting: approved by the owner with its
+  specimens** (2026-12-23; spec D689 to spec D691, ux D571; designed in ux
+  D547 to ux D570). Marked `v0.6` at the root. Not built: people play the
+  game as it is first (spec D688), and their notes may change it.
   - **Written:** the strategy, the tokens and classes (ui_common.css 4.46
     to 4.54), motion; the window
     ([screens/observability](screens/observability/handoff.md)), its
@@ -17,18 +17,23 @@ Read this first. Then [open-questions.md](open-questions.md).
     [Get monitoring](flows/get-monitoring/handoff.md); and their effects on
     the game screen, the Box tab, lanes, costs, the glossary, the speed
     control and the other flows. It follows `specs/versions/v0.6/design.md`
-    (approved) and the draft master spec (not approved yet: a change there
-    comes back here).
+    and the master spec, both approved.
   - **Specimens:** [specimens/index-v06.html](specimens/index-v06.html),
     rendered in Chromium at 1440×900 and 1280×720 and in Projection mode;
     what rendering changed is ux D568. Not checked: keyboard, a screen
     reader, live behaviour, Firefox.
-  - **Validation:** six `ux-critic` passes, 2026-12-23. The last found the
-    product text sound and one gap, five passages missing from their change
-    blocks; closed the same day and checked by script, not by a seventh
-    pass.
-  - **Waiting:** the owner on Q87 and spec O96, at the specimens; Q90, for
-    the API document; the master spec's approval.
+  - **Validation:** seven `ux-critic` passes, 2026-12-23, the last on the
+    approved set: DRIFT, its findings applied the same day (D572). An
+    eighth, 2026-12-24, on those fixes and the names of D573: DRIFT, five
+    findings, applied the same day (D574), checked by the format lint, not
+    by a ninth pass.
+  - **Ruled 2026-12-24:** the names other programs read (spec D694,
+    D573); about two whole graphs at 1440×900 kept, judged on the built
+    window at the build's second stop (spec D695): if it annoys, shorten
+    the graphs (`--obs-chart-h`).
+  - **Waiting:** the owner on Q98 (monitoring bought with too little
+    cash), before chunk 13; the figures' short names, units and groups,
+    with chunk 7 (Q90); spec O103 (who listens with a screen reader).
   - **For documentalist:** the STABLE atom
     `specification_whole_game_ui_step` names the "Alerts tab", which moves
     into the window.
@@ -176,10 +181,11 @@ None is left.
 
 ## Next Unit of Work
 
-- **v0.6, next:** the owner reviews the specimens; apply the answers to
-  Q87 and spec O96 and any change of the master spec, redraw what moved,
-  `ux-critic` again on it. Then the version is frozen in `versions/v0.6/`
-  with its `-v06` specimens, and the build can start on the UI.
+- **v0.6, next:** apply what the player sessions change
+  ([specs/versions/v0.6/player-sessions.md](../specs/versions/v0.6/player-sessions.md))
+  and the answer to Q98, then `ux-critic` on what moved. During
+  the build, answer the gaps its chunks report. At the release, freeze the
+  version in `versions/v0.6/` with its `-v06` specimens.
 
 0. v0.5, open at the freeze (Status above): as the owner rules, Q84 to Q86, ISS-007's
    shop groups and the global review's UI items, each applied at the

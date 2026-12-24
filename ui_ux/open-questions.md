@@ -33,7 +33,7 @@ archived in
 Q83, closed by spec D539 and applied by D520, is archived in
 [archive/v0.5/](archive/v0.5/open-questions-Q83.md).
 
-v0.6's Q88, Q89 and Q91 to Q95 are closed (D563 to D566) and archived in
+v0.6's Q87 to Q89 and Q91 to Q95 are closed (D563 to D566, D571) and archived in
 [archive/2026-12-23-v0.6-spec-answers/](archive/2026-12-23-v0.6-spec-answers/README.md).
 
 ## v0.5's keyboard-only pass (H1)
@@ -84,22 +84,18 @@ correction to `versions/v0.5/` too, since v0.5 shipped without it.
 
 ## v0.6, observability and alerting
 
-For the owner, at the specimens (spec O96 is confirmed there too):
-
-- **Q87 — does a box on the map show its pinned figures, or always CPU,
-  memory and disk?** **Recommended:** the pinned ones; the default pins
-  are those three. Against: two boxes may then show different figures.
-  Blocks the map's build. Cheap to reverse: one rule. See
-  [screens/game](screens/game/handoff.md#map) (Gauges).
-
-For the architect (`specs/versions/v0.6/`):
-
-- **Q90 — what is left of the alert's shape on the wire.** The structural
-  design settles the level, the stopped mark and the average. Left: log
-  entries for "stopped" and "read again", the average as the observed
-  value, the reason's name when a told data loss drops the speed, the
-  refusals' codes when buying monitoring. For the API's document. See
-  [flows/alerts](flows/alerts/handoff.md#the-figure-stops).
-
-For spec-writer (the v0.6 master spec): nothing open; a change to its
-draft while the owner reviews it reopens the point it touches.
+- **Q90 — the figures' short names, units and groups.** All that is left
+  of the names other programs will read in v0.6; the others are ruled
+  (spec D694, D573). The list comes from chunk 7's description of the
+  figures, shown to the owner before it is built. Then check it against
+  [Figure Words](screens/observability/handoff.md#figure-words) and
+  [Composing the Condition](screens/alert-rules/handoff.md#composing-the-condition).
+- **Q98 — is monitoring refused when the cash does not cover it?** (found
+  2026-12-24) Spec D694 has it "refused as for a hardware order", but a
+  hardware order is never refused for cash: it is booked and the cash
+  checks follow, down to bankruptcy (`order_part`; the master spec §7.1
+  says "judged as for a hardware order"). **Recommended:** the same here,
+  no refusal: "Too little cash" then leaves
+  [flows/connection](flows/connection/handoff.md#refusals-in-words)
+  (Monitoring not bought). Otherwise the refusal needs a name and §7.1 a
+  correction. For the owner, before chunk 13.

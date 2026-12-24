@@ -167,7 +167,7 @@ term of the engine's code and its API, not shown to the player;
 | automated remediation **(later)** | An alert that triggers an action by itself: restarting a server, flushing a cache. Not in v0.6 (spec D664). | alert effect, trigger |
 | resolved | An alert whose condition no longer holds. It can fire again. | unset, cleared |
 | acknowledge | The player's "seen it": the alert keeps firing but sends no more notifications, cannot fire again until it has resolved, and no longer holds the speed at x1. | |
-| alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value. | alert history |
+| alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, and, from v0.6, each time a rule's figure stops or is read again, with its time and observed value. | alert history |
 | delete (an alert rule) | Removing the rule; its alert resolves. Setting it again is up to the player. | discard |
 | silence **(later)** | Muting a rule for a set time; a feature of bought monitoring tools. Not in v0.6 (spec D661). | pause a rule |
 | alert policy **(later)** | What happens when an alert fires. In the game its first form is the alert's level, *warning* or *critical*, from v0.6. | |
@@ -191,7 +191,7 @@ term of the engine's code and its API, not shown to the player;
 | handmade monitoring **(game)** **(later)** | Scripts the team wrote: free, few figures, running on the box they watch and dying with it. The free host metrics are this level (spec D667). | |
 | bought monitoring **(later)** | Monitoring software installed on one of the player's own boxes: many figures, an upfront price and a setup time, cheaper over time; it uses that box's capacity and fails with it. The trade says *self-hosted* (spec D667). | |
 | monitoring service **(later)** | Monitoring hosted by a provider: quick to start, outlives the player's failures, checks from outside; a monthly bill per box, and outages of its own. The trade says *hosted* or *SaaS* monitoring (spec D667). | |
-| pinned graph **(game)** **(later)** | A graph the player keeps at hand in the side column, three at most per box, chosen in the observability window; the *default pinned* graphs apply to every box. From v0.6 (spec D662). | |
+| pinned graph **(game)** **(later)** | A graph the player keeps at hand in the side column, three at most per box, chosen in the observability window; the *default pinned* graphs apply to every box the player has not given its own. From v0.6 (spec D662, D690). | |
 | status page | A page where a provider says whether its service is working; it can be wrong, or down along with it (AWS S3, 2017). | |
 
 ## Reliability (SRE)

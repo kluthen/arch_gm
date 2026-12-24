@@ -3,7 +3,7 @@
 > **Changes since v0.5**
 > - *Changed:* only a critical alert holds or drops the speed ([Held](#held); [Drop to x1](#drop-to-x1): When)
 > - *Changed:* the held explanation leads to the window and acknowledges all ([Held](#held): Text; See alerts; Acknowledge all here)
-> - *New:* a reported data loss drops the speed once ([Drop to x1](#drop-to-x1): A data loss; [Reason Lines](#reason-lines))
+> - *New:* a reported data loss drops the speed once ([Drop to x1](#drop-to-x1): A data loss; [Reason Lines](#reason-lines); [Control the speed: handoff](#control-the-speed-handoff))
 > - *Changed:* run until says so ([Run Until](#run-until): Popover text)
 > - *Changed:* words that follow from the above ([Flow](#flow); [Routing Rules](#routing-rules): See alerts from held; [Held](#held): Held options; Layout; [Drop to x1](#drop-to-x1): With an alert)
 > - *Removed:* ["See rules"](../../versions/v0.5/flows/control-speed/handoff.md#held)
@@ -24,6 +24,9 @@ and the rule ids holding it at x1.
 The `speed` message's reason gains `offer`: an offer
 opened and the speed, above x1, dropped to x1 once
 ([flows/offers](../offers/handoff.md#arrival), Arrival).
+
+**[v0.6 new]** It gains `data_loss` too: a data loss was reported and the
+speed dropped the same way ([Drop to x1](#drop-to-x1): A data loss).
 
 ## Flow
 
@@ -216,10 +219,11 @@ hold; it does not decide them.
     its notice and badge.
 
 - **[v0.6 new]** **A data loss.** A data loss the team is told of drops a
-  speed above x1 to x1 once, as an offer does: the reason line "Dropped
-  to x1: a data loss was reported.", no ‖ glyph, no held option, the same
-  "How long", "At x1" and "With an alert" rules. Its critical notice says
-  what was lost.
+  speed above x1 to x1 once, as an offer does; the `speed` message's
+  reason is `data_loss`. The reason line reads "Dropped to x1: a data
+  loss was reported.", no ‖ glyph, no held option, the same "How long",
+  "At x1" and "With an alert" rules. Its critical notice says what was
+  lost.
 
 ## Bound Reached
 
@@ -274,7 +278,7 @@ x1: What shows).
 | `alert_released`, by the alert resolving | "x1 since alert app-nodata fired at 03:00:00 UTC. It resolved at 03:25:00 UTC." |
 | `until_reached` | "Run until reached the end of the month. Back at x1." |
 | `offer`, the speed was above x1 | "Dropped to x1: an offer arrived." |
-| **[v0.6 new]** a data loss (the reason's name is the server's), the speed was above x1 | "Dropped to x1: a data loss was reported." |
+| **[v0.6 new]** `data_loss`, the speed was above x1 | "Dropped to x1: a data loss was reported." |
 | `leave`, `lease_expired`, `shutdown` | (no line: the screen leaves, or shows Game left or Waiting for its player) |
 | `ended` | (no line: the game has ended, `flows/game-end`) |
 

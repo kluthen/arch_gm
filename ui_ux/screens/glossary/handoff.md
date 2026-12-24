@@ -2,7 +2,7 @@
 
 > **Changes since v0.5**
 > - *New:* the words of observability ([Glossary Entries](#glossary-entries): Observability entries; Observability forms)
-> - *Changed:* definitions of alert, firing, held, bound, run until, no data, not monitored, notice, gauge, response time ([Glossary Entries](#glossary-entries))
+> - *Changed:* definitions of alert, alert log, firing, held, bound, run until, no data, not monitored, notice, gauge, response time ([Glossary Entries](#glossary-entries))
 > - *Changed:* where terms are marked ([Per Screen and Region](#per-screen-and-region): Alert strip; Map; Box tab; Box tab pins; Alerts section; Observability window; Backup overview)
 > - *Changed:* words that follow from the above ([Per Screen and Region](#per-screen-and-region): Notices strip)
 > - *Removed:* the marks of the [gauges, disk chart and Alerts tab](../../versions/v0.5/screens/glossary/handoff.md#per-screen-and-region)
@@ -189,7 +189,7 @@ The definitions, verbatim:
 | acquisition | New customers arriving. Organic: on their own, by word of mouth and the service's reputation; inorganic: bought, such as a marketing push. | |
 | action | Something you do to the game: restart a box, resize it, set an alert rule. | |
 | **[v0.6 changed]** alert | The state of one of your alert rules: resolved, firing, or firing and acknowledged. While its figure has stopped, nobody can tell. | |
-| alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value. | |
+| **[v0.6 changed]** alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, and each time a rule's figure stops or is read again, with its time and observed value. | |
 | alert rule | A condition you set on a metric or a business figure, such as "database CPU above 80%", "no data from the app server" or "fewer than 9 customers". When it holds, its alert fires. | |
 | bankruptcy | The loss: cash below the allowed overdraft. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality, such as their budget. A small, steady rate. | |
@@ -650,7 +650,7 @@ The definitions, verbatim:
     figures' names in the lists carry none.
 - **[v0.6 new]** **Backup overview** ([screens/backup-overview](../backup-overview/handoff.md)):
   - **Backups section.** "backup" on the heading "Backups"; "RPO" and
-    "RTO" on the first tier line.
+    "RTO" on the first tier line; "3-2-1 rule" on the first data's counts.
 - **Briefing** ([screens/briefing](../briefing/handoff.md)):
   - **Briefing page and drawer.** "briefing" on the
     "Briefing" heading; "customer" on the "Customers" heading;
