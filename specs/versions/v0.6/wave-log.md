@@ -240,3 +240,10 @@ preflight found, each gate's results, what moved and why, the figures.
   alert firing when its tool was cancelled stays firing until a new
   tool's first reading, and the history of a sold figure never monitored
   is refused, not empty.
+- **Plan v10** (spec-writer, 08ce8563): the lines above, in chunks 6, 9,
+  12, 18. Chunk 9 now also revises `rule_api_errors_have_stable_codes`
+  (STABLE; **for the owner**).
+  - For the gate's architect, due before chunk 12: an author's omniscient
+    `run until <sold figure>=nodata`, when only an event's condition
+    watches the figure: the omniscient read never answers "stopped", so
+    the run would never stop.
