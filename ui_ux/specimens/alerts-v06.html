@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Alerts (v0.6)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v06.js"></script>
+<script src="obs-v06.js"></script>
+<style>
+/* SPECIMEN LAYOUT ONLY: frames, nothing of a component restyled. */
+.x-w { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); }
+.x-w > iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+.x-rail-compact { width: 360px; }
+.x-rail-standard { width: 400px; }
+.x-over { overflow-x: auto; }
+.spec-case-wide { min-width: 0; } /* the strip shortens to the page, as in the game, instead of widening it */
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Alerts</h1>
+  <nav><a href="index-v06.html" data-spec-carry>All v0.6 specimens</a> <a href="window-v06.html" data-spec-carry>Whole screens</a> <a href="box-v06.html" data-spec-carry>Box tab</a> <a href="map-v06.html" data-spec-carry>Map</a> <a href="graphs-v06.html" data-spec-carry>Figures and graphs</a> <a href="monitoring-v06.html" data-spec-carry>Monitoring</a> <a href="backups-v06.html" data-spec-carry>Backups</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">A warning alert tells. A critical alert tells, drops the speed to x1 and holds it. Neither is ever “resolved” because its figure stopped.</p>
+<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the master spec's starting values.</p>
+<section class="spec-component" id="strip">
+<h2>The alert strip</h2>
+<p class="spec-source"><b>screens/game/handoff.md</b> › Alert Strip</p>
+</section>
+<section class="spec-component" id="rules">
+<h2>A rule in each state</h2>
+<p class="spec-source"><b>screens/alert-rules/handoff.md</b> › Rule List; States</p>
+</section>
+<section class="spec-component" id="top">
+<h2>The top of the list</h2>
+<p class="spec-source"><b>screens/alert-rules/handoff.md</b> › Header and View Switch</p>
+</section>
+<section class="spec-component" id="log">
+<h2>The log</h2>
+<p class="spec-source"><b>screens/alert-rules/handoff.md</b> › Log</p>
+</section>
+<section class="spec-component" id="chips">
+<h2>An alert is not a notice</h2>
+<p class="spec-source"><b>strategy.md</b> › Mental Models</p>
+</section>
+</main>
+<script>
+(function () {
+"use strict"; var O = window.Obs;
+var A = O.alertRow, one = A({ id: "app-cpu-avg5-above-95", words: "App server CPU, average over 5 min, is above 95%", raw: "avg(app.cpu,5m)>95", obs: "observed 96% on average" }), S = "§ Alert Strip › ";
+O.put("strip", [
+ { wide: 1, t: "One critical alert.", html: O.strip(one), ref: S + "Alert row · ux D553" },
+ { wide: 1, t: "One warning.", d: "No tint, no pulse, no hold.", html: O.strip(O.warnLine("one")), ref: S + "Warnings line › One firing · ux D554" },
+ { wide: 1, t: "Three critical, nine more, and three warnings.", d: "However many warnings, one line.", html: O.strip(one + A({ id: "db-cpu-nodata", words: "Main database CPU has no data", raw: "db.cpu=nodata", obs: "■ stopped" }) + A({ id: "box-gw-latency-nodata", words: "API gateway response time has no data", raw: "box.gw.latency=nodata", obs: "⊘ not monitored" }) + O.more(9) + O.warnLine("many")), ref: S + "More firing; Observed; Warnings line › Several firing · ux D554, D561, D567" },
+ { wide: 1, t: "A warning that came and went.", d: "At high speed a warning can pass between two looks.", html: O.strip(O.warnLine("passed")), ref: S + "Warnings line › Fired and gone · ux D554, D562" }]);
+var R = O.rule, U = function (l) { return "<ul>" + l.join("") + "</ul>"; }, base = { id: "app-cpu-avg5-above-95", words: "App server CPU, average over 5 min, is above 95%", raw: "avg(app.cpu,5m)>95" }, m = function (x) { return R(O.mix(base, x)); }, w = { id: "app-cpu-avg5-above-80", words: "App server CPU, average over 5 min, is above 80%", raw: "avg(app.cpu,5m)>80" }, n = function (x) { return R(O.mix(w, x)); }, l = { id: "box-app-latency-above-300", level: "warning", words: "App server response time is above 300 ms", raw: "box.app.latency>300" }, k = function (x) { return R(O.mix(l, x)); };
+O.put("rules", [
+ { wide: 1, t: "Critical: firing, acknowledged, resolved.", html: U([m({ chips: ["crit"], obs: "Observed 96% on average over 5 min · since 10:41:00 UTC", hold: 1, ack: "alert" }), m({ chips: ["critack"], obs: "Observed 96% on average over 5 min · since 10:41:00 UTC" }), m({ chips: ["ok"], level: "critical", obs: "Observed 44% on average over 5 min · since 10:52:00 UTC" })]), ref: "§ Rule List › State chip; Hold line · ux D553" },
+ { wide: 1, t: "Warning: firing, acknowledged, resolved.", html: U([n({ chips: ["warn"], obs: "Observed 84% on average over 5 min · since 10:41:00 UTC", ack: "plain" }), n({ chips: ["warnack"], obs: "Observed 84% on average over 5 min · since 10:41:00 UTC" }), n({ chips: ["ok"], level: "warning", obs: "Observed 44% on average over 5 min · since 10:52:00 UTC" })]), ref: "§ Rule List › State chip · ux D553" },
+ { wide: 1, t: "Its figure stopped: not firing, then firing.", d: "The second still holds the speed until acknowledged.", html: U([n({ chips: ["stopped"], level: "warning", obs: "No reading since 14:20:00 UTC · last observed 44%" }), m({ chips: ["crit", "stopped"], obs: "No reading since 14:20:00 UTC · last observed 96%", hold: 1, ack: "alert" })]), ref: "§ States › No data · ux D555, spec D669" },
+ { wide: 1, t: "Not judged, or nothing to judge.", d: "Set a moment ago on an average; never read yet; no requests; its monitoring cancelled.", html: U([n({ chips: ["unjudged"], level: "warning", obs: "Judged from 14:25:00 UTC, after 5 min of readings" }), k({ chips: ["waiting"], obs: "No reading yet" }), k({ chips: ["ok"], obs: "No requests" }), k({ chips: ["off"], obs: "Not monitored since 14:20:00 UTC · last observed 240 ms" })]), ref: "§ Average; § States › No reading yet; No requests; Not monitored · ux D564, D566" },
+ { wide: 1, t: "Deleting a rule that holds the speed.", html: U([m({ chips: ["crit"], obs: "Observed 96% on average over 5 min · since 10:41:00 UTC", hold: 1, confirm: '<div class="inline-confirm"><span>Delete rule app-cpu-avg5-above-95? Its alert resolves and stops holding the speed.</span>' + O.btn("Delete", "btn-danger btn-sm") + O.btn("Cancel", "btn-quiet btn-sm") + "</div>" })]), ref: "§ Rule List › Delete confirmation" }]);
+var H = function (x) { return '<div class="panel stack"><div class="panel-head"><h3>' + O.term("Alert rules") + '</h3><span class="panel-figure data">20 of 128</span>' + O.btn("New alert", "btn-sm") + "</div>" + x + '<p class="ink-2">An ' + O.term("alert") + " is ● " + O.term("resolved") + ", " + O.term("firing") + ", or △ firing and " + O.term("acknowledged") + '. ■ Its figure stopped: nothing can be said.</p><p class="ink-2">▲ A ' + O.term("critical alert") + " drops the speed to x1 and holds it. ! A " + O.term("warning alert") + " leaves the speed alone.</p></div>"; };
+O.put("top", [
+ { wide: 1, t: "Many stopped, five holding the speed.", html: H('<p class="ink-2">■ 12 of 20 rules cannot be judged: their figures stopped.</p><div class="cluster"><span>5 critical alerts hold the speed at x1.</span>' + O.btn("Acknowledge all 5", "btn-alert btn-sm") + "</div>"), ref: "§ Header and View Switch › Stopped count; Acknowledge all · ux D557, D561" },
+ { wide: 1, t: "Acknowledge all, asked.", d: "It names each one.", html: H('<div class="inline-confirm inline-confirm-neutral"><span>Acknowledge app-nodata, db-nodata and gw-nodata? They keep firing; they stop holding the speed.</span>' + O.btn("Acknowledge all", "btn-alert btn-sm") + O.btn("Cancel", "btn-quiet btn-sm") + "</div>"), ref: "§ Header and View Switch › Acknowledge all · ux D557" },
+ { wide: 1, t: "New alert, from the list.", html: O.form({ title: "New alert", watch: "App server: CPU", warn: "80", crit: "95" }), ref: "§ Alert Form › Watch field · ux D549, D553" }]);
+O.put("log", [{ wide: 1, t: "Levels and stopped figures in the log.", html: '<table class="data-table"><thead><tr><th>Time (UTC)</th><th>Rule</th><th>Change</th><th class="num">Observed</th></tr></thead><tbody>' + [["01-12 14:31:00", "app-cpu-avg5-above-80", "figure read again", "44%"], ["01-12 14:20:00", "app-cpu-avg5-above-80", "■ figure stopped", "■ no reading"], ["01-12 10:52:00", "app-cpu-avg5-above-95", "● resolved", "44%"], ["01-12 10:43:12", "app-cpu-avg5-above-95", "△ acknowledged", "96%"], ["01-12 10:41:00", "app-cpu-avg5-above-95", "▲ critical fired", "96%"], ["01-12 10:36:00", "app-cpu-avg5-above-80", "! warning fired", "82%"]].map(function (r) { return '<tr><td class="data nowrap">' + r[0] + '</td><td class="data">' + r[1] + '</td><td class="ink-1 nowrap">' + r[2] + '</td><td class="num">' + r[3] + "</td></tr>"; }).join("") + "</tbody></table>", ref: "§ Log › Log table · ux D553, D555" }]);
+O.put("chips", [
+ { t: "The player's alerts.", d: "Solid for critical; a thick left edge for the others.", html: '<div class="panel cluster"><span class="chip chip-alert">▲ CRITICAL</span><span class="chip chip-warning">! WARNING ALERT</span>' + O.CHIP.critack + "</div>", ref: "ui_common.css 4.51 · ux D562" },
+ { t: "The game's notices.", d: "A thin outline all round.", html: '<div class="panel cluster"><span class="chip chip-info">○ INFO</span><span class="chip chip-warn">△ WARNING</span><span class="chip chip-crit">◆ CRITICAL</span></div>', ref: "ui_common.css 4.14 · ux D562" }]);
+})();
+</script>
+</body>
+</html>

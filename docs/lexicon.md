@@ -158,20 +158,41 @@ term of the engine's code and its API, not shown to the player;
 | gap (in a metric) | A period with no data from a metric: drawn as a break in its chart, never as zero. | no-data spell, hole |
 | gauge | A readout of one metric's current value. On the map, each box has one per metric its sensors grant: its last value, and a whisker over the range since the previous frame. (A metrics system also calls a value that can go up and down a gauge, unlike a counter, which only goes up.) | meter, dial (one kind of gauge) |
 | last known | A figure kept from the last update received while the connection to the server is down: shown marked as such, because the game may have moved on. | stale (fine in conversation) |
-| not monitored **(game)** | Something no sensor lets the player see: shown as such, never as zero. In v0.2 every line is not monitored, so the dots moving along it are decoration. | unknown, N/M |
+| not monitored **(game)** | Something no sensor lets the player see: shown as such, never as zero. Until v0.6 no line is monitored, so the dots moving along it are decoration. | unknown, N/M |
 | alert rule | A condition the player sets on a metric or a business figure, e.g. "database CPU above 80%", "no data from the app server", "fewer than 9 customers". | alarm, trigger, forewarning, watch (as the rule's name; what a rule *watches* is fine), run condition |
 | alert | The state an alert rule produces. | alarm |
-| firing | An alert whose condition holds. Firing notifies the player and drops the speed to x1. | set, raised |
+| firing | An alert whose condition holds. Firing notifies the player and drops the speed to x1 (from v0.6, a critical alert only). | set, raised |
+| warning alert **(later)** | An alert to look at soon: it notifies the player and leaves the speed alone. From v0.6 (spec D663). | |
+| critical alert **(later)** | An alert to act on now: it notifies the player, drops the speed to x1 and holds it there until acknowledged, as every alert does before v0.6 (spec D663). | error (an error is a log level, or a failed request) |
+| automated remediation **(later)** | An alert that triggers an action by itself: restarting a server, flushing a cache. Not in v0.6 (spec D664). | alert effect, trigger |
 | resolved | An alert whose condition no longer holds. It can fire again. | unset, cleared |
 | acknowledge | The player's "seen it": the alert keeps firing but sends no more notifications, cannot fire again until it has resolved, and no longer holds the speed at x1. | |
-| alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value. | alert history |
+| alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, and, from v0.6, each time a rule's figure stops or is read again, with its time and observed value. | alert history |
 | delete (an alert rule) | Removing the rule; its alert resolves. Setting it again is up to the player. | discard |
-| silence **(later)** | Muting a rule for a set time; a feature of bought monitoring tools. | pause a rule |
-| alert policy **(later)** | What happens when an alert fires, e.g. keep the speed instead of dropping to x1. | |
+| silence **(later)** | Muting a rule for a set time; a feature of bought monitoring tools. Not in v0.6 (spec D661). | pause a rule |
+| alert policy **(later)** | What happens when an alert fires. In the game its first form is the alert's level, *warning* or *critical*, from v0.6. | |
 | notice **(game)** | A message the game itself shows the player, with a severity: customers lost or won, a bill, an action finished. Not an alert: the player does not define notices, and nothing that happens to a box unprompted (a crash) produces one. | |
-| severity | How serious a notice is: *info*, *warning* or *critical*. | level, priority |
+| severity | How serious a message is. A notice's, set by the game: *info*, *warning* or *critical*; it never changes the speed. From v0.6 an alert's too, set by the player: *warning* or *critical*, and a critical one drops the speed to x1. The words are the same, the sender is not: say "a warning alert" or "a warning notice" where it could be either. A *log level* is a third thing, set by the software. | priority; level (fine for an alert) |
 | lagging indicator | A signal that shows a problem only after the harm is done, e.g. customers cancelling days after an outage. Its opposite, a *leading indicator*, warns before (CPU climbing, metrics going blank). | |
-| forecast **(later)** | An estimate of where a metric is heading ("database CPU hits 80% in 12 days"); a feature of bought monitoring tools. | |
+| forecast **(later)** | An estimate of where a metric is heading ("database CPU hits 80% in 12 days"); a feature of bought monitoring tools. Not in v0.6 (spec D661). | |
+| host metrics | What a machine says of itself: CPU, memory, disk usage. Free on every box. | |
+| golden signals **(later)** | The four figures to watch first on any service: latency (how long requests take), traffic (how many there are), errors (how many fail), saturation (how full it is). From v0.6. | |
+| error rate | The share of requests that fail. | |
+| percentile (p95, p99) | The value that share of the requests stay under: a p99 of 2 s means 99 requests in 100 take less. The game shows averages. | |
+| disk busy share **(later)** | How much of a disk's capacity for reads and writes is in use, as opposed to how full it is (*disk usage*): a busy disk slows a service whose CPU is calm. From v0.6. | |
+| outside check **(later)** | A test request sent to the service from outside, on a schedule: it sees what customers see, even when every box looks healthy. In the game it is worked out, not sent, so it adds no load. The trade also says *external probe* or *synthetic check*. From v0.6. | probe (alone, in this project, a design trial) |
+| log **(later)** | The messages software writes as it runs, each with a *log level* such as warning or error. In v0.6 only their number shows; their content comes with v0.8 (spec D665). | |
+| logged error, logged warning **(later)** | What a box's software writes in its log, counted per minute. *Logged error*: a call it failed; at the entry box, any failed request of its journeys. *Logged warning*: a request answered slower than its journey's threshold, logged by the entry box. Neither is an alert. From v0.6 (spec D679). | warning (alone: it is also an alert's level and a notice's severity) |
+| entry box **(game)** **(later)** | The first box a journey calls; a journey is watched when this box is. From v0.6 (spec D676). | |
+| watched (box, journey) **(later)** | Read by an installed monitoring. Said of what is watched; the box the monitoring runs on is its *host*. From v0.6 (spec D672). | covered |
+| host (of monitoring) **(later)** | The box bought monitoring is installed on: it carries its load, and when it dies everything watched goes dark. From v0.6 (spec D672). | |
+| stopped (figure) **(later)** | A figure that was read and no longer arrives, whatever the reason, which the game does not give. Not *no requests*: monitoring works and there was nothing to measure. From v0.6 (spec D669, D681). | |
+| trace **(later)** | One request followed through every box it crosses, with the time spent in each. In detail from v0.8 (spec D665). | |
+| handmade monitoring **(game)** **(later)** | Scripts the team wrote: free, few figures, running on the box they watch and dying with it. The free host metrics are this level (spec D667). | |
+| bought monitoring **(later)** | Monitoring software installed on one of the player's own boxes: many figures, an upfront price and a setup time, cheaper over time; it uses that box's capacity and fails with it. The trade says *self-hosted* (spec D667). | |
+| monitoring service **(later)** | Monitoring hosted by a provider: quick to start, outlives the player's failures, checks from outside; a monthly bill per box, and outages of its own. The trade says *hosted* or *SaaS* monitoring (spec D667). | |
+| pinned graph **(game)** **(later)** | A graph the player keeps at hand in the side column, three at most per box, chosen in the observability window; the *default pinned* graphs apply to every box the player has not given its own. From v0.6 (spec D662, D690). | |
+| status page | A page where a provider says whether its service is working; it can be wrong, or down along with it (AWS S3, 2017). | |
 
 ## Reliability (SRE)
 
@@ -245,7 +266,7 @@ term of the engine's code and its API, not shown to the player;
 | customers won | Customers who joined during the game: by acquisition, from a marketing push, or through an offer. Not the same as *customers not won*. | new customers (fine in conversation) |
 | marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. Marketing's, never started by the player: the player is informed of it, or asked as an offer whether the platform is ready. | ad event; "the player's campaign" |
 | capacity headroom | How much more load the platform can carry before it saturates. Telling the business there is headroom invites growth, such as a push; the claim is the player's to make and to keep. | spare room |
-| capacity estimate **(later)** | The figure the technical side gives the business: how many customers (or how much load) the platform can hold, so how much headroom is left; the core of *capacity planning*. In the game from v0.6, set by the player, resting on what monitoring measures at peak. | capacity claim, "declare we're strong enough" |
+| capacity estimate **(later)** | The figure the technical side gives the business: how many customers (or how much load) the platform can hold, so how much headroom is left; the core of *capacity planning*. In the game it is the player's own, read from their monitoring, never computed by the engine; it is used at the board meeting, v1.x (spec D666, D671). | capacity claim, "declare we're strong enough" |
 | retention (of customers) | Keeping the customers you have; in the game, an objective that is a floor on customers or a bound on customers lost. | |
 | prospect | Someone who might become a customer: reached by a push or by word of mouth, not yet signed up. | lead (a lead is a prospect a sales team tracks) |
 | conversion rate | The share of prospects who become customers. | |
@@ -391,7 +412,7 @@ term of the engine's code and its API, not shown to the player;
 | next business day (NBD) | A response by the end of the next working day; in the game, 9 business hours. | |
 | business hours | A site's working hours, by default 09:00 to 18:00 local, Monday to Friday: the clock most repairs run on. | office hours |
 | player time cost **(later)** | What the player's own time costs the company; nothing in v0.4. | |
-| board meeting **(later)** | The company's recurring meeting of its founders and investors, where pricing, growth targets, hiring and campaigns are decided; a candidate milestone would seat the player character there. | |
+| board meeting **(later)** | The company's recurring meeting of its founders and investors, where pricing, growth targets, hiring and campaigns are decided; the player character sits there from v1.x (spec D671). | |
 
 ## The world around the company (v0.7, later)
 

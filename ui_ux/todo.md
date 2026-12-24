@@ -2,15 +2,62 @@
 
 Read this first. Then [open-questions.md](open-questions.md).
 
-## Status (2026-12-22)
+## Status (2026-12-24)
 
+- **v0.6, observability and alerting: approved by the owner with its
+  specimens** (2026-12-23; spec D689 to spec D691, ux D571; designed in ux
+  D547 to ux D570). Marked `v0.6` at the root. Not built: people play the
+  game as it is first (spec D688), and their notes may change it.
+  - **Written:** the strategy, the tokens and classes (ui_common.css 4.46
+    to 4.54), motion; the window
+    ([screens/observability](screens/observability/handoff.md)), its
+    [Monitoring section](screens/monitoring/handoff.md), the alert rules,
+    the [backup overview](screens/backup-overview/handoff.md); the flows
+    [Watch and pin](flows/watch-and-pin/handoff.md) and
+    [Get monitoring](flows/get-monitoring/handoff.md); and their effects on
+    the game screen, the Box tab, lanes, costs, the glossary, the speed
+    control and the other flows. It follows `specs/versions/v0.6/design.md`
+    and the master spec, both approved.
+  - **Specimens:** [specimens/index-v06.html](specimens/index-v06.html),
+    rendered in Chromium at 1440×900 and 1280×720 and in Projection mode;
+    what rendering changed is ux D568. Not checked: keyboard, a screen
+    reader, live behaviour, Firefox.
+  - **Validation:** seven `ux-critic` passes, 2026-12-23, the last on the
+    approved set: DRIFT, its findings applied the same day (D572). An
+    eighth, 2026-12-24, on those fixes and the names of D573: DRIFT, five
+    findings, applied the same day (D574), checked by the format lint, not
+    by a ninth pass.
+  - **Ruled 2026-12-24:** the names other programs read (spec D694,
+    D573); about two whole graphs at 1440×900 kept, judged on the built
+    window at the build's second stop (spec D695): if it annoys, shorten
+    the graphs (`--obs-chart-h`).
+    Monitoring is never refused for too little cash (spec D696, D575).
+  - **Rendered again 2026-12-24,** after D572 to D575: every `-v06` page
+    and framed screen in Chromium, 1440×900 and 1280×720, both display
+    modes. Two pages were wider than the window in Projection mode, and one
+    time disagreed with its alerts: fixed.
+  - **Found by that render, not applied:** the top bar folds below wide in
+    every game (D560, [screens/game](screens/game/handoff.md#top-bar)),
+    but ui_common.css 4.18 still unfolds it from 1440 px outside
+    Projection mode, so the specimens do too. The game of today loads that
+    file: change it with v0.6's build, not before the player sessions.
+  - **Waiting:** the figures' short names, units and groups,
+    with chunk 7 (Q90); spec O103 (who listens with a screen reader).
+  - **For documentalist:** the STABLE atom
+    `specification_whole_game_ui_step` names the "Alerts tab", which moves
+    into the window.
+  - **For the lexicon, when v0.6 is built** (docs/ is not this tree's):
+    entries for "logged error" and "logged warning"; "stopped" as the
+    display word of "no data"; the **(later)** marks of observability,
+    warning alert, critical alert, outside check and pinned graph
+    removed, which the glossary's Lexicon test needs.
 - **v0.5.2, the engine reorganized: released** (2026-12-22, branch
   `v0.5.2-release`), with no design round. Two handoffs changed, for
   ISS-016 and ISS-017 (spec D652, spec D656): a disk failure halts a
   rebuild and says so
   ([flows/repair-hardware](flows/repair-hardware/handoff.md#rebuilding),
-  [screens/game](screens/game/handoff.md#notice-wording)). Marked
-  `v0.5.2` at the root. No `versions/v0.5.2/`: the release tag holds
+  [screens/game](screens/game/handoff.md#notice-wording)). The
+  `v0.5.2` marks were cleared when v0.6's design started. No `versions/v0.5.2/`: the release tag holds
   the root as shipped. No correction in `versions/v0.5/` either: v0.5
   shipped the earlier behaviour. Nothing to archive: no question,
   decision or todo item of this tree belonged to v0.5.2. v0.5.1
@@ -31,8 +78,8 @@ Read this first. Then [open-questions.md](open-questions.md).
   [versions/v0.5/specimens/](versions/v0.5/specimens/index.html). Its
   working record (the status entries of its design rounds, D216 to
   D535, and Q83) is in [archive/v0.5/](archive/v0.5/README.md); its
-  other questions, Q68 to Q82, were archived as they closed. The root
-  keeps v0.5's marks until design work on the next version starts.
+  other questions, Q68 to Q82, were archived as they closed. The root's
+  v0.5 marks were cleared when v0.6's design started (D547).
 - **v0.5, open at the freeze** (the design does not settle them yet;
   each change becomes a correction at the root and in
   `versions/v0.5/`, since v0.5 shipped without it):
@@ -41,17 +88,18 @@ Read this first. Then [open-questions.md](open-questions.md).
     dialog" means), Q86 ("Back up now" leaves focus where the player
     moved it), each with a recommended answer in
     [open-questions.md](open-questions.md), for the owner's end review.
-  - **The wave 6 rounds not yet through `ux-critic`:** D518 to D535
-    (the durability notices' re-reads, chunk 22's calls, gate G10's
-    alignment, chunk 23's pieces). Run `ux-critic` on screens/game,
-    screens/box-details, screens/backup-policy and screens/restore
-    before the next version builds on them.
+  - **The wave 6 rounds through `ux-critic`** (2026-12-23): DRIFT, five
+    findings on D518 to D535, applied by D559. Left for the build:
+    `restore_failed` for `ransomware` has no words in v0.5's UI
+    (`web/src/notices.ts`); some map names in
+    `versions/v0.5/specimens/backups-v05.html` predate D532.
   - **ISS-007, the shop sells no removable disk or NAS enclosure**
     ([issues/](../issues/README.md), ISS-007): a design gap in
     [screens/site](screens/site/handoff.md#shop), whose shop groups
     models by kind and has no group for either, though v0.5's off-site
     copies by courier need them. Not designed now: the Shop needs a
-    group (or a rule for any kind the listing offers) for both.
+    group (or a rule for any kind the listing offers) for both. Waits
+    for v0.7.2 (spec roadmap).
   - **The v0.5 global review's UI findings**
     ([specs/versions/v0.5/global-review.md](../specs/versions/v0.5/global-review.md),
     section 2, "The web UI"), noted, not designed now. Those that
@@ -87,8 +135,7 @@ Read this first. Then [open-questions.md](open-questions.md).
   checked against the build ("Rebuild array", the objectives' names, a
   part's Watch option). Its working record (the status entry and unit
   table) is in [archive/v0.4/](archive/v0.4/README.md); its questions,
-  Q47 to Q67, were archived as they closed. The root keeps v0.4's
-  marks until design work on the next version starts.
+  Q47 to Q67, were archived as they closed.
 - **Waiting on the owner, under the delegation:**
   - **G11**, v0.2's end review: D83 to D108
     ([specs/versions/v0.2/review.md](../specs/versions/v0.2/review.md),
@@ -143,8 +190,13 @@ None is left.
 
 ## Next Unit of Work
 
-0. v0.5, open at the freeze (Status above): `ux-critic` on the wave 6
-   rounds (D518 to D535); then, as the owner rules, Q84 to Q86, ISS-007's
+- **v0.6, next:** apply what the player sessions change
+  ([specs/versions/v0.6/player-sessions.md](../specs/versions/v0.6/player-sessions.md)),
+  then `ux-critic` on what moved. During
+  the build, fold the top bar in ui_common.css 4.18 (Status) and answer the gaps its chunks report. At the release, freeze the
+  version in `versions/v0.6/` with its `-v06` specimens.
+
+0. v0.5, open at the freeze (Status above): as the owner rules, Q84 to Q86, ISS-007's
    shop groups and the global review's UI items, each applied at the
    root and as a recorded correction in `versions/v0.5/` if v0.5 ships
    it.
@@ -168,6 +220,4 @@ None is left.
 6. When v0.5's end review closes: apply any call the owner changes, at
    the root and as a recorded correction in `versions/v0.5/` (its
    specimens included) if v0.5 ships it, then archive D215 to D535.
-7. When design work on the next version starts: clear v0.5's and
-   v0.5.2's marks at the root in one pass first (`versions/v0.5/` keeps
-   v0.5's, the release tag `v0.5.2` keeps v0.5.2's).
+7. Done (D547): v0.5's and v0.5.2's marks cleared at the root.

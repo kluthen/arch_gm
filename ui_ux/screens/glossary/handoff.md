@@ -1,12 +1,11 @@
 # Glossary: handoff
 
-> **Changes since v0.4**
-> - *New:* v0.5's terms and their forms ([Glossary Entries](#glossary-entries): More boxes entries; More boxes forms)
-> - *New:* the durability part's terms and their forms ([Glossary Entries](#glossary-entries): Durability entries; Durability forms)
-> - *New:* where the backups part, the policy editor, the restore dialog and the new ledger kinds mark terms ([Per Screen and Region](#per-screen-and-region): Box details; Costs)
-> - *Changed:* "disk" says its use now shows ([Glossary Entries](#glossary-entries))
-> - *Changed:* "disk usage" on the Box tab's disk chart caption ([Per Screen and Region](#per-screen-and-region): Box details)
-> - *Removed:* nothing
+> **Changes since v0.5**
+> - *New:* the words of observability ([Glossary Entries](#glossary-entries): Observability entries; Observability forms)
+> - *Changed:* definitions of alert, alert log, firing, held, bound, run until, no data, not monitored, notice, gauge, response time ([Glossary Entries](#glossary-entries))
+> - *Changed:* where terms are marked ([Per Screen and Region](#per-screen-and-region): Alert strip; Map; Box tab; Box tab pins; Alerts section; Observability window; Backup overview)
+> - *Changed:* words that follow from the above ([Per Screen and Region](#per-screen-and-region): Notices strip)
+> - *Removed:* the marks of the [gauges, disk chart and Alerts tab](../../versions/v0.5/screens/glossary/handoff.md#per-screen-and-region)
 
 Two parts that share one source: the **term tip**, which every game term
 the UI shows opens in one hover, focus or tap; and the **glossary
@@ -189,15 +188,15 @@ The definitions, verbatim:
 | acknowledge | Your "seen it" on a firing alert. The alert keeps firing, but it no longer holds the speed at x1, sends no more notifications, and cannot fire again until it has resolved. | |
 | acquisition | New customers arriving. Organic: on their own, by word of mouth and the service's reputation; inorganic: bought, such as a marketing push. | |
 | action | Something you do to the game: restart a box, resize it, set an alert rule. | |
-| alert | The state of one of your alert rules: resolved, firing, or firing and acknowledged. | |
-| alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, with its time and observed value. | |
+| **[v0.6 changed]** alert | The state of one of your alert rules: resolved, firing, or firing and acknowledged. While its figure has stopped, nobody can tell. | |
+| **[v0.6 changed]** alert log | The record of every alert change: each firing, resolution, acknowledgement and deleted rule, and each time a rule's figure stops or is read again, with its time and observed value. | |
 | alert rule | A condition you set on a metric or a business figure, such as "database CPU above 80%", "no data from the app server" or "fewer than 9 customers". When it holds, its alert fires. | |
 | bankruptcy | The loss: cash below the allowed overdraft. | |
 | base churn | Customers who leave for reasons unrelated to the service's quality, such as their budget. A small, steady rate. | |
 | behind | Shown beside the achieved speed once it has stayed under 90% of the target speed for 2 seconds: this computer cannot keep up. | yes |
 | billing | The daily settlement at 00:00 UTC of what falls due that day: on the 1st, the subscriptions billed then, the previous month's hosting and the recurring expenses for the month starting; subscriptions on their billing dates; invoice payments when due; payroll on the month's last working day. A notice sums each day that booked anything. | |
 | billing date | The day a customer pays each period: in the game, the day after they signed up (for customers there from the start, a day spread over the month), then the same day each month or year; or the 1st. | |
-| bound | Where run until stops if no alert fires first: the end of the month, or an instant you choose. Never past the game's end. | yes |
+| **[v0.6 changed]** bound | Where run until stops if nothing stops it first (a critical alert, an offer, a reported data loss): the end of the month, or an instant you choose. Never past the game's end. | yes |
 | box | One component on the map: a server, a database. | yes |
 | briefing | The scenario's opening text: the company, its situation and what is expected of you. | |
 | cash | Money in the bank now. | |
@@ -210,14 +209,14 @@ The definitions, verbatim:
 | customers won | Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won. | |
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
-| **[v0.5 changed]** disk | A box's storage, part of its size. On a box that holds data, its use shows as DISK; when it is full, writes fail. On a site, also a part: a drive that can fail, alone or in an array. | |
+| disk | A box's storage, part of its size. On a box that holds data, its use shows as DISK; when it is full, writes fail. On a site, also a part: a drive that can fail, alone or in an array. | |
 | estimate | A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
-| firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
+| **[v0.6 changed]** firing | An alert whose condition holds. A critical one drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves; a warning only tells you. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |
 | game time | The date and time inside the game, in UTC, as opposed to real time. At x100, a minute of real time is 100 minutes of game time. | yes |
 | gap | A period with no data from a metric: drawn as a break in its chart, never as zero. | |
-| gauge | A box's readout of one metric on the map: its last value, and a whisker over the range since the previous update. | |
-| held | The speed kept at x1 by a firing alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged, its rule deleted, or it resolves. | yes |
+| **[v0.6 changed]** gauge | A box's readout of one figure on the map, one of its pinned graphs: its last value, and for a share a bar with a whisker over the range since the previous update. | |
+| **[v0.6 changed]** held | The speed kept at x1 by a critical alert nobody has acknowledged. Faster speeds and run until come back once it is acknowledged, its rule deleted, or it resolves. | yes |
 | hosting | What the provider charges for the boxes: each box's size at its monthly price. | |
 | hosting charge | The ledger entry for one box's hosting, billed on the 1st for the month before. | |
 | instant | One point in time: a date and a time of day, to the second, in UTC unless said otherwise. | |
@@ -233,9 +232,9 @@ The definitions, verbatim:
 | metric | A measured quantity over time, such as CPU or memory. | |
 | monthly cost | What the service costs per month at its current setup: the hosting of every box plus the recurring expenses. | |
 | MRR | Monthly recurring revenue: what all customers pay per month. | |
-| no data | A metric that stopped arriving, for example because its box crashed. Not the same as zero. | |
-| not monitored | Something no sensor lets you see, shown as such and never as zero. In this version no line is monitored: the dots moving along the lines are decoration. | yes |
-| notice | A message from the game itself, with a severity: customers lost or won, a bill, an action finished. Not an alert: you do not set notices, and they never change the speed. | yes |
+| **[v0.6 changed]** no data | A figure that was read and stopped arriving, for example because its box crashed. Shown as "stopped", with its last reading: not the same as zero, and not a sign of what stopped it. | |
+| **[v0.6 changed]** not monitored | Something nothing reads for you, shown as such and never as zero. No line is monitored: the dots moving along the lines are decoration. | yes |
+| **[v0.6 changed]** notice | A message from the game itself, with a severity: customers lost or won, a bill, an action finished. Not an alert: you do not set notices. An offer or a reported data loss also drops the speed to x1 once. | yes |
 | objective | A condition the scenario sets for winning, such as "at least 8 customers on 2027-03-01". Some are judged at an instant, others must hold over a period. Accepting an offer can add one. | |
 | objective status | Where an objective stands: pending during play, then met or failed, or unresolved when the game ended before it could be judged. | |
 | offer | A deal or a proposal put to you, with its terms, its requirements and a deadline to answer: accept or decline. Accepting can bring an account, a segment, a marketing push, an objective, or unlock actions and sizes. Unanswered, it lapses. | yes |
@@ -254,7 +253,7 @@ The definitions, verbatim:
 | restart | Turning a box off and on again. It serves nothing while it boots and loses the requests in flight; it clears a crashed or stuck box, not the cause. | |
 | result | What the game reports when it ends: won or lost and why, the objectives' status; per segment the customers won (on their own, from a marketing push or through an offer), lost by cause and not won, and MRR; per contract segment the accounts renewed, lost and pending; cash. | |
 | review | Opening an ended game's result and its final game screen, read-only. | yes |
-| run until | The fastest speed: as fast as the machine allows, until an alert fires or its bound is reached (the end of the month, or an instant you choose); then back to x1. | |
+| **[v0.6 changed]** run until | The fastest speed: as fast as the machine allows, until a critical alert fires, an offer arrives, a data loss is reported or its bound is reached (the end of the month, or an instant you choose); then back to x1. | |
 | scenario | One game's setup: the company, its customers, its starting architecture, its budget and its objectives. | |
 | segment | A group of customers sharing a price, a usage pattern and expectations. | |
 | self-serve | A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time. | |
@@ -371,7 +370,7 @@ The definitions, verbatim:
   "spare part", "on the shelf"; support contract: "support
   contracts"; switch: "switches"; travel cost: "travel";
   unrecoverable read error: "URE", "unreadable sector".
-- **[v0.5 new]** **More boxes entries.** The terms v0.5's map, lanes
+- **More boxes entries.** The terms v0.5's map, lanes
   and Box tab mark. Their lexicon cells are marked **(later)** until
   v0.5 is built; the build's lexicon change removes the mark, which the
   Lexicon test needs. Keys as the lexicon writes them; definitions, in
@@ -388,11 +387,35 @@ The definitions, verbatim:
   | NAS | Network-attached storage: a box on a site holding disks and serving files over the local network; the on-site counterpart of object storage. | |
   | object storage | Storage for whole files reached over the network rather than as a disk, billed per GB stored per month. The usual home for backups and static files. | |
   | third party | A service run by someone else that your service depends on or that sends it events, such as a payment provider. Events it sends that your service cannot accept are lost. | |
-- **[v0.5 new]** **More boxes forms.** circular dependency: "calls
+- **More boxes forms.** circular dependency: "calls
   back"; data size: "data"; disk usage: "DISK", "disk"; internal
   traffic: "internal"; lane: "lanes"; lanes view: "Lanes"; third party:
   "third parties", "inbound events".
-- **[v0.5 new]** **Durability entries.** The terms the durability
+- **[v0.6 new]** **Observability entries.** The terms the observability
+  window, the strip and the map mark. The lexicon cells marked
+  **(later)** lose that mark when v0.6 is built, which the Lexicon test
+  needs, and "logged error" and "logged warning" need their entries
+  there. Definitions, in the same columns:
+
+  | Key | Definition | Game |
+  |---|---|---|
+  | critical alert | An alert to act on now: it tells you, drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
+  | error rate | The share of requests that fail. | |
+  | **[v0.6 changed]** latency / response time | How long a request takes to be answered. For customers, the whole wait; for one box, the time spent in it, without the boxes it calls. | |
+  | logged error | A line the software wrote to its log to say that something failed. Only their number is shown. | |
+  | logged warning | A line the software wrote to its log because it answered, but more slowly than it should. Only their number is shown. Not a warning alert, which you set. | |
+  | monitoring | Collecting figures and raising alerts on conditions known in advance. | |
+  | observability | Being able to understand what a system is doing from what it emits, including problems nobody expected. Wider than monitoring. | |
+  | outside check | A test request sent to the service from outside, on a schedule: it sees what customers see, even when every box looks healthy. | |
+  | pinned graph | A graph you keep at hand for a box, three at most. The default pinned graphs apply to every box you have not chosen for. | yes |
+  | warning alert | An alert to look at soon: it tells you and leaves the speed alone. | |
+- **[v0.6 new]** **Observability forms.** critical alert: "critical";
+  error rate: "errors"; latency / response time: "response time",
+  "latency"; logged error: "logged errors"; logged warning: "logged
+  warnings"; monitoring: "monitored"; no data: "stopped", "figure
+  stopped"; pinned graph: "pinned graphs", "pin", "pins", "default pins";
+  warning alert: "warning".
+- **Durability entries.** The terms the durability
   part's screens show: the Box tab's backups part, the policy editor,
   the restore dialog, the map's restore and encrypted rows, the
   durability notices and the ledger's new kinds. As for the more boxes
@@ -431,7 +454,7 @@ The definitions, verbatim:
   | RTO | Recovery time objective: how long you can afford to be down. The achieved RTO of a restore is the time from the loss to the service back. | |
   | server image | A copy of a server's installed state, restored to bring back a lost or encrypted server faster than installing it again. A database's image holds no data. | |
   | service tier | The protection the business asks of a piece of data, as an RPO target and an RTO target. Matching each data to its tier is the skill; protecting it more is a cost. | |
-- **[v0.5 new]** **Durability forms.** backup: "backups", "backed up",
+- **Durability forms.** backup: "backups", "backed up",
   "back up"; backup destination: "destination", "destinations";
   backup run: "run", "runs", "last run", "next run"; courier:
   "couriers", "carried"; egress: "Egress"; encrypted: "ENCRYPTED",
@@ -495,8 +518,10 @@ The definitions, verbatim:
     at x1". Nothing else: the strip claims attention, and each trigger
     would be a tab stop between the player and Acknowledge.
   - **Map.** Only in the map key, the line under the map's SVG
-    ([screens/game](../game/handoff.md#map), Map: Map key): "no data",
-    "not monitored", "firing", and "acknowledge" on "acknowledged".
+    ([screens/game](../game/handoff.md#map), Map: Map key):
+    **[v0.6 changed]** "no data" on "stopped", "not monitored", "critical alert"
+    on "critical", "warning alert" on "warning", and "acknowledge" on
+    "acknowledged".
     Nothing inside the SVG: a site frame's head (its kind, name, local
     time, "YOU ARE HERE", its gear and power marks) carries none. The
     location chip carries none either: when it names a site it is a
@@ -504,12 +529,12 @@ The definitions, verbatim:
     "office", "shared premises", "on site", "switch", "internet line",
     "UPS", "power cut") are marked in the Site tab and listed in the
     drawer.
-  - **Notices strip.** "notice" on the strip's
+  - **[v0.6 changed]** **Notices strip.** "notice" on the strip's
     heading "Notices"; "unreachable" on "Could not reach" in an
     action's failure notice, "Could not reach App server."
     ([screens/game](../game/handoff.md#notice-wording),
     Notice Wording: action_failed), on each such row, since rows come
-    and go. Never next to a box's "no data": a box the player cannot
+    and go. Never next to a box's "stopped": a box the player cannot
     reach and a box that is down read the same, and a term there would
     hint at which.
   - **Rail summary.** Its four labels: "customer" on "Customers", "MRR"
@@ -517,20 +542,15 @@ The definitions, verbatim:
     "overdraft" on the word "overdraft" in the cash stat's sub-line.
   - **Rail objectives.** "objective" on the heading "Objectives".
 - **Box details** ([screens/box-details](../box-details/handoff.md)):
-  - **Box tab.** "box" on "box" in the empty text "No box selected.";
-    "utilisation" on the gauges' heading "Utilisation"; "action" on the
+  - **[v0.6 changed]** **Box tab.** "box" on "box" in the empty text "No box selected.";
+    "action" on the
     actions heading "Actions"; "locked action" on the inert "More
     actions locked" entry (it is not a control); "alert rule" on "alert
     rules" in the no-rule line "No alert rules on this box." (with
     rules, that line is a link and carries none); "size" on the "Size"
-    heading; "vCPU" on the specs' "vCPU" label. The CPU and memory
-    history charts' captions carry none ("utilisation" is marked
-    above).
-  - **[v0.5 new]** **Box tab disk.** "disk usage" on the disk history
-    chart's caption "Disk usage" (a database or a NAS). The DISK
-    gauge's label carries none: a gauge is one image, its words hidden
-    from assistive technology, so a tip in it would be a hidden
-    focusable.
+    heading; "vCPU" on the specs' "vCPU" label.
+  - **[v0.6 new]** **Box tab pins.** "pinned graph" on the heading
+    "Pinned graphs". The graphs' names carry none (they are buttons).
   - **Box tab hardware.** In the Hardware part, for a
     box on a site (the Box tab is one panel, so each term once, after
     the v0.3 marks above): "office" or "shared premises" on the kind in
@@ -546,7 +566,7 @@ The definitions, verbatim:
     array" and "Install a part" are controls.
   - **Resize dialog.** None: its title is the action's label as the
     server words it ("resize" is in the drawer).
-  - **[v0.5 new]** **Backups part and its dialogs.** The Box tab's
+  - **Backups part and its dialogs.** The Box tab's
     backups part, the policy editor
     ([screens/backup-policy](../backup-policy/handoff.md)) and the
     restore dialog ([screens/restore](../restore/handoff.md)) each
@@ -587,7 +607,7 @@ The definitions, verbatim:
       ledger's kind cells ("Hardware purchase", "Travel", "Remote hands
       fee", "Contractor fee", "Service fee") are values and carry none:
       their terms are in the drawer.
-    - **[v0.5 new]** **Costs tab durability.** The ledger's kind cells
+    - **Costs tab durability.** The ledger's kind cells
       "Storage", "Egress" and "Courier" are values and carry none:
       "egress" and "courier" are in the drawer.
 - **Customers and cash**
@@ -614,10 +634,23 @@ The definitions, verbatim:
     once for the panel. The cards' text, effects and chips carry none:
     they are the server's words or state marks.
 - **Alert rules** ([screens/alert-rules](../alert-rules/handoff.md)):
-  - **Alerts tab.** "alert rule" on the heading "Alert rules"; "alert",
-    "resolved", "firing" and "acknowledge" in the states key; "held" on
+  - **[v0.6 changed]** **Alerts section.** "alert rule" on the heading "Alert rules"; "alert",
+    "resolved", "firing", "acknowledge", "critical alert" and "warning
+    alert" in the states key; "held" on
     "Holds" in the first rule's hold line; "alert log" on the Log view's
     heading "Alert log".
+- **[v0.6 new]** **Observability window** ([screens/observability](../observability/handoff.md)):
+  - **Graphs section.** "observability" on the window's heading; on a
+    box's cards, each figure's word once, on its graph's name: "CPU",
+    "memory", "disk usage", "response time", "error rate", "logged
+    error", "logged warning"; "outside check" on its own; "not monitored"
+    on the not-monitored line. The All boxes table's heads carry none.
+  - **Monitoring section.** "monitoring" on the heading "Your
+    monitoring"; "outside check" in the first offer that has it. The
+    figures' names in the lists carry none.
+- **[v0.6 new]** **Backup overview** ([screens/backup-overview](../backup-overview/handoff.md)):
+  - **Backups section.** "backup" on the heading "Backups"; "RPO" and
+    "RTO" on the first tier line; "3-2-1 rule" on the first data's counts.
 - **Briefing** ([screens/briefing](../briefing/handoff.md)):
   - **Briefing page and drawer.** "briefing" on the
     "Briefing" heading; "customer" on the "Customers" heading;

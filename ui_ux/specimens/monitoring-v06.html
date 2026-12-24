@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Monitoring (v0.6)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v06.js"></script>
+<script src="obs-v06.js"></script>
+<style>
+/* SPECIMEN LAYOUT ONLY: frames, nothing of a component restyled. */
+.x-w { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); }
+.x-w > iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+.x-rail-compact { width: 360px; }
+.x-rail-standard { width: 400px; }
+.x-over { overflow-x: auto; }
+</style>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>Monitoring</h1>
+  <nav><a href="index-v06.html" data-spec-carry>All v0.6 specimens</a> <a href="window-v06.html" data-spec-carry>Whole screens</a> <a href="box-v06.html" data-spec-carry>Box tab</a> <a href="map-v06.html" data-spec-carry>Map</a> <a href="graphs-v06.html" data-spec-carry>Figures and graphs</a> <a href="alerts-v06.html" data-spec-carry>Alerts</a> <a href="backups-v06.html" data-spec-carry>Backups</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">Choosing a source and the box it runs on, seeing what it would watch and cost, and living with it.</p>
+<p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_common.css</code> are right where a page differs. Figures and product names are invented; prices, set-up times and loads are the master spec's starting values.</p>
+<section class="spec-component" id="have">
+<h2>A tool in each state</h2>
+<p class="spec-source"><b>screens/monitoring/handoff.md</b> › Components and Content › State chip; Cancel monitoring</p>
+</section>
+<section class="spec-component" id="add">
+<h2>What can be added</h2>
+<p class="spec-source"><b>screens/monitoring/handoff.md</b> › Components and Content › Offer; Hardware sensor</p>
+</section>
+<section class="spec-component" id="install">
+<h2>Installing software on a box</h2>
+<p class="spec-source"><b>screens/monitoring/handoff.md</b> › Components and Content › Runs on field; Coverage before buying; Summary; Confirm button</p>
+</section>
+<section class="spec-component" id="service">
+<h2>Subscribing to a service</h2>
+<p class="spec-source"><b>screens/monitoring/handoff.md</b> › Components and Content › Boxes to watch</p>
+</section>
+<section class="spec-component" id="empty">
+<h2>Only the free metrics; nothing for sale</h2>
+<p class="spec-source"><b>screens/monitoring/handoff.md</b> › States</p>
+</section>
+</main>
+<script>
+(function () {
+"use strict"; var O = window.Obs;
+var U = function (r) { return "<ul>" + r + "</ul>"; }, M = O.metrics, C = "§ Components and Content › ";
+O.put("have", [
+ { wide: 1, t: "The free metrics, always there.", html: U(O.tool(O.BASIC)), ref: C + "Basic metrics · ux D564, D566, spec D668" },
+ { wide: 1, t: "Setting up.", html: U(M("setup")), ref: C + "State chip · ux D564" },
+ { wide: 1, t: "Running.", html: U(M("run")), ref: C + "State chip; Watches; Reading; Cost · ux D564, spec O97 (a)" },
+ { wide: 1, t: "Running, two boxes not read.", d: "Which ones, not why.", html: U(M("part")), ref: C + "Reading; Boxes watched · ux D564" },
+ { wide: 1, t: "Ready, nothing read yet.", d: "Its box was down when the set-up ended. No figure was arriving, so none stopped.", html: U(M("unread")), ref: C + "State chip; Reading · ux D569" },
+ { wide: 1, t: "Its figures stopped.", d: "Its box is down, or cut off, or something else: the row does not say.", html: U(M("stop")), ref: C + "State chip · ux D564, spec D669" },
+ { wide: 1, t: "A provider's service.", html: U(O.tool(O.SERVICE)), ref: C + "Source tag; Cost · ux D564" },
+ { wide: 1, t: "Cancelling.", d: "What goes dark, in counts, before it does.", html: U(M("run", { confirm: O.cancelAsk() })), ref: C + "Cancel monitoring · ux D564, D566" },
+ { wide: 1, t: "Cancelled.", html: '<div class="panel"><details open><summary>Cancelled (1)</summary><p class="text-sm ink-2">Metrics server · software · 2027-01-12 to 2027-02-03 · $180.00 paid</p></details></div>', ref: C + "Cancelled list · ux D564" }]);
+O.put("add", [{ wide: 1, t: "Every source, the same four facts.", d: "“If it fails” is said before buying, as a rule; never about a failure under way. The hardware sensor shows only with a site.", html: O.addMon(O.offers(true)), ref: C + "Offer; Figures in an offer; Hardware sensor · ux D564, D566, spec D667" }]);
+O.put("install", [
+ { wide: 1, t: "No box chosen.", d: "None is preselected: the choice is the lesson.", html: O.installForm(), ref: C + "Runs on field · ux D564" },
+ { wide: 1, t: "A box chosen.", d: "Which boxes it would watch, what it takes from its box, what it costs and when it is ready, before the button.", html: O.installForm({ host: "Service C" }), ref: C + "Coverage before buying; Summary; Confirm button · ux D564" },
+ { wide: 1, t: "A box joined to no other.", d: "A spare box the scenario gave no line: it would watch itself alone, and the form says so before the money leaves.", html: O.installForm({ host: "Spare", alone: 1 }), ref: C + "Coverage before buying · ux D566" },
+ { wide: 1, t: "Refused.", html: O.installForm({ host: "Service C", price: "$200.00", err: "The price is now $200.00. Nothing was bought." }), ref: C + "Refused · ux D564" }]);
+O.put("service", [{ wide: 1, t: "Billed per box each month.", html: O.subscribeForm(), ref: C + "Boxes to watch; Summary · ux D564, D566" }]);
+O.put("empty", [{ wide: 1, t: "A game that sells none.", html: O.yourMon(O.tool(O.BASIC)) + O.addMon('<p class="empty-state">This game offers no other monitoring.</p>'), ref: "§ States › Empty · ux D564" }]);
+})();
+</script>
+</body>
+</html>

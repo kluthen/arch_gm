@@ -1,5 +1,9 @@
 # Glossary: intent
 
+> **Changes since v0.5**
+> - *Changed:* the states key's place ([One Action, Not Every Word](#one-action-not-every-word): Controls)
+> - *Removed:* nothing
+
 How the interface explains its own words: a tip on each game term, and a
 drawer that lists them all. The buildable structure is in
 [handoff.md](handoff.md).
@@ -39,9 +43,9 @@ marked where the player is looking is in the list behind "Terms".
 
 The marks stay off three places on purpose:
 
-- **Controls.** A button's label cannot hold a second button, and a
+- **[v0.6 changed]** **Controls.** A button's label cannot hold a second button, and a
   click on "Acknowledge" must acknowledge, not open a tip. Its term is
-  defined beside it (the Alerts tab's states key defines
+  defined beside it (the alert rules' states key defines
   "acknowledged") and in the drawer.
 - **The alert strip, beyond one word.** It is the one place that claims
   attention; every extra tab stop there is between the player and

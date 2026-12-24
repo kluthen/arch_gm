@@ -1,6 +1,8 @@
 # Growth: the rules every system follows
 
-Status: stable, signed off by the owner (2026-12-22). Owned by the
+Status: stable, signed off by the owner (2026-12-22; the rules on figures
+in §3, §5 and §6, and the size ceilings in §2, on 2026-12-23, with v0.6's
+design). Owned by the
 architect, changed only with the owner's sign-off (D582). Every
 structural design is checked against these rules. Names of today's
 packages appear only as examples; the steps and files of a change are in
@@ -37,6 +39,10 @@ the manuals (§8). "System" here is the lexicon's *subsystem*.
   checks hold the rest: which package may import which, who owns which
   type, that no system's code reaches the coordinator, what a view may do.
   A new system is entered in those lists as it is created.
+- Every package, and every folder of the screens' code, has a size
+  ceiling, checked with each change; one without a ceiling fails the
+  check. A version's design says how far each may grow, and the owner
+  approves it. Passing a ceiling is the owner's decision.
 
 ## 3. How systems talk
 
@@ -55,6 +61,9 @@ the manuals (§8). "System" here is the lexicon's *subsystem*.
   from above, it declares a small interface (one method is the norm),
   none of whose methods changes the game, and is handed an
   implementation at build. Example: a disk asking who stores bytes on it.
+- **What the player may see is decided in one place.** Every figure the
+  player gets, on a screen, in a rule or in the history, passes the one
+  gate; a source gives its value and never decides who may read it.
 - **No interface on a per-tick hot path** (per box or per call class):
   an interface call cannot be inlined and can allocate. An upward
   question asked per tick is a sign the order is wrong.
@@ -94,6 +103,8 @@ the manuals (§8). "System" here is the lexicon's *subsystem*.
 - A new part is appended last; no existing part's bytes change. It is
   there only when the scenario uses its system, so every other game's
   save and hash stay as they were.
+- A figure an alert can read comes from saved state, never from the last
+  tick's results: a reloaded game must judge its rules the same way.
 - Derived values (totals, layout, next instants) are not rebuilt while
   decoding: they are recomputed once, after the last part is read.
 
@@ -111,6 +122,9 @@ load, storage, cost, notices, figures or state of its own. It:
 - takes disk space, shows figures or answers another upward question by
   implementing the interface the asking system declares; whoever asks is
   handed the list of those it asks, and names none of them;
+- registers each figure it shows with its description (what it watches,
+  its unit) and how it reaches the player. The list of figures only grows
+  at its end; a figure that goes away is hidden, never removed;
 - reaches the player through one new port of its own.
 
 What changes when it joins is wiring, never logic: the coordinator's

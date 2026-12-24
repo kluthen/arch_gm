@@ -46,6 +46,7 @@ them, "MS v0.5" is the [v0.5 master spec](versions/v0.5/master-spec.md).
 D611–D618 and those from D642 are v0.5.2's, kept live because some hold
 calls the owner has not reviewed and some still apply (D647, D650:
 until v0.8); among them D654, D655 and D660 close and archive v0.5.1.
+From D661 the entries are v0.6's: the owner's rulings of 2026-12-23.
 
 The entries below are v0.2's rulings, kept live for the owner's end
 review (v0.2's plan gate G11). D84–D95, D104–D107 and D132–D133 were
@@ -2169,3 +2170,248 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   [archive/v0.5.1/](archive/v0.5.1/README.md): D548–D576, O87, O88.
   D564–D567 go with it though no review of them is recorded: what still
   applies in them is in the declared intent. D654 and D655 stay live.
+- **D661 (2026-12-23): v0.6's scope (the owner, agreeing to the
+  pre-spec review's: "ok that's what i had in mind", then "agreed for
+  the rest").** In: request figures and disk figures, an outside check,
+  monitoring bought and cancelled during a game, alerts on backups, the
+  backup overview (D482), the observability window (D662), alert levels
+  (D663), counts of logged errors and warnings (D665). Out: map editing.
+  Our reading, not the owner's words: timed silences and forecasts, which
+  nobody asked for, stay later, without a version. D661–D671 take in the
+  [owner's brief](versions/v0.6/owner-brief.md). Now in:
+  [roadmap](../docs/roadmap.md) v0.6;
+  [extension points](extension-points.md), v0.6 row.
+- **D662 (2026-12-23): observability has its own window, and each box
+  pins up to three graphs (the owner).** "The whole observability stuff
+  should have it's own window (not the side column dedicated to a box's
+  content)"; "like pinning graphs we want to have quickly on hand [...]
+  never more than 3 graphs"; "each box could have it's own selection of
+  pinned graphs. We could have a "default pinned" option that would
+  propagate the pinning to everyone." The window holds the graphs, the
+  alerts set on each, and installing monitoring; the side column shows
+  the box's pinned graphs. Our reading: the limit of three is per box.
+  Open: O96. Now in: [roadmap](../docs/roadmap.md) v0.6; the screens are
+  ux-writer's.
+- **D663 (2026-12-23): an alert is a warning or critical, and may watch
+  an average over a period; amends C32, C33 and D43 (the owner).** "a
+  player may set an alert (warning, with no effect) if avg cpu(5m) > 80%
+  and an error (reduce speed to 1x) if it goes beyond 95%." A *warning*
+  notifies and leaves the speed alone; a *critical* alert drops it to x1
+  and holds it, as every alert does until v0.6. Our readings: the
+  owner's "error" is named *critical*, the trade's word, since an error
+  is a log level; "no effect" means none on the speed. Details: O98. Now
+  in: [api](api.md) §3, "From v0.6"; [lexicon](../docs/lexicon.md).
+- **D664 (2026-12-23): alerts that trigger an action are out of v0.6
+  (the owner, agreeing).** The owner raised it: "some alerts should be
+  able to trigger effects (restarting a server, flushing some
+  cache/logs, etc) to be evaluated if its needed." The trade's name is
+  *automated remediation*. v0.6 designs an alert so that an action can be
+  added to it later; which ones, and when: O95. Now in:
+  [extension points](extension-points.md), v0.6 row.
+- **D665 (2026-12-23): in v0.6 logs and traces are counts of errors and
+  warnings only; their detail comes with v0.8 (the owner).** ""lightweight":
+  just a number of error, warning. (types and more details on logs/traces
+  when we begin working properly on the software side of things in a later
+  version, don't remember which v0.8 maybe ?)"; v0.8 confirmed since.
+  No text, no type, no cause. Amends the roadmap's v0.6, which had logs
+  and traces in full, billed per GB. What is counted: O99. Now in:
+  [roadmap](../docs/roadmap.md) v0.6 and v0.8.
+- **D666 (2026-12-23): the capacity estimate leaves v0.6, and the engine
+  computes nothing for it; amends D305 (the owner).** "purely playerland
+  (nothing from the engine side compute it)"; "interaction from the player
+  on the decision board of the company, this is where it will be used."
+  D305 had it in v0.6, with the company proposing marketing pushes on it.
+  Its version follows the board meeting's (D671). Now in:
+  [player character](player-character.md) §2, §4.
+- **D667 (2026-12-23): monitoring comes from three sources, each with its
+  trade-off (the owner: "bought, services, handmade, each has its own
+  benefits and problems"; the descriptions agreed).** *Handmade*:
+  scripts, free, few figures, on the box they watch, dying with it;
+  today's free figures are this level. *Bought*: software on one of the
+  player's boxes, many figures, an upfront price and a setup time,
+  cheaper over time, using that box's capacity and failing with it.
+  *Service*: hosted by a provider, quick to start, outliving the player's
+  failures, able to check from outside, a monthly bill growing per box,
+  with outages of its own. Paid monitoring can be stopped at any time.
+  Open: O64, O97. Now in:
+  [visibility and availability](visibility-and-availability.md) §6.
+- **D668 (2026-12-23): today's metrics and alerts stay free (the owner,
+  agreeing to the review's recommendation).** Every figure and every
+  alert rule a player has at no charge in v0.5 stays so; v0.6 sells only
+  figures nobody sees today. Rejected: fewer free rules, or paid ones,
+  which would break stable rules and existing briefings. Our reading: the
+  warning and critical levels are free too. Closes O6. Now in:
+  [visibility and availability](visibility-and-availability.md) §6.
+- **D669 (2026-12-23): a figure that stops arriving shows as stopped, and
+  its alert never as "resolved"; the game never gives the cause (the
+  owner, agreeing).** Amends D43's rule that a threshold on "no data" is
+  false and so resolves its alert. "Never the cause" keeps the standing
+  rule that causes are explained after the game. Now in:
+  [api](api.md) §3, "From v0.6";
+  [visibility and availability](visibility-and-availability.md) §6.
+- **D670 (2026-12-23): a data loss the player is told about drops the
+  speed to x1 (the owner, agreeing).** Until v0.6 only a firing alert and
+  an offer do; a blind playtest lost a game to it, 6 h 13 min late. A
+  silent loss stays silent. Our readings: it drops the speed once and
+  holds nothing, as an offer does, and it ends the wait. Now in:
+  [api](api.md) §3, "From v0.6".
+- **D671 (2026-12-23): the board meeting goes to v1.x; amends D294 (the
+  owner: "board meeting then comes to v1.x").** Ruled with the roadmap in
+  hand; v0.7.3 was offered and not taken. No other version moves.
+  Consequences, not the owner's words: what waits for the board meeting
+  goes with it, so the capacity estimate (D305, D666), the player's say
+  on pricing (D303) and offers on which they are only consulted (D304)
+  are v1.x's. The say in the service's architecture stays v0.8's (D408).
+  Now in: [roadmap](../docs/roadmap.md) v1.x;
+  [player character](player-character.md) §3, §4.
+- **D672 (2026-12-23): bought monitoring is installed once, on a box the
+  player chooses, and watches every box connected to it; when that box
+  dies, all it watched goes dark (the owner: "a").** *Connected*: any path
+  along the map's lines, while the network reaches the box. Rejected: one
+  installation per box watched, close to handmade. Closes O97. Now in:
+  [MS v0.6](versions/v0.6/master-spec.md) §6, §7.
+- **D673 (2026-12-23): v0.6's structural design approved (the owner: "ok
+  agreed").** S1 b, old names stay and new figures start with what they
+  watch; S2 b, figures may appear during a game, hidden and never erased
+  (closes O45); S3 a, one reading a minute for everything, which withdraws
+  the promise of finer readings; S4 a, today's speed limits hold with
+  everything monitored and a game that buys nothing is no slower. With it,
+  the defaults under the design's table and its three additions to
+  [growth.md](growth.md), which the architect writes. Now in:
+  [design](versions/v0.6/design.md); MS v0.6 §15.
+- **D674 (2026-12-23): the observability window is a third view beside
+  Boxes and Lanes, in the map's place, and the Alerts tab moves into it
+  (the owner, agreeing).** Closes ux Q88. Now in: MS v0.6 §12.
+- **D675 (2026-12-23): `sim.Game`'s methods and every package's size are
+  checked by the quality gate and fail it (the owner).** "just keep track
+  of game's method number, i don't want to have it explode again (or any
+  other packages for that mater)", then "ensure that keeping track of this
+  is bundled into the quality gate". The check is v0.6's first chunk,
+  before any other v0.6 code, each rule shown to fail on a planted fault;
+  every wave gate runs it. Figures and mechanism: the
+  [design](versions/v0.6/design.md)'s. Now in: MS v0.6 §15, §16.
+- **D676 (2026-12-23): which source shows what. Call for the owner's
+  review.** Bought and service show the same figures, sold whole, the
+  outside check the service's alone; handmade is what every box has.
+  Figures per box and per journey, a journey watched when its entry box
+  is; none per lane. Closes O64. Now in: MS v0.6 §5, §6.
+- **D677 (2026-12-23): the hardware sensor is sold, per site. Call for the
+  owner's review.** Still free where a scenario grants it; the first thing
+  to leave the version if it runs long. Closes O52. Now in: MS v0.6 §6.
+- **D678 (2026-12-23): the details of alerts. Call for the owner's
+  review.** One level per rule, a graph's two values making two rules; a
+  warning ends a `wait`, not a "run until"; averages over 5, 15 or 60
+  minutes, first judged after a full period; an average whose figure
+  stopped is stopped too, which replaces O98's proposal to go on with
+  older minutes; "has no data" fires on a stop only; 128 rules. Closes
+  O98; answers ux Q93. Now in: MS v0.6 §9.
+- **D679 (2026-12-23): logged errors and warnings. Call for the owner's
+  review.** Errors: calls a box failed itself, and at the entry box its
+  journeys' failed requests. Warnings: requests answered slower than their
+  journey's threshold, logged by the entry box alone, since the engine
+  knows slow requests per journey and not per box. Nothing for traces.
+  Closes O99. Now in: MS v0.6 §5.3.
+- **D680 (2026-12-23): figures on backups are free and named by data, and
+  the 3-2-1 rule's terms are set. Call for the owner's review.** The live
+  data is one copy, each place holding a copy another; the cloud is one
+  place, so an all-cloud company has nothing off site. Backup storage,
+  which no line joins, is not watched itself: its backups are. Closes
+  O100; answers ux Q92. Now in: MS v0.6 §10.
+- **D681 (2026-12-23): "no requests" is a state apart from "stopped". Call
+  for the owner's review.** Monitoring works, there was nothing to
+  measure; a threshold is then false, so an alert resolves. Now in: MS
+  v0.6 §8.
+- **D682 (2026-12-23): buying, stopping and the starting prices. Call for
+  the owner's review.** $180 once, or $15 per box per month (the only
+  sourced price), values for tuning; no refund; a service's list grows by
+  another purchase; an installation survives its host's restore. Answers
+  part of ux Q91. Now in: MS v0.6 §7.
+- **D683 (2026-12-23): which lines connect a box to the monitoring. Call for
+  the owner's review.** Those the scenario declares between the company's
+  boxes, used by a call or not; customers and third parties are no way
+  through. Rejected: only lines a call follows, which leaves a spare box
+  kept for monitoring blind. Completes D672; answers ux Q95. Now in: MS
+  v0.6 §6.
+- **D684 (2026-12-23): visitors brought by a marketing push count in box and
+  journey figures alike. Call for the owner's review** (the architect's
+  recommendation). They are real requests; leaving them out would leave a
+  push's load unexplained. Settled with the architect's check of the
+  draft, which also makes the outside check read from the flow and not
+  sent. Now in: [MS v0.6](versions/v0.6/master-spec.md) §5.
+- **D685 (2026-12-23): the history file's limit goes from 64 to 128 MiB
+  (the owner, "agreed").** A very large, fully monitored game then keeps
+  14 days of bought figures. Rejected: about 5 days, or no history for
+  journeys and the outside check. Closes O101. Now in:
+  [MS v0.6](versions/v0.6/master-spec.md) §5, §15.
+- **D686 (2026-12-23): the calls of MS v0.6 §17 are accepted (the owner,
+  "agreed").** They are D676–D684 and the told data loss of D670. How far
+  it was reviewed: calls 1, 2, 5, 6, 7, 9, 19 (its prices) and 20 were put
+  to the owner in plain words; for the others they were pointed to §17.
+  The master spec as a whole is not approved yet: that comes with the
+  specimens. Now in: MS v0.6 §17.
+- **D687 (2026-12-23): the size limits hold for every version, and the
+  screens' code gets the same check (the owner, "agreed"); extends
+  D675.** The permanent rule goes in [growth.md](growth.md), `web/` is
+  checked per folder in v0.6's first chunk; the architect writes both.
+  Now in: MS v0.6 §15, §16; the [design](versions/v0.6/design.md) §5.1.
+- **D688 (2026-12-23): two or three people play before v0.6 is built (the
+  owner, "agreed").** On first-server and one later scenario; finding them
+  is the owner's, and the build plan does not wait for it. The
+  first-server games can also close v0.2's open gate G10. Now in: the
+  [version's page](versions/v0.6/README.md), Next;
+  [what to observe](versions/v0.6/player-sessions.md).
+- **D689 (2026-12-23): v0.6's master spec and UI specimens approved (the
+  owner: "approved").** Asked to approve the master spec, the specimens
+  and the two recommendations left open (D690, D691) together. The build
+  may be planned; it starts once people have played (D688). Now in:
+  [MS v0.6](versions/v0.6/master-spec.md), its status and §17.
+- **D690 (2026-12-23): changing the default pinned graphs leaves the boxes
+  the player customised alone (the owner, "approved").** A separate
+  "Apply to all boxes" replaces their pins. Rejected: the default always
+  overwriting, which loses a choice with no way back. Closes O96;
+  completes D662. Now in: MS v0.6 §12.
+- **D691 (2026-12-23): a box on the map shows its pinned figures (the
+  owner, "approved").** The default pins are CPU, memory and disk usage,
+  so the map looks as today until the player changes them. Rejected:
+  always those three. Accepted with it: two boxes may show different
+  figures. Closes ux Q87. Now in: MS v0.6 §12.
+- **D692 (2026-12-24): v0.6's build plan approved (the owner,
+  "approved").** Asked together with O105, O102 and O104 (D693–D695);
+  O103, asked at the same time, was not answered. The merge of `v0.6-prep`
+  into `main` is asked apart, so gate G2 is half met. Now in: the
+  [build plan](versions/v0.6/build-plan.md), its status and gates.
+- **D693 (2026-12-24): the size plan's three corrections (the owner,
+  "approved").** (a) `avail`: 24 functions / 840 lines at cut 5, 26 / 890
+  at cut 7, 27 / 910 at cut 10, the last two estimates. (b) One current
+  cut for Go, one for `web/`; no limit rises. (c) Chunk 1 measures the
+  rows of `tools/quality/shape` and of `web/`'s own files with its own
+  code in. Closes O105. Now in: the
+  [design](versions/v0.6/design.md) §5.1; the
+  [build plan](versions/v0.6/build-plan.md), G14 and chunk 1.
+- **D694 (2026-12-24): the names other programs read in v0.6 (the owner,
+  "approved").** As O102 recommended them. Each figure's short name, unit
+  and group are not covered: that list is shown before chunk 7 is built
+  (G5). Closes O102; answers ux Q90. Now in: the
+  [build plan](versions/v0.6/build-plan.md), chunks 7, 13, 18 and 20.
+- **D695 (2026-12-24): about two whole graphs at 1440 × 900 with the
+  notices open is kept (the owner, "approved").** Judged on the real
+  window at stop 2; if it annoys, ux-writer makes the graphs shorter.
+  Closes O104. Now in: the [build plan](versions/v0.6/build-plan.md), H3.
+- **D696 (2026-12-24): buying monitoring with too little cash is never
+  refused (the owner, on ux Q98).** It goes through and is booked, as a
+  hardware order is; below the overdraft, the player goes bankrupt.
+  Corrects D694, whose names had it "refused as for a hardware order":
+  such an order is never refused for cash. Now in: MS v0.6 §7.1; the
+  [build plan](versions/v0.6/build-plan.md), chunk 13.
+- **D697 (2026-12-24): on one tick, a data loss is the reason given before
+  an offer (the owner, "agreed").** As O106 recommended: critical alert,
+  data loss, offer, for the speed message and the `wait` alike. The loss
+  is the graver news, and the offer keeps its notice and its badge. Closes
+  O106. Now in: MS v0.6 §11; the
+  [build plan](versions/v0.6/build-plan.md), G15 and chunk 20.
+- **D699 (2026-12-24): the player sessions no longer hold up v0.6's build;
+  amends D688 (the owner: "that won't happend soon sadly, and i wish we go
+  onward").** They are held whenever people are available, and what they
+  teach goes into the waves not yet built. Now in: the
+  [build plan](versions/v0.6/build-plan.md), G3;
+  [what to observe](versions/v0.6/player-sessions.md); MS v0.6 §18.

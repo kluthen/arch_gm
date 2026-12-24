@@ -1,6 +1,8 @@
 # Backup policy: handoff
 
-> **New in v0.5.**
+> **Changes since v0.5**
+> - *Changed:* the dialog's alert slot holds critical alerts only ([Layout Tree](#layout-tree); [Components and Content](#components-and-content): Alert slot)
+> - *Removed:* nothing
 
 The policy editor: the modal dialog opened by "New policy…" and
 "Edit…" in the Box tab's backups part
@@ -24,7 +26,7 @@ site "Home" (`home`); the policy `orders-nightly`.
 
 ```
 backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-labelledby its head)
-├─ .dialog-alert-slot          (firing, unacknowledged alerts; empty: hidden)
+├─ .dialog-alert-slot          (critical alerts firing, unacknowledged; empty: hidden; v0.6 changed)
 ├─ .dialog-head                "New backup policy for Main database" | "Edit policy orders-nightly"
 ├─ .dialog-body                (scrolls; the head and the foot do not)
 │  ├─ broken-note              (p .policy-broken; edit only, when the policy carries the mark)
@@ -296,10 +298,11 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   then again once a frame arrives with a later tick than the
   answer's: the second read is the one that shows the new row, or
   no row after a delete.
-- **Alert slot.** `.dialog-alert-slot`, as the resize confirmation's
+- **[v0.6 changed]** **Alert slot.** `.dialog-alert-slot`, as the resize
+  confirmation's
   ([screens/box-details](../box-details/handoff.md#resize-confirmation):
-  Alert slot): one `.alert-row` per firing, unacknowledged alert, with
-  its Acknowledge, no "Rules", "+n more firing" as plain text.
+  Alert slot): critical alerts only, each with its Acknowledge, no
+  "Graph", "+n more critical" as plain text.
 
 ## Estimate
 

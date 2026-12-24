@@ -1,6 +1,10 @@
 # Suppliers: handoff
 
-`drawer-suppliers`: a non-modal drawer on the game screen, over the map
+> **Changes since v0.5**
+> - *Changed:* the drawer sits beside a rail of four tabs ([Suppliers: handoff](#suppliers-handoff))
+> - *Removed:* nothing
+
+**[v0.6 changed]** `drawer-suppliers`: a non-modal drawer on the game screen, over the map
 column, where the player sends repair tickets to the company's suppliers
 and follows them. One card per supplier: the landlord of shared
 premises, the ISP of an internet line model, a hardware vendor under a

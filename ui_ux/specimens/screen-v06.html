@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: a whole game screen (v0.6)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v06.js"></script>
+<script src="obs-v06.js"></script>
+</head>
+<body>
+<!-- One whole screen, framed by window-v06.html, box-v06.html and
+     map-v06.html. The scene is ?scene=, else the frame's name. -->
+<div id="root"></div>
+<script>
+(function () {
+  "use strict";
+  var O = window.Obs, q = new URLSearchParams(location.search), scene = q.get("scene") || window.name || "graphs";
+  var dark = scene.indexOf("dark") === 0, compact = scene === "map-compact" || scene === "dark-map", isMap = scene.indexOf("map") === 0 || scene === "dark-map" || scene === "box";
+  var held = dark || scene === "box";
+  function stat(l, v, s) { return '<div class="stat"><span class="stat-label">' + O.term(l) + '</span><span class="stat-value">' + v + '</span><span class="stat-sub">' + s + "</span></div>"; }
+  function topbar() {
+    var sp = ["x1", "x10", "x100", "x1,000", "x10,000", "Run until"].map(function (s, i) { return '<button type="button" class="seg-option" aria-pressed="' + ((held ? 0 : 2) === i) + '"' + (held && i ? ' data-held="true" aria-disabled="true"' : "") + ">" + s + "</button>"; }).join("");
+    return '<header class="layout-game-topbar topbar"><a class="brand topbar-unfolded" href="#">arch_gm</a><h1><button type="button" class="topbar-title"><b>The baker\'s dozen</b><span class="data ink-2 text-sm topbar-detail">bakers-dozen-1</span></button></h1>' +
+      '<div class="clock"><span class="clock-main">Tue 2027-01-12 · 14:20:05 UTC</span><span class="clock-sub">Bakeries 15:20 · Accounting firms 00:20</span><span class="clock-sub">Day 12 of 60</span></div>' +
+      '<div class="topbar-speed"><div class="seg-control" role="group" aria-label="Speed">' + sp + '</div><div><div class="speed-readout">target ' + (held ? "x1" : "x100") + '<br><span class="speed-achieved">achieved ' + (held ? "x1" : "x100") + "</span></div>" + (held ? '<div class="speed-reason topbar-detail">Held by ' + (dark ? "6 critical alerts" : "service-b-1-cpu-nodata") + "</div>" : "") + "</div></div>" +
+      '<div class="topbar-actions"><span class="topbar-unfolded">' + O.btn("Terms", "btn-quiet") + O.btn("Projection", "btn-quiet") + '</span><span class="topbar-folded">' + O.btn("View", "btn-quiet") + "</span>" + O.btn("Leave game") + "</div></header>";
+  }
+  var WATCHED = [["api-gateway-1", "API gateway"], ["db-auth-1", "Auth database"], ["db-main-1", "Main database"], ["service-a-1", "Service A"], ["service-b-1", "Service B"], ["service-c-1", "Service C"]];
+  function warn() { return O.warnLine("one").replace(/app-cpu/g, "service-a-1-cpu").replace("App server", "Service A"); }
+  function theStrip() {
+    if (dark) {
+      var n = window.innerHeight < 860 ? 1 : 3;
+      return O.strip(WATCHED.slice(0, n).map(function (w) { return O.alertRow({ id: "box-" + w[0] + "-latency-nodata", words: w[1] + " response time has no data", raw: "box." + w[0] + ".latency=nodata", obs: "■ stopped", at: "14:19:00 UTC" }); }).join("") + O.more(6 - n) + warn());
+    }
+    if (scene === "box") return O.strip(O.alertRow({ id: "service-b-1-cpu-nodata", words: "Service B CPU has no data", raw: "service-b-1.cpu=nodata", obs: "■ stopped" }));
+    if (scene === "graphs" || scene === "alerts") return O.strip(warn());
+    return "";
+  }
+  function badge() { return dark ? '<span class="tab-badge tab-badge-alert">▲ 6</span>' : scene === "box" ? '<span class="tab-badge tab-badge-alert">▲ 1</span>' : scene === "graphs" || scene === "alerts" ? '<span class="tab-badge">! 1</span>' : '<span class="tab-badge">no alert set</span>'; }
+  var CPUTH = [{ v: 80, level: "warning", label: "80% avg 5 min" }, { v: 95, level: "critical", label: "95% avg 5 min" }];
+  var HOT = { state: "alert", value: "! 84%", chart: { th: CPUTH, spike: 0.86, spikeBy: 34 } };
+  function rail() {
+    var w = dark || scene === "graphs" || scene === "alerts";
+    var p = O.pinned("cpu", w ? HOT : { value: "44%" }) + O.pinned("mem") + O.pinned("resp", dark ? { state: "stopped", chart: { gap: [[0.93, 1]] } } : {});
+    return '<aside class="layout-rail" aria-label="Business and details"><section class="panel"><div class="stat-grid">' + stat("Customers", "13", "10 Bakeries · 3 Accounting") + stat("MRR", "$1,490", "+$49 this month") + stat("Cash", "$18,240.00", "≈ 5 months left") + stat("Monthly cost", "$612.00", "hosting $540") + "</div></section>" +
+      '<section class="panel"><div class="panel-head"><h2>Objectives</h2></div><ol class="stack list-numbered rail-objectives-list text-sm"><li>Keep 12 customers until 2027-02-28</li><li>Response time under 400 ms on average</li></ol></section>' +
+      '<div class="tabs" role="tablist" aria-label="Details">' + ["Box", "Costs", "Customers", "Offers"].map(function (t, i) { return '<button type="button" class="tab" role="tab" aria-selected="' + !i + '">' + t + "</button>"; }).join("") + "</div>" +
+      '<div class="layout-rail-scroll"><div class="panel spread"><div class="cluster"><span class="kind-tag">SERVER</span><h2 class="panel-figure">Service A</h2><span class="data ink-2">service-a-1</span></div>' + O.btn("Deselect", "btn-quiet btn-sm") + "</div>" + O.pins(p) +
+      '<div class="panel stack-lg"><div class="panel-head">' + O.term("Actions") + '</div><div class="stack"><button type="button" class="btn" id="restart">Restart Service A</button><div class="field-hint">The box is down while it restarts.</div></div><div class="stack field"><label class="field-label" for="size">Resize Service A</label><select class="select" id="size"><option>vm-2 · 2 vCPU · 4 GB · $80.00</option></select>' + O.btn("Review resize…") + "</div></div>" +
+      '<div class="panel spread"><button type="button" class="link">Alert rules on this box: 2</button>' + O.btn("Set an alert", "btn-quiet btn-sm") + "</div></div></aside>";
+  }
+  function nav(cur) {
+    function it(l, m) { return '<li><button type="button" class="obs-nav-item"' + (l === cur ? ' aria-current="true"' : "") + "><span>" + l + "</span>" + (m ? '<span class="alert-mark">' + m + "</span>" : "") + "</button></li>"; }
+    function cap(l) { return '<li class="obs-nav-caption">' + l + "</li>"; }
+    var mk = dark ? { "API gateway": "▲", "Auth database": "▲", "Service A": "▲", "Service B": "▲", "Service C": "▲", "Main database": "▲" } : scene === "graphs" ? { "Service A": "!" } : {};
+    return '<nav class="obs-nav" aria-label="What to watch"><div class="obs-nav-find"><label class="visually-hidden" for="find">Find</label><input id="find" class="input" type="search" placeholder="Find"></div><ul class="obs-nav-list">' + it("All boxes") + cap("Service") + ["Log in", "Checkout", "Reports", "Catalogue images"].map(function (x) { return it(x); }).join("") + cap("Boxes") + ["API gateway", "Backups", "Auth database", "Service A", "Service B", "Service C", "Main database"].map(function (x) { return it(x, mk[x]); }).join("") + cap("Business") + ["Customers", "Support tickets and mentions", "MRR", "Cash", "Unbilled hosting"].map(function (x) { return it(x); }).join("") + "</ul></nav>";
+  }
+  function head(tag, title, id) { return '<div class="panel spread"><div class="cluster">' + (tag ? '<span class="kind-tag">' + tag + "</span>" : "") + '<h3 class="panel-figure">' + title + "</h3>" + (id ? '<span class="data ink-2">' + id + "</span>" : "") + "</div>" + O.seg("Range", ["1 h", "6 h", "24 h", "14 d"], "24 h") + "</div>"; }
+  function stopped(s, o) { return O.mix({ state: "stopped", chart: { gap: [[0.93, 1]] }, summary: "Stopped. Last reading " + s + " at 14:18:00 UTC." }, o); }
+  function graphs() {
+    var al = '<ul class="stack"><li class="cluster text-sm">' + O.CHIP.warn + "<span>above 80%, average over 5 min</span>" + O.btn("Acknowledge", "btn-sm") + O.btn("Delete", "btn-danger btn-sm") + "</li></ul>";
+    var cpu = O.card("cpu", O.mix(HOT, { pinned: 1, alerts: al }));
+    var c = dark ? cpu + O.card("mem", { pinned: 1 }) + O.card("req", stopped("41.2/s", { full: 1 })) + O.card("err", stopped("0.4%", { full: 1 })) + O.card("resp", stopped("240 ms", { pinned: 1, alertStopped: 1 })) + O.card("loge", stopped("12/min", { full: 1 }))
+      : cpu + O.card("mem", { pinned: 1, chart: { cursor: 0.9 } }) + O.card("req", { full: 1, chart: { cursor: 0.9 } }) + O.card("err", { full: 1, chart: { cursor: 0.9 } }) + O.card("resp", { pinned: 1, chart: { cursor: 0.9, spike: 0.84, spikeBy: 110 } }) + O.card("loge", { full: 1, chart: { cursor: 0.9 } });
+    return head("SERVER", "Service A", "service-a-1") + O.pinBar({ lead: "Pinned:", chips: ["CPU", "Memory", "Response time"], words: "This box's own.", actions: O.btn("Make this the default", "btn-sm") + O.btn("Use the default", "btn-quiet btn-sm") }) + '<div class="obs-grid">' + c + "</div>";
+  }
+  function journey() {
+    return head("", "Log in <span class=\"ink-2\">Bakeries</span>") + '<div class="list-row"><div class="list-row-head"><div class="cluster"><h4 class="graph-card-name">' + O.term("Outside check") + '</h4><span class="figure">answered</span><span class="data ink-2 text-sm">since 09:14:00 UTC</span></div>' + O.btn("Set an alert", "btn-sm") + '</div><p class="field-hint">Does it answer, seen from outside?</p></div><div class="obs-grid">' + ["jreq", "jerr", "jresp", "check"].map(function (k) { return O.card(k, { nopin: 1 }); }).join("") + "</div>";
+  }
+  function all() {
+    var R = [["API gateway", "23%", "41%", null, "44.0/s", "0.1%", "96 ms", "0/min"], ["Backups"], ["Auth database", "9%", "33%", "41%", "39.5/s", "0%", "12 ms", "0/min"], ["Service A", dark ? "! 84%" : "44%", "44%", null, "41.2/s", "0.4%", "240 ms", "12/min"], ["Service B", "18%", "40%", null, "12.0/s", "0%", "88 ms", "0/min"], ["Service C", "27%", "44%", null, "9.3/s", "0%", "71 ms", "0/min"], ["Main database", "12%", "38%", "62%", "52.1/s", "0%", "31 ms", "0/min"]];
+    return head("", "All boxes") + O.pinBar({ lead: "Default pins: CPU, memory, disk usage.", words: "6 boxes follow it, 1 has its own.", actions: O.btn("Apply to all boxes", "btn-sm") }) + '<div class="table-scroll obs-table" tabindex="0"><table class="data-table"><thead><tr><th>Box</th>' + ["CPU", "Memory", "Disk usage", "Requests", "Error rate", "Response time", "Logged errors"].map(function (x) { return '<th class="num">' + x + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      R.map(function (r) { return '<tr><th scope="row"><button type="button" class="link">' + r[0] + "</button></th>" + [1, 2, 3, 4, 5, 6, 7].map(function (i) { var v = r[i]; var st = dark && v && (i > 3 || r[0] === "Service C"); return '<td class="num">' + (v == null ? '<span class="ink-2">–</span>' : O.fig(st ? "stopped" : v[0] === "!" ? "alert" : "", v, { alert: st && i === 6 })) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function alerts() {
+    var warnRule = O.rule({ chips: ["warn"], id: "service-a-1-cpu-avg5-above-80", words: "Service A CPU, average over 5 min, is above 80%", raw: "avg(service-a-1.cpu,5m)>80", obs: "Observed 84% on average over 5 min · since 14:05:00 UTC", ack: "plain" });
+    if (!dark) return '<div class="panel spread">' + O.seg("Alerts view", ["Rules", "Log"], "Rules") + '</div><div class="panel stack"><div class="panel-head"><h3>' + O.term("Alert rules") + '</h3><span class="panel-figure data">3 of 128</span>' + O.btn("New alert", "btn-sm") + "</div></div><ul>" + O.rule({ chips: ["ok"], level: "warning", id: "data-orders-backup-age-above-1560", words: "The age of Orders's newest copy is above 26 h", raw: "data.orders.backup_age>1560", obs: "Observed 12 h 20 min · since 02:00:00 UTC", nograph: true }) + warnRule + O.rule({ chips: ["ok"], level: "critical", id: "service-a-1-cpu-avg5-above-95", words: "Service A CPU, average over 5 min, is above 95%", raw: "avg(service-a-1.cpu,5m)>95", obs: "Observed 84% on average over 5 min · since 10:52:00 UTC" }) + "</ul>";
+    var l = WATCHED.map(function (w) { return O.rule({ chips: ["crit"], id: "box-" + w[0] + "-latency-nodata", words: w[1] + " response time has no data", raw: "box." + w[0] + ".latency=nodata", obs: "No reading since 14:18:00 UTC", hold: 1, ack: "alert" }); }).join("") +
+      O.rule({ chips: ["stopped"], level: "warning", id: "box-api-gateway-1-errors-above-2", words: "API gateway error rate is above 2%", raw: "box.api-gateway-1.errors>2", obs: "No reading since 14:18:00 UTC · last observed 0.1%" }) + warnRule;
+    return '<div class="panel spread">' + O.seg("Alerts view", ["Rules", "Log"], "Rules") + '</div><div class="panel stack"><div class="panel-head"><h3>' + O.term("Alert rules") + '</h3><span class="panel-figure data">8 of 128</span>' + O.btn("New alert", "btn-sm") + '</div><p class="ink-2">■ 1 of 8 rules cannot be judged: its figure stopped.</p><div class="cluster"><span>6 critical alerts hold the speed at x1.</span>' + O.btn("Acknowledge all 6", "btn-alert btn-sm") + "</div></div><ul>" + l + "</ul>";
+  }
+  function monitoring() { return O.yourMon(O.tool(O.BASIC) + O.metrics(dark ? "stop" : "run")) + O.addMon(O.offers(false, true)); }
+  function obs() {
+    var sec = scene.indexOf("alerts") >= 0 ? "Alerts" : scene.indexOf("monitoring") >= 0 ? "Monitoring" : "Graphs", isAll = scene === "all" || scene === "dark-all", isJ = scene === "journey";
+    var content = sec === "Alerts" ? alerts() : sec === "Monitoring" ? monitoring() : isAll ? all() : isJ ? journey() : graphs();
+    return '<section class="obs" aria-label="Observability"><div class="obs-head"><h2 class="section-title">' + O.term("Observability") + "</h2>" + O.seg("Section", ["Graphs", "Alerts", "Backups", "Monitoring"], sec) + (sec === "Graphs" && !isAll && !isJ ? O.btn("Show on map", "btn-quiet btn-sm") : "") + '</div><div class="obs-body"' + (sec === "Graphs" ? "" : ' data-nav="none"') + ">" + (sec === "Graphs" ? nav(isAll ? "All boxes" : isJ ? "Log in" : "Service A") : "") + '<div class="obs-content"' + (isAll ? ' data-view="table"' : "") + ">" + content + "</div></div></section>";
+  }
+  function notices() {
+    var n = [["13:58:12", "INFO", "info", "○", "A bakery signed up: 10 customers in Bakeries."], ["09:00:00", "INFO", "info", "○", "Invoice paid: Acme & Co, $3,000.00."], ["02:14:40", "WARNING", "warn", "△", "2 support tickets this hour from Accounting firms."]];
+    return '<section class="notices"><div class="notices-head"><h2 class="caps">Notices</h2><span class="text-sm ink-2">Game time, UTC</span>' + O.btn("Collapse", "btn-quiet btn-sm") + '</div><div class="notices-body"><ol class="notices-list">' + n.map(function (r) { return '<li class="notice-row"><span class="notice-time">01-12 ' + r[0] + '</span><span class="chip chip-' + r[2] + '">' + r[3] + " " + r[1] + '</span><span class="notice-text">' + r[4] + "</span></li>"; }).join("") + "</ol></div></section>";
+  }
+  function build() {
+    var M = window.MapV06;
+    document.getElementById("root").innerHTML = '<div class="layout-game">' + topbar() + '<div class="layout-game-banners"></div><div class="layout-game-alerts">' + theStrip() + '</div><div class="layout-game-body"><main class="layout-stage"><section data-region="map" style="display:grid;grid-template:minmax(0,1fr) auto / minmax(0,1fr);min-height:0;min-width:0"><div id="stage" style="min-height:0;min-width:0;display:grid">' + (isMap ? "" : obs()) + '</div><div id="bar"></div></section>' + notices() + "</main>" + rail() + "</div></div>";
+    document.getElementById("bar").appendChild(M.mapBar({ view: isMap ? "boxes" : "obs", form: compact ? "compact" : "full", badge: " " + badge() }));
+    if (isMap) {
+      var st = document.getElementById("stage"), S = M.fixtures.example(), states = { "service-a-1": { selected: true } };
+      if (dark) { states["service-c-1"] = { nodata: true, alert: "firing" }; WATCHED.forEach(function (w) { states[w[0]] = O.mix(states[w[0]] || {}, { alert: "firing" }); }); }
+      if (scene === "box") states["service-b-1"] = { nodata: true, alert: "firing", alertGauge: "CPU" };
+      S.boxes.forEach(function (b) { if (b.gauges && scene !== "map-fixed" && b.id === "service-a-1") b.gauges = [dark ? { label: "CPU", last: 84, min: 70, max: 91, alert: "warning" } : { label: "CPU", last: 44, min: 36, max: 58 }, { label: "MEM", last: 44, min: 41, max: 44 }].concat([dark ? { label: "RESP", state: "stopped", form: "text" } : { label: "RESP", text: "240 ms" }]); });
+      M.render(st, S, { form: compact || (scene === "box" && window.innerWidth < 1440) ? "compact" : "full", states: states, scroller: { w: st.clientWidth, h: st.clientHeight } });
+    }
+    O.drawAll();
+  }
+  document.addEventListener("spec-change", build);
+  window.addEventListener("resize", build);
+})();
+</script>
+</body>
+</html>

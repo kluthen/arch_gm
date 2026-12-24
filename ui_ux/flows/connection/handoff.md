@@ -1,8 +1,9 @@
 # Connection: handoff
 
-> **Changes since v0.4**
-> - *New:* a resize to a disk smaller than the data, refused in words ([Refusals in Words](#refusals-in-words): Data larger than the disk)
-> - *New:* the durability refusals, worded in their dialogs ([Refusals in Words](#refusals-in-words): Durability refusals)
+> **Changes since v0.5**
+> - *Changed:* warnings that fired meanwhile are counted too ([Reconnecting](#reconnecting): Back)
+> - *New:* the refusals of buying monitoring ([Refusals in Words](#refusals-in-words): Monitoring not bought; not_monitored)
+> - *Changed:* what holds the speed is a critical alert; the rules' limit ([Refusals in Words](#refusals-in-words): speed_held; too_many_rules; invalid_condition; On an action's settings)
 > - *Removed:* nothing
 
 How the game screen connects to a game and stays connected: what it
@@ -157,11 +158,11 @@ is missed whatever the stream itself resumes.
   not listed under [Routing Rules](#routing-rules) (a server error), or
   refused `shutting_down`, counts as failed; the banner stays Reconnecting and the schedule goes
   on.
-- **Back.** When an attempt's stream is accepted and its reads applied,
+- **[v0.6 changed]** **Back.** When an attempt's stream is accepted and its reads applied,
   the banners region announces "Connected again." When alerts fired
   while the connection was down, it adds, once: "Alert app-nodata fired
   while the connection was down." (or "2 alerts fired while the
-  connection was down."). Their strip rows appear steady, without the
+  connection was down."), warnings included. Their strip rows appear steady, without the
   attention animation.
 
 ## Server Unreachable
@@ -235,9 +236,28 @@ as markup.
     on the server any more): "This scenario is no longer on the
     server." In the briefing's start error (`screens/briefing`,
     Starting a Game: Create refused).
-  - **On an action's settings.** Any other `path`: "The server did not
+  - **[v0.6 changed]** **On an action's settings.** Any other `path`: "The server did not
     accept these settings: {message}" Under the action's button or in
-    the resize dialog (`screens/box-details`).
+    the resize dialog (`screens/box-details`). The box or site chosen for
+    monitoring has its own words (Monitoring not bought, below).
+- **[v0.6 new]** **Monitoring not bought.** Under the install form's
+  summary (`screens/monitoring`, Refused):
+  - **[v0.6 new]** **not_sold:** the game does not sell this product:
+    "This game does not sell it."
+  - **[v0.6 new]** **already_installed:** it is there already: "It
+    already runs on this box."; a hardware sensor, "This site already has
+    one."
+  - **[v0.6 new]** **already_watched:** a box the service watches
+    already: "It already watches Service A."
+  - **[v0.6 new]** **too_many_installations:** sixteen installed: "16 of
+    16 installed: cancel one to add another."
+  - **[v0.6 new]** **price_changed:** the price moved since the listing:
+    "The price is now $200.00. Nothing was bought."
+  - **[v0.6 new]** **A box that cannot run it.** `invalid_params` whose
+    `path` is the box chosen: "This box cannot run it."; the site chosen
+    for a hardware sensor: "This site cannot have one."
+- **[v0.6 new]** **not_monitored:** "Nothing monitors this figure any
+  more." Under the alert form's Watch, or in its `form-error` on a graph.
 - **already_pending:** one wording per kind of
   request sent:
   - **On a box action.** "Another action on {box label} was accepted in
@@ -257,10 +277,10 @@ as markup.
 - **invalid_request:** "The server could not read the request. This is
   a fault in the interface; please report it with this message:
   {message}" Next to the control that sent it.
-- **speed_held:** no line of its own: the held explanation opens, listing
+- **[v0.6 changed]** **speed_held:** no line of its own: the held explanation opens, listing
   the alerts the refusal names (`flows/control-speed`, Held). When the
   refusal names none, under the speed group: "The speed is held at x1
-  by a firing alert."
+  by a critical alert."
 - **invalid_speed:** "The server did not accept this speed: {message}"
   Under the speed group, or inside the run-until popover above its
   buttons (`flows/control-speed`). A run-until instant the server
@@ -285,16 +305,17 @@ as markup.
 - **no_such_lease:** not shown as a refusal: it routes to
   [Game Left](#game-left) (or, on opening, per `flows/leave-and-watch`,
   Opening a Game).
-- **invalid_condition:** "The server could not read this condition:
-  {message}" Under the rule form's condition (`screens/alert-rules`).
+- **[v0.6 changed]** **invalid_condition:** "The server could not read this condition:
+  {message}" Under that level's value, or under Condition for "has no data"
+  (`screens/alert-rules`).
   A malformed rule id is `invalid_params`, above.
 - **unknown_observable:** "This game does not show {observable}, so a
   rule cannot watch it." Under the rule form's observable.
 - **rule_exists:** "A rule called {rule} already exists. Choose another
   id, or delete that rule first." Under the rule form's id field.
-- **too_many_rules:** "This game already has {limit} rules, the most it
+- **[v0.6 changed]** **too_many_rules:** "This game already has {limit} rules, the most it
   can hold. Delete one to set another." (`{limit}` the rules endpoint's
-  `limit`, 32 in v0.2.) Under the rule form's submit
+  `limit`, 128 from v0.6.) Under the rule form's submit
   button; the form then shows its Limit reached state
   (`screens/alert-rules`).
 - **no_such_rule:** "Rule {rule} no longer exists." Next to the rule's
@@ -320,7 +341,7 @@ as markup.
   shown as a refusal: it counts as failed, as a server error does
   ([Reconnecting](#reconnecting): Other error answers), since the next
   attempt finds the server gone (Server unreachable) or back.
-- **[v0.5 new]** **Data larger than the disk:** a resize whose size's
+- **Data larger than the disk:** a resize whose size's
   disk is smaller than the box's data (`disk_too_small`, `path`
   `params.size`), the backstop behind the resize offer's marks: "The data on
   {box label} does not fit on {size}'s {disk} disk. Choose a size with
@@ -330,7 +351,7 @@ as markup.
   only when the data grew past a size between the listing and the
   send, or when the offer marked nothing ("no data"). The listing is
   re-read as after any refusal.
-- **[v0.5 new]** **Durability refusals:** worded where they are met,
+- **Durability refusals:** worded where they are met,
   each code with the path the spec gives it: `policy_exists` and
   `too_many_policies` in the policy editor
   ([screens/backup-policy](../../screens/backup-policy/handoff.md):

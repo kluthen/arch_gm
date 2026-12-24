@@ -12,7 +12,7 @@ D423–D429 (the owner's rulings on O56, O58–O63), D430–D432 (calls
 from the independent review of draft v4, for the owner's review;
 D432's backup duration superseded by D453).
 Object storage and the off-site rulings: D433–D437 (O65 closed).
-Still open: O64 (v0.6: which sensor reveals what of a lane). Feeds the v0.5
+O64 closed (D676: v0.6 gives a lane no figure). Feeds the v0.5
 master spec once the durability part is drafted. How the document got
 here is in the decisions, not in this text.
 
@@ -462,7 +462,7 @@ not a refusal. The game master's tuning notes (`tuning-capacity.md`,
   when down or unreachable). The disk's busy share, `<box>.io`, waits
   for v0.6's disk sensor: a slow service with a calm CPU is a reason
   to buy monitoring (D429).
-- Which sensor reveals what of a lane: v0.6's (O64).
+- What monitoring reveals: v0.6's; a lane itself gets no figure (D676).
 
 ### 10.2 The omniscient view and the stream (D425)
 
@@ -471,8 +471,9 @@ not a refusal. The game master's tuning notes (`tuning-capacity.md`,
   each minute).
 - Per journey: `.rate`, `.apdex`, `.error_rate` (existing) and
   `.blocked`; per workload `workload.<id>.rate`, `.success`; per third
-  party `third_party.<id>.lost`; per I/O box its I/O busy share and
-  backlog; per data its size.
+  party `third_party.<id>.lost`; per data its size. A disk's I/O busy
+  share and backlog are not shown: as built, only the validator reads
+  them, for its report.
 - A `lanes` block in the omniscient stream, one entry per call each
   minute, keyed by source kind (`segment`, `internal`,
   `third_party`), source, journey, step id and the line's two ends. A
@@ -590,7 +591,8 @@ player view and the stream (§10).
   - **A restore from physical media** (D435): the site's travel time
     (D263) plus the time to read the data at the disk model's `mb_s`;
     nothing more in v0.5.
-- **v0.6:** which sensor reveals what of a lane (O64); `<box>.io`.
+- **v0.6:** request figures per box and per journey, and the disk's busy
+  share, sold; none per lane (D676).
 - **v0.8:** modules, placement, `fed_by`, notifications, soft
   dependencies; bytes per call on a line, attributed to the module
   sending it (D409).
@@ -659,7 +661,7 @@ specimens before integration.
 - **Money:** cloud object storage adds a hosting line billed per
   GB-month on the 1st (§9.5); egress, data leaving the cloud for a
   site, is the durability part's (D452).
-- Which sensor will reveal what of a lane is v0.6's (O64).
+- What monitoring reveals is v0.6's; a lane itself gets no figure (D676).
 
 ### 17.3 What the player does
 
@@ -674,8 +676,8 @@ v0.5, are the durability part's.
 
 Each lane's offered and admitted calls per second; per journey rate,
 Apdex, error rate and blocked; per workload rate and success; per
-third party lost events; per I/O box its I/O busy share and backlog;
-per data its size; the `lanes` block in the omniscient stream, keyed by
+third party lost events; per data its size (a disk's I/O busy share and
+backlog are read by the validator only, §10.2); the `lanes` block in the omniscient stream, keyed by
 source kind, source, journey, step and line (§10.2).
 
 ### 17.5 Warnings and lessons the design may want to make visible

@@ -1,9 +1,10 @@
 # Game screen: intent
 
-> **Changes since v0.4**
-> - *New:* the map at v0.5's scale ([More Boxes](#more-boxes))
-> - *New:* what the map and the notices say of backups and restores ([Durability on the Map](#durability-on-the-map))
-> - *Removed:* nothing
+> **Changes since v0.5**
+> - *New:* the third view, and what the map shows of the pins ([Observability on the Screen](#observability-on-the-screen))
+> - *Changed:* the one loud thing is a critical alert ([The Focal Point](#the-focal-point)); the first tab shown ([Progressive Disclosure](#progressive-disclosure)); the bar folds below wide ([The Top Bar's Width](#the-top-bars-width)); the rail's tabs ([What Was Demoted](#what-was-demoted))
+> - *Changed:* words that follow from the above ([Modes and Honesty](#modes-and-honesty); [Sites and Hardware](#sites-and-hardware); [More Boxes](#more-boxes); [Observability on the Screen](#observability-on-the-screen))
+> - *Removed:* the [opening on the Alerts tab](../../versions/v0.5/screens/game/intent.md#progressive-disclosure)
 
 The screen a game is played on, and the one a teacher projects. The
 buildable structure is in [handoff.md](handoff.md); the policy it
@@ -39,7 +40,7 @@ server reports a known hardware trouble there (a failed switch, line
 or UPS, a degraded or lost array, a site on battery or without power).
 That restraint is what lets the one loud thing work.
 
-The one loud thing is a firing alert. It takes a solid amber row
+**[v0.6 changed]** The one loud thing is a critical alert firing. It takes a solid amber row
 across the full width under the top bar, pulses three times with its
 box, and holds the speed at x1. It is the moment the game claims a
 student's attention after they looked away (U1's class interruptions),
@@ -83,11 +84,12 @@ wrong" before "what does it look like":
   there when the student looks, not interrupt them. Only critical
   notices are read out to a screen reader, because at x10,000 the
   others would be a flood.
-- **The dots** on the lines are decoration, and say so: a neutral
-  colour, a fixed tempo, a "not monitored" tag on every line. A student
+- **[v0.6 changed]** **The dots** on the lines are decoration, and say so: a neutral
+  colour, a fixed tempo, a "not monitored" tag on every line that carries
+  calls. A student
   must not read health into them.
-- **The detail panels** (box, costs, customers,
-  offers, alerts) share one tabbed area. A box selected on the map
+- **[v0.6 changed]** **The detail panels** (box, costs, customers,
+  offers) share one tabbed area. A box selected on the map
   opens its details; the tabs just under the summary are the way into
   each panel, so the summary's figures stay plain figures. The
   objectives above the tabs keep their place even when offers add
@@ -110,13 +112,11 @@ box and line would add tab stops between the player and the boxes. Its
 words are defined in one key line under it, which is also where a
 student who wonders what "⊘" means looks first.
 
-The first tab shown on entering a game is the Alerts tab while the game
-has no rule. A new student's first useful act is setting a rule on
-"no data", which is the lesson v0.1 is built around; opening there
-makes the empty state ("No alert rules yet. Set one…") the first thing
-the rail asks. Once a rule exists, the Customers tab is the default,
-since customers are what the rules protect. The nudge names no
-scenario's answer: it only opens a tab.
+**[v0.6 changed]** The first tab shown on entering a game is Customers,
+since customers are what everything else protects. A new student's first
+useful act is setting an alert rule, so while the game has none the
+Observability option says "no alert set". The nudge names no scenario's
+answer, and does not take the map away on arrival.
 
 Before either, a game entered while an offer is open
 opens on the Offers tab. An offer has a deadline in game time, which
@@ -179,15 +179,15 @@ they are watching. Reconnecting does the opposite: the controls stay in
 place, marked unavailable with the reason, because they will be back in
 seconds and the player's hand is already on them.
 
-The screen never shows a state the player cannot see. A box that
-crashed is not marked "down"; its gauges show "no data" and nothing
+**[v0.6 changed]** The screen never shows a state the player cannot see. A box that
+crashed is not marked "down"; its gauges say "stopped" and nothing
 else, as v0.1 teaches. A box's own state appears only while the
 player's own restart or resize is running on it.
 
-With no game to show (the game is not found, or its state could not
+**[v0.6 changed]** With no game to show (the game is not found, or its state could not
 be read at all) the screen drops the rail and the notices strip and
 keeps only the message and the way out. Their usual stand-ins would
-lie: "no data" means a live game without a reading, a skeleton means a
+lie: "stopped" means a live game that lost a reading, a skeleton means a
 read on its way. An empty rail frame was rejected too: it still draws
 the shape of a game, and its landmark would be announced with nothing
 in it.
@@ -211,11 +211,11 @@ throughout, because Projection cannot afford smaller type:
   already looks at is where the scenario's text is;
 - the clock's main line is one type step smaller below the wide range,
   and the speed readout takes two short lines instead of one long one;
-- at the compact range, and in Projection mode below the wide range,
+- **[v0.6 changed]** below the wide range
   the product mark goes (Leave game and the browser still lead home),
   and "Terms" and "Projection", rarely used mid-game, fold into one
-  "View" menu: with Projection's larger type the unfolded bar left the
-  title no room at the standard width;
+  "View" menu: once the speed is held and its reason shows, the unfolded
+  bar leaves the title no room at the standard width;
 - "Leave game" is never folded: it is the only way to stop the clock.
 
 The handoff's acceptance is that the bar fits on one line without
@@ -256,7 +256,7 @@ invite the learner to read them as services. As chips in the frame's
 head they belong to the site, as the switch belongs to the room, and
 no line runs to them.
 
-**Why the map stays quiet about hardware.** The map shows a part, an
+**[v0.6 changed]** **Why the map stays quiet about hardware.** The map shows a part, an
 array or the power only when the server knows it is in trouble:
 failed, degraded, rebuilding, lost, on battery, off. Working and not
 known look alike there, and the Site tab tells them apart. A map that
@@ -264,7 +264,7 @@ showed every part's status would drown the one red chip that points
 at the cause, and a map that coloured "not known" would teach that
 looking is the same as knowing. Above all, the map never hints at what
 the player cannot see: a box nobody can reach and a box that is down
-both say "no data", as a sysadmin far from the building would see
+both say "stopped", as a sysadmin far from the building would see
 them.
 
 **Why the location is always on screen.** Where the player is decides
@@ -277,20 +277,19 @@ top left says where the player is, or where they are going and when
 they arrive, without a click, and the "you are here" mark on the frame
 ties it to the place.
 
-**Why the first tab follows the selection.** The rail already holds
-five tabs and two badges at compact width; a sixth "Site" tab would
-not fit, and a site may have no box to hang its parts on. So the
+**[v0.6 changed]** **Why the first tab follows the selection.** The rail holds its tabs at
+compact width with little to spare; a "Site" tab beside "Box" would
+be empty half the time, and a site may have no box to hang its parts on. So the
 first tab shows whatever is selected on the map, and its label says
 which: "Box" or "Site". One thing selected at a time keeps the rail's
 answer to "what am I looking at" single.
 
-**Why the suppliers are a drawer.** Repair tickets go to the
+**[v0.6 changed]** **Why the suppliers are a drawer.** Repair tickets go to the
 company's suppliers (the landlord, the ISP, a vendor under a support
 contract), and the Suppliers drawer is the one place the player sends
 them and follows them to their outcome. It is a drawer, opened from
 the top bar, a part row's "Open repair ticket", a repair ticket row
-and the repair ticket notices, rather than a sixth rail tab: the rail
-has no room for one, and a supplier is not a thing on the map to
+and the repair ticket notices, rather than a rail tab: a supplier is not a thing on the map to
 select, so a tab that follows the selection cannot hold it. Kept only
 in the Site tab, repair tickets would be split by site and would have
 nowhere to go once a supplier has no site, as a cloud provider's
@@ -300,7 +299,7 @@ still sees the alert strip and the clock.
 
 ## More Boxes
 
-**[v0.5 new]** At v0.5 the map can hold dozens of boxes in trees, with
+At v0.5 the map can hold dozens of boxes in trees, with
 several entry boxes, third parties, cycles and new kinds. The map
 keeps its one promise, left to right is the order requests reach the
 boxes, by making a column a call depth rather than a step: the gateway
@@ -310,12 +309,12 @@ entry is the shape of the drawing before any number. A call back to an
 earlier column is drawn as an arc over the boxes with "↺": a circular
 dependency should look like something that goes backwards.
 
-The map stays a picture of the architecture, so its layout still
+**[v0.6 changed]** The map stays a picture of the architecture, so its layout still
 depends on nothing that happens in the game. It does not zoom: a
 zoomed-out console of tiny boxes and unreadable text helps nobody, and
 free zoom brings a slider, a wheel that fights the page's scrolling and
 a keyboard trap. Instead a large map draws its boxes in a compact form,
-label and bare gauge bars, which keeps every alert and "no data" mark
+label and bare gauge bars, which keeps every alert and "stopped" mark
 visible, and scrolls; the player can choose the full form and pan.
 Every number a compact box hides is in its accessible name and one
 click away in the Box tab.
@@ -330,9 +329,29 @@ Which traffic crosses which box is the Lanes view's
 rather than more marks on this one, which already carries gauges,
 alerts, sites and their gear.
 
+## Observability on the Screen
+
+**[v0.6 new]** The observability window takes the map's place rather than
+the rail's or a dialog's
+([screens/observability](../observability/intent.md) says why). For this
+screen it means three things.
+
+**[v0.6 changed]** **What stays is chosen.** The strip, the speed, the notices and the rail
+stay, so nothing the game says is missed while reading graphs. The map
+goes, and the window's list of boxes carries its alert marks meanwhile.
+
+**[v0.6 changed]** **The map shows what the player pinned.** A box's three figures are the
+ones pinned for it, by default the three it always showed. A figure that
+is not a share, such as a response time, is written without a bar: a bar
+needs a full mark, and nobody can say what a full response time is.
+
+**[v0.6 changed]** **A warning is quiet everywhere.** A thin edge and "!" on the box, one
+line in the strip, no pulse. If every warning looked like a crash, a
+crash would look like a warning.
+
 ## Durability on the Map
 
-**[v0.5 new]** Backups are read in the Box tab of the box holding what
+Backups are read in the Box tab of the box holding what
 they copy; the map carries almost none of it. A policy, a run and a
 copy are not states of the service: the service runs the same whether
 last night's backup worked or not, and a map that drew a mark per

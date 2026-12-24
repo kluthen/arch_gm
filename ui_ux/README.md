@@ -1,12 +1,9 @@
 # arch_gm: UI/UX
 
-> **Changes since v0.4**
-> - *New:* v0.5's first part, more boxes, at the root, and its specimens ([The Root](#the-root): v0.5 at the root; v0.5's specimens)
-> - *New:* v0.5's second part, durability, at the root ([The Root](#the-root): v0.5's durability at the root)
-> - *New:* v0.5 frozen in [versions/v0.5/](versions/v0.5/README.md), its specimens with it (the introduction; [The Root](#the-root): v0.5's specimens)
-> - *Changed:* the root's version (the introduction); finding v0.5's changes ([The Root](#the-root): Through v0.4; Finding v0.5's changes)
-> - *New:* v0.5.2's two corrections at the root, with no frozen copy of their own (the introduction; [The Root](#the-root): Finding v0.5.2's changes)
-> - *Removed:* v0.4's marks at the root, kept in [versions/v0.4/](versions/v0.4/README.md)
+> **Changes since v0.5**
+> - *New:* v0.6, observability and alerting, at the root (the introduction; [The Root](#the-root): v0.6 at the root; Finding v0.6's changes)
+> - *Changed:* the root's unmarked part now goes through v0.5.2 ([The Root](#the-root): Through v0.5.2)
+> - *Removed:* v0.5's and v0.5.2's marks at the root, kept in [versions/v0.5/](versions/v0.5/README.md) and the tag `v0.5.2`
 
 The interface design for arch_gm's browser UI, which v0.2 adds to the
 game: a dark operations console (direction A, "Control Room") where the
@@ -38,29 +35,32 @@ the specimens the owner approved, its working record in
 calls made in the owner's stead is still to come; a change it asks for
 becomes a correction.
 
-**[v0.5 new]** The root works toward v0.5. Its first part, "more
+**[v0.6 new]** The root works toward v0.6, observability and alerting
+([specs/versions/v0.6/](../specs/versions/v0.6/README.md)): the
+observability window, the pinned graphs, alerts of two levels, buying
+monitoring and the backup overview. The owner approved the design and its
+specimens on 2026-12-23; nothing of it is built yet.
+
+v0.5's first part is "more
 boxes" (any map of boxes and lines, journeys as call trees, third
 parties, object storage, disk usage:
 [specs/topology-and-call-trees.md](../specs/topology-and-call-trees.md),
-section 17 for the UI), is designed at the root, marked against v0.4,
-and accepted by the owner. Its second part, durability
+section 17 for the UI), accepted by the owner. Its second part is durability
 (backup policies, backups, restores and their tests:
 [specs/data-durability.md](../specs/data-durability.md), section 16
 for the UI; master spec v0.5
-[§25](../specs/versions/v0.5/master-spec.md)), is designed at the root
-too, marked the same way. v0.5 is released and its design frozen in
+[§25](../specs/versions/v0.5/master-spec.md)). v0.5 is released and its design frozen in
 [versions/v0.5/](versions/v0.5/README.md), with the specimens the owner
 approved, its working record in [archive/v0.5/](archive/v0.5/README.md).
 The owner's end review of the calls made in the owner's stead is still
-to come; a change it asks for becomes a correction. The root keeps
-v0.5's marks until design work on the next version starts.
+to come; a change it asks for becomes a correction.
 
-**[v0.5.2 new]** v0.5.2, the engine reorganized
+v0.5.2, the engine reorganized
 ([release notes](../specs/versions/v0.5.2/release-notes.md)), is
 released. It had no design round: two handoffs changed, to say that a
 disk failure can halt a rebuild. It has no folder in `versions/`: its
 design is [versions/v0.5/](versions/v0.5/README.md) with those two
-corrections, which the root holds and marks, and the release tag
+corrections, which the root holds, and the release tag
 `v0.5.2` keeps. `versions/v0.5/` keeps the earlier words, which are what
 v0.5 shipped.
 
@@ -68,29 +68,31 @@ v0.5 shipped.
 
 What the root holds, and how its changes are found.
 
-- **[v0.5 changed]** **Through v0.4.** The root's documents state
-  every version's design up to v0.4 as one, unmarked: sites and
-  hardware, offers, several segments, contract accounts, signals, cash
-  timing, and everything v0.2 built.
-- **[v0.5 changed]** **Finding v0.5's changes.** Each changed document
-  opens with a "Changes since v0.4" block; changed items carry
-  `[v0.5 new]` or `[v0.5 changed]`
-  (`grep -rn "v0.5 new\|v0.5 changed" ui_ux`); a document new in v0.5
-  says so under its title. The token source marks its v0.5 blocks in
+- **[v0.6 changed]** **Through v0.5.2.** The root's documents state
+  every version's design up to v0.5.2 as one, unmarked.
+- **[v0.6 new]** **Finding v0.6's changes.** Each changed document
+  opens with a "Changes since v0.5" block; changed items carry
+  `[v0.6 new]` or `[v0.6 changed]`
+  (`grep -rn "v0.6 new\|v0.6 changed" ui_ux`); a document new in v0.6
+  says so under its title. The token source marks its v0.6 blocks in
   comments.
-- **[v0.5.2 new]** **Finding v0.5.2's changes.** The two changed
-  handoffs, [flows/repair-hardware](flows/repair-hardware/handoff.md)
-  and [screens/game](screens/game/handoff.md), carry a "Changes since
-  v0.5" block, and their changed items `[v0.5.2 new]` or
-  `[v0.5.2 changed]`
-  (`grep -rn "v0.5.2 new\|v0.5.2 changed" ui_ux`).
+- **[v0.6 new]** **v0.6 at the root.** The observability window
+  ([screens/observability](screens/observability/intent.md)), the
+  [Watch and pin](flows/watch-and-pin/intent.md) flow, the alert form and
+  its two levels ([screens/alert-rules](screens/alert-rules/intent.md)),
+  the [backup overview](screens/backup-overview/intent.md), the
+  [Monitoring](screens/monitoring/intent.md) section and the
+  [Get monitoring](flows/get-monitoring/intent.md) flow, and what they
+  change in the Box tab, the map, the alert strip and the speed control.
+  Drawn in the specimens the owner approved,
+  [specimens/index-v06.html](specimens/index-v06.html).
 - **v0.3's specimens.** v0.3's new components are drawn, in every
   state, in [specimens/](specimens/index.html), as v0.2's were before
   its build. They are review material, not design source, and stay at
   the root until the owner's review of them (gate G7 of
   [v0.3's build plan](../specs/versions/v0.3/build-plan.md)); a change it asks for
   becomes a correction to the design and the build.
-- **[v0.5 new]** **v0.5 at the root.** The map at v0.5's scale
+- **v0.5 at the root.** The map at v0.5's scale
   (columns by call depth, third parties, back lines of a circular
   dependency, the compact form, scrolling), the Lanes view and its
   panel ([screens/lanes](screens/lanes/intent.md), the Read the lanes
@@ -98,7 +100,7 @@ What the root holds, and how its changes are found.
   backups' place on every box, object storage on the bill, a resize
   below the data refused, and the omniscient readings (proposed).
   Every call is logged for the owner's review.
-- **[v0.5 new]** **v0.5's durability at the root.** A box's backups in
+- **v0.5's durability at the root.** A box's backups in
   its Box tab (each data's tier, its policies with their last run as
   reported and their copies, proved or not, "Back up now", "Restore…"),
   the policy editor ([screens/backup-policy](screens/backup-policy/intent.md))
@@ -108,7 +110,7 @@ What the root holds, and how its changes are found.
   a restore's and an encrypted box's rows on the map, the durability
   notices, the ledger's storage, egress and courier lines, and their
   terms. Every call is logged for the owner's review.
-- **[v0.5 new]** **v0.5's specimens.** Drawn beside v0.3's, their
+- **v0.5's specimens.** Drawn beside v0.3's, their
   pages suffixed `-v05`, approved by the owner, and moved with v0.5's
   freeze to
   [versions/v0.5/specimens/](versions/v0.5/specimens/index.html).
@@ -147,7 +149,7 @@ then the flow or screen you need.
 |---|---|
 | [strategy.md](strategy.md) | Tier 1: problem, context of use, mental models, trade-offs, edge-case policy, the index of flows and screens, what later versions will strain |
 | [ui_common.css](ui_common.css) | Tier 2: the design tokens and component classes, with each component's states. Imported by `web/`; read by Tailwind |
-| [motion.md](motion.md) | Tier 2: what moves and what must not: dots, alert attention, reduced motion |
+| [motion.md](motion.md) | Tier 2: what moves and what must not: dots, a critical alert's attention, reduced motion |
 | `flows/<name>/` | Tier 3: each flow's `intent.md` (why) and `handoff.md` (the steps and routing, for builders) |
 | `screens/<name>/` | Tier 3: each screen's `intent.md` (focal point, hierarchy) and `handoff.md` (layout tree, components, keyboard, breakpoints, states) |
 | [todo.md](todo.md) | Where the work stands and what comes next. Read first when resuming |

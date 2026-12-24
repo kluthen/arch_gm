@@ -1,7 +1,5 @@
 # Protect and restore: intent
 
-> **New in v0.5.**
-
 The player protects data with backup policies, reads what the backup
 tool reports, tests copies, and restores after a loss. The steps and
 routing are in [handoff.md](handoff.md); the screens it crosses are

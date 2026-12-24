@@ -33,6 +33,9 @@ archived in
 Q83, closed by spec D539 and applied by D520, is archived in
 [archive/v0.5/](archive/v0.5/open-questions-Q83.md).
 
+v0.6's Q87 to Q89, Q91 to Q95 and Q98 are closed (D563 to D566, D571, D575) and archived in
+[archive/2026-12-23-v0.6-spec-answers/](archive/2026-12-23-v0.6-spec-answers/README.md).
+
 ## v0.5's keyboard-only pass (H1)
 
 Three focus points the release gate's keyboard-only pass found
@@ -78,3 +81,13 @@ correction to `versions/v0.5/` too, since v0.5 shipped without it.
   stays there. See
   [screens/box-details](screens/box-details/handoff.md#focus-and-keyboard)
   (Back up now; Refused control gone).
+
+## v0.6, observability and alerting
+
+- **Q90 — the figures' short names, units and groups.** All that is left
+  of the names other programs will read in v0.6; the others are ruled
+  (spec D694, D573). The list comes from chunk 7's description of the
+  figures, shown to the owner before it is built. Then check it against
+  [Figure Words](screens/observability/handoff.md#figure-words) and
+  [Composing the Condition](screens/alert-rules/handoff.md#composing-the-condition).
+

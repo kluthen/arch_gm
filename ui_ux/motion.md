@@ -1,10 +1,11 @@
 # Motion
 
-> **Changes since v0.4**
-> - *New:* lane dots, in the strand's colour, at the same fixed tempo ([Decorative Dots](#decorative-dots): Lane dots)
-> - *New:* the map's views, box forms, a shown route and the pan never animate ([Never Animated](#never-animated): The map's views and forms; A shown route; Panning)
-> - *New:* a restore's progress, the policy estimate, a copy's state and an encrypted box never animate ([Never Animated](#never-animated): A restore's progress; The policy estimate; Durability states)
-> - *Removed:* nothing
+> **Changes since v0.5**
+> - *Changed:* the attention is a critical alert's alone ([Alert Attention](#alert-attention))
+> - *Changed:* the dots stay decorative after v0.6 too ([Decorative Dots](#decorative-dots): Later)
+> - *New:* the window, the pins and the warnings line never move ([Never Animated](#never-animated): The observability window; Pins; Warnings; Graphs)
+> - *Changed:* words that follow from the above ([When Motion Earns Its Place](#when-motion-earns-its-place): The one claim on attention; [Alert Attention](#alert-attention): Several at once; What does not move)
+> - *Removed:* the [plan for v0.6's dots](versions/v0.5/motion.md#decorative-dots)
 
 When arch_gm's interface moves, and when it must not. The timing values
 are tokens in [ui_common.css](ui_common.css) (section 1.11); this page
@@ -24,7 +25,7 @@ needs the player now, or something decorative that says so.
   for the modal dialog.
 - **Feedback on a press.** Hover and press backgrounds change over
   `--ease-out-fast`. Nothing else confirms a click by moving.
-- **The one claim on attention: a firing alert.** See
+- **[v0.6 changed]** **The one claim on attention.** A critical alert: see
   [Alert Attention](#alert-attention).
 - **Decoration that admits it.** The dots on the map's lines. See
   [Decorative Dots](#decorative-dots).
@@ -59,7 +60,7 @@ needs the player now, or something decorative that says so.
 - **Drawn cheaply.** One SVG path per line and a dash offset or a small
   set of circles moved by one animation frame loop shared by all lines;
   the loop stops entirely when the dots stand still.
-- **[v0.5 new]** **Lane dots.** In the Lanes view
+- **Lane dots.** In the Lanes view
   ([screens/lanes](screens/lanes/handoff.md#strands)), the dots travel
   along each strand instead of along the line, in the strand's colour
   (ui_common.css 5.8), at the same fixed tempo, spacing and radius,
@@ -72,13 +73,14 @@ needs the player now, or something decorative that says so.
   neither the route nor the strands it runs over (those of its lanes'
   groups) carry dots, so the route reads as a still, bright path. Internal traffic's and third parties' dots are the
   neutral ink, as their strands.
-- **Later.** When a sensor grants a line's rate and latency (v0.6),
+- **[v0.6 changed]** **Later.** When something measures a line's rate and
+  latency (not in v0.6, proposed),
   density will carry the rate, speed the latency, and colour a hop over
   its threshold. The tempo will still never follow the game speed.
 
 ## Alert Attention
 
-A firing alert is the moment the game drops to x1 and needs the player.
+**[v0.6 changed]** A critical alert firing is the moment the game drops to x1 and needs the player.
 It is the loudest thing the interface does, and it is bounded.
 
 - **Entering.** The alert's row slides into the alert strip over
@@ -95,11 +97,11 @@ It is the loudest thing the interface does, and it is bounded.
 - **Never again for the same firing.** A row that has had its attention
   stays steady, including after a reload or a reconnection: attention
   runs only for an alert that fires while the screen is open.
-- **Several at once.** Each row runs its own attention; rows beyond
-  `--alert-rows-max` are counted in "+n more firing" without animation.
-- **What does not move.** The speed control shows the drop to x1 by its
+- **[v0.6 changed]** **Several at once.** Each row runs its own attention; rows beyond
+  `--alert-rows-max` are counted in "+n more critical" without animation.
+- **[v0.6 changed]** **What does not move.** The speed control shows the drop to x1 by its
   pressed state and its reason text, without animation. The browser
-  tab's title shows the count of firing, unacknowledged alerts while the
+  tab's title shows the count of firing, unacknowledged critical alerts while the
   tab is in the background, unchanging; it never blinks.
 
 ## Never Animated
@@ -124,6 +126,18 @@ It is the loudest thing the interface does, and it is bounded.
   an offer is the game's. Its countdown is a figure, replaced at each
   clock update with no tween; an answered offer moves to the answered
   list at once.
+- **[v0.6 new]** **The observability window.** It replaces the map, and
+  the map it, in one step; so do its sections, its boxes, a form opening
+  in a graph and a range changed. The graph a link leads to is scrolled
+  into view at once and marked, without a flash.
+- **[v0.6 new]** **Pins.** A graph pinned or unpinned appears and leaves
+  the Box tab and the map box at once; the map's new layout too.
+- **[v0.6 new]** **Warnings.** The warnings line appears, changes its
+  words and leaves without motion, and a warning's box does not pulse: it
+  asks for no attention.
+- **[v0.6 new]** **Graphs.** The shared cursor and a threshold being
+  written follow the pointer and the keys with no tween; a graph's line
+  grows by replacement, never by scrolling.
 - **A segment appearing.** A segment an offer activates
   is drawn on the map at once; the map is laid out again without a
   transition, and the other nodes move to their new places in one step.
@@ -147,31 +161,31 @@ It is the loudest thing the interface does, and it is bounded.
   its chip, steady. The attention treatment stays the player's firing
   alert's; a rule the player sets on a hardware observable gets it when
   it fires, as any alert does.
-- **[v0.5 new]** **The map's views and forms.** Switching between
+- **The map's views and forms.** Switching between
   Boxes and Lanes, and between the full and compact box forms, redraws
   the map at once, in one step; the scroll keeps the selected box (or
   else the drawing's centre) where it was on screen. The lanes panel
   opens and collapses at once.
-- **[v0.5 new]** **A shown route.** Showing a lane's route dims the
+- **A shown route.** Showing a lane's route dims the
   other strands and draws the route and its order marks in one step;
   nothing travels along it to "reveal" it.
-- **[v0.5 new]** **Panning.** The map scrolls as the pointer drags or
+- **Panning.** The map scrolls as the pointer drags or
   the scrollbars move, with no momentum and no smooth scrolling of its
   own; focus moving to a node out of view scrolls it into view at once
   (`scrollIntoView` with `block: "nearest"`, no `smooth`).
-- **[v0.5 new]** **A restore's progress.** A restore's or a restore
+- **A restore's progress.** A restore's or a restore
   test's bar moves only as the server's reported progress does, and
   its expected end is replaced in one step when the server's estimate
   changes, never tweened; a pause holds the bar where it stopped. The
   durability part adds no motion beyond the progress bars that exist.
-- **[v0.5 new]** **The policy estimate.** The policy editor's estimate
+- **The policy estimate.** The policy editor's estimate
   lines, its foot strip and the "✓ within the target" or "△ over the
   target" marks are replaced in one step when the server's answer
   arrives: no count-up, no fade, no highlight of the line that
   changed. What shows while one is awaited is the editor's
   ([screens/backup-policy](screens/backup-policy/handoff.md)), and
   never moves either.
-- **[v0.5 new]** **Durability states.** A copy's state chip turning
+- **Durability states.** A copy's state chip turning
   proved or failed test, a run's reported result, a box's "◆
   Encrypted" row and its "◆ ENCRYPTED" chip appear in one step, with
   no attention pulse: an encryption is the game's event, announced by

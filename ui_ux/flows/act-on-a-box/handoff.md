@@ -1,5 +1,11 @@
 # Act on a box: handoff
 
+> **Changes since v0.5**
+> - *Changed:* the Box tab shows pinned graphs, and its alert links open the window ([Flow](#flow); [Reading the Box](#reading-the-box): Details; History; Rules on the box; [Routing Rules](#routing-rules): Set an alert)
+> - *Changed:* only a critical alert enters the resize dialog ([Resizing](#resizing): Alert while reviewing), and the pinned graphs show the action ([Progress and Completion](#progress-and-completion): In progress)
+> - *Changed:* words that follow from the above ([Routing Rules](#routing-rules): Watching, Ended or Game left)
+> - *Removed:* the tab's [CPU and memory charts](../../versions/v0.5/flows/act-on-a-box/handoff.md#reading-the-box)
+
 Select a box, read it, restart or resize it, follow the action to its
 end, deselect. Screens: [screens/game](../../screens/game/handoff.md)
 (the map, the rail's tabs, the notices strip) and
@@ -17,7 +23,7 @@ flowchart TD
   resize["POST actions: resize"]
   progress["Action in progress<br/>(map box: 'Restarting'; box-details: 'Restarting · up at …')"]
   refused["Refused: words under the action"]
-  rules["alert-rules: Alerts tab, new-rule form prefilled"]
+  rules["observability: this box, alert form open (v0.6 changed)"]
 
   site["site: site selected<br/>(first tab 'Site'; see flows/repair-hardware)"]
   failed["action_failed notice: 'Could not reach …' (a site box from afar)"]
@@ -38,7 +44,7 @@ flowchart TD
   resize -->|refused| refused
   refused -->|"listing re-read"| sel
   progress -->|"action_completed notice"| sel
-  sel -->|"New rule on this box"| rules
+  sel -->|"Set an alert"| rules
 ```
 
 ## Selecting a Box
@@ -69,16 +75,15 @@ flowchart TD
 
 ## Reading the Box
 
-- **Details.** The Box tab shows the header, the gauges, the actions, the
-  alert rules on the box, its size, price and share, and its history
+- **[v0.6 changed]** **Details.** The Box tab shows the header, the pinned graphs, the actions, the
+  alert rules on the box, its size, price and share
   ([screens/box-details](../../screens/box-details/handoff.md), Layout
   Tree).
-- **History.** The CPU and memory charts open at 24 h and follow the game
-  ([screens/box-details](../../screens/box-details/handoff.md#history-chart),
-  History Chart).
-- **Rules on the box.** "Alert rules on this box" opens the Alerts tab;
-  "New rule on this box" opens its new-rule form with the observable set
-  to this box's CPU.
+- **[v0.6 changed]** **History.** The pinned graphs open at 24 h and follow the game;
+  each one's name opens its full graph in the observability window
+  ([flows/watch-and-pin](../watch-and-pin/handoff.md)).
+- **[v0.6 changed]** **Rules on the box.** "Alert rules on this box" and
+  "Set an alert" open the window on this box.
 
 ## Restarting
 
@@ -120,10 +125,10 @@ flowchart TD
   · up at 10:44:00 UTC"; the box's price, share and the Costs tab show the
   new size's figures as soon as the state carries them (billed at the new
   size from now).
-- **Alert while reviewing.** An alert that fires while the dialog is open
-  appears in the dialog's alert slot with its Acknowledge (and no
-  "Rules": the slot cannot switch the tab behind the modal); the dialog
-  stays open.
+- **[v0.6 changed]** **Alert while reviewing.** A critical alert that
+  fires while the dialog is open appears in the dialog's alert slot with
+  its Acknowledge (and no "Graph": the slot cannot switch the view behind
+  the modal); the dialog stays open. A warning waits in the strip.
 
 ## Progress and Completion
 
@@ -135,12 +140,12 @@ flowchart TD
   such fields. The UI re-reads the listing on either, and for a resize
   the state too, so the box's price and the costs show the new size
   from the tick the resize applies, for a watcher as for the player.
-- **In progress.** "Restarting · up at 10:42:30 UTC" (or "Resizing to
+- **[v0.6 changed]** **In progress.** "Restarting · up at 10:42:30 UTC" (or "Resizing to
   vm-2 · up at 10:44:00 UTC") in the Box tab, and the action's word
   alone, "Restarting" (or "Resizing to vm-2"), on the map box
   (`data-busy`), each with the progress bar. The listing omits the box's actions meanwhile, and
-  the Box tab says "Actions return when the box is up." The gauges show
-  what the frames carry, normally "no data" while the box is down.
+  the Box tab says "Actions return when the box is up." The pinned graphs show
+  what the frames carry, normally "stopped" while the box is down.
 - **Completed.** The `action_completed` notice (`○ INFO`) arrives; the
   progress line and bar leave the map box and the Box tab at once; the UI
   re-reads the state (size, price and costs) and the listing; the
@@ -227,10 +232,11 @@ flowchart TD
   and the listing.
 - **Game ends.** Close the dialog without sending; the game screen's
   Ended mode removes every action.
-- **Watching, Ended or Game left.** No actions, no dialog, no "New rule
-  on this box"; selection and reading work.
+- **[v0.6 changed]** **Watching, Ended or Game left.** No actions, no dialog, no "Set an
+  alert"; selection and reading work.
 - **Reconnecting or server unreachable.** Every control that changes the
   game is `aria-disabled` with "Reconnecting…"; selection and reading
   work on the last data.
-- **New rule on this box.** Open the Alerts tab's new-rule form with the
-  observable set to this box's CPU (`<box>.cpu`).
+- **[v0.6 changed]** **Set an alert.** Open the window on this box, the
+  alert form open on its first monitored pinned figure
+  ([flows/watch-and-pin](../watch-and-pin/handoff.md#routing-rules)).

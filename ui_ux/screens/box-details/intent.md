@@ -1,11 +1,10 @@
 # Box details: intent
 
-> **Changes since v0.4**
-> - *New:* the disk, the data and the backups' place ([Disk and Data](#disk-and-data))
-> - *New:* the backups part: why per box, why "Reported", why the copy chips, why one Restore… ([Backups](#backups))
-> - *New:* restoring and encrypted boxes ([Restoring and Encrypted](#restoring-and-encrypted))
-> - *Changed:* a restoring or encrypted box's state is shown ([What Was Left Out](#what-was-left-out): The box's state)
-> - *Removed:* nothing
+> **Changes since v0.5**
+> - *New:* why three pinned graphs replace the gauges and history ([Pinned Graphs, Three at Most](#pinned-graphs-three-at-most))
+> - *Changed:* the focal point ([The Focal Point](#the-focal-point)); how thresholds and error rates are drawn ([The History Chart](#the-history-chart))
+> - *Changed:* words that follow from the above ([Whose Screen It Is](#whose-screen-it-is); [The Focal Point](#the-focal-point); [Restart Is One Click, Resize Is Confirmed](#restart-is-one-click-resize-is-confirmed); [Pinned Graphs, Three at Most](#pinned-graphs-three-at-most); [The History Chart](#the-history-chart); [Disk and Data](#disk-and-data); [Backups](#backups); [A Site Box's Hardware](#a-site-boxs-hardware); [What Was Left Out](#what-was-left-out))
+> - *Removed:* [Neutral Gauges, Range in Words](../../versions/v0.5/screens/box-details/intent.md#neutral-gauges-range-in-words)
 
 The rail's "Box" tab: everything about the one box the player selected on
 the map. The buildable structure is in [handoff.md](handoff.md); this
@@ -15,10 +14,10 @@ is [flows/act-on-a-box](../../flows/act-on-a-box/intent.md).
 
 ## Whose Screen It Is
 
-**U1, the Learner** first. The tab serves U1.G1 (see why a service
-fails) by putting a box's gauges and their 14-day history next to each
-other: a crash in v0.2 shows only as "no data" on a gauge, and the
-history is where the player sees how long the gap lasted and when it
+**[v0.6 changed]** **U1, the Learner** first. The tab serves U1.G1 (see why a service
+fails) by keeping at the top the graphs the player chose for this box,
+each a value and its recent past: a crash shows only as "stopped", and
+the graph is where the player sees how long the gap lasted and when it
 started. It serves U1.G2 (practise trade-offs under money, time and
 incomplete information) by putting the two actions v0.1 offers, restart
 and resize, beside what each costs: downtime for both, and for a resize
@@ -33,26 +32,27 @@ one action from its definition.
 
 ## The Focal Point
 
-The tab opens on what the player came for after clicking a box during an
+**[v0.6 changed]** The tab opens on what the player came for after clicking a box during an
 incident: **how is it doing, and what can I do about it.** So the order
 is the header (which box), the player's action in progress if there is
-one, the two gauges, then the actions, before the slower reading
+one, its pinned graphs, then the actions, before the slower reading
 material (alert rules on the box, its size and price, its share of the
-cost, its history).
+cost).
 
-This order is deliberate against the obvious alternative of "facts
+**[v0.6 changed]** This order is deliberate against the obvious alternative of "facts
 first, actions last". When an alert has dropped the game to x1 and the
-App server shows no data, the restart must be one click away without
-scrolling, even at 1280×720 where the rail's tab area is short. The
-history charts are the tallest part of the tab and the least urgent in
-that moment, so they go last.
+App server reads "stopped", the restart must be one click away without
+scrolling, even at 1280×720 where the rail's tab area is short.
+**[v0.6 changed]** The pinned graphs are therefore small, without axis or
+cursor: they say "is it moving, and since when?", and one press on a name
+opens the full graph in the observability window.
 
-A box on a site adds its hardware between the gauges
-and the actions. On a site box the cause of "no data" is often a part
+**[v0.6 changed]** A box on a site adds its hardware between the pinned graphs
+and the actions. On a site box the cause of a stopped figure is often a part
 (a failed power supply, a lost array), and a restart clears a crash, not
 its cause: the part rows, the array and the rebuild are what the player
 needs to read before pressing restart. The price is that restart may sit
-below the fold at 1280×720 for a site box (proposed); a cloud box keeps
+below the fold at 1280×720 for a site box; a cloud box keeps
 v0.3's order and its restart above the fold.
 
 ## A Site Box's Hardware
@@ -61,11 +61,11 @@ A box on a site is made of parts: an array of disks and
 one or two power supplies. This section says why the Box tab shows them
 and how.
 
-**Its own parts, here and in the Site tab.** The asset inventory is
+**[v0.6 changed]** **Its own parts, here and in the Site tab.** The asset inventory is
 read per site, in the Site tab, because a site has parts no box owns
 (its switch, its line, its UPS) and may have no box at all. But U1,
 the Learner, arrives at a failing box from the map (U1.G1, see why a
-service fails): the box shows no data, the player selects it, and the
+service fails): the box reads "stopped", the player selects it, and the
 reason is one of its own disks or power supplies. Sending them to
 another tab to find it would break the path from symptom to cause. So
 the Box tab repeats the box's own parts with the Site tab's very rows
@@ -84,8 +84,8 @@ so it is said before the press, not discovered after. Whether the
 rebuild started, or why not, comes back as a notice, since only the
 server knows whether a replaced disk awaits it.
 
-**Never a hint at unreachable or down.** A box the player cannot reach
-shows no data, exactly as a box that has crashed, and a remote restart
+**[v0.6 changed]** **Never a hint at unreachable or down.** A box the player cannot reach
+reads "stopped", exactly as a box that has crashed, and a remote restart
 that fails says only that it could not reach the box. The tab adds
 nothing that would tell them apart: no different hint under restart, no
 reachability badge, no greyed hardware. Telling a dead server from a
@@ -112,12 +112,12 @@ nothing invites a choice the server would refuse.
 
 ## Restart Is One Click, Resize Is Confirmed
 
-Restart has no confirmation. It is the incident response: the box shows
-no data, customers are leaving, and every minute of game time at x1 is a
+**[v0.6 changed]** Restart has no confirmation. It is the incident response: the box reads
+"stopped", customers are leaving, and every minute of game time at x1 is a
 real second the player spends reading a dialog. Its cost is written
 under the button instead ("The box is down while it restarts."), so it
 is never a surprise, and a restart on a healthy box is a cheap lesson in
-itself: the gauges go to "no data" while it restarts, exactly as in a
+itself: the pinned graphs read "stopped" while it restarts, exactly as in a
 crash.
 
 Resize is confirmed because it changes the money: the spec requires the
@@ -129,10 +129,11 @@ be the UI's own arithmetic. Initial focus is on Cancel, because the
 dialog interrupts a running game and the safe answer must be the one a
 stray Enter gives.
 
-The dialog is the only modal on the game screen, and its backdrop covers
+**[v0.6 changed]** The dialog is the only modal on the game screen, and its backdrop covers
 the alert strip. Since the game keeps running while the player reads it,
-the dialog carries any firing alert inside it, with its Acknowledge: the
-player is never blind to an alert because they were reading a price.
+the dialog carries any firing critical alert inside it, with its
+Acknowledge: the player is never blind to one because they were reading
+a price. A warning waits in the strip, as it would at any other moment.
 
 ## Exactly the Listing's Actions
 
@@ -167,30 +168,42 @@ The bar has one segment per box and one for the recurring expenses, the
 selected box's segment in the selection colour, the same mark the cost
 rows and the map use, so "this box" reads the same everywhere.
 
-## Neutral Gauges, Range in Words
+## Pinned Graphs, Three at Most
 
-The two gauges are the map box's gauges at rail width, with the frame's
-lowest-to-highest range also written in words under each. No colour
-judges the value: a gauge turns amber only while one of the player's own
-rules on it is firing. The line "Alert rules on this box" sits just
-under the actions so a player who sees 88% CPU and wonders whether that
-is bad is one click from saying so in a rule ("New rule on this box"
-opens the rule form with this box's CPU already chosen).
+**[v0.6 new]** What the tab shows of a box used to be ours to choose: CPU,
+memory, disk. Once monitoring adds response times, errors and more, no
+fixed choice is right for a database and a gateway both, and showing all
+would push the actions off the screen. So the player chooses, in the
+window that shows everything, and three is what fits above the actions
+at the smallest size. Until they choose, the three are the ones the tab
+always showed.
+
+**[v0.6 changed]** The gauges and the long history charts are gone because a pinned graph
+is both: the value now, and the line behind it. Showing CPU as a gauge,
+again as a chart lower down and again in the window would be three
+drawings of one number.
+
+**[v0.6 changed]** No colour judges the value: it turns amber only while
+one of the player's own rules on it is firing. The line "Alert rules on
+this box" sits just under the actions so a player who sees 88% CPU and
+wonders whether that is bad is one click from saying so ("Set an alert").
 
 ## The History Chart
 
-The history chart is specified once, in this screen's handoff, because
-this is where it first appears; the costs and the customers and cash
-tabs use the same chart for the business figures. Its choices:
+**[v0.6 changed]** The history chart is specified once, in this screen's handoff, because
+this is where it first appeared; the observability window, the costs and
+the customers and cash tabs use the same chart. Its choices:
 
 - **Gaps are drawn as gaps, hatched,** and at coarse ranges a pixel
   column that contains any no-data minute keeps its hatch, so a
   25-minute crash is still visible in a 14-day view. The gap is the
   lesson; it must never be averaged away.
 - **Percentages always run 0 to 100%.** A chart that rescales to its data
-  makes 12% to 18% look like a crisis.
-- **The player's own thresholds are drawn,** dashed and labelled with the
-  rule id, so the history shows the line the player drew and when the
+  makes 12% to 18% look like a crisis. **[v0.6 new]** The error rate is
+  the exception: 2% of requests failing is a crisis, and would be a flat
+  line at the bottom.
+- **[v0.6 changed]** **The player's own thresholds are drawn,** dashed for
+  a critical alert, dotted for a warning, and labelled with the value, so the history shows the line the player drew and when the
   series crossed it. Nothing else marks a level: no "healthy" band.
 - **The keyboard cursor and the text summary** make the chart readable
   without sight and without a pointer; the summary also helps a teacher
@@ -201,10 +214,10 @@ tabs use the same chart for the business figures. Its choices:
 
 ## Disk and Data
 
-**[v0.5 new]** A database's data now grows with every write, and a full
+**[v0.6 changed]** A database's data now grows with every write, and a full
 disk fails the writes while the box looks up and the CPU calm: a
-failure the player can only see coming on the DISK gauge, if they look
-or set a rule. So the gauge stays as neutral as CPU and memory, and the
+failure the player can only see coming on the disk usage graph, if they look
+or set a rule. So it stays as neutral as CPU and memory, and the
 panel adds no warning at 95%: deciding when a disk is too full is the
 player's, said in an alert rule, as for every other number. The
 capacity sits beside the share ("of 50 GB") so a resize can be weighed.
@@ -224,26 +237,28 @@ Backups will apply to every box kind, so every box's panel keeps a
 place for a backup policy's summary and its two actions, after the
 actions, where things the player does live.
 
-Cloud object storage has no gauge at all: nothing in the basic sensors
-measures it and it has no capacity to fill. It says "not monitored", as
-anything the player cannot see does; its cost is what the player can
-watch, on the bill.
+**[v0.6 changed]** Cloud object storage has no graph at all: nothing in the basic sensors
+measures it, nothing sold does, and it has no capacity to fill. It is not
+marked "not monitored", which would say something is missing: what
+matters of it is whether the backups are there, and that is free to see.
 
 ## Backups
 
-**[v0.5 new]** Backups are read where the thing they protect lives: a
+**[v0.6 changed]** Backups are read where the thing they protect lives: a
 policy shows in the backups part of the box holding what it copies
 (the data's box, the image's box, a copied policy's first destination).
 The learner (U1, the Learner) meets backups the way an incident brings
 them: a database's data is lost, they select the database, and
 everything that can bring it back is on the panel they are already
-looking at. A sixth rail tab was weighed and set aside: five tabs
+looking at. A rail tab of its own was weighed and set aside: the tabs
 already share the rail's width, and a list of every policy apart from
 its box would separate the protection from the thing protected, which
-is the confusion the lesson is about. So there is no overview of every
-policy and every copy in v0.5, and the 3-2-1 rule is not readable at a
-glance across the whole architecture; that overview is v0.6's (the
-owner's call). A destination box says what it holds for
+is the confusion the lesson is about.
+
+**[v0.6 changed]** The view across
+every policy and copy is the
+[backup overview](../backup-overview/intent.md), read only, each data
+leading back here. A destination box says what it holds for
 others ("Copies held here"), with a way back to the source, so the
 player can still walk the chain box by box.
 
@@ -289,7 +304,7 @@ it is the one way back.
 
 ## Restoring and Encrypted
 
-**[v0.5 new]** A restore is the player's own action, so it shows where
+A restore is the player's own action, so it shows where
 v0.4's rebuilds and reinstalls do: the progress line at the top of the
 panel, with its phase in words ("the courier is bringing the disk
 back", "copying", "replaying the log"), the server's progress and its
@@ -307,9 +322,9 @@ them.
 
 ## What Was Left Out
 
-- **[v0.5 changed]** **The box's state** (up, down, restarting after running out of
+- **[v0.6 changed]** **The box's state** (up, down, restarting after running out of
   memory) is not shown, as in the API: only the player's own action in
-  progress is. A crashed box shows "no data". From v0.5 two states
+  progress is. A crashed box shows "stopped". From v0.5 two states
   are shown because the player must act on them: restoring (the
   player's own restore) and encrypted (the header's chip).
 - **No difference, no percentage, no projected bill** in the resize

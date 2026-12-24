@@ -29,16 +29,13 @@ O92 and O93 (by D603, D602) in
 Closed in v0.5.1 and v0.5.2, archived with v0.5.1 (D660): O87 (by D655)
 and O88 (by D576), in
 [open-questions-O87-O88.md](archive/v0.5.1/open-questions-O87-O88.md).
+Closed for v0.6: O6 (by D668), O45 (by D673), O96 (by D690), O97 (by
+D672), O101 (by D685), O102 (by D694), O104 (by D695), O105 (by D693) and, by calls the owner accepted (D686), O52, O64, O98, O99, O100 (by D677, D676, D678,
+D679, D680).
 Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
-- **O6 (2026-12-07, reworded 2026-12-08) — do basic alerts stay free in
-  v0.6?** v0.1 gives every player alert rules on the free basic metrics
-  and the business figures (D43). When v0.6 sells monitoring (sensors,
-  alert policies, silences), do the basic alert rules stay free, become
-  limited (a number of rules), or move into what is bought? For v0.6's
-  spec.
 - **O7 (2026-12-07) — keeping scenarios from students who have the
   files.** v0.1 has one branch and no sealing (D31). When scenarios are
   handed to students as files, do they need a game-only distribution (as
@@ -59,14 +56,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
-- **O45 (2026-12-10) — observables for parts installed in play.** In
-  v0.4 the observable list is fixed at the start, so a part the player
-  installs (a second line, a UPS, a PSU) has no `<part>.status` to
-  alert on (D369). Should the list grow in play (the stream's hello
-  and the alert rule form following it), or stay fixed? With v0.8's
-  architecture editing (modules placed in play) at the latest; v0.9's
-  scaling out (instances added in play) raises the same question for
-  boxes. Owner.
 - **O51 (2026-12-11) — taking out or cancelling a support contract in
   play.** v0.4 places a support contract from the scenario only (D390);
   office-server's brief wanted the trade-off "spares up front or a
@@ -77,11 +66,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   25.00"), though nothing buys it; the UI's shop shows only the five
   kinds sold (D390), so no player screen shows it. Settle the mark with
   this question. Raised by chunk 24 (D413). Owner, a later version.
-- **O52 (2026-12-11) — adding the hardware sensor to a site in play.**
-  `hardware_health` is granted from the start or never; office-server's
-  brief wanted the player to install it. An action or an offer effect,
-  and its price? Likely with v0.6's monitoring, which sells sensors.
-  Raised by chunk 24 (D413). Owner.
 - **O53 (2026-12-11) — a scripted failure of the part installed at the
   start only.** A `part_failure` event targets a slot, so it also
   strikes a part the player swapped in before it fires, punishing the
@@ -119,18 +103,26 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   renewal, does an ended contract count as lost in the result) and
   with the account manager's outlook (a warning before termination,
   as 30 days before a renewal). For the v0.13 master spec. Owner.
-- **O64 (2026-12-14) — for v0.6: which sensor reveals what of a
-  lane.** Without monitoring a lane shows existence only (D420). v0.6
-  must decide which sensor grants a lane's rate and latency, a
-  journey's request metrics (rate, errors, duration), whether any
-  sensor reveals `requires` or it stays the briefing's (the owner
-  accepted spec-writer's leaning: likely the briefing's), whether
-  weight is ever shown (leaning: never by a sensor), a workload's
-  schedule and load, a third party's lost events, `<box>.io` (the
-  disk's busy share, D429), and where each sensor runs
-  ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
-  For the v0.6 master spec; carried as a named gap in the v0.5 master
-  spec (§31). Owner.
+- **O95 (2026-12-23) — automated remediation: which actions, and in which
+  version?** Alerts that act by themselves (restart a server, flush a
+  cache or logs) are out of v0.6 (D664). Which actions, what each costs
+  or risks, and when? Nothing waits for it. Owner, a later version.
+
+- **O103 (2026-12-23) — who checks v0.6's new screens with a screen
+  reader?** The keyboard, Firefox and what each control announces can be
+  checked by the team; how it sounds needs a person listening. v0.2's
+  same check (its H2) is still open. Recommended: the owner, or someone
+  they ask, listens for about 15 minutes at the build's second stop; if
+  nobody does, the release notes say it was not checked. v0.6's plan, H2.
+  Asked with the plan on 2026-12-24, not answered; it blocks nothing before
+  that stop. Owner.
+
+- **O107 (2026-12-24) — a warning fires and a data loss is told on the same
+  tick: which reason does a `wait` give?** Both end it (MS v0.6 §9.1, §11).
+  D697 ranks a critical alert first and says nothing of a warning, which
+  never gives the speed's reason. Recommended: the data loss, as the graver
+  news; so critical alert, data loss, warning, offer. The wait's answer
+  lists the alert either way. Blocks chunk 20 of v0.6's plan (G16). Owner.
 
 - **O94 (2026-12-22) — which failures halt a rebuild when the array
   survives?** The owner ruled that a rebuild halts when the disk it
@@ -141,6 +133,29 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   running (D652). Recommended: keep both. In
   [sites-and-hardware.md](sites-and-hardware.md) §5. Owner.
 
+
+## v0.6's questions, closed, kept here for their IDs until its archive
+
+- **O6** (basic alerts free?): by D668. **O45** (the list of figures
+  growing in play): by D673.
+- **O96 (2026-12-23) — does changing the default pinned graphs overwrite a
+  box's own choice?** Closed by D690: no.
+- **O97 (2026-12-23) — what bought monitoring watches.** Closed by D672.
+- **O52** (the hardware sensor for sale): by D677. **O64** (which source
+  shows what): by D676. Both calls accepted by the owner (D686), as are the next three:
+- **O98 (2026-12-23) — the details of alert levels.** Closed by D678.
+- **O99 (2026-12-23) — logged errors and warnings.** Closed by D679.
+- **O100 (2026-12-23) — the 3-2-1 rule's terms.** Closed by D680.
+- **O101 (2026-12-23) — the history file's limit.** Closed by D685: 128 MiB.
+- **O102 (2026-12-23) — the names other programs will read in v0.6.** Closed
+  by D694: as recommended. The list of figures' short names, units and
+  groups is still to be shown (v0.6's plan, G5).
+- **O104 (2026-12-23) — is it enough to see about two whole graphs at
+  1440 × 900?** Closed by D695: kept, judged at stop 2.
+- **O105 (2026-12-23) — three corrections to v0.6's size plan.** Closed by
+  D693: yes to all three.
+- **O106 (2026-12-24) — an offer opens and a data loss is told on the same
+  tick: which reason is given?** Closed by D697: the data loss.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

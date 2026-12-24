@@ -1,6 +1,8 @@
 # Lanes: intent
 
-> **New in v0.5.**
+> **Changes since v0.5**
+> - *Changed:* the reading slot stays empty after v0.6 too ([Existence, Not Volume](#existence-not-volume))
+> - *Removed:* nothing
 
 ## Whom It Serves
 
@@ -18,16 +20,17 @@ the map explained by its own routes (U3.G1).
 
 ## Existence, Not Volume
 
-Without monitoring the player knows a lane exists, where it comes from,
+**[v0.6 changed]** Without monitoring the player knows a lane exists, where it comes from,
 what it is called and the boxes it crosses in call order, and nothing
 else: no rate, latency, error, weight or which journey requires which.
 So nothing in the view can look like a measurement. Strands have one
 width. Dots move at the map's fixed tempo whatever the traffic. Every
 row's reading slot says "⊘ not monitored", the same words as an
 unmonitored line, so the learner meets the gap where a number would be.
-That slot is kept empty on purpose: it is where v0.6's sensors will put
-what they reveal, and where an author's omniscient view would put the
-figures, so neither will need a new place on screen.
+v0.6's monitoring gives figures of a journey and of a box, never of a
+lane, so the slot still says so, and the journey's row leads to its
+graphs instead. The slot is where an author's omniscient view would put
+the figures, so it will not need a new place on screen.
 
 ## Colour Is Identity, Rationed
 

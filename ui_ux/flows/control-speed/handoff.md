@@ -1,5 +1,13 @@
 # Control the speed: handoff
 
+> **Changes since v0.5**
+> - *Changed:* only a critical alert holds or drops the speed ([Held](#held); [Drop to x1](#drop-to-x1): When)
+> - *Changed:* the held explanation leads to the window and acknowledges all ([Held](#held): Text; See alerts; Acknowledge all here)
+> - *New:* a reported data loss drops the speed once ([Drop to x1](#drop-to-x1): A data loss; [Reason Lines](#reason-lines); [Control the speed: handoff](#control-the-speed-handoff))
+> - *Changed:* run until says so ([Run Until](#run-until): Popover text)
+> - *Changed:* words that follow from the above ([Flow](#flow); [Routing Rules](#routing-rules): See alerts from held; [Held](#held): Held options; Layout; [Drop to x1](#drop-to-x1): With an alert)
+> - *Removed:* ["See rules"](../../versions/v0.5/flows/control-speed/handoff.md#held)
+
 Setting the speed on the ladder, running until a bound, and what the
 player sees when the speed is held, dropped to x1, or brought back by a
 bound. All of it happens on `screens/game`, in the top bar's speed
@@ -17,10 +25,14 @@ The `speed` message's reason gains `offer`: an offer
 opened and the speed, above x1, dropped to x1 once
 ([flows/offers](../offers/handoff.md#arrival), Arrival).
 
+**[v0.6 new]** It gains `data_loss` too: a data loss was reported and the
+speed dropped the same way ([Drop to x1](#drop-to-x1): A data loss).
+
 ## Flow
 
 ```mermaid
 flowchart TD
+  %% v0.6 changed: critical alerts only, the way to the alerts, a data loss
   A[screens/game: speed control] -->|ladder option| B{held?}
   B -->|no| C[PUT speed n] --> D{answer}
   D -->|accepted| E[option pressed; readout target xn]
@@ -32,10 +44,10 @@ flowchart TD
   U -->|no| P[run-until popover] -->|Run| V[PUT speed max + until] --> D
   P -->|Cancel / Escape| A
   H -->|last holding alert acknowledged, deleted or resolved| Q[popover closes; options free; speed stays x1]
-  H -->|See rules| T[screens/game: Alerts tab]
-  E -->|alert fires| X[drop to x1: reason line, alert strip row]
+  H -->|See alerts| T[screens/observability: Alerts section]
+  E -->|critical alert fires| X[drop to x1: reason line, alert strip row]
   E -->|bound reached| Y[back at x1: reason line]
-  E -->|offer arrives| O[drop to x1: offer reason line; options free]
+  E -->|offer arrives, or a data loss is told| O[drop to x1: its reason line; options free]
   O --> A
   X --> H2[held state] --> A
   Y --> A
@@ -74,9 +86,9 @@ flowchart TD
 - **Popover heading.** `h3.popover-title` "Run until", its words a
   `.term` (the glossary's "run until"). It labels the popover and the
   bound choice.
-- **Popover text.** A `p`, first line: "As fast as
-  this computer allows, until an alert fires, an offer arrives or the
-  bound is reached. Then back to x1."
+- **[v0.6 changed]** **Popover text.** A `p`, first line: "As fast as
+  this computer allows, until a critical alert fires, an offer arrives, a
+  data loss is reported or the bound is reached. Then back to x1."
 - **Bound choice.** A `fieldset.stack` with no legend,
   `aria-labelledby` the popover heading, of two radios, each a
   `label.choice` holding its native radio and its words:
@@ -115,19 +127,20 @@ flowchart TD
 
 ## Held
 
-While a firing, unacknowledged alert holds the speed at x1. The UI
+**[v0.6 changed]** While a critical alert, firing and unacknowledged,
+holds the speed at x1; a warning never does. The UI
 takes the holding alerts from the rule ids the state and the `speed`
 messages list, and drops one at once when an `alert` message ends its
 hold; it does not decide them.
 
-- **Held options.** "x10", "x100", "x1000", "x10,000" and "Run until"
+- **[v0.6 changed]** **Held options.** "x10", "x100", "x1000", "x10,000" and "Run until"
   get `data-held="true"` and `aria-disabled="true"`, and stay
   focusable; they are hatched with an amber edge, and carry no glyph
   of their own. The words are always on screen: every holding alert is
   firing and unacknowledged, so its alert strip row reads "‖ Holds
   speed at x1"; the reason line beside the control says "‖ Held" too
   where it is shown (not in Projection mode below wide).
-  Their accessible description is "Held at x1 by a firing alert." "x1"
+  Their accessible description is "Held at x1 by a critical alert." "x1"
   stays pressed and is never held.
 - **Held while reconnecting.** While reconnecting, a held option keeps
   its held marks (the hold is still the server's last word), its
@@ -136,18 +149,22 @@ hold; it does not decide them.
 - **Held explanation.** Activating a held option opens a `.popover`
   (`role="dialog"`, labelled by its heading) anchored to the control,
   instead of sending:
-  - **Layout.** One `.stack`: heading, text, the rows, then See rules.
+  - **[v0.6 changed]** **Layout.** One `.stack`: heading, text, the rows, then Acknowledge
+    all and See alerts in a `.cluster`.
   - **Heading.** `h3.popover-title` "Speed held at x1"; the word "held"
     is a `.term`.
-  - **Text.** A `p`: "A firing alert holds the speed at x1 until you
+  - **[v0.6 changed]** **Text.** A `p`: "A critical alert holds the speed at x1 until you
     acknowledge it, delete its rule, or it resolves. Acknowledging does
     not change the speed: choose one afterwards."
   - **Holding alerts.** One `div.popover-row` per holding alert: "▲" + the rule id
     (`.data`, bold), the condition in words (as in the alert strip),
     "fired 14:12:00 UTC", and "Acknowledge" (`.btn .btn-alert
     .btn-sm`), which behaves as the alert strip's Acknowledge.
-  - **See rules.** `.btn .btn-quiet .btn-sm` "See rules": closes the
-    popover and shows the Alerts tab.
+  - **[v0.6 new]** **Acknowledge all here.** With two rows or more,
+    `.btn .btn-alert .btn-sm` "Acknowledge all 3": the rows above name
+    them, so it acts at once, on the alerts listed.
+  - **[v0.6 changed]** **See alerts.** `.btn .btn-quiet .btn-sm` "See alerts": closes the
+    popover and opens the observability window's Alerts section.
   - **Released.** The popover drops each alert's row as it stops
     holding: acknowledged (here or in the strip), its rule deleted, or
     resolved by itself. When no alert holds the speed any more, the
@@ -162,7 +179,7 @@ hold; it does not decide them.
 
 ## Drop to x1
 
-- **When.** An alert fires while the speed is above x1, including
+- **[v0.6 changed]** **When.** A critical alert fires while the speed is above x1, including
   during run until. The server drops the speed at the firing tick; the
   `speed` message carries the reason.
 - **What shows.** At once, without motion on the control: "x1"
@@ -195,11 +212,18 @@ hold; it does not decide them.
     interruption sees why the game is at x1.
   - **At x1.** An offer that opens at x1 changes no speed and writes no
     line.
-  - **With an alert.** When an alert fires on the tick an offer opens,
+  - **[v0.6 changed]** **With an alert.** When a critical alert fires on the tick an offer opens,
     the server's reason is `alert`, never `offer`: the offer's drop is
     subsumed, and the line is the alert's (the Held line or its drop
     line). The hold is what the player must act on, and the offer has
     its notice and badge.
+
+- **[v0.6 new]** **A data loss.** A data loss the team is told of drops a
+  speed above x1 to x1 once, as an offer does; the `speed` message's
+  reason is `data_loss`. The reason line reads "Dropped to x1: a data
+  loss was reported.", no ‖ glyph, no held option, the same "How long",
+  "At x1" and "With an alert" rules. Its critical notice says what was
+  lost.
 
 ## Bound Reached
 
@@ -254,6 +278,7 @@ x1: What shows).
 | `alert_released`, by the alert resolving | "x1 since alert app-nodata fired at 03:00:00 UTC. It resolved at 03:25:00 UTC." |
 | `until_reached` | "Run until reached the end of the month. Back at x1." |
 | `offer`, the speed was above x1 | "Dropped to x1: an offer arrived." |
+| **[v0.6 new]** `data_loss`, the speed was above x1 | "Dropped to x1: a data loss was reported." |
 | `leave`, `lease_expired`, `shutdown` | (no line: the screen leaves, or shows Game left or Waiting for its player) |
 | `ended` | (no line: the game has ended, `flows/game-end`) |
 
@@ -272,8 +297,9 @@ x1: What shows).
   "Read the offer" shows the Offers tab
   ([flows/offers](../offers/handoff.md#routing-rules), Routing Rules:
   Read the offer).
-- **See rules.** Closes the held explanation; shows the Alerts tab of
-  `screens/game` (`screens/alert-rules`).
+- **[v0.6 changed]** **See alerts from held.** Closes the held
+  explanation; opens the observability window's Alerts section
+  ([screens/alert-rules](../../screens/alert-rules/handoff.md#opening-the-section)).
 - **Refusal not_joined.** The game has no player now: the screen
   re-reads the state and shows Game left (`flows/connection`, Game
   Left).

@@ -1,9 +1,7 @@
 # Repair hardware: handoff
 
 > **Changes since v0.5**
-> - *Changed:* a disk failure can halt a rebuild before its end ([Rebuilding](#rebuilding): Runs to its end; Failed)
-> - *New:* a rebuild halted by its replacement disk's failure, the array not lost ([Rebuilding](#rebuilding): Replacement failed)
-> - *Changed:* the way back after a failed rebuild, by cause ([Routing Rules](#routing-rules): Rebuild failed)
+> - *Changed:* a stopped gauge's word ([Flow](#flow); [Seeing the Cause](#seeing-the-cause): No data)
 > - *Removed:* nothing
 
 From a cause seen to a box serving again: select the site or the box,
@@ -53,7 +51,8 @@ delay, cost, total, status or end: it shows the server's.
 
 ```mermaid
 flowchart TD
-  cause["a cause seen: a firing alert on a hardware observable,<br/>a box with 'no data', a notice, a known failure on the map"]
+  %% v0.6 changed: a stopped box's word
+  cause["a cause seen: a firing alert on a hardware observable,<br/>a box reading 'stopped', a notice, a known failure on the map"]
   sel["select the site (frame head, location chip, 'Open site')<br/>or the box (map box, 'Open box')"]
   read["site: part rows ● WORKING / ◆ FAILED / ? NOT KNOWN<br/>box-details: Hardware part"]
   go["site: Go on site (one press)"]
@@ -78,7 +77,7 @@ flowchart TD
   rbing["Rebuilding · ends … (the box's action)"]
   rok["rebuild_finished: array ● OK"]
   rlost["rebuild_failed (unreadable sector / another disk failed):<br/>array ◆ LOST, box down"]
-  %% v0.5.2 new: rrepl and its edges
+  %% rrepl and its edges
   rrepl["rebuild_failed (the replacement disk failed):<br/>array △ DEGRADED, box still up"]
   reinst["every failed member swapped; Rebuild array<br/>starts the reinstall: Reinstalling · ends …"]
   rdone["reinstall_finished: Booting · up at …, then up"]
@@ -125,7 +124,7 @@ flowchart TD
   fires like any rule: the alert strip, the drop to x1 the player's
   rule asks for, Acknowledge. The rule's row names its part, box or
   site; the player selects it on the map.
-- **No data.** A site box with "no data" gauges is down or unreachable,
+- **[v0.6 changed]** **No data.** A site box whose gauges read "stopped" is down or unreachable,
   and nothing on screen says which: no glyph, tint or word differs. The
   player reads the box's Hardware part and its site, or goes there.
 - **A notice.** Each v0.4 notice names its site or box and carries
@@ -276,13 +275,13 @@ flowchart TD
   ([screens/game](../../screens/game/handoff.md#formats), Formats:
   Wait). The array's chip reads "○ REBUILDING" when the state is known,
   "? NOT KNOWN" otherwise.
-- **[v0.5.2 changed]** **Runs to its end.** A rebuild cannot be stopped, and counts as in
+- **Runs to its end.** A rebuild cannot be stopped, and counts as in
   progress until its scheduled end unless a disk failure halts it at
   once: one that loses its array, or that of the replacement disk it
   copies onto.
 - **Finished.** The `rebuild_finished` notice (`○ INFO`); the array
   reads "● OK" on the re-read.
-- **[v0.5.2 changed]** **Failed.** The `rebuild_failed` notice (`◆ CRITICAL`) is worded by
+- **Failed.** The `rebuild_failed` notice (`◆ CRITICAL`) is worded by
   its `cause`: `unreadable_sector` (a disk could not read a sector
   back), `member_failed` (another disk of the array failed during the
   rebuild) or `replacement_failed` (the disk the rebuild copies onto
@@ -291,7 +290,7 @@ flowchart TD
   `unreadable_sector` and at the failure for the other two. The
   rebuild's line goes. For the first two the array reads "◆ LOST" and
   the box is down.
-- **[v0.5.2 new]** **Replacement failed.** For `replacement_failed` the array is not
+- **Replacement failed.** For `replacement_failed` the array is not
   lost: it reads "△ DEGRADED" where known, the box serves on, and
   "Rebuild array" is listed again. The player swaps the failed
   replacement (through Swapping), then presses "Rebuild array".
@@ -425,7 +424,7 @@ controls alone.
   array".
 - **Rebuild pressed.** Send `rebuild_array`; on acceptance, re-read;
   focus to the array's state.
-- **[v0.5.2 changed]** **Rebuild failed.** On `rebuild_failed`, re-read. For
+- **Rebuild failed.** On `rebuild_failed`, re-read. For
   `replacement_failed` the array is still degraded: the way back is a
   swap of the failed replacement, then "Rebuild array". Otherwise the
   array is lost: a swap of every failed member, then "Rebuild array".

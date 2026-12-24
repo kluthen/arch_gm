@@ -1,23 +1,17 @@
 # Strategy: arch_gm's interface
 
-> **Changes since v0.4**
-> - *New:* the map's logical view of the software beside its physical view, at v0.8 ([Growth Ahead](#growth-ahead): The map's logical view)
-> - *Changed:* the later versions' numbers follow the roadmap's, which inserted the service's software architecture at v0.8; architecture editing stays at v0.8, more boxes move to v0.9, regions to v0.12 ([Growth Ahead](#growth-ahead): v0.8, the service's software architecture; v0.9, scaling out; v0.12, regions)
-> - *New:* what v0.5's more boxes must make visible ([Problem Alignment](#problem-alignment): v0.5, more boxes)
-> - *New:* a map of dozens of boxes on a laptop ([Context of Use](#context-of-use): A large map on a small screen)
-> - *New:* columns as call depth; traffic sources as lanes ([Mental Models](#mental-models): Left to right is call depth; Lanes are whose traffic)
-> - *New:* the v0.5 trade-offs ([Trade-off Analysis](#trade-off-analysis): A compact form, not a zoom; Lanes as a second view; Three hues for customers; The lanes panel in the map; Third parties are not buttons)
-> - *Changed:* not monitored covers lanes and cloud object storage ([Edge-case Mapping](#edge-case-mapping): Not monitored)
-> - *New:* the Read the lanes flow and the Lanes screen; the Box tab's disk and data, the Costs tab's object storage ([Flow Index](#flow-index))
-> - *Changed:* v0.6 fills the lanes' reading slots; v0.9 no longer carries the large map; the durability part's place ([Growth Ahead](#growth-ahead): v0.6, bought monitoring; v0.9, scaling out; v0.5's durability part)
-> - *New:* what v0.5's durability must make visible ([Problem Alignment](#problem-alignment): v0.5, durability)
-> - *New:* a restore at speed ([Context of Use](#context-of-use): A restore at speed)
-> - *New:* a backup is worth its restore; reported is not proved ([Mental Models](#mental-models): A backup is worth its restore; Reported is not proved)
-> - *New:* the durability trade-offs ([Trade-off Analysis](#trade-off-analysis): Backups in the box's tab; The policy editor as a wide dialog; The estimate is the server's; Destination, not target)
-> - *New:* a restoring box, an encrypted box, a copy not yet tested ([Edge-case Mapping](#edge-case-mapping): Restoring; Encrypted; Untested)
-> - *New:* the Protect and restore flow, the Backup policy and Restore screens ([Flow Index](#flow-index))
-> - *Changed:* v0.6 alerting on backups; the durability part designed ([Growth Ahead](#growth-ahead): v0.6, bought monitoring; v0.5's durability part)
-> - *Removed:* nothing
+> **Changes since v0.5**
+> - *New:* what v0.6 makes visible ([Problem Alignment](#problem-alignment): v0.6, observability)
+> - *New:* warnings that pass at speed ([Context of Use](#context-of-use): A warning at speed)
+> - *Changed:* a data loss the team is told of drops the speed; alerts and notices share the words of severity ([Context of Use](#context-of-use): Attention elsewhere at x1; Repairs at speed; [Mental Models](#mental-models))
+> - *New:* three mental models ([Mental Models](#mental-models): What I watch is my choice; A warning is not a page; Stopped is not resolved)
+> - *New:* the trade-offs behind the window, the pins and the levels ([Trade-off Analysis](#trade-off-analysis): Observability in the map's place; Alerts beside the graphs; Pins drive the map; One line for warnings; Every backup in the window)
+> - *Changed:* four rail tabs, and the dots stay decorative ([Trade-off Analysis](#trade-off-analysis): The tabs; Decorative dots in a neutral colour; Backups in the box's tab)
+> - *Changed:* the states of a figure ([Edge-case Mapping](#edge-case-mapping): No data; No reading yet; No requests; Zero; Not monitored; Held; Limit reached)
+> - *New:* two flows and three screens; *Changed:* the Alerts flow, Box details and Alert rules ([Flow Index](#flow-index))
+> - *Changed:* v0.6 itself, now designed ([Growth Ahead](#growth-ahead))
+> - *Changed:* words that follow from the above ([Strategy: arch_gm's interface](#strategy-arch_gms-interface); [Problem Alignment](#problem-alignment): Unreachable looks like dead; [Context of Use](#context-of-use): A large map on a small screen; [Trade-off Analysis](#trade-off-analysis): Resize asks for confirmation, restart does not; Overlays never cover the alert strip; The first tab follows the selection; [Growth Ahead](#growth-ahead): v0.5's durability part)
+> - *Removed:* the [plan for v0.6](versions/v0.5/strategy.md#growth-ahead) that dots, silences and alert policies come with it
 
 The reasoning behind the browser UI that v0.2 adds to the game. The
 design system is in [ui_common.css](ui_common.css) and
@@ -41,6 +35,11 @@ section 16 for the UI): the office and shared premises, the asset
 inventory, the player's location, repairs and who does them, the shop,
 arrays and their rebuilds, power cuts. Every date, delay, cost and
 status is still the server's.
+
+**[v0.6 new]** v0.6 adds observability and alerting
+([specs/versions/v0.6/](../specs/versions/v0.6/README.md)): more figures,
+monitoring the player installs, alerts with a level, an overview of the
+backups.
 
 ## Problem Alignment
 
@@ -111,7 +110,7 @@ What the interface must make visible, because it is the lesson:
     map, with the site's switches, internet lines and UPS beside them,
     so a dead switch reads as the failure domain it is: every box in
     that frame.
-  - **Unreachable looks like dead.** From afar both show "no data",
+  - **[v0.6 changed]** **Unreachable looks like dead.** From afar both show "stopped",
     and nothing on screen tells them apart; going there, or a hardware
     sensor, does. The design never hints at which.
   - **Not known is not working.** A part's status the player cannot
@@ -121,7 +120,7 @@ What the interface must make visible, because it is the lesson:
   - **Age is on demand.** Each part's install date and expected
     retirement are one "More info" away, not on display (owner's
     ruling).
-- **[v0.5 new]** **v0.5, more boxes.** For U1.G1 above all, U1.G2, and
+- **v0.5, more boxes.** For U1.G1 above all, U1.G2, and
   U3.G1 (the spec's topology and call trees, its section 17 for the
   UI):
   - **The shape is the lesson.** The map lays out any tree of boxes so
@@ -138,7 +137,7 @@ What the interface must make visible, because it is the lesson:
   - **A disk fills.** A database's data grows; its DISK gauge is the
     only warning, neutral like every gauge, and a resize too small for
     the data is refused in words.
-- **[v0.5 new]** **v0.5, durability.** For U1.G2 above all, U1.G1,
+- **v0.5, durability.** For U1.G2 above all, U1.G1,
   U1.G3 in part, and U3.G1 (master spec v0.5 §3, §25; the spec's data
   durability, its section 16 for the UI):
   - **Every policy shows its price before it is saved.** Space at each
@@ -159,6 +158,18 @@ What the interface must make visible, because it is the lesson:
     information against unfairness) is settled by the spec: a broken
     backup is the game master's scripted event, and the estimate shows
     every cost the player can know.
+- **[v0.6 new]** **v0.6, observability.** For U1.G1 and U1.G2 above all,
+  and U3.G1:
+  - **Figures are read together.** Response times, errors, requests and
+    the box's own load over the same minutes: the cause shows in what
+    moved first.
+  - **What to watch is a decision.** Three graphs per box stay at hand,
+    chosen by the player; what nothing monitors is named, never hidden
+    and never pushed.
+  - **Not every alert is an emergency.** A warning informs, a critical
+    alert stops the clock's rush; choosing which is part of the lesson.
+  - **Monitoring can go dark too.** A figure that stops says so, and
+    nothing says why.
 
 ## Context of Use
 
@@ -180,10 +191,11 @@ Each persona's context of use, and what it forces on the design:
   firing. A
   returning student starts on the games list with their game's status
   and game time.
-- **Attention elsewhere at x1, on the screen at speed (U1).** Consequence:
-  the alert drop to x1 is the one moment the game claims attention, and
-  the design spends its loudest treatment there and nowhere else. A
-  notice never claims attention.
+- **[v0.6 changed]** **Attention elsewhere at x1.** U1 comes back to the screen at speed. Consequence:
+  a critical alert's drop to x1 is the one moment the design claims
+  attention, and it spends its loudest treatment there and nowhere else.
+  An offer and a reported data loss drop the speed once and say so in a
+  line; a notice never pulses.
 - **A projector in a lit room, read from the back (U2).** Projectors in
   daylight raise the black level: fine grey steps vanish, thin light
   text blooms, colour desaturates. Consequence: a **Projection display
@@ -201,28 +213,33 @@ Each persona's context of use, and what it forces on the design:
   the Offers tab keeps a badge while an offer is open; the deadline is
   shown as an instant and as the time left, both following the clock.
   A student returning to a game with an offer open lands on it.
-- **Repairs at speed.** At x1,000, a 40-minute trip
+- **[v0.6 changed]** **Repairs at speed.** At x1,000, a 40-minute trip
   passes in under three seconds and a rebuild in half a minute; at x1
   a next-business-day repair ticket takes a real day. Consequence:
   every wait shows its end as a game-time instant beside the time
   left (a trip, an order, a rebuild, a repair ticket), the location
   chip on the map says where the player is at every moment, and the
   speed stays the player's: no hardware event changes it except
-  through the player's own alert rules.
-- **[v0.5 new]** **A large map on a small screen.** For U1, a v0.5 map
+  through the player's own alert rules. What it destroys may: a data
+  loss the team is told of drops it once.
+- **[v0.6 changed]** **A large map on a small screen.** For U1, a v0.5 map
   may hold up to 64 boxes on a 1366×768 laptop beside a 400 px rail.
   Consequence: the map lays out by call depth and fits; when the full
   boxes would fall under the smallest readable scale it draws them in
-  a compact form that keeps every alert and "no data" mark, and
+  a compact form that keeps every alert and "stopped" mark, and
   scrolls; focus and every "Open box" bring a box into view. Nothing
   essential needs a zoom.
-- **[v0.5 new]** **A restore at speed.** For U1, a restore takes hours
+- **A restore at speed.** For U1, a restore takes hours
   of game time and its pace moves with the load: at x1,000 it ends in
   under a minute, at x1 it outlasts a class. Consequence: a restore
   never holds a dialog open or claims the speed; it is a row on its box
   with an expected end marked "≈", and every step (started, paused,
   resumed, finished with its achieved RPO and RTO, failed) arrives as
   a notice the player can read after looking away.
+- **[v0.6 new]** **A warning at speed.** For U1, at x1,000 a warning can
+  fire and resolve in under a second, and it does not slow the game.
+  Consequence: the warnings line keeps saying that one passed until the
+  player has seen it, and the alert log keeps when.
 - **Alone, no teacher, leaves when lost (U3).** Consequence: every game
   term the UI shows is a term the player can open for its definition, in
   one hover, focus or tap, and a glossary lists them all.
@@ -243,12 +260,12 @@ Each persona's context of use, and what it forces on the design:
   journey: customers on the left, then the boxes in the order a request
   reaches them. A student who knows "browser, server, database" finds
   that order on screen.
-  - **[v0.5 new]** **Left to right is call depth.** With call trees,
+  - **Left to right is call depth.** With call trees,
     a column is how many calls deep a box stands: the gateway, then
     the services, then their databases, as an architecture diagram
     draws tiers. A call back to an earlier column is an arc marked
     "↺": it looks like what it is, going backwards.
-- **[v0.5 new]** **Lanes are whose traffic.** A learner who has seen a
+- **Lanes are whose traffic.** A learner who has seen a
   metro map reads coloured routes sharing a track; a lane is one
   traffic source's route through the boxes, and a box many lanes cross
   is a box many things need.
@@ -257,11 +274,14 @@ Each persona's context of use, and what it forces on the design:
   customers and money is in the rail. Selecting a box joins the two: the
   box's own details, history, actions and price open in the rail, and
   its row is marked in the cost panel.
-- **An alert is mine; a notice is the game's.** The player wrote the
+- **[v0.6 changed]** **An alert is mine; a notice is the game's.** The player wrote the
   alert rule, so a firing alert looks like a pager going off: a solid
   amber strip across the top with one button, Acknowledge. A notice is
   the game reporting: a row in the notices feed, with an outlined
-  severity chip. They never share a shape, a place or a word.
+  severity chip. They never share a shape or a place. The trade says
+  "warning" and "critical" for both, so the words are shared: an alert's
+  tag has a thick amber left edge, as the strip's rows have, and a
+  warning says "warning alert" wherever it stands alone.
 - **No pause, and leaving is the stop.** The player cannot pause, by the
   owner's rule. The interface never pretends otherwise: there is no
   pause button and no speed below x1, and "Leave game" says that it
@@ -283,17 +303,28 @@ Each persona's context of use, and what it forces on the design:
   looked at a server does not know its disks are fine. Three words,
   three glyphs: working, failed, not known; the third never borrows
   the first's colour.
-- **[v0.5 new]** **A backup is worth its restore.** At work a backup is
+- **A backup is worth its restore.** At work a backup is
   judged by the restore it gives, and the trade's habit is the drill:
   restore it somewhere harmless and time it. So the restore and the
   restore test are first-class actions beside the backup, one click
   from each copy, and a copy's worth is shown as what a test has said
   of it: proved, failed test, or untested.
-- **[v0.5 new]** **Reported is not proved.** A backup tool's log says
+- **Reported is not proved.** A backup tool's log says
   "succeeded" when it ran, not when its copy restores; GitLab's 2017
   outage is the trade's lesson. Each run's result is shown as
   "Reported", the tool's word, and never turned into a green tick; a
   copy is never "OK" until a test proves it.
+- **[v0.6 new]** **What I watch is my choice.** A monitoring console
+  holds far more than anyone looks at; people keep a few graphs in view
+  and open the rest when something is wrong. The window is the console,
+  the pins are the few.
+- **[v0.6 new]** **A warning is not a page.** At work a critical alert
+  wakes someone and a warning waits for them. The two differ in shape as
+  well as word: the solid amber tag, the pulse and the hold are the
+  critical's alone.
+- **[v0.6 new]** **Stopped is not resolved.** An alert whose figure
+  stopped arriving is not good news. It is shown as stopped, never green,
+  and the cause is for the player to find.
 - **A number, its range, and nothing more.** A gauge shows the last value
   and, under it, the lowest-to-highest range since the last update, so a
   spike between two updates at x10,000 is still seen. It does not judge
@@ -321,9 +352,9 @@ Each persona's context of use, and what it forces on the design:
   detail panels share the tabbed area.
   Favours U1 on a laptop; U2 projecting loses nothing, since a teacher
   shows one panel at a time anyway.
-  - **The tabs.** Box, Costs, Customers, Offers,
-    Alerts: v0.3 adds Offers, and the tabs take their words' width so
-    five fit the rail at compact.
+  - **[v0.6 changed]** **The tabs.** Box, Costs, Customers, Offers. The
+    alert rules left for the observability window, where the graphs they
+    are set on are; the tabs take their words' width.
 - **Notices in a fixed strip under the map, against a tab.** A notice of
   customers lost is the clearest "what customers felt" on screen
   (U1.G1); in a tab it would arrive unseen. The strip costs about a
@@ -334,26 +365,29 @@ Each persona's context of use, and what it forces on the design:
   Gauges are neutral; a gauge turns amber only when the player's own
   alert rule on it is firing. Favours U1.G2 (decide with incomplete
   information) over U3's wish to be told what is wrong.
-- **Decorative dots in a neutral colour.** In v0.2 no sensor grants a
+- **[v0.6 changed]** **Decorative dots in a neutral colour.** No sensor grants a
   line's rate or latency, so the dots carry nothing. Teal dots would
-  claim "healthy"; neutral dots, a "not monitored" tag on every line, and
-  dots that stop when the game is not running keep them honest. When a
-  sensor grants rates (v0.6), dots gain density, speed and colour.
-- **Resize asks for confirmation; restart does not.** A resize changes
+  claim "healthy"; neutral dots, a "not monitored" tag on every line that
+  carries calls, and
+  dots that stop when the game is not running keep them honest. v0.6
+  gives figures of a box and of a journey, never of a line,
+  so its dots stay as they are: a dot that means something on some lines
+  only would make every other dot lie.
+- **[v0.6 changed]** **Resize asks for confirmation, restart does not.** A resize changes
   the monthly price and takes the box down: the spec requires the
   current and new size and price side by side first. A restart is the
   incident response: when an alert has dropped the game to x1 and a box
-  shows no data, one click must do it. The restart's cost (the box down
+  reads "stopped", one click must do it. The restart's cost (the box down
   while it restarts) is written under its button instead.
 - **The box's share of the cost as two server figures, not a
   percentage.** "$15.00 of $80.00 a month", with a bar, shows the share
   without the UI computing a figure of its own; every figure comes from
   the server.
-- **Overlays never cover the alert strip.** The game runs while the
+- **[v0.6 changed]** **Overlays never cover the alert strip.** The game runs while the
   player reads. The briefing and the glossary open as non-modal drawers
   over the map, below the top bar and the alert strip; the one modal
   dialog on the game screen (the resize confirmation) carries the firing
-  alert inside it.
+  critical alerts inside it.
   - **Menus, popovers and tips.** A menu, a popover or a term tip
     (the View menu, run until, the held explanation, any tip) is the
     exception: the player opens it for a moment, and Escape, a choice
@@ -393,10 +427,10 @@ Each persona's context of use, and what it forces on the design:
   tab and a supplier need not belong to a site (a cloud provider's
   support desk, later). The Site tab keeps its site's repair tickets
   as rows that open the drawer.
-- **The first tab follows the selection.** The first
+- **[v0.6 changed]** **The first tab follows the selection.** The first
   rail tab shows what is selected on the map, a box or a site, and is
-  labelled "Box" or "Site" accordingly. Rejected: a sixth tab (five
-  tabs and two badges already fill the compact rail), and a site's
+  labelled "Box" or "Site" accordingly. Rejected: a tab for each (one
+  of the two would always be empty), and a site's
   parts repeated in every box's tab (a site may have no box).
 - **The inventory in the Site tab.** The asset inventory
   is read per site, grouped by where each part is installed; a site
@@ -416,19 +450,19 @@ Each persona's context of use, and what it forces on the design:
   rebuilding, lost, on battery, power off); working and not known stay
   in the rail. Favours U1.G1 (the map points at the cause) over
   completeness, which the Site tab gives.
-- **[v0.5 new]** **A compact form, not a zoom.** A large map draws its
+- **A compact form, not a zoom.** A large map draws its
   boxes compact (kind, label, bare gauge bars, every state mark) and
   scrolls, dragged or by its scrollbars. Rejected: a free zoom (a
   slider, a wheel fighting the page's scroll, a keyboard trap, and text
   too small to read when zoomed out); scenario-given positions (the
   spec keeps none, and an author would have to draw every map); a
   minimap (no room at 1280×720). Favours U1 on a laptop.
-- **[v0.5 new]** **Lanes as a second view.** The map's bar switches
+- **Lanes as a second view.** The map's bar switches
   between Boxes and Lanes; the Lanes view draws the same layout in
   the compact form, its lines as strands. Rejected: strands always on
   (the map already carries gauges, alerts, sites and gear); lanes in a
   separate screen (a route only makes sense on the map).
-- **[v0.5 new]** **Three hues for customers.** A lane's colour is
+- **Three hues for customers.** A lane's colour is
   identity, never state. Only three hues stay apart from the four
   state hues and from each other on a map, colour blindness included;
   they go to the first three customer groups (by segment, or by
@@ -438,24 +472,24 @@ Each persona's context of use, and what it forces on the design:
   ceiling. Rejected: a hue per lane, which past eight cannot be told
   apart and collides with the alert's amber. Any one lane is found by
   showing its route.
-- **[v0.5 new]** **The lanes panel in the map.** The list of lanes is
+- **The lanes panel in the map.** The list of lanes is
   docked at the map's left in the Lanes view and collapses. Rejected:
   a sixth rail tab (no room at compact) and a drawer (it would cover
   the routes it lists).
-- **[v0.5 new]** **Third parties are not buttons.** At v0.5 the player
+- **Third parties are not buttons.** At v0.5 the player
   has no action on a third party and its lost events are hidden; a
   node that opened nothing would be a dead end. Its lanes are in the
   panel.
-- **[v0.5 new]** **Backups in the box's tab.** A box's backups (its
+- **Backups in the box's tab.** A box's backups (its
   data's tiers, its policies, their runs and copies, the restore) are
   read in the Box tab of the box holding what a policy copies; the map
   shows only a restore's or a test's row and an encrypted box.
-  Rejected: a sixth rail tab for every policy (five tabs already share
+  Rejected: one more rail tab for every policy (the tabs already share
   the rail's width at compact) and a mark per policy on the map (a
-  backup is checked, not watched). The cost: no screen shows every
-  policy at once, the 3-2-1 rule at a glance; the owner places that
-  overview in v0.6. Favours U1's path from a box to its protection.
-- **[v0.5 new]** **The policy editor as a wide dialog.** A policy has
+  backup is checked, not watched). **[v0.6 changed]** The overview of
+  every policy at once is the observability window's; acting stays here.
+  Favours U1's path from a box to its protection.
+- **The policy editor as a wide dialog.** A policy has
   up to a dozen settings and an estimate that must stay beside them,
   so it is a wide modal dialog: the settings on the left in the spec's
   order, the estimate and the tier on the right, and a strip of the
@@ -464,7 +498,7 @@ Each persona's context of use, and what it forces on the design:
   Box tab (400 px leaves no room for the estimate beside the
   settings) and a step-by-step wizard (the trade-off is seeing every
   setting move the price at once).
-- **[v0.5 new]** **The estimate is the server's.** The UI computes no
+- **The estimate is the server's.** The UI computes no
   game figure, so the estimate is requested from the server as the
   settings change and shown line by line, marked "≈ estimate", the
   worst-case RPO and restore time beside the tier's targets with "✓
@@ -472,10 +506,37 @@ Each persona's context of use, and what it forces on the design:
   server figures. Over-protection shows in the money, never as a
   warning: protecting more than the tier asks is a choice, not an
   error.
-- **[v0.5 new]** **Destination, not target.** The spec's `where`
+- **Destination, not target.** The spec's `where`
   names "targets"; on screen they are destinations, and "target" is
   kept for a tier's RPO and RTO, so one dialog never uses one word for
   two things.
+- **[v0.6 new]** **Observability in the map's place.** The window is a
+  third view beside Boxes and Lanes: the widest region on the screen, on
+  a switch the player knows, with the rail, the notices and the alert
+  strip still in view. It costs the sight of the map while open; its list
+  of boxes keeps the map's order and alert marks. Rejected: a drawer (one
+  column of graphs, half the map covered), a modal (the game never
+  pauses), a second browser tab (alerts in one, graphs in the other).
+- **[v0.6 new]** **Alerts beside the graphs.** An alert is set on the
+  graph it watches, and the list of rules and the log moved to the same
+  window. Rejected: keeping an Alerts tab in the rail as well, two homes
+  for one list. The alert strip keeps the urgent part everywhere.
+- **[v0.6 new]** **Pins drive the map.** The box on the map shows the
+  figures pinned for it: one choice, seen in two places. The
+  cost is that two boxes may show different figures and compare less
+  easily; the default pins, the same for every box, keep the map uniform
+  until the player wants otherwise. Rejected: a second choice for the
+  map alone, and a fixed CPU, MEM, DISK, which would keep what the player
+  chose to watch off the picture of the architecture.
+- **[v0.6 new]** **One line for warnings.** Every warning shares one quiet
+  line under the critical rows. Rejected: a row each, which at speed
+  would push the map up and down; warnings only in the window, which
+  nobody would see; a notice, since a notice is the game's and an alert
+  the player's.
+- **[v0.6 new]** **Every backup in the window.** The overview of all
+  policies and copies is a section of the observability window, read
+  only, each row leading to its box. Rejected: acting from it, which
+  would double the Box tab's part.
 - **No bundled web font.** The system sans and monospace stacks keep the
   UI inside its size budget, need no font loading under the strict
   content security policy, and give tabular numbers on every desktop
@@ -499,13 +560,28 @@ states below that it can be in, with the same names.
 - **Refused.** A refusal from the server is shown in plain words next to
   the control that caused it, from its code; an unknown code shows the
   server's own message. The UI never retries a refused operation.
-- **No data.** A metric with no data has a hatched track, the words
-  "no data" and the ⊘ glyph, never an empty bar. In a chart, a gap is
-  drawn as a gap, with the hatch.
-- **[v0.5 changed]** **Not monitored.** Something no sensor gives the
-  player (every line in v0.2; from v0.5 every lane's reading and cloud
-  object storage, which no basic sensor reads) is tagged "not
-  monitored" with the ⊘ glyph.
+- **[v0.6 changed]** **No data.** A figure that was read and stopped
+  arriving reads "■ stopped" on the hatch, with its last reading and when
+  where there is room; never an empty bar, never 0, and never why: a
+  crash, a lost link and dead monitoring look the same. In a chart, a gap
+  is drawn as a gap, with the hatch. An alert on it reads "■ FIGURE
+  STOPPED", never "resolved".
+- **[v0.6 new]** **No reading yet.** A figure monitored but not read so
+  far (a new box, monitoring just installed) reads "○ no reading yet": no
+  hatch, no zero.
+- **[v0.6 new]** **No requests.** A minute read in which no request came,
+  so no response time nor error rate exists, reads "– no requests": not
+  stopped, not zero, no hatch.
+- **[v0.6 new]** **Zero.** A reading of zero is a value, written with its
+  unit ("0%", "0 ms"), in the ordinary ink: no other state may look like
+  it.
+- **[v0.6 changed]** **Not monitored.** Something nothing reads for the
+  player (every line that carries calls, every lane's reading, a box's response times
+  without monitoring) is tagged "not
+  monitored" with the ⊘ glyph, which means nothing else, and never the
+  hatch. So does a figure whose monitoring the player cancelled. In a chart, the time before a figure was first read is "not
+  monitored before", never a gap. A figure that cannot exist for a box is
+  not marked: nothing is missing.
 - **Not yet known.** A figure only the stream carries
   (a signal), before any frame has carried it, reads "not yet known"
   in the secondary ink: never 0, which would be a value, and never a
@@ -515,7 +591,8 @@ states below that it can be in, with the same names.
 - **Action in progress.** The player's own restart or resize shows on the
   box (what is happening: "Restarting", with its progress bar) and in
   its details (also when the box is up: "Restarting · up at 10:42:30").
-- **Held.** While a firing, unacknowledged alert holds the speed at x1,
+- **[v0.6 changed]** **Held.** While a critical alert, firing and
+  unacknowledged, holds the speed at x1 (a warning never does),
   the faster speeds and run until are shown as held, naming the alerts,
   and choosing one explains instead of sending.
 - **Watching.** A game another client plays opens read-only: every
@@ -532,8 +609,8 @@ states below that it can be in, with the same names.
 - **Game left.** When the game was left without the player asking (the
   server restarted, or the connection was down past the lease's 30
   seconds), the screen says so and offers to join again.
-- **Limit reached.** When the server's limit is reached (32 alert
-  rules), the control that would exceed it says why it is unavailable.
+- **[v0.6 changed]** **Limit reached.** When a limit is reached (the
+  server's on alert rules, the three pins of a box), the control that would exceed it says why it is unavailable.
 - **Estimate.** A figure the server marks as an
   estimate (in the next 30 days: subscription revenue and the next
   hosting charge) carries "≈ estimate"; it is never
@@ -542,21 +619,22 @@ states below that it can be in, with the same names.
   the deadline and the answer buttons; in Watching and Ended the card
   shows without them. An answer refused (the offer closed meanwhile)
   is worded under the buttons, and the card follows the server's state.
-- **[v0.5 new]** **Restoring.** A box a restore or a restore test
+- **Restoring.** A box a restore or a restore test
   writes into shows it as an action in progress does: a row on the
   map ("○ Restoring · ≈ ends 14:20", "○ Testing a copy"), the phase
   and progress in the Box tab, an end marked "≈" because it moves with
   the load, and "paused" with no reason while it waits. Restart and
   resize are not offered on a `restoring` box.
-- **[v0.5 new]** **Encrypted.** A box ransomware encrypted shows "◆
+- **Encrypted.** A box ransomware encrypted shows "◆
   Encrypted" as a known trouble, steady, and the Box tab says what
   brings it back (its image restored, or a reinstall); a restart is
   not offered.
-- **[v0.5 new]** **Untested.** Whether a copy is usable is hidden until
+- **Untested.** Whether a copy is usable is hidden until
   a test or a restore meets it, as every hidden figure is: the copy
   reads "○ UNTESTED", never "OK", and a run reads as its report says.
-  A broken backup appears only in the notice of the test or restore
-  that found it.
+  A broken backup is known only once a test or a restore has met it: its
+  notice says so, and every policy concerned keeps the mark until it is
+  saved again.
 - **Not known.** A part's status, an array's state or a
   site's power the player cannot see (the site unattended and no
   hardware sensor reaching it) reads "? NOT KNOWN" in a dashed neutral
@@ -576,29 +654,34 @@ states below that it can be in, with the same names.
 | Home to game | Find a scenario or a game, read the briefing, start, resume, watch, review or delete | [flows/home-to-game/](flows/home-to-game/intent.md) |
 | Control the speed | Set the speed, run until a bound, understand held and dropped speeds | [flows/control-speed/](flows/control-speed/intent.md) |
 | Act on a box | Select a box, read its details and history, restart or resize it | [flows/act-on-a-box/](flows/act-on-a-box/intent.md) |
-| Alerts | Set, list and delete alert rules; see a firing alert, acknowledge it; read the alert log | [flows/alerts/](flows/alerts/intent.md) |
+| **[v0.6 new]** Watch and pin | From a box, a journey or an alert to its graphs and back; choose the graphs kept at hand | [flows/watch-and-pin/](flows/watch-and-pin/intent.md) |
+| **[v0.6 new]** Get monitoring | From a figure nobody reads to installing or subscribing to what reads it, losing it, cancelling it | [flows/get-monitoring/](flows/get-monitoring/intent.md) |
+| **[v0.6 changed]** Alerts | Set, list and delete alert rules, at two levels; see a firing alert, acknowledge it; read the alert log | [flows/alerts/](flows/alerts/intent.md) |
 | Leave and watch | Leave a game; what closing the browser does; watch a game played elsewhere, then join it | [flows/leave-and-watch/](flows/leave-and-watch/intent.md) |
 | Game end | See the result, then the final screen | [flows/game-end/](flows/game-end/intent.md) |
 | Connection | Lose the connection, reconnect, find the server unreachable or the game left; refusals in words | [flows/connection/](flows/connection/intent.md) |
 | Offers | An offer arrives, is read, accepted or declined, or lapses; an offer still open on return | [flows/offers/](flows/offers/intent.md) |
 | Repair hardware | Go on site, order parts, swap or install a part with a chosen doer, rebuild an array, open a repair ticket, and read each outcome | [flows/repair-hardware/](flows/repair-hardware/intent.md) |
-| **[v0.5 new]** Read the lanes | Switch to the Lanes view, regroup the colours, show a lane's route, see the lanes through a box | [flows/read-the-lanes/](flows/read-the-lanes/intent.md) |
-| **[v0.5 new]** Protect and restore | Set a backup policy against its estimate and the data's tier, back up now, test a copy, restore a data or a box's image, and read each outcome | [flows/protect-and-restore/](flows/protect-and-restore/intent.md) |
+| Read the lanes | Switch to the Lanes view, regroup the colours, show a lane's route, see the lanes through a box | [flows/read-the-lanes/](flows/read-the-lanes/intent.md) |
+| Protect and restore | Set a backup policy against its estimate and the data's tier, back up now, test a copy, restore a data or a box's image, and read each outcome | [flows/protect-and-restore/](flows/protect-and-restore/intent.md) |
 
 | Screen | What | Documents |
 |---|---|---|
 | Home | The games list and the scenarios | [screens/home/](screens/home/intent.md) |
 | Briefing | A scenario's briefing and objectives, and the start; also the in-game briefing drawer | [screens/briefing/](screens/briefing/intent.md) |
-| **[v0.5 changed]** Game | The game screen: top bar, clock, speed control, alert strip, banners, the map (any tree of boxes, third parties, its bar, a restore's and an encrypted box's rows), notices (the durability notices too), the rail | [screens/game/](screens/game/intent.md) |
-| **[v0.5 new]** Lanes | The map's Lanes view: strands, the lanes panel, a route shown, the lanes through a box | [screens/lanes/](screens/lanes/intent.md) |
-| **[v0.5 changed]** Box details | The rail's Box tab: specs, price, gauges (disk usage too), its data, its backups (tiers, policies, runs, copies, the restore), history, actions, the resize confirmation; a site box's hardware (array, parts, rebuild) | [screens/box-details/](screens/box-details/intent.md) |
-| **[v0.5 new]** Backup policy | The policy editor dialog: a policy's settings, its live estimate beside the data's tier, save and delete | [screens/backup-policy/](screens/backup-policy/intent.md) |
-| **[v0.5 new]** Restore | The restore dialog: what, which copy or point in time, the mode, into this box or a test into another, and what it will do | [screens/restore/](screens/restore/intent.md) |
+| Game | The game screen: top bar, clock, speed control, alert strip, banners, the map (any tree of boxes, third parties, its bar, a restore's and an encrypted box's rows), notices (the durability notices too), the rail | [screens/game/](screens/game/intent.md) |
+| Lanes | The map's Lanes view: strands, the lanes panel, a route shown, the lanes through a box | [screens/lanes/](screens/lanes/intent.md) |
+| **[v0.6 new]** Observability | The map region's third view: every figure and its states, the graphs, the pins, alerts set on a graph | [screens/observability/](screens/observability/intent.md) |
+| **[v0.6 new]** Monitoring | The observability window's Monitoring section: the tools the player has, what can be added, the box it runs on and the boxes it would watch | [screens/monitoring/](screens/monitoring/intent.md) |
+| **[v0.6 new]** Backup overview | The observability window's Backups section: every data, its policies, its copies, where they are | [screens/backup-overview/](screens/backup-overview/intent.md) |
+| **[v0.6 changed]** Box details | The rail's Box tab: its pinned graphs, specs, price, its data, its backups (tiers, policies, runs, copies, the restore), actions, the resize confirmation; a site box's hardware (array, parts, rebuild) | [screens/box-details/](screens/box-details/intent.md) |
+| Backup policy | The policy editor dialog: a policy's settings, its live estimate beside the data's tier, save and delete | [screens/backup-policy/](screens/backup-policy/intent.md) |
+| Restore | The restore dialog: what, which copy or point in time, the mode, into this box or a test into another, and what it will do | [screens/restore/](screens/restore/intent.md) |
 | Suppliers | The Suppliers drawer: each supplier, its repair tickets open and resolved, and a new repair ticket | [screens/suppliers/](screens/suppliers/intent.md) |
 | Site | The rail's first tab when a site is selected: where the player is, power, network gear, the asset inventory, spares, orders, repair tickets, the shop | [screens/site/](screens/site/intent.md) |
-| **[v0.5 changed]** Costs | The rail's Costs tab: monthly cost, hosting (object storage billed per GB too), expenses, unbilled hosting, ledger (storage, egress and courier lines too) | [screens/costs/](screens/costs/intent.md) |
+| Costs | The rail's Costs tab: monthly cost, hosting (object storage billed per GB too), expenses, unbilled hosting, ledger (storage, egress and courier lines too) | [screens/costs/](screens/costs/intent.md) |
 | Customers and cash | The rail's Customers tab: customers, segments and accounts, signals, MRR, cash, overdraft, the next 30 days, receivables, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |
-| Alert rules | The rail's Alerts tab: the rules, the new-rule form, the alert log | [screens/alert-rules/](screens/alert-rules/intent.md) |
+| **[v0.6 changed]** Alert rules | The observability window's Alerts section: the rules, the alert form (also on each graph), the alert log | [screens/alert-rules/](screens/alert-rules/intent.md) |
 | Offers | The rail's Offers tab: open offers with their terms, effects, deadline and answer; the answered and lapsed ones | [screens/offers/](screens/offers/intent.md) |
 | Result | The end-of-game result | [screens/result/](screens/result/intent.md) |
 | Glossary | The term tip on every game term, and the glossary drawer | [screens/glossary/](screens/glossary/intent.md) |
@@ -608,44 +691,36 @@ states below that it can be in, with the same names.
 What later versions will strain in this design, so that v0.2 does not
 paint them into a corner:
 
-- **v0.6, bought monitoring.** Dots become meaningful: density for rate,
-  speed for latency, colour for a hop over its threshold, as the Control
-  Room exploration drew them. The "not monitored" tag then marks only
-  the lines without a sensor. More metrics per box mean more gauges: the
-  box on the map keeps at most three, chosen by the player, and the rest
-  move to the Box tab. Alert policies and silences join the Alerts tab.
-  **[v0.5 new]** The lanes panel's reading slots, "⊘ not monitored"
-  until then, are where a lane sensor's figures go, and a strand's
-  width and dots may carry them; which sensor reveals what is still
-  the spec's to settle.
-  The notices feed will need grouping at speed ("customers lost ×14 in
-  the last game hour").
-  **[v0.5 new]** Alerting on backups: a rule on a run's failure, a
-  continuous backup's shipping, a copy's age or a disk's busy share
-  (`<box>.io`) belongs to v0.6's sensors and joins the Alerts tab; the
-  backups part's "Reported" column and the notices are where it
-  starts from.
-- **[v0.5 changed]** **v0.8, the service's software architecture.** The
+- **[v0.6 changed]** **v0.6, prices may move.** Which source of monitoring
+  gives which figure, and the starting prices, are settled in the master
+  spec; the screens take both from the server, so tuning changes no
+  screen.
+- **[v0.6 new]** **After v0.6.** Dots that mean something (density for
+  rate, colour for a line over its threshold), once figures of a line
+  exist; alerts that act (restart, clear a cache), whose place is under
+  each level's row of the alert form; silences; what the logs say, with
+  the software (v0.8), behind the two counts; the notices feed grouped at
+  speed ("customers lost ×14 in the last game hour").
+- **v0.8, the service's software architecture.** The
   service's modules are separated from the machines they run on,
   linked by placement, and the player edits both. Editing needs an edit
   mode distinct from play, since the game keeps running. The rail's Box
   tab is where a box's configuration will grow.
-- **[v0.5 new]** **The map's logical view.** At v0.8 the map gains a
+- **The map's logical view.** At v0.8 the map gains a
   second tab: a logical (component) view of the software beside the
   physical (deployment) view of machines, sites and lines, linked by
   placement. Selecting a module shows its machine and the reverse, and a
   machine's fault greys every module placed on it.
-- **[v0.5 changed]** **v0.9, scaling out.** A load balancer and more
+- **v0.9, scaling out.** A load balancer and more
   instances of a box. v0.5's layered layout and compact form carry the
   larger map; a load balancer's lanes, split across instances, are
   what colouring by journey prepares.
-- **[v0.5 new]** **v0.5's durability part.** Designed: each box's Box
+- **[v0.6 changed]** **v0.5's durability part.** Designed: each box's Box
   tab holds its backups after its actions, the policy editor and the
   restore are dialogs, and a restore shows on the map as the box's row
-  in progress. What it will strain: v0.6's overview of every policy
-  and copy (the 3-2-1 rule at a glance), which needs a home outside
-  the five rail tabs, and more destinations, kinds and regions as later versions bring them.
-- **[v0.5 changed]** **v0.12, regions.** The Control Room direction's region frames and
+  in progress. What it will strain: more destinations, kinds and regions
+  as later versions bring them.
+- **v0.12, regions.** The Control Room direction's region frames and
   collapsible region tiles, with numbers hidden below a zoom threshold.
 - **v1.0, the post-mortem.** The result screen is designed as its first
   page: the post-mortem's timeline, causes and the hidden states revealed

@@ -1,5 +1,11 @@
 # Control the speed: intent
 
+> **Changes since v0.5**
+> - *Changed:* only a critical alert holds the speed or stops a run ([Held, Not Disabled](#held-not-disabled); [Run Until](#run-until))
+> - *New:* a data loss drops the speed once ([The Reason Line](#the-reason-line))
+> - *Changed:* words that follow from the above ([Run Until](#run-until))
+> - *Removed:* nothing
+
 Why the speed control is shaped as it is. The steps and routing are in
 [handoff.md](handoff.md); the control sits on `screens/game`'s top bar.
 
@@ -47,7 +53,9 @@ nothing in the game depends on it.
 
 ## Held, Not Disabled
 
-While a firing, unacknowledged alert holds the speed, the faster
+**[v0.6 changed]** While a critical alert holds the speed (a warning
+never does, or the player would be stopped for what they only wanted to
+know), the faster
 options are shown held rather than greyed out. A greyed option says
 "not now" and nothing else; a held option, when pressed, says what
 holds it, names the alerts, and offers Acknowledge right there. The
@@ -84,15 +92,20 @@ offer unread; the Offers tab's badge stays as the reminder. Where an
 alert fires in the same tick, the server gives the alert's reason and
 the line is the alert's: the hold is what the student must act on.
 
+**[v0.6 new]** A data loss the team is told of does the same: one drop,
+one line, no hold. It is the kind of news nobody should learn an hour of
+game time later, and the player may not have thought to set an alert for
+it.
+
 ## Run Until
 
-Run until is offered with the end of the month as the default bound,
+**[v0.6 changed]** Run until is offered with the end of the month as the default bound,
 because a month is the game's natural accounting period (bills go out
 on the 1st) and a student fast-forwarding "to see what happens" rarely
 has an instant in mind. A chosen instant is one radio away for the
 player who wants to stop before Monday's business hours. The popover
-says, before anything is sent, that the run stops when an alert fires:
-the student who has set no rule learns there that nothing will stop it
+says, before anything is sent, that the run stops when a critical alert
+fires: the student who has set no rule learns there that nothing will stop it
 but the bound. An instant past the game's end is not refused: the run
 stops at the end, which ends the game, so the fields' hint names the
 end instead of the form forbidding it.

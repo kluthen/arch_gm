@@ -1,6 +1,11 @@
 # Suppliers: intent
 
-The Suppliers drawer is where the company's dealings with the people it
+> **Changes since v0.5**
+> - *Changed:* why a drawer, now the rail has four tabs ([A Drawer, Not a Tab](#a-drawer-not-a-tab))
+> - *Changed:* words that follow from the above ([Suppliers: intent](#suppliers-intent); [Whose Screen](#whose-screen))
+> - *Removed:* nothing
+
+**[v0.6 changed]** The Suppliers drawer is where the company's dealings with the people it
 buys a service from live: the landlord of shared premises, the ISP of an
 internet line, a hardware vendor under a support contract. The player
 sends them repair tickets and follows each one until it closes. The
@@ -22,7 +27,7 @@ existence: there is a place where "someone else fixes this" is written
 down, with who, by when, and what came of it. U2, the Teacher-Author,
 showing a game to a class (U2.G3), reads the same record afterwards.
 
-The player character is the company's technical co-founder, who holds
+**[v0.6 changed]** The player character is the company's technical co-founder, who holds
 the purse for what the platform costs, support contracts and
 interventions included ([specs/player-character.md](../../../specs/player-character.md),
 sections 1 and 2). A supplier, in that character's terms, is someone
@@ -75,8 +80,8 @@ in a screen reader. The notices' link and the Site tab's rows read
 
 ## A Drawer, Not a Tab
 
-The rail has five tabs and two badges already; a sixth does not fit the
-compact rail. A drawer is how the game already shows content that is
+**[v0.6 changed]** A tab beside the others would crowd the compact rail for something opened
+now and then. A drawer is how the game already shows content that is
 consulted rather than watched (the briefing, the terms), and it is
 non-modal: the clock runs, the map and the alert strip stay visible, and
 a ticket's notice can arrive while the drawer is open. Only one drawer

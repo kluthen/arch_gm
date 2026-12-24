@@ -3,7 +3,8 @@
 Status: **v0.4** (2026-12-10). Part of v0.4's scope by the owner's
 ruling (D293); its content, calls in the owner's stead (D291, D292),
 ratified by the owner as it stands (D309); the owner ruled O31, O32 and O34 on 2026-12-10
-(D303–D305) and O33 (D307); a forward note for v0.8 (D408, 2026-12-11).
+(D303–D305) and O33 (D307); forward notes for v0.8 (D408, 2026-12-11)
+and v1.x (D666, D671, 2026-12-23).
 Change record: §8.
 
 Who the player *plays*: the character inside the fiction, as opposed to
@@ -59,16 +60,16 @@ They are *responsible* and *accountable* (see RACI in the lexicon) for:
   are theirs: a push run on an over-claim brings prospects to a service
   that fails them. A claim rests on measurement (the utilization at
   peak that monitoring shows), never on a feeling. No action carries
-  the claim in v0.4: it arrives with monitoring, v0.6 (owner's ruling
-  D305), probably as a **capacity estimate** the player sets (a slider:
-  how many customers the platform can hold, whether it has headroom),
-  on which the company would propose marketing pushes.
+  the claim yet: it arrives as the **capacity estimate** (how many
+  customers the platform can hold), which the player gives at the board
+  meeting, v1.x. The figure is the player's own; the engine computes
+  none (owner's rulings D305, D666, D671).
 
 ## 3. What is not theirs (yet)
 
-A later *board meeting* milestone, a candidate on the
-[roadmap](../docs/roadmap.md) and not scheduled, would seat the player
-at the table where pricing, growth targets, hiring and campaigns are
+The *board meeting* milestone, at v1.x on the
+[roadmap](../docs/roadmap.md) (owner's ruling D671), seats the player at
+the table where pricing, growth targets, hiring and campaigns are
 decided. Until then:
 
 - **Sales.** Someone else (a co-founder, a salesperson, or the customer
@@ -82,8 +83,8 @@ decided. Until then:
   has room (§2); what marketing does with it is marketing's.
 - **Pricing and the product** (owner's ruling D303): the price per
   month and what the service does are the company's, not the player's,
-  in v0.4; the player is not consulted on them. A board meeting
-  milestone is where the player may later take part in such questions.
+  in v0.4; the player is not consulted on them. The board meeting (v1.x)
+  is where the player may take part in such questions.
   From v0.8 (the roadmap's service's architecture, owner's ruling
   D408), *how* the service is built becomes theirs too: they have a
   say in its architecture (its modules, where each runs). What it does
@@ -98,7 +99,7 @@ In RACI terms. In the current engine every offer is decisive:
 is the approver (*accountable*). There are no consulted-only offers
 (owner's ruling D304): every offer expects the player's approval or
 refusal, and it binds. Consultation, and with it the chance of being
-overruled, arrives with the board meeting milestone.
+overruled, arrives with the board meeting, v1.x (D671).
 
 | What reaches the player | Who brings it (*responsible*) | The player |
 |---|---|---|
@@ -109,7 +110,7 @@ overruled, arrives with the board meeting milestone.
 | A marketing push not announced | Marketing | Not informed: they meet it as load and sign-ups |
 | An event (a crash, a power cut, an outage) | Nobody: it happens | Responsible for the response |
 | The platform's actions (restart, resize, alerts, repairs) | The player | Responsible and accountable |
-| The capacity estimate to the business (from v0.6, D305) | The player | Responsible; marketing is informed and stays accountable for any push it brings |
+| The capacity estimate to the business (from v1.x, at the board meeting; D305, D666, D671) | The player | Responsible; marketing is informed and stays accountable for any push it brings |
 
 ## 5. What they are judged on
 
@@ -190,3 +191,4 @@ the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
 | v0.4 | 2026-12-10 | OW2 and OW3 reconciled (OW3 the exception to OW2; A3 and A1 follow); audit row A14 added (an offer's added objective's words); calls for the owner's review (W30) | D315, D316 |
 | v0.4 | 2026-12-11 | Audit rows A8–A13 fixed and removed (chunk 23): the scenarios and the game master's template and procedure reworded; launch-week judged by the push's lost prospects and the shops lost unhappy | D402, D404 |
 | v0.4 | 2026-12-11 | Owner's ruling, a forward note only (§3): from v0.8 the player has a say in the service's architecture; what it does and its price stay the company's. Changes nothing in v0.4; v0.8 writes it in | D408 |
+| v0.6 (in preparation) | 2026-12-23 | Owner's rulings, forward notes only (§2–§4): the board meeting is v1.x's; the capacity estimate, a say on pricing and consulted-only offers come with it, so no estimate in v0.6. Changes nothing the game does today | D666, D671 |
