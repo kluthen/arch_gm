@@ -42,6 +42,8 @@ Nothing is built, and nothing may start yet: see Next.
 | A box on the map | shows its pinned figures | D691 |
 | The size plan's corrections | `avail`'s planned size, two current cuts, two rows measured with chunk 1's code in | D693 |
 | The names other programs read | as recommended; the list of figures' short names, units and groups still to be shown | D694 |
+| Buying monitoring with too little cash | never refused: booked, as a hardware order is; bankruptcy below the overdraft | D696 |
+| Several reasons on one tick | critical alert, then data loss, then offer, for the speed and the `wait` | D697 |
 | Whole graphs on a 1440 × 900 screen | about two is kept, judged when the owner plays it | D695 |
 | Capacity estimate, board meeting | v1.x | D666, D671 |
 
@@ -70,14 +72,16 @@ In plain words, with what else was possible: the
   group (G5).
 - Before the build's second stop: O103, who checks the new screens with a
   screen reader.
+- Before chunk 20 is built: O107, the reason a `wait` gives when a warning
+  and a data loss fall on the same tick (G16).
 - Blocking nothing: whether a short explanation of a finished game comes
   before v1.0; O95, automated remediation, a later version.
 
 ## Next
 
 1. The owner is asked to merge `v0.6-prep` into `main` (G2).
-2. ux-writer writes D694's names into the UI design (G6); documentalist
-   brings the declared intent in line with the master spec (G4).
+2. documentalist brings the declared intent in line with the master spec
+   (G4).
 3. **Before the build starts:** two or three people play first-server and
    coworking-space ([player-sessions.md](player-sessions.md)). Finding
    them is the owner's (D688). They play on `main` or the online v0.5, not

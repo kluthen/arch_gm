@@ -117,6 +117,13 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   Asked with the plan on 2026-12-24, not answered; it blocks nothing before
   that stop. Owner.
 
+- **O107 (2026-12-24) — a warning fires and a data loss is told on the same
+  tick: which reason does a `wait` give?** Both end it (MS v0.6 §9.1, §11).
+  D697 ranks a critical alert first and says nothing of a warning, which
+  never gives the speed's reason. Recommended: the data loss, as the graver
+  news; so critical alert, data loss, warning, offer. The wait's answer
+  lists the alert either way. Blocks chunk 20 of v0.6's plan (G16). Owner.
+
 - **O94 (2026-12-22) — which failures halt a rebuild when the array
   survives?** The owner ruled that a rebuild halts when the disk it
   copies onto fails (D656). Two readings built with it are not
@@ -147,6 +154,8 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   1440 × 900?** Closed by D695: kept, judged at stop 2.
 - **O105 (2026-12-23) — three corrections to v0.6's size plan.** Closed by
   D693: yes to all three.
+- **O106 (2026-12-24) — an offer opens and a data loss is told on the same
+  tick: which reason is given?** Closed by D697: the data loss.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

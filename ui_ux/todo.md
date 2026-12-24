@@ -31,8 +31,17 @@ Read this first. Then [open-questions.md](open-questions.md).
     D573); about two whole graphs at 1440×900 kept, judged on the built
     window at the build's second stop (spec D695): if it annoys, shorten
     the graphs (`--obs-chart-h`).
-  - **Waiting:** the owner on Q98 (monitoring bought with too little
-    cash), before chunk 13; the figures' short names, units and groups,
+    Monitoring is never refused for too little cash (spec D696, D575).
+  - **Rendered again 2026-12-24,** after D572 to D575: every `-v06` page
+    and framed screen in Chromium, 1440×900 and 1280×720, both display
+    modes. Two pages were wider than the window in Projection mode, and one
+    time disagreed with its alerts: fixed.
+  - **Found by that render, not applied:** the top bar folds below wide in
+    every game (D560, [screens/game](screens/game/handoff.md#top-bar)),
+    but ui_common.css 4.18 still unfolds it from 1440 px outside
+    Projection mode, so the specimens do too. The game of today loads that
+    file: change it with v0.6's build, not before the player sessions.
+  - **Waiting:** the figures' short names, units and groups,
     with chunk 7 (Q90); spec O103 (who listens with a screen reader).
   - **For documentalist:** the STABLE atom
     `specification_whole_game_ui_step` names the "Alerts tab", which moves
@@ -182,9 +191,9 @@ None is left.
 ## Next Unit of Work
 
 - **v0.6, next:** apply what the player sessions change
-  ([specs/versions/v0.6/player-sessions.md](../specs/versions/v0.6/player-sessions.md))
-  and the answer to Q98, then `ux-critic` on what moved. During
-  the build, answer the gaps its chunks report. At the release, freeze the
+  ([specs/versions/v0.6/player-sessions.md](../specs/versions/v0.6/player-sessions.md)),
+  then `ux-critic` on what moved. During
+  the build, fold the top bar in ui_common.css 4.18 (Status) and answer the gaps its chunks report. At the release, freeze the
   version in `versions/v0.6/` with its `-v06` specimens.
 
 0. v0.5, open at the freeze (Status above): as the owner rules, Q84 to Q86, ISS-007's

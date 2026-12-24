@@ -1899,3 +1899,9 @@ autonomous work), for the owner's end review with v0.4's specimens.
   stream's `stopped` and `read_again`; words for a sensor's site refused.
   Not validated again.
   Now in: [screens/game](screens/game/handoff.md#gauge-values); [screens/box-details](screens/box-details/handoff.md#history-chart); [screens/alert-rules](screens/alert-rules/handoff.md#composing-the-condition) (Proposed rule id); [flows/connection](flows/connection/handoff.md#refusals-in-words).
+
+- **D575 (2026-12-24): monitoring is never refused for too little cash**
+  (the owner, spec D696); closes Q98. The "Not enough cash" words, marked
+  "(proposed)" in D573, are removed. The form shows no balance and no
+  warning, because the hardware order form shows none.
+  Now in: [screens/monitoring](screens/monitoring/handoff.md#components-and-content) (Too little cash).

@@ -165,7 +165,7 @@
       setup: { chip: '<span class="chip chip-info">○ SETTING UP</span>', after: "ready at Wed 01-13 14:20:00 UTC · 23 h left", facts: [["Runs on", link], ["Watches", w], ["Reading", "not yet"], ["Cost", cost]] },
       run: { chip: '<span class="chip chip-neutral">RUNNING</span>', facts: [["Runs on", link], ["Watches", w], ["Reading", "6 of 6 boxes in the last minute"], ["Cost", cost]] },
       part: { chip: '<span class="chip chip-neutral">RUNNING</span>', facts: [["Runs on", link], ["Watches", w], ["Reading", "4 of 6 boxes in the last minute"], ["Cost", cost]], open: coverage(ALLREAD.map(function (r, i) { return i === 1 || i === 3 ? [r[0], "■ stopped"] : r; }), "Reading") },
-      stop: { chip: CHIP.stopped.replace("FIGURE ", "FIGURES "), facts: [["Runs on", link], ["Watches", w], ["Reading", "none since 14:20:00 UTC"], ["Cost", cost]] }
+      stop: { chip: CHIP.stopped.replace("FIGURE ", "FIGURES "), facts: [["Runs on", link], ["Watches", w], ["Reading", "none since 14:18:00 UTC"], ["Cost", cost]] }
     }[state];
     return tool(mix(mix(base, S), o));
   }

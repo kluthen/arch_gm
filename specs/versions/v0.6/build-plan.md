@@ -1,8 +1,8 @@
 # v0.6 — Build plan
 
 Status: **approved by the owner** (2026-12-24, spec D692); nothing may
-start yet (G2, G3). v3 (2026-12-24): the owner's rulings D693–D695
-written in. From the approved
+start yet (G2, G3). v5 (2026-12-24): the owner's rulings D693–D697
+written in, the top bar's fold added to chunk 20. From the approved
 [master spec](master-spec.md) (MS; spec D689) and the approved
 [design](design.md) (spec D673, D675, D687).
 
@@ -58,7 +58,7 @@ plan is corrected.
 | G3 | **Two or three people have played** first-server and coworking-space ([player-sessions.md](player-sessions.md); spec D688). Their notes go to spec-writer and ux-writer, who change the spec, the design and this plan where needed | owner, who finds the players | every chunk | open: has not happened. Played on `main` or the online v0.5, never on `v0.6-prep` |
 | G4 | The master spec ingested as declared intent: the new business atoms written, the changes to STABLE ones named | documentalist | chunk 4 and all after it | open |
 | G5 | The names other programs will read; chunk 7's list of figures' short names, units and groups, shown with its capture before it is built | owner | chunks 7, 13, 18, 20 | open for the list alone; the names accepted (2026-12-24, spec D694) |
-| G6 | The design brought in line with D690, D691 and G5, its "(proposed)" marks for v0.6 gone. It is frozen at the release, as v0.5's was | ux-writer | chunk 14 and every later screen | open: D690, D691 and the marks done (ux D571, D572); the names of spec D694 to write in; G5's list to come |
+| G6 | The design brought in line with D690, D691 and G5, its "(proposed)" marks for v0.6 gone. For chunk 20 alone: the width from which the top bar unfolds, settled (below 1920 px it folds by ux D560 and screens/game, from 1440 px it unfolds by `ui_common.css` 4.18, today's game and the approved specimens), and D697's order in flows/control-speed. The design is frozen at the release, as v0.5's was | ux-writer | chunk 14 and every later screen; the two points for chunk 20, that chunk alone | open: D690, D691, the marks, the names of spec D694 done (ux D571–D573), and ux Q98 closed, its wording gone (ux D575); G5's list and chunk 20's two points to come |
 | G7 | Merging each gated wave into `main`, every push. The wave's report first gives the size table and names each package over its plan, even inside the margin, with the reason | owner | the next wave | standing |
 | G8 | **Stop 1,** after wave 3 (cut 4): nothing moved, the measured cost, the size table | owner | wave 4 | open |
 | G9 | **Stop 2,** after wave 5 (cut 5): the owner plays: buys a tool, loses its box. H1 done; H2, H3 with it | owner | wave 6 | open |
@@ -66,6 +66,8 @@ plan is corrected.
 | G11 | Cut 10 kept or dropped, asked after wave 8's gate. It is the first thing to leave if the version runs long (spec D677) | owner | chunk 27 | open |
 | G12 | The brief of v0.6's scenario (MS §13), drafted by spec-writer | owner | chunk 29 | open |
 | G14 | Three corrections to the size plan of design §5.1 (`avail`'s planned size; one current cut for Go and one for `web/`; the rows of `tools/quality/shape` and of `web/`'s own files taken after chunk 1's own code), then written into the design by the architect | owner, then architect | chunk 1 | done (2026-12-24, spec D693) |
+| G15 | Which reason is given when an offer opens and a data loss is told on the same tick (spec O106) | owner | chunk 20 | done (2026-12-24, spec D697): the data loss |
+| G16 | Which reason a `wait` gives when a warning fires and a data loss is told on the same tick (spec O107) | owner | chunk 20 | open |
 | G13 | **Stop 3,** before release: M1 and M2 on an idle machine, everything monitored | owner, who leaves the machine idle and reads the result | the release | open |
 
 ## Waves
@@ -77,7 +79,7 @@ plan is corrected.
 | 3 | 7, 8, 9 | wave 2, G5 | planned; then G8 |
 | 4 | 10, 11, 12 | G8 | planned |
 | 5 | 13, 14, 15, 16, 17 | wave 4, G6 | planned; then G9 |
-| 6 | 18, 19, 20 | G9 | planned |
+| 6 | 18, 19, 20 | G9, G6 and G16 (20) | planned |
 | 7 | 21, 22, 23 | wave 6 | planned |
 | 8 | 24, 25, 26 | wave 7 | planned |
 | 9 | 27, 28, 29, 30 | wave 8, G11 (27), G12 (29) | planned; then G13 and the release gate |
@@ -392,7 +394,10 @@ Architecture doc: §3.1, §3.7
   rate; the box sensors apart from the boxes; the document and its revision
   number, and beside each value which of the gate's five answers it is
   (`not_monitored`, `waiting`, `stopped`, `nothing_to_measure`,
-  `arriving`; spec D694), through API and stream. Out: any new figure; the command line (chunk 13).
+  `arriving`; spec D694), through API and stream; a frame's
+  `nodata_minutes` counts stopped minutes only, not those with no requests
+  or before the first reading. Out: any new figure; the command line
+  (chunk 13).
 - Creates: `internal/sim/monitoring/metrics.go`,
   `internal/sim/monitoring/metrics_test.go`,
   `internal/sim/boxes/sensors.go`, `internal/view/monitoring.go`,
@@ -479,7 +484,8 @@ Architecture doc: §6
   two widths, a ring only for a figure monitored once, figures matched by
   name, the limit at 128 MiB when read and written; the history read gives
   each minute's state beside its value: before the first reading, stopped,
-  no requests, no longer monitored. Out: figures growing in play
+  no requests, no longer monitored (`waiting`, `stopped`,
+  `nothing_to_measure`, `not_monitored`; spec D694). Out: figures growing in play
   (chunk 26).
 - Creates: `internal/session/rings.go`, `internal/session/rings_test.go`.
 - Changes: `internal/session/history.go`, `internal/session/snapshot.go`,
@@ -648,8 +654,8 @@ Architecture doc: §5
   monthly total; in the listing, which figures nothing reads yet and what
   already reads each box; the refusals `not_monitored`, `not_sold`,
   `already_installed`, `already_watched`, `too_many_installations` and
-  `price_changed`, too little cash refused as for a hardware order (spec
-  D694); the command line's
+  `price_changed` (spec D694); too little cash judged as for a hardware
+  order: booked, never refused (MS §7.1, spec D696); the command line's
   equivalents, the figures' descriptions and states included. Out: screens.
 - Creates: `internal/avail/monitoring.go`,
   `internal/avail/monitoring_test.go`, `internal/httpapi/monitoring.go`,
@@ -900,7 +906,8 @@ Architecture doc: §3.7, §6
   figure that stops resolves nothing.
 - Scope: in: MS §9.1 and §9.3 in the engine, the API, the stream, the
   command line and the wait; 128 rules; the log's two new entries,
-  `stopped` and `read_again` (spec D694). Out:
+  `stopped` and `read_again` (spec D694), for every rule on the figure, a
+  "has no data" rule included, beside its `fired` and `resolved`. Out:
   averages (chunk 19); the new screens (chunk 21): until then the rail's
   tab sets critical rules, and gains words for the two log entries. A
   firing warning keeps its row in the strip and the tab, but both say
@@ -994,14 +1001,21 @@ Architecture doc: §3.7, §6
 Status: planned
 Wave: 6
 Owner: builder
-Depends on: chunk 18, G5
+Depends on: chunk 18, G5, G6, G15, G16
 Architecture capture: "a loss was told this tick", from durability to the live server
 Architecture doc: §3.3, §4
 
 - Goal: when the game tells the player data was lost, the speed drops to
-  x1 once and the wait ends.
+  x1 once and the wait ends; the top bar that says so folds at the width
+  the design gives.
 - Scope: in: MS §11 whole, on the live and the author path; the reason,
-  for the drop and for the wait's end, is `data_loss` (spec D694).
+  for the drop and for the wait's end, is `data_loss` (spec D694); of
+  several on one tick, the reason is the first of critical alert, data
+  loss, offer (spec D697). The top bar's fold: code, stylesheet and design
+  brought to the one width ux-writer settled (G6), never one the chunk
+  picks. The three browser tests below other than `speed.spec.ts` press
+  the unfolded bar's buttons at 1440 px: they change only if the bar is
+  folded there.
 - Creates: none.
 - Changes: `internal/sim/durability/losses.go`,
   `internal/sim/durability/durability_view.go`, `internal/sim/tick.go`,
@@ -1010,7 +1024,11 @@ Architecture doc: §3.3, §4
   `internal/live/livelog.go`, `internal/live/offers_test.go`,
   `internal/session/types.go`, `internal/cli/author_run.go`,
   `internal/stream/messages.go`, `web/src/speed.ts`,
-  `web/src/components/SpeedControl.vue`, `web/tests/speed.test.ts`.
+  `web/src/components/SpeedControl.vue`, `web/tests/speed.test.ts`,
+  `web/src/components/TopBar.vue`, `ui_ux/ui_common.css`,
+  `ui_ux/screens/game/handoff.md`, `web/tests/e2e/speed.spec.ts`,
+  `web/tests/e2e/suppliers.spec.ts`, `web/tests/e2e/connection.spec.ts`,
+  `web/tests/e2e/lease-watch.spec.ts`.
 - Shared: `internal/cli/catalog.go`,
   `specs/api.md`, `internal/httpapi/schema.go`, `schema/`,
   `web/src/api/types.gen.ts`, `web/src/messages.ts`,
@@ -1018,16 +1036,26 @@ Architecture doc: §3.3, §4
 - Spec sections: [MS §11](master-spec.md#11-a-data-loss-the-player-is-told-about);
   item 10.
 - Design docs: [flows/control-speed](../../../ui_ux/flows/control-speed/handoff.md)
-  (Drop to x1; Reason Lines).
+  (Drop to x1; Reason Lines);
+  [screens/game](../../../ui_ux/screens/game/handoff.md)
+  (Components and Content: Top Bar; Responsive Behavior).
 - Atoms: `req_blocking_wait`, `rule_notices_are_not_alerts`,
   `rule_backup_notices`, `specification_offer_speed_wait_and_strides`.
 - Revisions: `req_blocking_wait` (one more reason),
   `rule_notices_are_not_alerts` (the one notice that comes with a drop),
   `specification_offer_speed_wait_and_strides`.
 - Done when: a told loss drops the speed once and holds nothing; several
-  on one tick make one drop; a silent loss changes nothing; a critical
-  alert on the same tick comes first.
-- Verification: chunk checks; `make test-race`.
+  on one tick make one drop; a silent loss changes nothing; on one tick a
+  critical alert comes before the loss and the loss before an offer, a
+  test of each pair for the speed's reason and for the wait's;
+  `TopBar.vue`, `ui_common.css` 4.18 and screens/game give one same width
+  for the fold; a browser test at 1440 × 900 shows the bar folded or
+  unfolded as that width says, and fitting on one line with the speed free
+  and held and with the data loss's reason line.
+- Verification: chunk checks; `make test-race`; the four browser tests
+  above.
+- Split rule: whole by the size estimate; should its owner's context get
+  heavy, 20a the data loss, 20b the top bar's fold.
 
 ### Chunk 21 — Cut 6: alerts in the window
 

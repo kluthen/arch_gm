@@ -33,7 +33,7 @@ archived in
 Q83, closed by spec D539 and applied by D520, is archived in
 [archive/v0.5/](archive/v0.5/open-questions-Q83.md).
 
-v0.6's Q87 to Q89 and Q91 to Q95 are closed (D563 to D566, D571) and archived in
+v0.6's Q87 to Q89, Q91 to Q95 and Q98 are closed (D563 to D566, D571, D575) and archived in
 [archive/2026-12-23-v0.6-spec-answers/](archive/2026-12-23-v0.6-spec-answers/README.md).
 
 ## v0.5's keyboard-only pass (H1)
@@ -90,12 +90,4 @@ correction to `versions/v0.5/` too, since v0.5 shipped without it.
   figures, shown to the owner before it is built. Then check it against
   [Figure Words](screens/observability/handoff.md#figure-words) and
   [Composing the Condition](screens/alert-rules/handoff.md#composing-the-condition).
-- **Q98 — is monitoring refused when the cash does not cover it?** (found
-  2026-12-24) Spec D694 has it "refused as for a hardware order", but a
-  hardware order is never refused for cash: it is booked and the cash
-  checks follow, down to bankruptcy (`order_part`; the master spec §7.1
-  says "judged as for a hardware order"). **Recommended:** the same here,
-  no refusal: "Too little cash" then leaves
-  [flows/connection](flows/connection/handoff.md#refusals-in-words)
-  (Monitoring not bought). Otherwise the refusal needs a name and §7.1 a
-  correction. For the owner, before chunk 13.
+

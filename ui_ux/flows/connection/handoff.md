@@ -256,10 +256,6 @@ as markup.
   - **[v0.6 new]** **A box that cannot run it.** `invalid_params` whose
     `path` is the box chosen: "This box cannot run it."; the site chosen
     for a hardware sensor: "This site cannot have one."
-  - **[v0.6 new]** **Too little cash.** (proposed) "Not enough cash: it
-    costs $180.00.", only if the server refuses such a purchase. A
-    hardware order is never refused for cash: it is booked, and the
-    game's cash checks follow.
 - **[v0.6 new]** **not_monitored:** "Nothing monitors this figure any
   more." Under the alert form's Watch, or in its `form-error` on a graph.
 - **already_pending:** one wording per kind of

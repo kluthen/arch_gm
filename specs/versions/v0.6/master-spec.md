@@ -238,7 +238,9 @@ hardware is watched. A figure that goes away is hidden, never erased.
   another purchase; a box already watched by the same product is refused.
   *(call)*
 - At most 16 installations at once. *(tuning)*
-- Cash is judged as for a hardware order.
+- **Too little cash never refuses a purchase** (spec D696): it goes through
+  and is booked, as a hardware order is, and the usual cash checks follow.
+  A balance below the overdraft is bankruptcy.
 - Where two installations read one figure, it arrives as long as either
   reads it.
 
@@ -418,8 +420,11 @@ When the notice that data was lost is given, the speed drops to x1 on
 that tick, once, and a `wait` or a "run until" ends, with the data loss as
 its reason. It holds nothing: the player may speed up at once, as after an
 offer *(call)*. Several losses on one tick make one drop; a critical alert
-on the same tick takes precedence and holds as usual. A silent loss
-changes nothing and stays silent.
+on the same tick takes precedence and holds as usual. When several fall on
+one tick, the one reason given, for the speed and for the `wait` alike, is
+the first of: critical alert, data loss, offer (spec D697); the offer
+keeps its notice and its badge. A silent loss changes nothing and stays
+silent.
 
 ## 12. The observability window
 

@@ -137,6 +137,10 @@ monitoring-section (div.obs-content of the window, data-nav="none")
   for $180.00", "Subscribe for $90.00 a month", "Install at The office for
   $50.00". `aria-disabled` until a box or a site is chosen, described by
   "Choose the box it runs on." or "Choose the site.".
+- **Too little cash.** Never refused, and the form says nothing of it, as
+  the hardware order form ([screens/site](../site/handoff.md#shop)): the
+  purchase is booked, and the game ends in bankruptcy if the cash falls
+  below the overdraft.
 - **Accepted.** The form closes; the new row stands last in Your
   monitoring, "○ SETTING UP". The Figures it gives read "○ no reading yet"
   on every graph from then.

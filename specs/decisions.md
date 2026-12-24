@@ -2397,3 +2397,15 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   notices open is kept (the owner, "approved").** Judged on the real
   window at stop 2; if it annoys, ux-writer makes the graphs shorter.
   Closes O104. Now in: the [build plan](versions/v0.6/build-plan.md), H3.
+- **D696 (2026-12-24): buying monitoring with too little cash is never
+  refused (the owner, on ux Q98).** It goes through and is booked, as a
+  hardware order is; below the overdraft, the player goes bankrupt.
+  Corrects D694, whose names had it "refused as for a hardware order":
+  such an order is never refused for cash. Now in: MS v0.6 §7.1; the
+  [build plan](versions/v0.6/build-plan.md), chunk 13.
+- **D697 (2026-12-24): on one tick, a data loss is the reason given before
+  an offer (the owner, "agreed").** As O106 recommended: critical alert,
+  data loss, offer, for the speed message and the `wait` alike. The loss
+  is the graver news, and the offer keeps its notice and its badge. Closes
+  O106. Now in: MS v0.6 §11; the
+  [build plan](versions/v0.6/build-plan.md), G15 and chunk 20.
