@@ -291,7 +291,7 @@ Architecture doc: none
 
 ### Chunk 4 — Cut 1: the gate
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: senior (one path left open leaks a hidden figure in silence)
 Depends on: chunk 2, chunk 3, G4
@@ -1686,7 +1686,8 @@ Architecture doc: §3.7, §7
 
 ### Chunk 31 — Cut 0: the ways round the size check
 
-Status: in progress
+Status: merged (w2, 8dce09ab)
+Record: 08bd2272. Also creates `tools/quality/files.mjs`, the helpers both Node tools use.
 Wave: 2
 Owner: builder
 Depends on: chunk 1

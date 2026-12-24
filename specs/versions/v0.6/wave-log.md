@@ -196,3 +196,18 @@ preflight found, each gate's results, what moved and why, the figures.
   not written: `rule_run_until_bound` with `rule_run_stop_conditions` (20,
   MS §11 ends a "run until" on a told data loss) and `req_ui_game_screen`
   (16, MS §12 shows the pinned figures).
+- **Chunk 31 merged** (8dce09ab; 08bd2272, chunk-builder). Every way round
+  fails in a test; both commands print the plan's changes; `make quality`
+  passes whole. One more way round found and closed: an HTML
+  `eslint-disable` comment in a `.vue` file. Over plan, inside the
+  margin: `tools/quality/shape` 35 / 33 functions (no room left), 839 /
+  799 lines; `web/`'s own files 12 / 11, 319 / 302. `Game` at its plan.
+  - For the sync: `specification_quality_shared_lists` still names
+    `report.mjs` for the sizes, now `sizes.mjs`.
+  - For the gate's architect: still open, a `new URL` asset or a
+    `<template src>` / `<style src>` leaving `web/`; a function taking
+    `[]*Game`; a raise already on `main`, an edit to the margin or to the
+    generated-file list are not announced.
+  - The wave worktree needs `npm ci` in `web/` before the gate.
+  - Figures: 1 agents, 32 tool calls, 2.6M tokens in / 39k out, max context 134k, $0.98 at API prices
+- **Chunk 4 started** (senior-executor).
