@@ -78,3 +78,11 @@ preflight found, each gate's results, what moved and why, the figures.
   have no figures. They go to spec-writer with chunk 3's results. MS §16
   item 3 is an acceptance item the owner approved: its new wording is
   asked of them.
+- **Chunk 3 merged** (73691bb9; 61195356, senior-executor; the code on
+  `v0.6-c3-scratch`, tip 7cb24149, never merged). No mechanism failed.
+  Two contradictions for the owner (G10): what a tool on a cut-off site
+  shows (MS §5.4 against §6), and whether a scenario condition reads a sold
+  figure nobody monitors (design §2.1 against §3.1 and MS §14). Notes for
+  chunks 5, 9, 11, 12, 18, 19 go to spec-writer with chunk 2's.
+  - Figures: 1 agents, 93 tool calls, 12.9M tokens in / 115k out, max context 364k, $7.83 at API prices
+- **Wave gate started.**

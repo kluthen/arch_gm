@@ -254,7 +254,8 @@ Architecture doc: none
 
 ### Chunk 3 — Cut 0: the probes
 
-Status: in progress
+Status: merged (w1, 73691bb9)
+Record: 61195356. Every item in [probes.md](probes.md); no mechanism failed; two contradictions between the documents at G10, blocking chunks 11, 12 and part of 22.
 Wave: 1
 Owner: senior (saved state and orders of effect no test pins yet)
 Depends on: chunk 1
