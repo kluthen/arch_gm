@@ -218,7 +218,8 @@ Architecture doc: §8
 
 ### Chunk 2 — Cut 0: the guards
 
-Status: in progress
+Status: merged (w1, dd77c61b)
+Record: fba5103e. As planned; `save.MaxSnapshotSize` is a variable now, set only by tests.
 Wave: 1
 Owner: builder
 Depends on: chunk 1
@@ -253,7 +254,7 @@ Architecture doc: none
 
 ### Chunk 3 — Cut 0: the probes
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: senior (saved state and orders of effect no test pins yet)
 Depends on: chunk 1

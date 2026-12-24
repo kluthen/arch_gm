@@ -56,3 +56,18 @@ preflight found, each gate's results, what moved and why, the figures.
     measured; `report.mjs` is at 600 lines, split at its next addition.
   - Figures: 1 agents, 66 tool calls, 7.5M tokens in / 71k out, max context 179k, $2.72 at API prices
 - **Chunk 2 started.**
+- **Chunk 2 merged** (dd77c61b; fba5103e, chunk-builder). Twelve planted
+  faults, each caught; no fault found in today's code; no golden moved.
+  `make quality-chunk` fails on `web.shape.file_lines` alone. Over plan,
+  inside the margin: `save` 814 lines (+10), `cli` 4417 (+5), `live`
+  1870 (+5).
+  - To the architect, then spec-writer, before chunks 4 and 12: a
+    segment's `won`, `lost_unhappy`, `lost_other` (and `not_won` in the
+    result) reach the player as document fields while the observables of
+    those names have no grant (MS v0.3 §11.1), so chunk 4's gate would not
+    cover them; the tools chunk appends its group to
+    `TestToolsGroupIsLaidOutLast`'s list.
+  - For the gate's architect: `save.MaxSnapshotSize` is an exported
+    variable; the figure test trusts each observable's own grant.
+  - Figures: 1 agents, 58 tool calls, 5.3M tokens in / 40k out, max context 179k, $1.35 at API prices
+- **Chunk 3 started** (senior-executor).
