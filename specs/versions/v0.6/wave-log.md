@@ -177,3 +177,10 @@ preflight found, each gate's results, what moved and why, the figures.
   chunk 5 to 11. Watch `sim/traffic` at cut 5: 59 or 60 functions
   estimated, 58 planned. Sent to spec-writer (plan v9) and documentalist
   (three captures).
+- **Captures corrected** (documentalist, bec3261e). Drift older than the
+  wave, **for the owner in the wave's report**:
+  `specification_author_stop_conditions` (STABLE) says an author run's
+  conditions are judged in the run's view; the code always takes the
+  player's read. Proposed: "checked in the run's view; judged, in either
+  view, on the player's read for a player-view observable, the omniscient
+  read otherwise", its first bullet the same.
