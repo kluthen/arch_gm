@@ -291,7 +291,8 @@ Architecture doc: none
 
 ### Chunk 4 — Cut 1: the gate
 
-Status: in progress
+Status: merged (w2, e1b59539)
+Record: 5209ce07. A save's rule is checked for a figure something grants, on an active segment, not for bare existence (wave log). `avail.go` needed no change.
 Wave: 2
 Owner: senior (one path left open leaks a hidden figure in silence)
 Depends on: chunk 2, chunk 3, G4
@@ -365,7 +366,7 @@ Architecture doc: §3.7
 
 ### Chunk 5 — Cut 2: who adds up the minute
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: senior (the order of the minute's sums is in every saved state)
 Depends on: chunk 3

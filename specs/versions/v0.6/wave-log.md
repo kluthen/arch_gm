@@ -211,3 +211,21 @@ preflight found, each gate's results, what moved and why, the figures.
   - The wave worktree needs `npm ci` in `web/` before the gate.
   - Figures: 1 agents, 32 tool calls, 2.6M tokens in / 39k out, max context 134k, $0.98 at API prices
 - **Chunk 4 started** (senior-executor).
+- **Chunk 4 merged** (e1b59539; 5209ce07, senior-executor). Every Done
+  when met; the closed gate is walked on every scenario, two ways, and
+  each reader broken on purpose fails the walk. Goldens and reports
+  identical. Over plan, inside the margin: `sim/monitoring` 890 / 860
+  lines (52 / 52 functions). `Game` at its plan.
+  - To the architect, then spec-writer: (1) a save's rule is refused when
+    nothing grants its figure or its segment is inactive, where the design
+    says "exists"; (2) chunk 9, `History` refuses a figure not monitored
+    now; (3) before chunks 7 and 11, whether `=nodata` holds on "nothing
+    to measure", as it does now; (4) chunk 12, `Holds` and a figure
+    cancelled mid-run.
+  - For the sync: `specification_state_encoding` (rules checked "as when a
+    rule is set", but for being monitored now), `api_game_reads`
+    (`InPlayerView` moved to `playerReads`), `module_view`.
+  - For M1 at the gate: a sensor figure's source is read twice per player
+    read.
+  - Figures: 1 agents, 54 tool calls, 7.9M tokens in / 79k out, max context 290k, $4.56 at API prices
+- **Chunk 5 started** (senior-executor).
