@@ -59,7 +59,7 @@ plan is corrected.
 | G1 | Structural design, master spec, UI specimens approved | owner | every chunk | done (2026-12-23, spec D673, D689) |
 | G2 | This plan approved, after the architect's review, and `v0.6-prep` merged into `main` | owner | every chunk | done (2026-12-24, spec D692; merged at 898cdd1e and pushed on the owner's word) |
 | G3 | Two or three people play first-server and coworking-space, whenever they are available ([player-sessions.md](player-sessions.md); spec D688, D699). Their notes go to spec-writer and ux-writer, who change the spec, the design and this plan for the waves not yet built | owner, who finds the players | nothing | not held yet. Played on `main` or the online v0.5; from stop 2 (G9), v0.6's own build may be used instead |
-| G4 | The master spec ingested as declared intent: the new business atoms written, the changes to STABLE ones named | documentalist | chunk 4 and all after it | open |
+| G4 | The master spec ingested as declared intent: the new business atoms written, the changes to STABLE ones named | documentalist | chunk 4 and all after it | done (2026-12-24, 87a2e550) |
 | G5 | The names other programs will read; chunk 7's list of figures' short names, units and groups, shown with its capture before it is built | owner | chunks 7, 13, 18, 20 | open for the list alone; the names accepted (2026-12-24, spec D694) |
 | G6 | The design brought in line with D690, D691 and G5, its "(proposed)" marks for v0.6 gone. For chunk 20 alone: the width from which the top bar unfolds, settled (below 1920 px it folds by ux D560 and screens/game, from 1440 px it unfolds by `ui_common.css` 4.18, today's game and the approved specimens), and D697's order in flows/control-speed. The design is frozen at the release, as v0.5's was | ux-writer | chunk 14 and every later screen; the two points for chunk 20, that chunk alone | open: D690, D691, the marks, the names of spec D694 done (ux D571–D573), and ux Q98 closed, its wording gone (ux D575); G5's list and chunk 20's two points to come |
 | G7 | Merging each gated wave into `main`, every push. The wave's report first gives the size table and names each package over its plan, even inside the margin, with the reason, and each planned figure raised, as the gate prints it once chunk 31 is in | owner | the next wave | standing |
@@ -1627,7 +1627,7 @@ Architecture doc: §3.7, §7
 
 ### Chunk 31 — Cut 0: the ways round the size check
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: builder
 Depends on: chunk 1

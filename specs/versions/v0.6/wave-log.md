@@ -146,3 +146,24 @@ preflight found, each gate's results, what moved and why, the figures.
 - **2026-12-24, start.** Branch `v0.6-w2` from `main` at eda0ed2b; κ = 1,
   in the order 31, 4, 5, 6. G4 (the master spec ingested) goes first, then
   the wave preflight, chunk 31 included.
+- **G4 done** (documentalist, 87a2e550): 34 business atoms, all DRAFT,
+  their confirmation the owner's. No unsettled contradiction with a STABLE
+  one.
+- **Wave preflight** (0cf556c8): 31, 4, 5, 6 all PROCEED. Governing: 31,
+  none (tooling); 4, `rule_observables_granted_by_sensors`,
+  `specification_sim_monitoring_source`, `rule_absent_data_is_data`,
+  `req_visibility_and_availability`; 5, `module_simulation`,
+  `module_internal_packages`, `specification_package_dependencies`,
+  `entity_flow_minute_integrals`; 6, `module_alert_engine`,
+  `module_live_driver`, `rule_held_speeds_shown_held`. Captures: 4,
+  `specification_sim_figure_access`; 5, `module_sim_figures`,
+  `specification_sim_traffic_box_read`; 6,
+  `specification_sim_speed_holds_read`.
+  - To the architect, before chunk 4: the answer a free or sensor figure
+    with no data gives; `session.Holds` through the gate; what traffic's
+    box read returns; the memory of a box no class reaches. Then to
+    spec-writer: those, the missing files of chunk 4, the new atoms on
+    the chunks' lines, the Revisions missing from 10, 11, 12, 14, 18, 20,
+    23.
+  - For the owner: D706, theirs to review before chunk 10.
+- **Chunk 31 started** (chunk-builder).
