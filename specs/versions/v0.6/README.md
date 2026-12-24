@@ -17,6 +17,7 @@ Wave 1 is in progress: see the [wave log](wave-log.md).
 | [master-spec.md](master-spec.md) | What v0.6 builds and how done is judged; its section 17 lists the calls to review |
 | [build-plan.md](build-plan.md) | How v0.6 is built: chunks, waves, gates. Approved |
 | [design.md](design.md), [map.md](map.md) | The architect's structural design, approved, and the code as it was found |
+| [probes.md](probes.md) | What the design had never tried, tried before building: results, and two points for the owner |
 | [player-sessions.md](player-sessions.md) | What to observe when two or three people play, whenever they are available |
 | [pre-spec-review/](pre-spec-review/) | What had been written for v0.6, checked against `main` at 4ee5aff7: [product](pre-spec-review/spec.md) (S1–S28), [structure](pre-spec-review/architecture.md) (A1–A19), [design](pre-spec-review/ux.md) (U1–U18). Dated reviews: where they differ from the rulings, the rulings win |
 
