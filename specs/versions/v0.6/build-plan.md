@@ -1,8 +1,8 @@
 # v0.6 — Build plan
 
-Status: **approved by the owner** (2026-12-24, spec D692); nothing may
-start before `v0.6-prep` is merged (G2). v6 (2026-12-24): the player
-sessions no longer block (G3, spec D699). From the approved
+Status: **approved by the owner** (2026-12-24, spec D692); wave 1 in
+progress. v7 (2026-12-24): chunk 2 corrected by the wave 1 preflight, an
+oversized snapshot written and reported, never refused. From the approved
 [master spec](master-spec.md) (MS; spec D689) and the approved
 [design](design.md) (spec D673, D675, D687).
 
@@ -228,17 +228,26 @@ Architecture doc: none
 - Scope: in: a test that the group of tools' requests is laid out last,
   proven on a test source; a test that walks every way a figure reaches
   the player (observation, history, state, stream, rules, listing) and
-  fails on one not granted; an oversized snapshot reported when written.
-  Out: the gate itself (chunk 4).
+  fails on one not granted; a snapshot over `MaxSnapshotSize` still
+  written, and reported, never refused, by both its writers: the live
+  server logs a warning, an author command prints one on stderr and exits
+  as it would without it. Out: the gate itself (chunk 4); the read side,
+  which already ignores such a file and replays the save.
 - Creates: `internal/sim/flow_groups_test.go`,
   `internal/session/player_figures_test.go`.
 - Changes: `internal/save/snapshot.go`, `internal/save/snapshot_test.go`,
-  `internal/live/store.go`.
+  `internal/live/store.go`, `internal/live/recover_test.go`,
+  `internal/cli/author.go`, `internal/cli/author_test.go`.
 - Spec sections: [MS §16](master-spec.md#16-definition-of-done); item 3.
-- Atoms: `entity_snapshot_file`.
-- Revisions: `entity_snapshot_file` (the size checked when written).
-- Done when: each test fails on its planted fault, named in the commit;
-  no golden moves.
+- Atoms: `entity_snapshot_file`, `rule_snapshot_is_a_load_cache`,
+  `rule_server_writes_saves`, `rule_observables_granted_by_sensors`,
+  `rule_two_views`.
+- Revisions: `entity_snapshot_file` (the size checked when written, the
+  file written all the same).
+- Done when: each test fails on its planted fault, named in the commit; an
+  oversized snapshot is on disk after the write and reported, in a live
+  game and in an author command, which exits 0 with its save written; the
+  next load ignores it and replays the save; no golden moves.
 - Verification: chunk checks.
 
 ### Chunk 3 — Cut 0: the probes

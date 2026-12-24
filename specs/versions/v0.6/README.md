@@ -7,7 +7,7 @@ Status: **master spec and specimens approved** (2026-12-23, D689); the
 [build plan](build-plan.md) is approved (2026-12-24, D692). The scope, the main
 rules and the structural design are ruled (spec D661–D675, D685, D687);
 the calls made in the owner's stead (D676–D684) are accepted (D686).
-Nothing is built, and nothing may start yet: see Next.
+Wave 1 is in progress: see the [wave log](wave-log.md).
 
 ## Contents
 
@@ -67,7 +67,6 @@ In plain words, with what else was possible: the
 
 ## Open, for the owner
 
-- Before the build: the merge of `v0.6-prep` into `main` (G2).
 - Before chunk 7 is built: the list of each figure's short name, unit and
   group (G5).
 - Before the build's second stop: O103, who checks the new screens with a
@@ -79,10 +78,9 @@ In plain words, with what else was possible: the
 
 ## Next
 
-1. The owner is asked to merge `v0.6-prep` into `main` (G2).
+1. Wave 1 is built and gated.
 2. documentalist brings the declared intent in line with the master spec
-   (G4).
-3. Once G2 is met, wave 1 starts.
+   (G4), before wave 2.
 
 **Whenever people are available,** holding up nothing (D699): two or three
 play first-server and coworking-space

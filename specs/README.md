@@ -21,16 +21,15 @@ archived in [archive/v0.5.2/](archive/v0.5.2/README.md) (D577–D610,
 D619–D641, O89, O92, O93; D658); what it carries forward is on
 [its page](versions/v0.5.2/README.md).
 
-**v0.6 (observability and alerting) in preparation:** the owner ruled
+**v0.6 (observability and alerting) being built, wave 1:** the owner ruled
 its scope and main rules (D661–D671) and approved its
 [structural design](versions/v0.6/design.md) (D672–D675) on 2026-12-23;
 its [master spec](versions/v0.6/master-spec.md) and the UI specimens are
 approved (D689–D691), and so is its
-[build plan](versions/v0.6/build-plan.md) (D692–D697, 2026-12-24); the
-build itself waits for the merge of `v0.6-prep` into `main`, and no longer
-for people to play (D699; [its page](versions/v0.6/README.md)). The board
-meeting,
-with the capacity estimate, is v1.x's (D671).
+[build plan](versions/v0.6/build-plan.md) (D692–D697, 2026-12-24); it
+does not wait for people to play (D699;
+[its page](versions/v0.6/README.md)). The board meeting, with the
+capacity estimate, is v1.x's (D671).
 
 After it: v0.6.1 the tick cost, v0.7.1 moving boxes during a game, v0.7.2
 expandability with ISS-007, all before v0.8
