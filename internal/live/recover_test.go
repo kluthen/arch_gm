@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/save"
+	"github.com/kluthen/arch_gm/internal/session"
 )
 
 // logSink collects the driver's log.
@@ -149,5 +150,52 @@ func TestDeleteRemovesAFailedGame(t *testing.T) {
 	}
 	if err := d.Delete(g.ID()); !errors.Is(err, ErrNoGame) {
 		t.Fatalf("a second deletion: %v", err)
+	}
+}
+
+// A snapshot over the size limit is written at its checkpoint all the same
+// and logged as a warning; the next load ignores it and replays the save.
+//
+// @test-link [[rule_server_writes_saves]]
+// @test-link [[rule_snapshot_is_a_load_cache]]
+func TestOversizedSnapshotIsWrittenAndWarned(t *testing.T) {
+	// Restored after every driver has shut down: cleanups run last first.
+	limit := save.MaxSnapshotSize
+	t.Cleanup(func() { save.MaxSnapshotSize = limit })
+	save.MaxSnapshotSize = 100
+	st := newSetup(t, t.TempDir(), noEvents)
+	st.d.Shutdown()
+	sink := &logSink{}
+	d, err := Open(Options{Set: st.set, Scenarios: st.root, Data: st.data, Clock: st.clk, Logf: sink.logf})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.d = d
+	t.Cleanup(d.Shutdown)
+	g := st.create(t)
+	ok(t, g.Join())
+	ok(t, g.SetSpeed(speed(t, "10000")))
+	st.clk.Advance(9 * time.Second)
+	if in := info(t, g); in.Tick <= 86400 {
+		t.Fatalf("tick %d", in.Tick)
+	}
+
+	on, err := os.Stat(save.SnapshotPath(SavePath(st.data, g.ID())))
+	ok(t, err)
+	if on.Size() <= save.MaxSnapshotSize {
+		t.Fatalf("the snapshot on disk is %d bytes, not over the limit", on.Size())
+	}
+	if log := sink.text(); !strings.Contains(log, "warning") || !strings.Contains(log, "too large") ||
+		strings.Contains(log, "writing its snapshot") {
+		t.Fatalf("the log: %q", log)
+	}
+	crashed := &setup{clk: st.clk, set: st.set, root: st.root, data: t.TempDir()}
+	copyDir(t, GamesDir(st.data), GamesDir(crashed.data))
+	crashed.open(t)
+	var tick int64
+	var fromSnapshot bool
+	ok(t, crashed.d.Game(g.ID()).Read(func(s *session.Session) { tick, fromSnapshot = s.Tick(), s.FromSnapshot() }))
+	if tick != 86400 || fromSnapshot {
+		t.Fatalf("reloaded: tick %d, from its snapshot %v", tick, fromSnapshot)
 	}
 }

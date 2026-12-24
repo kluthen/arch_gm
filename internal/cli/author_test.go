@@ -721,3 +721,44 @@ func TestAuthorRunStopsAfterAnOffersPayment(t *testing.T) {
 		t.Fatalf("cash>5000.00 after the payment: tick %d: %q", tick, out)
 	}
 }
+
+// A command whose snapshot is over the size limit warns on stderr and exits
+// as it would without it, its save written and its snapshot on disk, which
+// the next command ignores. A snapshot that cannot be written still fails
+// the command.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[rule_snapshot_is_a_load_cache]]
+func TestAuthorWarnsOfAnOversizedSnapshot(t *testing.T) {
+	plain := newGame(t, fewDaysYAML)
+	wantOut := author(t, 0, "advance", plain, "2d1h")
+
+	limit := save.MaxSnapshotSize
+	t.Cleanup(func() { save.MaxSnapshotSize = limit })
+	save.MaxSnapshotSize = 100
+	path := newGame(t, fewDaysYAML)
+	status, stdout, stderr := run("author", "advance", path, "2d1h")
+	if status != 0 || stdout != wantOut {
+		t.Fatalf("status %d, stdout %q, want 0 and %q (stderr %q)", status, stdout, wantOut, stderr)
+	}
+	if !strings.Contains(stderr, "warning") || !strings.Contains(stderr, "too large") {
+		t.Fatalf("stderr %q", stderr)
+	}
+	if !bytes.Equal(readBytes(t, path), readBytes(t, plain)) {
+		t.Fatal("the save written is not the one written without the warning")
+	}
+	snap := save.SnapshotPath(path)
+	if n := int64(len(readBytes(t, snap))); n <= save.MaxSnapshotSize {
+		t.Fatalf("the snapshot on disk is %d bytes, not over the limit", n)
+	}
+	// The next load ignores it and replays the save.
+	author(t, 0, "state", path)
+
+	if err := os.Remove(snap); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(snap, "in-the-way"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	author(t, 2, "advance", path, "1d")
+}

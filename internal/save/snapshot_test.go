@@ -106,6 +106,40 @@ func TestSnapshotTooLarge(t *testing.T) {
 	}
 }
 
+// A snapshot over the limit is written all the same and reported, never
+// refused; the read side then ignores it. A write that fails is not
+// reported as one over the limit.
+//
+// @test-link [[entity_snapshot_file]]
+// @test-link [[rule_snapshot_is_a_load_cache]]
+func TestSnapshotOverTheLimitIsWrittenAndReported(t *testing.T) {
+	saved := MaxSnapshotSize
+	t.Cleanup(func() { MaxSnapshotSize = saved })
+	path := filepath.Join(t.TempDir(), "game.json.snap")
+	s := testSnapshot()
+	size := int64(len(encodeSnapshot(s)))
+	MaxSnapshotSize = size
+	if err := WriteSnapshot(path, s); err != nil {
+		t.Fatalf("at the limit: %v", err)
+	}
+	MaxSnapshotSize = size - 1
+	s.Tick++
+	if err := WriteSnapshot(path, s); !errors.Is(err, ErrTooLarge) || errors.Is(err, ErrInvalid) {
+		t.Fatalf("one byte over: err = %v, want ErrTooLarge", err)
+	}
+	if _, err := ReadSnapshot(path); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("reading it: err = %v, want ErrTooLarge", err)
+	}
+	MaxSnapshotSize = size
+	if got, err := ReadSnapshot(path); err != nil || !reflect.DeepEqual(got, s) {
+		t.Errorf("the file on disk: %+v, %v; want the snapshot written over the limit", got, err)
+	}
+	MaxSnapshotSize = 1
+	if err := WriteSnapshot(filepath.Join(path, "under-a-file"), s); err == nil || errors.Is(err, ErrTooLarge) {
+		t.Errorf("a failed write: err = %v, want an I/O error", err)
+	}
+}
+
 // @test-link [[entity_snapshot_file]]
 func TestSnapshotWriteInterrupted(t *testing.T) {
 	dir := t.TempDir()
