@@ -295,3 +295,11 @@ preflight found, each gate's results, what moved and why, the figures.
     lines for M3, 7, 11, 12, 13, 18, 20 sent to spec-writer (v11).
   - **For the owner, before chunk 12:** `sim/monitoring` will likely pass
     its planned size; proposed +4 functions and +60 lines from cut 5 on.
+  - `make test-race` passes.
+  - **Plan v11** (spec-writer, 35717a64): the architect's lines; D711
+    (`=nodata` refused on a figure only an event watches, the architect's
+    call, for review); O108 (the `sim/monitoring` raise, before chunk 12);
+    O109 and its gate G17 (does `archgm author run` stop by itself on a
+    told data loss; spec-writer recommends only when asked; blocks that
+    part of chunk 20 alone). STABLE revisions written, **for the owner's
+    approval:** `rule_run_until_bound` (20), `req_ui_game_screen` (16).
