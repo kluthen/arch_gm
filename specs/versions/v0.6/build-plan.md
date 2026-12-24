@@ -55,7 +55,7 @@ plan is corrected.
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
 | G1 | Structural design, master spec, UI specimens approved | owner | every chunk | done (2026-12-23, spec D673, D689) |
-| G2 | This plan approved, after the architect's review, and `v0.6-prep` merged into `main` | owner | every chunk | half met: approved (2026-12-24, spec D692); not merged, to be asked separately |
+| G2 | This plan approved, after the architect's review, and `v0.6-prep` merged into `main` | owner | every chunk | done (2026-12-24, spec D692; merged at 898cdd1e and pushed on the owner's word) |
 | G3 | Two or three people play first-server and coworking-space, whenever they are available ([player-sessions.md](player-sessions.md); spec D688, D699). Their notes go to spec-writer and ux-writer, who change the spec, the design and this plan for the waves not yet built | owner, who finds the players | nothing | not held yet. Played on `main` or the online v0.5; from stop 2 (G9), v0.6's own build may be used instead |
 | G4 | The master spec ingested as declared intent: the new business atoms written, the changes to STABLE ones named | documentalist | chunk 4 and all after it | open |
 | G5 | The names other programs will read; chunk 7's list of figures' short names, units and groups, shown with its capture before it is built | owner | chunks 7, 13, 18, 20 | open for the list alone; the names accepted (2026-12-24, spec D694) |
