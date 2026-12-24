@@ -86,3 +86,24 @@ preflight found, each gate's results, what moved and why, the figures.
   chunks 5, 9, 11, 12, 18, 19 go to spec-writer with chunk 2's.
   - Figures: 1 agents, 93 tool calls, 12.9M tokens in / 115k out, max context 364k, $7.83 at API prices
 - **Wave gate started.**
+- **Wave gate, 2026-12-24.** Lint, `make generate` without a diff, the
+  reports, `doc-ids lint` and `make test-race` pass. `make quality` fails
+  on `web.shape.file_lines` alone (4894 against 4877, older than the
+  wave). Its two "new entries" (`(*objectives).judge`, `(*Work).check`)
+  are in files the wave does not touch.
+  - **M1**, old and new binaries alternated, best of three, ns a tick:
+    first-server 358 / 359, v03 1115 / 1112, api-gateway 1751 / 1749,
+    caps (first 3 days only) 78504 / 80253; v04, taken again over six
+    runs, 1154 / 1165. No slower beyond the noise; no engine code changed.
+  - **M3.** `Game` at its plan on every figure (58 / 25 / 31 / 196 / 73 /
+    43). Over plan inside the margin: `save` +10 lines, `cli` +5, `live`
+    +5, chunk 2's oversize warning.
+  - **Architect: ON COURSE.** The size check can be got round (code under
+    `testdata/`, a hand-typed "generated" header, `web/` importing from
+    outside, a figure raised without a word): one fix chunk recommended
+    at wave 2's start; until then the driver runs `git diff main --
+    tools/quality/package-sizes.txt` at each gate. Design §4's minute row
+    has an order to correct. Both reach spec-writer with the notes of
+    chunks 2 and 3, before wave 2.
+  - **With the owner:** the baseline's 17 lines; MS §16 item 3's wording;
+    the two contradictions of probes.md §2; spec O107; the merge.
