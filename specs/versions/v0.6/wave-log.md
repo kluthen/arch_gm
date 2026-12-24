@@ -184,3 +184,15 @@ preflight found, each gate's results, what moved and why, the figures.
   player's read. Proposed: "checked in the run's view; judged, in either
   view, on the player's read for a player-view observable, the omniscient
   read otherwise", its first bullet the same.
+- **Plan v9** (spec-writer, 69210d5c): the settlement, the new atoms on
+  the chunks' lines, and Revisions added to chunks 10, 11/12, 14, 18, 20
+  and 23. **For the owner in the wave's report**, since these STABLE atoms
+  were not named when they approved the plan:
+  `rule_validator_more_boxes_warnings` (10), `rule_two_views` and
+  `entity_flow_minute_integrals` (12), `req_ui_game_screen` (14),
+  `rule_run_until_bound` and `module_live_driver` (18),
+  `rule_offer_drops_speed_to_x1`, `rule_offer_wakes_the_wait` and
+  `module_live_driver` (20), `req_data_durability` (23). Two more found,
+  not written: `rule_run_until_bound` with `rule_run_stop_conditions` (20,
+  MS §11 ends a "run until" on a told data loss) and `req_ui_game_screen`
+  (16, MS §12 shows the pinned figures).
