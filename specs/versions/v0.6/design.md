@@ -222,6 +222,12 @@ returns a value **and** how it arrives:
   the player does not monitor takes the omniscient read; in the player's,
   never: cancelled during the run, it is "not monitored" and no condition
   on it holds, "has no data" included.
+- **"Has no data" on a sold figure only an event's condition watches**
+  never holds: the engine's own count cannot stop. An author's `run until`
+  that asks it is refused `not_monitored` at the start, in either view, as
+  for a figure nothing watches: the run would go to the game's end. A
+  threshold on it is accepted in the omniscient view. A figure whose tool
+  is still in setup is monitored, so both are accepted.
 - "Nothing to measure" comes from the figure, the other answers from the
   tool. A threshold is then false, so an alert resolves; it is not
   "stopped", which never resolves one. A backup's "no policy" is the same
@@ -629,6 +635,12 @@ above, and a raised figure that must be announced.
 
 The rules as a builder needs them are in
 [docs/quality.md](../../../docs/quality.md), "The size budget".
+
+**Left open at wave 2's gate,** each a deliberate act a reviewer sees, and
+not worth a raise of `shape`'s row: in `web/`, an asset named by `new URL`
+or a `<template src>` / `<style src>` that leaves the folder; a function
+taking `[]*Game`. An edit to the margin, the generated-file list or
+`type-exceptions.txt` is not announced: the wave gate reads their diff (M3).
 
 **Not covered:** code that reaches `Game` through an interface or a stored
 function, which the ownership check and review still watch; and in `web/`,
