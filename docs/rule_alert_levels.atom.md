@@ -9,7 +9,8 @@ type: RULE
 human_name: An alert rule is a warning or critical
 parents:
   - [[req_alert_rules]]
-dependents: []
+dependents:
+  - [[specification_sim_speed_holds_read]]
 ---
 
 # An alert rule is a warning or critical

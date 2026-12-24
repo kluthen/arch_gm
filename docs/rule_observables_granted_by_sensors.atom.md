@@ -9,6 +9,7 @@ dependents:
   - [[module_view]]
   - [[rule_hardware_health_sensor]]
   - [[specification_observable_names]]
+  - [[specification_sim_figure_access]]
 layer: BUSINESS
 version: 0.4
 human_name: Observables are granted, by the game or by sensors

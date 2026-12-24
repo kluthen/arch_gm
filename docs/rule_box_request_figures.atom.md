@@ -4,7 +4,9 @@ status: DRAFT
 human_name: A box's sold figures
 parents:
   - [[req_monitoring]]
-dependents: []
+dependents:
+  - [[module_sim_figures]]
+  - [[specification_sim_traffic_box_read]]
 layer: BUSINESS
 tags: [v0.6, monitoring]
 type: RULE

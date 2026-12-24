@@ -6,7 +6,8 @@ parents:
   - [[req_monitoring]]
 type: RULE
 layer: BUSINESS
-dependents: []
+dependents:
+  - [[specification_sim_figure_access]]
 version: 0.6
 priority: 2
 tags: [v0.6, monitoring]

@@ -8,7 +8,8 @@ layer: BUSINESS
 human_name: One reading a minute
 parents:
   - [[req_monitoring]]
-dependents: []
+dependents:
+  - [[module_sim_figures]]
 type: RULE
 ---
 

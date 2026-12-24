@@ -1,7 +1,8 @@
 ---
 id: rule_unwatched_figure_is_not_kept
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_sim_figure_access]]
 tags: [v0.6, monitoring]
 type: RULE
 layer: BUSINESS

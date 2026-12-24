@@ -10,6 +10,7 @@ type: RULE
 version: 0.1
 dependents:
   - [[module_live_driver]]
+  - [[specification_sim_speed_holds_read]]
 layer: BUSINESS
 ---
 
