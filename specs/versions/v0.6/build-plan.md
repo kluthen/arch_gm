@@ -75,7 +75,7 @@ plan is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3 | G2, G14 | planned |
+| 1 | 1, 2, 3 | G2, G14 | in progress |
 | 2 | 4, 5, 6 | wave 1, G4 | planned |
 | 3 | 7, 8, 9 | wave 2, G5 | planned; then G8 |
 | 4 | 10, 11, 12 | G8 | planned |
@@ -173,7 +173,7 @@ The specimens could show none of H1 to H3: they are still drawings.
 
 ### Chunk 1 — Cut 0: the size check in `make quality`
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: G2, G14
