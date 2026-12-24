@@ -177,13 +177,24 @@ returns a value **and** how it arrives:
   reads the source: a value is "arriving", no value is "nothing to
   measure". With any other answer the source is not read. A figure nothing
   grants, or of a segment not yet active, is "not monitored", without
-  asking.
+  asking. The answers' order in the code is this table's, so the best of
+  several is the greatest.
 - **A free or sensor figure keeps no memory of having been read,** so the
   clock decides. Its `Access` says "arriving" only if the player can reach
   it and its reading exists. Otherwise it says "no reading yet" before the
   game's first minute has ended, "stopped" after, even on a box down since
-  the start. It never gives "nothing to measure". A "has no data" rule
-  already waits for that first minute, so it goes on as today.
+  the start. It never gives "nothing to measure".
+- **"Has no data" is judged on the answer, not on a missing value** (MS
+  §9.3): on a figure something grants, it holds on "stopped" alone. On
+  "nothing to measure", "no reading yet" and "not monitored" it is false.
+  The free figures behave as today, since "no reading yet" is their first
+  minute. An author's `run until` uses the same judgement; on a hidden
+  figure, which has no answer, it holds when there is no value, as today.
+  Built in cut 5 with the first figure that can give those answers.
+- **A rule is judged on "arriving", "nothing to measure" and "stopped"
+  alone.** On "not monitored" and "no reading yet" it keeps its state: a
+  tool bought again, still in setup, must not resolve an alert that no
+  reading has cleared.
 - **The game's own figures** (customers, money, tickets, social mentions)
   always arrive: their access cannot be closed. The documents' account of
   customers won and lost is not a figure and does not pass the gate.
@@ -209,15 +220,23 @@ returns a value **and** how it arrives:
   the player's read alone, `journey.apdex<0.85` never stops. From cut 5 the
   judgement is told the run's view: in the omniscient one, a sold figure
   the player does not monitor takes the omniscient read; in the player's,
-  never.
+  never: cancelled during the run, it is "not monitored" and no condition
+  on it holds, "has no data" included.
 - "Nothing to measure" comes from the figure, the other answers from the
   tool. A threshold is then false, so an alert resolves; it is not
   "stopped", which never resolves one. A backup's "no policy" is the same
   answer with other words.
 - A rule on a figure whose tool was cancelled keeps its state and is not
-  judged. **Loading a save must check that the rule's figure exists, not
-  that it is monitored now:** the probe showed that otherwise the snapshot
-  is refused. Setting a new rule still requires a monitored figure.
+  judged. **Loading a save must check that the rule's figure can be the
+  player's, not that it is monitored now:** the probe showed that otherwise
+  the snapshot is refused. It can be when something grants it and its
+  segment, if any, is active; a rule on a hidden figure, or on a segment
+  not yet active, could never have been set, so the save is refused. The
+  grant is what may give the figure in this scenario, fixed when the game
+  is built and never what covers it now, so a cancelled tool changes
+  nothing. A segment never stops being active today; a version that lets
+  one stop must relax this check with it. Setting a new rule still requires
+  a monitored figure.
 
 ### 3.2 Watching: `figures` and `tools`
 
@@ -294,10 +313,11 @@ check run from inside is not an outside check.
 
 - Level and "stopped" are two spare bits of the byte that already holds a
   rule's state, critical being zero: today's rules keep the same bytes.
-- A figure that stops never resolves its alert. A "no data" rule goes on
-  working as today.
+- A figure that stops never resolves its alert. A "no data" rule fires on
+  a stop alone (§3.1), which on the free figures is today's behaviour.
 - The engine reports the rules that hold the speed: critical, firing, not
-  acknowledged. The live server drops its own test and keeps only the
+  acknowledged. It reads the rule's state alone: a rule no longer judged,
+  its figure not monitored, still holds. The live server drops its own test and keeps only the
   acknowledgements accepted during the tick.
 - An action (D664) is later one more field of the rule, run by the
   coordinator through the existing ports.
@@ -325,6 +345,15 @@ others, since money must stay exact. Keep a ring only for figures
 monitored at least once, match a snapshot's figures by name, and check the
 limit when writing. The limit rises to 128 MiB (ruled, §1.1). A
 snapshot is a cache: changing it loses nothing.
+
+**The past outlives the monitoring** (MS §7.5). The history read asks
+whether the figure is or ever was monitored, never whether it is now alone:
+monitored now with no minute ended yet, the series is empty. A figure cancelled gives its past, then minutes "not
+monitored". A sold figure never monitored is refused `not_monitored`; a
+hidden one, or one of a segment not yet active, stays
+`unknown_observable`. The ring starts on the player's read, so a figure
+only a scenario condition watches has none. This passes no value round the
+gate: each minute was stored as the gate gave it.
 
 On loading, the list of figures is grown (parts added in play) **before**
 the snapshot's figures are matched; otherwise the snapshot is refused and
