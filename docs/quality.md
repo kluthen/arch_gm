@@ -43,8 +43,8 @@ package the chunk didn't change, or the UI's total, shows only there.
 | golangci-lint | v2.15.0 | issues by linter: errcheck, govet, ineffassign, staticcheck, unused, dupl; gocyclo's functions over complexity 15 | `.golangci.yml` |
 | deadcode | golang.org/x/tools v0.53.0 | Go functions unreachable from any `main` or test | `-test` |
 | go test -cover | the toolchain's (go.mod) | coverage per package and in total, read from one merged profile (the engine's packages, `internal/sim` and under, counted by every test of the run through `-coverpkg=./internal/sim/...`, so moving code into a sub-package keeps its figure; any other package by its own tests); tests passed and failed | none |
-| shape (`tools/quality/shape`, stdlib `go/ast`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines; and per type, methods and fields | limits in its source; the per-type exceptions in `tools/quality/type-exceptions.txt` |
-| ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15; the UI's size limits (`max-lines-per-function`, `max-depth`, `max-lines` over `src/`) | `web/eslint.quality.config.js` |
+| shape (`tools/quality/shape`, stdlib `go/ast` and `go/types`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines; per type, methods and fields; and for the size budget, each package's functions and lines and `sim.Game`'s figures | limits in its source; the per-type exceptions in `tools/quality/type-exceptions.txt`; the planned sizes in `tools/quality/package-sizes.txt` |
+| ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15; the UI's size limits (`max-lines-per-function`, `max-depth`, `max-lines` over `src/`); and for the size budget, each code file's functions and lines and `src/`'s imports from `tests/` (`size/measure`, the config's own rule) | `web/eslint.quality.config.js` |
 | knip | 6.50.0 | unused files, exports, types and dependencies in `web/` | `web/knip.json` |
 | vitest + @vitest/coverage-v8 | 5.1.2 | the UI's unit-test coverage over `web/src` (lines, statements, branches, functions) | flags in `tools/quality/quality.sh` |
 | jscpd | 5.4.3 | duplication % and clones over the Go and the UI's non-test code | flags in `tools/quality/quality.sh` |
@@ -133,8 +133,50 @@ of it. A call through an interface or a function value, a call into
 another package (`slices.Clip` and `slices.Grow` excepted) and a value
 stored into an element or field of a local are not followed.
 
-`tools/quality/report.test.mjs` tests the ratchet on a
-fixture (`make test-web`).
+`tools/quality/report.test.mjs` tests the ratchet and the size budget on
+fixtures (`make test-web`).
+
+## The size budget
+
+Every Go package and every folder of `web/` has a planned size for each
+cut of the version's build, and `make quality` fails when one outgrows it
+(v0.6 design §5.1; the rule holds for every later version). The plan is
+`tools/quality/package-sizes.txt`: one table for `sim.Game`, one for the
+Go packages, one for the folders of `web/`, one column a cut, and two
+lines naming the current cut, one for Go and `Game`, one for `web/`.
+`node tools/quality/report.mjs sizes` compares it with what shape and
+ESLint measured, over every row, in `make quality`,
+`quality-baseline` and `quality-chunk` alike, and prints the table:
+figure, plan, difference, largest type or file, `sim.Game` first, those
+over plan at the top. No baseline holds these figures and
+`QUALITY_ALLOW` does not reach them.
+
+- **Counted.** A Go package: its methods and free functions together, and
+  every line of its files, tests, generated files and `testdata/` out. A
+  folder of `web/`, its own files only: every named function (declared,
+  or held by a variable, a property or a class member) and every
+  `computed`, and every line, one more a file than `max-lines` counts.
+- **`sim.Game`**, without margin: its own methods; its fields, and its
+  fields with the embedded groups opened (the group of views alone stays
+  one); the methods it gets by embedding its read-only views (a type
+  called View or ending in View, or one a `view` record of the ownership
+  table names); the functions and literals that take the whole game; the
+  methods on the other types that hold it. A method got by embedding
+  anything else fails.
+- **Margin**: 2 functions or 2 %, and 60 lines or 3 %, the larger.
+- **Also failing**: a package or folder without a row, a row without one,
+  a committed Go file outside `cmd`, `internal` and `tools`, a committed
+  code file under `web/` (tests apart) that ESLint did not measure,
+  whatever its extension, and an import from `tests/` in `web/src`.
+- **Not covered**: code that reaches `Game` through an interface or a
+  stored function, the texts of `web/src/glossary.json` and
+  `web/src/styles.css`.
+
+Lowering a figure is anyone's. A "current" line moves forward only, by
+the first chunk of that cut that changes that side. Raising a figure, or
+adding a package or folder the tables lack, is the owner's decision; every
+raised figure is named at the wave gate, whose report carries the table
+and each package over its plan, even within the margin.
 
 ## The ratchet
 

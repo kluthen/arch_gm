@@ -30,7 +30,8 @@ Closed in v0.5.1 and v0.5.2, archived with v0.5.1 (D660): O87 (by D655)
 and O88 (by D576), in
 [open-questions-O87-O88.md](archive/v0.5.1/open-questions-O87-O88.md).
 Closed for v0.6: O6 (by D668), O45 (by D673), O96 (by D690), O97 (by
-D672), O101 (by D685), O102 (by D694), O104 (by D695), O105 (by D693) and, by calls the owner accepted (D686), O52, O64, O98, O99, O100 (by D677, D676, D678,
+D672), O101 (by D685), O102 (by D694), O104 (by D695), O105 (by D693),
+O106 (by D697), O107 (by D705) and, by calls the owner accepted (D686), O52, O64, O98, O99, O100 (by D677, D676, D678,
 D679, D680).
 Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
@@ -117,12 +118,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   Asked with the plan on 2026-12-24, not answered; it blocks nothing before
   that stop. Owner.
 
-- **O107 (2026-12-24) — a warning fires and a data loss is told on the same
-  tick: which reason does a `wait` give?** Both end it (MS v0.6 §9.1, §11).
-  D697 ranks a critical alert first and says nothing of a warning, which
-  never gives the speed's reason. Recommended: the data loss, as the graver
-  news; so critical alert, data loss, warning, offer. The wait's answer
-  lists the alert either way. Blocks chunk 20 of v0.6's plan (G16). Owner.
 
 - **O94 (2026-12-22) — which failures halt a rebuild when the array
   survives?** The owner ruled that a rebuild halts when the disk it
@@ -156,6 +151,8 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   D693: yes to all three.
 - **O106 (2026-12-24) — an offer opens and a data loss is told on the same
   tick: which reason is given?** Closed by D697: the data loss.
+- **O107 (2026-12-24) — a warning fires and a data loss is told on the same
+  tick: which reason does a `wait` give?** Closed by D705: the data loss.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

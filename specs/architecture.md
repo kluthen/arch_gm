@@ -1154,3 +1154,10 @@ the view types to the view rule (§3, "The views"). A package absent from
 the table is held to nothing but that rule.
 Both lists are shared: a chunk that cuts a type or an owner edits them in
 its own commit.
+
+A third shared list, `tools/quality/package-sizes.txt`, holds the planned
+size of `sim.Game`, of every Go package and of every folder of `web/`;
+`make quality` and `make quality-chunk` fail when one is outgrown
+([quality.md](../docs/quality.md), "The size budget"). `shape` and ESLint
+measure, `tools/quality/report.mjs` compares; `shape` reads the views
+`Game` may embed from the ownership table.

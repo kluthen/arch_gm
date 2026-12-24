@@ -17,8 +17,9 @@ const SnapshotVersion = 1
 
 // MaxSnapshotSize is the largest snapshot read, in bytes: 64 MiB. A
 // year-long game's snapshot is a few MiB, most of it the 14-day minute
-// histories.
-const MaxSnapshotSize = 64 << 20
+// histories. Only tests change it, to go over it with a small game.
+// @spec-link [[entity_snapshot_file]]
+var MaxSnapshotSize int64 = 64 << 20
 
 // snapshotMagic opens every snapshot file.
 const snapshotMagic = "archgm-snapshot"
@@ -167,7 +168,7 @@ func ReadSnapshot(path string) (*Snapshot, error) {
 	if err != nil {
 		return nil, fmt.Errorf("save: reading: %w", err)
 	}
-	if len(data) > MaxSnapshotSize {
+	if int64(len(data)) > MaxSnapshotSize {
 		return nil, fmt.Errorf("%w: the snapshot is over the %d-byte (64 MiB) limit", ErrTooLarge, MaxSnapshotSize)
 	}
 	return decodeSnapshot(data)
@@ -177,10 +178,20 @@ func ReadSnapshot(path string) (*Snapshot, error) {
 // encoded in full first, then written to a new temporary file in path's
 // directory, synced, closed and renamed over path. On any failure the
 // temporary file is removed and the previous snapshot at path is left as
-// it was.
+// it was. A snapshot over MaxSnapshotSize is written all the same: the
+// error then wraps ErrTooLarge, a report for the caller to warn of, not a
+// failed write.
 // @spec-link [[rule_snapshot_is_a_load_cache]]
+// @spec-link [[entity_snapshot_file]]
 func WriteSnapshot(path string, s *Snapshot) error {
-	return writeAtomic(path, encodeSnapshot(s))
+	data := encodeSnapshot(s)
+	if err := writeAtomic(path, data); err != nil {
+		return err
+	}
+	if n := int64(len(data)); n > MaxSnapshotSize {
+		return fmt.Errorf("%w: the snapshot written is %d bytes, over the %d-byte limit: the next load ignores it and replays the save", ErrTooLarge, n, MaxSnapshotSize)
+	}
+	return nil
 }
 
 // writeAtomic writes data to path through a temporary file renamed over it.

@@ -1,7 +1,7 @@
 // shape measures the Go code's shape for make quality (docs/quality.md),
 // stdlib only:
 //
-//	go run ./tools/quality/shape [-types <exceptions file>] <dir>...
+//	go run ./tools/quality/shape [-types <exceptions file>] [-game <owners table>] <dir>...
 //
 // It prints a JSON report of the coding rules' size limits (CLAUDE.md,
 // "Coding rules"): function lines, nesting and file lines. For each
@@ -17,10 +17,16 @@
 // the list, is over its ceiling, or is listed without being over its limit.
 // The file's format is in the type exceptions' own header
 // (tools/quality/type-exceptions.txt).
+//
+// It also measures what the size budget holds ("sizes", sizes.go): each
+// package's functions and lines, and with -game the figures of sim.Game, the
+// read-only views read from the ownership table. It fails on none of them:
+// tools/quality/report.mjs compares them with tools/quality/package-sizes.txt.
 package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -64,6 +70,7 @@ type Report struct {
 	Nesting       *Figure       `json:"nesting"`
 	FileLines     *Figure       `json:"file_lines"`
 	Types         []TypeFinding `json:"types"`
+	Sizes         *Sizes        `json:"sizes"`
 }
 
 func newFigure(limit int) *Figure { return &Figure{Limit: limit, Offenders: []Offender{}} }
@@ -131,6 +138,8 @@ func Measure(dirs []string) (*Report, error) {
 	}
 	methods := map[string]*Offender{} // by package directory and type
 	fields := map[string]*Offender{}
+	packages := tallies{}
+	r.Sizes = &Sizes{Roots: dirs, Files: files}
 	for _, f := range files {
 		src, err := os.ReadFile(f)
 		if err != nil {
@@ -144,9 +153,12 @@ func Measure(dirs []string) (*Report, error) {
 		if err != nil {
 			return nil, err
 		}
-		r.FileLines.add(f, 1, f, strings.Count(string(src), "\n")+boolInt(!strings.HasSuffix(string(src), "\n") && len(src) > 0))
+		lines := strings.Count(string(src), "\n") + boolInt(!strings.HasSuffix(string(src), "\n") && len(src) > 0)
+		r.FileLines.add(f, 1, f, lines)
+		packages.add(f, lines, af)
 		measureFile(r, fset, f, af, methods, fields)
 	}
+	r.Sizes.Packages = packages.sizes()
 	r.Types = typeFindings(methods, fields)
 	for _, fg := range []*Figure{r.FunctionLines, r.Nesting, r.FileLines} {
 		fg.sort()
@@ -262,16 +274,19 @@ func control(c ast.Node, d int) int {
 }
 
 func main() {
-	args := os.Args[1:]
-	exceptions := ""
-	if len(args) >= 2 && args[0] == "-types" {
-		exceptions, args = args[1], args[2:]
-	}
+	var exceptions, table string
+	flag.StringVar(&exceptions, "types", "", "the per-type exceptions file")
+	flag.StringVar(&table, "game", "", "the ownership table: measure sim.Game too")
+	flag.Parse()
+	args := flag.Args()
 	if len(args) < 1 {
-		fmt.Fprintln(os.Stderr, "usage: shape [-types <exceptions file>] <dir>...")
+		fmt.Fprintln(os.Stderr, "usage: shape [-types <exceptions file>] [-game <owners table>] <dir>...")
 		os.Exit(2)
 	}
 	r, err := Measure(args)
+	if err == nil && table != "" {
+		err = measureSimGame(r, table)
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "shape:", err)
 		os.Exit(1)

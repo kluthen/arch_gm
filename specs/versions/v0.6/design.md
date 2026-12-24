@@ -2,12 +2,12 @@
 
 Status: **approved by the owner, 2026-12-23**, with one condition: the
 size of `Game` and of every package is tracked, in the quality gate
-(§5.1). §5.1 corrected on 2026-12-24 as the owner approved (D693, O105).
-Designed on `main` at 4ee5aff7. It rests on [map.md](map.md) and
-on the rulings D661–D671. The owner has also ruled O97: **one
-installation, on a box the player chooses, watches every box connected to
-it; when that box dies, everything it watched goes dark.** Nothing here is
-built.
+(§5.1). It holds the owner's rulings since: D693, D697 and D701–D705
+(2026-12-24). Designed on `main` at 4ee5aff7. It rests on [map.md](map.md),
+on the rulings D661–D671 and on [the probes of cut 0](probes.md). The owner
+has also ruled O97: **one installation, on a box the player chooses,
+watches every box connected to it; when that box dies, everything it
+watched goes dark.** Built so far: cut 0 (§9).
 
 ## 1. What you decided
 
@@ -22,14 +22,16 @@ recommended.
 | **S4** | **How much slower may a fully monitored game be?** Tried with four figures on every box: the smallest game about a quarter slower (0.4 to 0.5 millionths of a second per tick, for 2 allowed); the largest allowed game 0 to 12 % slower, near its limit. | **a.** Today's limits hold with everything monitored, and a game that buys nothing is no slower. **b.** Looser limits until v0.6.1 (the tick cost). **c.** Do v0.6.1 first. | **a** | the version's release measure | Moderate: a looser limit is hard to win back |
 
 **"Connected"** is also ruled: any path along the map's lines, while the
-network lets the tool reach the box.
+network lets the tool reach the box. **When a site is cut off,** what is
+read by software installed there goes silent unless the player is on that
+site; a rented service stays readable from anywhere (D702, §3.2).
 
 **Defaults,** approved with the design:
 
 - Tools for sale are an optional part of a scenario. No existing scenario,
   save or golden replay (recorded reference game) changes unless its
   author adds them.
-- The preparation is v0.6's first wave, not a release of its own.
+- The preparation (cuts 0–4) is part of v0.6, not a release of its own.
 - Alert rules belong to the game and are free (D668). They survive the
   tool that feeds them; only the figures stop.
 - An existing rule is a critical alert, as it behaves today.
@@ -100,7 +102,9 @@ game comes near it.
    says who is watching; `monitoring` lists, gates and judges. None of the
    three does another's job.
 3. **What an alert can read is saved.** Never the last tick's results.
-4. **What nobody watches costs nothing.** No sum is kept for it.
+4. **What nobody watches costs nothing.** No sum is kept for it. A
+   scenario event's condition on a sold figure watches it from the start,
+   for the engine alone (D703): buying monitoring never changes the story.
 5. **The engine decides what an alert does;** the live server only paces.
 
 ### 2.2 The components
@@ -109,15 +113,17 @@ game comes near it.
 |---|---|---|---|
 | `sim/figures` (new) | adds up, over the minute, what each watched box and journey did | the current minute's sums, the last minute's readings: requests, errors, response time, disk busy share, logged errors and warnings | the new part, second half |
 | `sim/tools` (new) | the monitoring the player bought: which product, where it runs, what it watches, whether it is working | per tool: product, its box or "service", ready time, monthly fee fixed at purchase, provider outage's end; per watched thing: read at least once, read last minute | the new part, first half, appended last, only in scenarios that sell tools |
-| `sim/monitoring` (grows) | the list of figures and their descriptions, the gate, the rules | as today, plus per rule: its level, "its figure stopped", its last readings when it averages | its section 10; the readings only for rules that average |
+| `sim/monitoring` (grows) | the list of figures and their descriptions, the gate, the rules | as today, plus per rule: its level, "its figure stopped"; when it averages, its last readings and whether its first minute is partial | its section 10; the readings only for rules that average |
 | `sim/boxes` (shrinks) | the boxes and their free basic sensor | as today | unchanged |
 | `sim/traffic` (three small openings) | every request | as today | unchanged |
 
 The three openings in `traffic`: a read that adds up the requests at one
 box, on a small read type of its own; a command that sets a box's extra
 resident memory, like the existing `SetLost`; one more group of requests,
-registered last. Only the command goes on the type `Traffic`, which has
-39 methods and stops at 40.
+registered last, and in every game, one that sells nothing included. Only
+the command goes on the type `Traffic`, which has 39 methods and stops at
+40. The read leaves out the requests that cannot reach the box, which the
+flow still offers it: a box cut off shows 0.
 
 ### 2.3 The graph
 
@@ -159,9 +165,25 @@ returns a value **and** how it arrives:
 | nothing to measure | read, but no request in the minute | "no requests" |
 | arriving | the last minute was read | the value |
 
-- Several tools on one box: the best answer wins.
+- Several tools on one box: the best answer wins. Best first: arriving,
+  nothing to measure, stopped, no reading yet, not monitored.
+- **The game's own figures** (customers, money, tickets, social mentions)
+  always arrive: their access cannot be closed. The documents' account of
+  customers won and lost is not a figure and does not pass the gate.
+  Acceptance is therefore shown with the gate closed on every figure but
+  the game's own (D704). A reader inside the engine that needs a figure
+  fails loudly when it does not arrive; it never takes 0.
+- **Who grants each kind of figure** (the game, a named sensor, a product,
+  nobody) is also written by hand in a test's table, never read from the
+  registration: a wrong grant, or a figure without a row, fails.
 - Sources lose their `player` flag. The omniscient read is a separate
-  method, for the author, the validator and scenario events.
+  method, for the author, the validator and scenario events. It ignores
+  whether a reading arrives. A sold figure that neither a tool nor a
+  scenario condition watches reads "not monitored" there too, without a
+  value; an author's `run until` on one is refused `not_monitored`, since
+  it would never stop.
+- **The gate asks `tools`, never `figures`' watch count.** A scenario
+  condition also watches (§3.2), and the player must not learn of it.
 - "Nothing to measure" comes from the figure, the other answers from the
   tool. A threshold is then false, so an alert resolves; it is not
   "stopped", which never resolves one. A backup's "no policy" is the same
@@ -177,21 +199,41 @@ returns a value **and** how it arrives:
   `figures` to watch or stop watching a box; a count per box lets tools
   overlap.
 - Each minute, for each covered box, a reading arrives if the tool is
-  working, the network lets it reach the box, and the box was up for part
-  of the minute.
+  working, the player reaches its host (a service: always), the network
+  joins the host and the box, and the box was up for part of the minute.
+  - "The player reaches its host" is `boxlife`'s `PlayerReaches`, the test
+    the free figures use: a player on the cut-off site still reads it
+    (D702). A cloud region's outage cuts it as it cuts the free figures.
+  - "Joins" is asked about both ends. The flow's own reach asks about the
+    called box's site alone, which would let a tool on a cut-off site read
+    the others.
+  - Readings missed during a cut stay a gap; they are never filled in.
+- **A scenario event's condition on a sold figure** (D703): when the game
+  is built, and again after loading, the coordinator tells `figures` to
+  watch each box or journey a condition names, for the whole game. It is
+  derived from the scenario, so nothing more is saved, and it alone gives
+  the figure no history. The validator accepts the condition only if the
+  scenario sells a product that gives the figure (D706); otherwise the
+  figure is unknown. So the save part stays absent where nothing is sold.
 - **On one of the player's boxes:** working means that box is up. Its load
   is one more set of requests on its own box, in proportion to the boxes
   it watches, plus resident memory. It is modelled as one step on the host,
   so it needs no list of allowed callers (A10) and cannot create a loop in
-  the paths.
+  the paths. Its request is marked as coming from inside: a cut of its site
+  does not stop it. Tools' requests sit in the order of purchase, never in
+  the order setups end, or a reloaded game drifts.
 - **A service:** no load, a monthly fee; working unless its provider is
-  out. It does not depend on the player's boxes, but still cannot read a
-  box cut off from the outside.
+  out. It does not depend on the player's boxes nor on where the player
+  is, but still cannot read a box cut off from the outside. An outage is
+  of one product and leaves the others working; a cloud region's outage
+  reaches only a product that says so.
 - `meterBox`'s rule ("is this box up for its sums") moves out of the
   coordinator into `figures`, which feeds the fleet's existing sums by a
   command. That command replaces the fleet's `Minute`, which hands out its
   storage: `Fleet` is at 40 methods and gains none. The saved bytes do not
-  move.
+  move. A box's memory share takes its resident memory from the flow's
+  input, tools' memory included, never from its base size: otherwise the
+  gauge of a host cut off drops.
 - **"Connected" is one function** in `tools`, computed from the lines the
   scenario declares between boxes, and not saved, so v0.7.1 (moving boxes)
   only recomputes it. A service's boxes are the player's list, and saved.
@@ -213,8 +255,8 @@ each journey would nearly double the largest game's cost. One request a
 minute is no load worth modelling, so it loads no box and counts in no
 customer's experience.
 
-A journey's path starts outside, so a site cut off gives "no answer" (read
-in the code, not tried). A journey of a customer segment not yet active is
+A journey's path starts outside, so a site cut off gives "no answer"
+(tried, at 3 a.m. with no customer included). A journey of a customer segment not yet active is
 not computed, so it has no check. The check belongs to a service tool: a
 check run from inside is not an outside check.
 
@@ -232,9 +274,17 @@ check run from inside is not an outside check.
 - **A told data loss** stops a run the way an opened offer does: durability
   reports "told this tick", the coordinator hands it on, the live server
   drops to x1 once and the wait gives the reason. It holds nothing.
+- **When several things fall on one tick,** the reason given is the first
+  of: critical alert, data loss, warning, offer (D697, D705). A warning is
+  a reason for a `wait` only, never for the speed. The live server's wait
+  looks at alerts first today and knows no levels: it must tell a
+  critical one from a warning.
 - An average keeps the rule's last readings (60 at most), saved. It starts
   when the rule is set, so its first period can differ from an average
-  read on the graph.
+  read on the graph. **A reading is kept at the minute's end alone:** rules
+  are also judged when cash moves, and a reading kept there would count
+  its minute twice. A rule set in mid-minute saves a mark that its first
+  minute is partial and does not count.
 
 ### 3.5 The history
 
@@ -246,6 +296,16 @@ monitored at least once, match a snapshot's figures by name, and check the
 limit when writing. The limit rises to 128 MiB (ruled, §1.1). A
 snapshot is a cache: changing it loses nothing.
 
+On loading, the list of figures is grown (parts added in play) **before**
+the snapshot's figures are matched; otherwise the snapshot is refused and
+the game replayed whole.
+
+Measured in cut 0 on the largest scenario, 990 figures, 14 days full: the
+game holds 113 MiB (118 MB) in memory and its snapshot is 109.6 MiB. **The
+200 MB limit is on what the game holds between ticks.** Writing also holds
+the snapshot itself for that moment, about 223 MiB in all (computed); that
+peak is recorded beside it, without a limit.
+
 Alerts and averages read the engine's own saved value, never this rounded
 copy.
 
@@ -254,8 +314,9 @@ copy.
 The engine sends, per figure: what it watches (kind and id), the metric,
 its label, unit, group, display order, how often it is read, whether it
 can stop. Units gain duration and rate. The metrics are one closed table
-in `monitoring`. A `monitoring_rev` number in the stream tells the screens
-to reread. The window has its own document in the API, since the main one is
+in `monitoring`. A condition's name may have as many dotted parts as these
+names have; today's reader stops at one dot. A `monitoring_rev` number in
+the stream tells the screens to reread. The window has its own document in the API, since the main one is
 at its ceiling. No screen reads a name's shape any more.
 
 ### 3.7 Backups
@@ -272,8 +333,11 @@ read-only type of the coordinator's package made for joins.
 `site` keeps the list of sites its sensor covers, fixed at build today. It
 gains one command, "this site is covered or not", called by `tools` when
 the sensor is ready or stopped, and again after loading: `tools` saves the
-purchase, `site` saves nothing more. Everything a granted sensor shows
-follows.
+purchase, `site` saves nothing more. The document's statuses follow from
+it. The figures do not: they are registered at the start wherever the
+sensor is granted or sold, and the gate opens them. The two change
+together. On site without a working sensor, the player sees the statuses
+in the document, and the figures stay "not monitored".
 
 ## 4. The tick and the save
 
@@ -283,18 +347,19 @@ follows.
 | Before the network plan | end of pushes | also: tools whose setup ends start watching (one comparison on a quiet tick) |
 | Asking for load | journeys, pushes, workloads, transfers | then tools, **last** |
 | After the flow | `meterBox`, `addMinute` in the coordinator | `figures` adds the tick for watched things |
-| Minute | sensors, market, workloads, events | then `figures` closes the minute, then `tools` settles what arrived |
+| Minute | sensors, market, workloads, the scenario's conditional events, the minute's sums emptied | after the workloads, `figures` closes the minute, then `tools` settles what arrived; **then** the conditional events, so that they judge the minute just ended; then the sums emptied |
 | Alerts | "one fired" | "these hold the speed"; "a loss was told" |
 | Month | fees | also the tools' fees, like today's service fees |
 
 **The save.** One optional part, appended last: `tools`, then `figures`. On
-load, the watch counts and the tools' requests are rebuilt from it before
-the network plan is laid out once, as for pushes.
+load, the watch counts (from the tools, and from the scenario's
+conditions) and the tools' requests, in the order of purchase, are rebuilt
+before the network plan is laid out once, as for pushes.
 
 | | What changes | When |
 |---|---|---|
 | Existing scenarios | nothing | |
-| Golden replays | nothing in the first wave. The D669 rule moved none (§10). Streams and results gain fields in the later cuts. The alert log's new entries, "stopped" and "read again", can move the three goldens that hold alert rules, and recorded games whose rule watches a box that went down | cuts 5, 6 |
+| Golden replays | nothing in the preparation (cuts 0–4). The D669 rule moved none (§10). Streams and results gain fields in the later cuts. The alert log's new entries, "stopped" and "read again", can move the three goldens that hold alert rules, and recorded games whose rule watches a box that went down | cuts 5, 6 |
 | Players' saves | the action to set a rule gains a level; old ones read as critical. Saves are disposable until v1.0 | cut 6 |
 | Snapshots | rebuilt once | cut 4 |
 
@@ -316,10 +381,13 @@ want to have it explode again (or any other packages for that mater)", and
 code, gets a planned size for each step of v0.6, and `make quality` fails
 when one goes past it by more than a small margin. This holds for every
 later version too (`growth.md` §2). Only you raise a planned size. `Game` has no margin, and the three
-ways of growing it without its method count moving are counted too.
+ways of growing it without its method count moving are counted too. The
+check runs since cut 0; the ways round it found at wave 1's review are
+closed at wave 2's start (D701, "Ways round" below).
 
 **`sim.Game`, measured at 4ee5aff7.** Its own methods are only part of the
-picture, so the check holds five figures:
+picture, so the check holds six figures (the fields count twice, as
+declared and with the embedded groups opened):
 
 | Figure | Today | After cut 1 | 2 | 3–4 | 5 | 6–8 | 9 = end |
 |---|---|---|---|---|---|---|---|
@@ -366,16 +434,15 @@ plan and not a promise. Blank means unchanged.
 
 Cut 10 (the hardware sensor) brings: `sim/tools` 53 / 790, `sim/site`
 379 / 5080, `sim` 318 / 7320, `content` 332 / 5540, `avail` 27 / 910
-(estimate). Everything else stays as after cut 9, `Game`'s five figures
+(estimate). Everything else stays as after cut 9, `Game`'s six figures
 included.
 
 `avail` at cut 5 is not a guess: the offer the Monitoring screen needs,
 written on a scratch copy, came to 24 / 841 (O105).
 
-Every other package stays at its size today, but one. `sim/market`
-(492 / 5142) is the largest of those. The exception is the size check
-itself: it goes into `tools/quality/shape` (19 / 454 today), whose row is
-what the first chunk measures with its own code in (O105).
+Every other package stays at its size today; `sim/market` (492 / 5142) is
+the largest of those. `tools/quality/shape`, which holds the size check
+itself, is planned at 33 / 799, measured with that code in (D693).
 
 **Types near a limit** (40 methods, 20 fields), measured. The existing
 check says nothing until 41:
@@ -411,11 +478,9 @@ Blank means unchanged; cuts 1, 2 and 4 change nothing.
 | `src/stores` | 74 / 1197 | 75 / 1215 | 79 / 1290 | 81 / 1320 | | | | |
 | `src/views` | 77 / 1976 | | 79 / 2010 | | | | | |
 | `scripts` | 3 / 93 | | | | | | | |
-| `web/`'s own top-level files | 12 / 227, then as measured with the first chunk's code in (O105) | | | | | | | |
-| **All** | **1750 / 32762** | | | | | | | **2052 / 38990** |
+| `web/`'s own top-level files, the size rule in (D693) | 11 / 302 | | | | | | | |
+| **All** | **1749 / 32837** | | | | | | | **2051 / 39065** |
 
-- **"All"** counts `web/`'s own top-level files as they are today; it
-  moves with that row once the first chunk has measured it.
 - **What the two new folders hold.** The window, its graphs, alerts,
   backups and monitoring sections in `components/observability`; pins,
   figure states and purchases, without any drawing, in `observability`. The
@@ -432,35 +497,48 @@ Blank means unchanged; cuts 1, 2 and 4 change nothing.
   folder's row leaves it 7 functions.
 - No new file may pass 600 lines: that check exists already.
 
-**How the gate checks it.** The first chunk of v0.6, before any other
-code, for Go and the screens together:
+**How the gate checks it,** for Go and the screens together:
 
 - **One file of limits,** `tools/quality/package-sizes.txt`: the three
   tables above, one row per package or folder and one column per cut, and
   two lines naming the current cut, one for Go and one for `web/`. The
   engine reaches cut 6 a wave before the screens; with a single line,
-  either `rail` or `sim/monitoring` would fail in between (O105). The
-  first chunk re-measures "today", and sets the rows of
-  `tools/quality/shape` and of `web/`'s own top-level files with its own
-  code counted.
+  either `rail` or `sim/monitoring` would fail in between (D693).
 - **Two existing tools measure.** `tools/quality/shape` for Go. ESLint for
   `web/`, through one small rule written in `web/eslint.quality.config.js`:
-  no new dependency, and 4 seconds when I tried it.
+  no new dependency.
 - **One existing tool compares,** `tools/quality/report.mjs`, so the rule
-  is written once for both languages.
+  is written once for both languages. At 600 lines it is full: the size
+  part moves to `tools/quality/sizes.mjs` before anything is added.
 - `make quality` and `make quality-chunk` both check **every** row, not
   only the changed ones: two parallel chunks can each fit and not fit
   together. Reading `Game`'s embedded methods needs type information; my
   measure took 5 seconds.
 - **It fails when** a package or folder passes its planned size plus the
-  margin; one has no row, or a row matches nothing; one of `Game`'s five
+  margin; one has no row, or a row matches nothing; one of `Game`'s six
   figures passes its plan; `Game` gets a method by embedding something
   other than its read-only views.
-- **Ways round, closed for `web/`:** every committed code file under
+- **Ways round, closed since cut 0:** every committed code file under
   `web/`, tests apart, must be in a measured folder, whatever its
-  extension; `src` may not import from `tests/`.
+  extension; `src` may not import from `tests/`; a committed Go file
+  outside `cmd`, `internal` and `tools` fails.
+- **Ways round, closed at wave 2's start (D701).** Each was planted in a
+  copy and passed the check:
+
+  | Way round | What closes it |
+  |---|---|
+  | Go code under a `testdata/` folder, imported by real code | a measured file, tests apart, that imports a path containing `/testdata/` fails |
+  | A hand-typed "Code generated … DO NOT EDIT" header, the easiest way | a generated Go file not on a named list fails; none is committed today |
+  | `web/` code importing a file outside `web/`, which the build ships | any relative import that leaves `web/` fails |
+  | The import rule silenced by an ESLint comment | a suppressed message of that rule fails |
+  | A `.vue` script block whose `src` points elsewhere | the same rule reads that `src` |
+  | A type holding `Game` through another struct, a slice or a map; a function taking `...*Game` | the measure looks through them. The holders still count 43, so no plan rises for them |
 - **It prints a table** each time: figure, plan, difference, largest type
   or file, `sim.Game` first, then the rest, those over plan at the top.
+- **It announces every change of the plan** (D701): each figure raised,
+  row added or removed, and "current cut" line moved, against the merge
+  base with `main`. It prints and does not fail: it cannot know who
+  approved.
 
 **The margin, the same for both: 2 functions or 2 %, and 60 lines or 3 %,
 whichever is larger.** So 2 and 60 in a small package, 10 and 230 in `durability`: a
@@ -471,8 +549,8 @@ not a measure. `Game` has none, because a fix in it can move code out.
 cut" line, forward only: the first chunk of that cut that changes that
 side, Go or `web/`. Raising a figure, or adding a
 package or folder that is not in these tables: the owner. As with
-`type-exceptions.txt`, the tool cannot tell who edited the file, so every
-raised figure is named at the wave gate.
+`type-exceptions.txt`, the tool cannot tell who edited the file, so it
+announces every raised figure, and the wave gate names each to the owner.
 
 **At each wave gate** the wave report carries the table against the
 figures before cut 0, and names each package over its plan, even inside
@@ -487,14 +565,11 @@ embedded group that is not a view. For the screens: a named function and a
 computed value too many; a template too long; a folder without a row; a
 row without a folder; a code file with an extension nobody measures; an
 import from `tests/`. And one that must pass, on each side: a small fix
-inside the margin.
+inside the margin. From wave 2's start, also each way round of the table
+above, and a raised figure that must be announced.
 
-**Changed in the same chunk:** `CLAUDE.md`, the "Size" bullet of the coding
-rules (from line 32); `docs/quality.md`, the `shape` row of the tools table
-(line 46), the ESLint row (line 47) and "The size figures" (from line 80);
-the comments above `quality` in the `Makefile`; `tools/quality/report.mjs`,
-which must keep the new measures out of the ratchet (line 121 for Go, the
-`lint` counts for ESLint).
+The rules as a builder needs them are in
+[docs/quality.md](../../../docs/quality.md), "The size budget".
 
 **Not covered:** code that reaches `Game` through an interface or a stored
 function, which the ownership check and review still watch; and in `web/`,
@@ -556,16 +631,16 @@ Riskiest first. If a condition is not met, work stops and comes to you.
 
 | Cut | What | It worked when |
 |---|---|---|
-| **0. Size check first, then guards and probes** | the first chunk, before any other v0.6 code: package sizes in `make quality` (§5.1). Then tests that pin: the group of tools last; the closed gate; a snapshot over the limit reported when written. Probes of §10's "not probed" list, thrown away after | each test fails on a planted fault |
-| **1. The gate** | access and status in `monitoring`; every player read through it | closed on every figure, nothing answers; every golden identical |
+| **0. Size check first, then guards and probes** (built) | the first chunk, before any other v0.6 code: package sizes in `make quality` (§5.1). Then tests that pin: the last group of requests, to whose list the tools' group is added at cut 5; what reaches the player; a snapshot over the limit reported when written. Probes of what §10's prototype had not tried, thrown away after. At wave 2's start, before cut 1's code: the ways round the size check closed (D701) | each test fails on a planted fault |
+| **1. The gate** | access and status in `monitoring`; every player read through it | closed on every figure but the game's own (D704), nothing answers; every golden identical |
 | **2. Who adds up, who holds** | `figures` with `meterBox`'s rule; `traffic`'s read per box; the engine says what holds the speed | goldens identical; `Game` at 56 methods |
 | **3. Figures describe themselves** | description, names, units; box sensors apart from boxes; screens stop reading names | registering a test sensor moves no golden; no name parsed in `web/` |
-| **4. The history** | less space, by name, limit raised to 128 MiB and checked when writing | the largest scenario with 990 figures, 14 days full: within 200 MB, its snapshot written, accepted and read back within 1 s, the replay since midnight apart |
-| **Stop 1: end of the first wave** (cuts 0–4) | no visible change | you see: nothing moved, the measured cost, and the size table |
-| **5. The first tool** | buying, setup, load, death of its box, cancelling, fee, save; request and disk figures | saved and reloaded in setup, in mid-minute, dark and cancelled, the game goes on identically; S4's limits hold |
+| **4. The history** | less space, by name, limit raised to 128 MiB and checked when writing | the largest scenario with 990 figures, 14 days full: within 200 MB held, the snapshot's own copy while writing apart; its snapshot written, accepted and read back within 1 s, the replay since midnight apart |
+| **Stop 1: end of the preparation** (cuts 0–4) | no visible change | you see: nothing moved, the measured cost, and the size table |
+| **5. The first tool** | buying, setup, load, death of its box, cancelling, fee, save; request and disk figures | saved and reloaded in setup, in mid-minute, dark and cancelled, the game goes on identically; a scenario event on a sold figure fires on the same tick whether or not the player monitors it, and after a reload (D703); S4's limits hold |
 | **Stop 2: the first tool, played** | one tool in one test scenario | you play: buy it, lose its box |
-| **6. Alerts** | levels, averages, stopped, told data loss | a stopped figure resolves nothing; a warning leaves the speed alone; a told loss drops it |
-| **7. Services and the outside check** | service, provider's outage, check | the check fails when the journey does, with no customer online |
+| **6. Alerts** | levels, averages, stopped, told data loss | a stopped figure resolves nothing; a warning leaves the speed alone; a told loss drops it, and is a `wait`'s reason ahead of a warning (D705) |
+| **7. Services and the outside check** | service, provider's outage, check | the check fails when the journey does, with no customer online; with a site cut off, a service still reads the others while software installed there is silent, unless the player is on site (D702) |
 | **8. Backups' figures** | the adapter, their alerts | a missed backup fires an alert |
 | **9. The growing list** | parts added in play | a UPS bought in play, on a site whose hardware is watched, has a status and an alert, through save and reload |
 | **10. The hardware sensor for sale** | `site`'s one command, the product | bought, it shows exactly what a granted one shows, through save and reload; not bought, nothing moves |
@@ -591,10 +666,20 @@ Tried on a scratch copy of the code, since removed. Prototypes: the gate,
 | History's size | 183 figures: 60.1 MiB, loads. 439: 143.8 MiB, refused |
 | A new package not declared | the existing direction and ownership checks fail, as they should |
 
-**Not probed; each needs a probe in cut 0:** resident memory given to a box;
-the compact history; the growing list; averages over a period; moving
-`meterBox`; the engine-side hold; the told data loss; a provider's outage
-as a scenario event (the probe set it by hand).
+**Tried in cut 0** ([probes.md](probes.md) has each result and its limits):
+resident memory given to a box; the compact history; the growing list;
+averages over a period; moving `meterBox`; the engine-side hold; the told
+data loss; a provider's outage as a scenario event; the reload after a
+cancelled tool, with §3.1's fix; tools across sites with real hardware; the
+pause of the largest snapshot. All work; what they taught is in §3 and §4.
+
+**Read in the code, not run:** the minute's order of §4 with a scenario
+condition on a sold figure watched from the start (D703). The probe saw
+only the fault it corrects: the event never fired without monitoring.
+**Not tried at all:** a site without the hardware sensor, and two parts,
+in the growing list; a part that is gone, since nothing in the game removes
+one; an outage of one product among several, or one that a region's outage
+reaches; a third site.
 
 ## 11. What I do not know
 
@@ -602,12 +687,16 @@ as a scenario event (the probe set it by hand).
   v0.5.0 and never measured again on one (A19). Stop 3 depends on it.
 - The largest scenario's margin: 84 µs for 100 allowed, but one run on a
   busy machine gave 139 µs with nothing monitored.
+- The cost of a scenario condition on a sold figure: nothing without one;
+  with one, a small fraction of §1.1's 3.4–3.8 µs (computed).
 - How large the hardware's share of the history gets: the largest test
-  scenario has no site.
-- Whether writing a 111 MiB snapshot at each game midnight is felt in a
-  live game: 0.09 to 0.13 s for the file alone, against 0.21 s measured
-  for today's 60 MiB one through the real code.
-- How tools behave across sites with real hardware: the probe ran on cloud
-  boxes only.
+  scenario has no site. A free figure takes 9 bytes a reading, and 990 of
+  them would not fit under 128 MiB.
+- Whether the pause at each game midnight is felt in a live game. On a
+  quiet machine the longest was 0.29–0.31 s with 990 figures, against
+  0.21–0.33 s today, and it comes back every 8.6 s at x10,000. If it is
+  felt: write the file outside the game's lock, not tried.
+- The same pause and the 223 MiB peak on the VPS: not measured. A small
+  server must have that memory free.
 - What load and memory make a tool a real choice for the player: balance,
   for the master spec and playtests.

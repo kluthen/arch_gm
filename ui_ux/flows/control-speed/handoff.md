@@ -224,6 +224,10 @@ hold; it does not decide them.
   loss was reported.", no ‖ glyph, no held option, the same "How long",
   "At x1" and "With an alert" rules. Its critical notice says what was
   lost.
+  - **On the same tick.** The server gives one reason, the first of:
+    critical alert, data loss, offer. With an offer, the line is the data
+    loss's, and the offer keeps its notice and its badge. A warning never
+    drops the speed, so it is never the reason here.
 
 ## Bound Reached
 

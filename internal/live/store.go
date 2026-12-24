@@ -4,6 +4,7 @@ package live
 
 import (
 	"cmp"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,7 +37,8 @@ func LogPath(data, id string) string { return filepath.Join(GamesDir(data), id+l
 // snapshot of the daily checkpoint the game is at beside it, after the
 // save, so that the snapshot on disk always names one of the save's
 // checkpoints. Without a data directory it does nothing. A failure is
-// logged: the game goes on, and its next save is written all the same.
+// logged: the game goes on, and its next save is written all the same. A
+// snapshot over the size limit is written, and logged as a warning.
 // @spec-link [[rule_server_writes_saves]]
 func (g *Game) persist(snapshot bool) {
 	if g.d.opt.Data == "" {
@@ -54,7 +56,10 @@ func (g *Game) persist(snapshot bool) {
 	if err == nil {
 		err = save.WriteSnapshot(save.SnapshotPath(path), snap)
 	}
-	if err != nil {
+	switch {
+	case errors.Is(err, save.ErrTooLarge):
+		g.d.opt.Logf("live: game %s: warning: %v", g.id, err)
+	case err != nil:
 		g.d.opt.Logf("live: game %s: writing its snapshot: %v", g.id, err)
 	}
 }

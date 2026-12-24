@@ -10,7 +10,8 @@ where each now lives: [archive/v0.1/README.md](archive/v0.1/README.md).
 D168–D175 (v0.1's last rulings, applied) in
 [archive/v0.2-built/decisions-D168-D175.md](archive/v0.2-built/decisions-D168-D175.md);
 where each now lives: [archive/v0.2-built/README.md](archive/v0.2-built/README.md).
-D176 and D533 were never issued (D533 reserved, then unused).
+D176 and D533 were never issued (D533 reserved, then unused). D707–D710
+reserved, then unused.
 D259–D309 (v0.3's partial archive, then v0.4's preparation: the
 owner's rulings and the calls the owner reviewed, W1–W25) in
 [archive/v0.4-built/decisions-D259-D309.md](archive/v0.4-built/decisions-D259-D309.md);
@@ -2415,3 +2416,38 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   teach goes into the waves not yet built. Now in: the
   [build plan](versions/v0.6/build-plan.md), G3;
   [what to observe](versions/v0.6/player-sessions.md); MS v0.6 §18.
+- **D700 (2026-12-24): the quality baseline's `web.shape.file_lines` goes
+  from 4877 to 4894 (the owner, "agreed").** The 17 lines are older than
+  v0.6: mostly link comments moved on 2026-12-22 (ecb752d5, a2dfe777). No
+  other figure of the baseline moves. Now in: `quality-baseline.json`.
+- **D701 (2026-12-24): a small fix chunk opens wave 2 and closes the ways
+  round the size check (the owner, "agreed").** The wave 1 review got
+  oversized code past it; the gate will also announce each planned figure
+  raised. Now in: the [build plan](versions/v0.6/build-plan.md), chunk 31;
+  the [design](versions/v0.6/design.md) §5.1.
+- **D702 (2026-12-24): when a site is cut off, software installed there
+  goes silent unless the player is on that site; a rented service is
+  readable from anywhere (the owner, "agreed").** The readings themselves
+  do not arrive: the gap is not filled in later, and alerts on them read
+  "stopped". Same test as the free figures. Rejected: the readings going
+  on, with MS §5.4 narrowed. Now in: MS v0.6 §5.4, §6; design §3.2.
+- **D703 (2026-12-24): a scenario event conditioned on a sold figure fires
+  whether or not the player bought monitoring (the owner, "agreed").**
+  Otherwise buying would change the story. Rejected: refusing every such
+  condition. Now in: MS v0.6 §13, §14; design §2.1, §3.1, §3.2.
+- **D704 (2026-12-24): MS v0.6 §16 item 3 closes the gate "on every figure
+  but the game's own" (the owner, "agreed").** Customers, money, tickets
+  and social mentions always reach the player, so closing them would test
+  nothing real. An approved acceptance item, changed with the owner's yes.
+  Now in: MS v0.6 §16.
+- **D705 (2026-12-24): a `wait` gives a data loss as its reason ahead of a
+  warning (the owner, "agreed").** The full order on one tick, as O107
+  recommended: critical alert, data loss, warning, offer. The answer lists
+  the alert either way. Completes D697; closes O107. Now in: MS v0.6 §11;
+  the [build plan](versions/v0.6/build-plan.md), G16 and chunk 20.
+- **D706 (2026-12-24): a scenario event may depend on a sold figure only
+  where the scenario sells a product that gives it. The architect's
+  addition to D703, not the owner's ruling; call for the owner's review.**
+  Otherwise the validator refuses the scenario: the figure is unknown
+  there, and a game that sells nothing saves nothing more. Cheap to lift.
+  Now in: MS v0.6 §13; design §3.2.

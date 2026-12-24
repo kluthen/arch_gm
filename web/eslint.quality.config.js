@@ -6,10 +6,90 @@
 // checker (tools/quality/shape) does.
 // Prettier owns the layout (MS §11.2): the layout rules flat/recommended
 // carries are off, the list eslint-config-prettier turns off for Vue.
+//
+// The rule size/measure measures every code file for the size budget
+// (v0.6 design §5.1): it reports each file's functions, and each import
+// from tests/ made by src/. tools/quality/report.mjs compares the figures
+// with tools/quality/package-sizes.txt.
+import { dirname, resolve, sep } from "node:path";
 import js from "@eslint/js";
 import { defineConfigWithVueTs, vueTsConfigs } from "@vue/eslint-config-typescript";
 import pluginVue from "eslint-plugin-vue";
 import globals from "globals";
+
+const SRC = resolve(import.meta.dirname, "src") + sep;
+const TESTS = resolve(import.meta.dirname, "tests");
+
+// A function has a name when it is declared, or is what a variable, a
+// property or a class member holds. One written inside a call has none.
+function isNamed(node) {
+  if (node.type === "FunctionDeclaration") return true;
+  let parent = node.parent;
+  while (["TSAsExpression", "TSSatisfiesExpression", "TSNonNullExpression"].includes(parent.type))
+    parent = parent.parent;
+  return [
+    "VariableDeclarator",
+    "Property",
+    "MethodDefinition",
+    "PropertyDefinition",
+    "AssignmentExpression",
+    "ExportDefaultDeclaration",
+  ].includes(parent.type);
+}
+
+// The text an import's source starts with, when it is written in place.
+function written(source) {
+  if (source?.type === "Literal" && typeof source.value === "string") return source.value;
+  if (source?.type === "TemplateLiteral") return source.quasis[0].value.cooked;
+  if (source?.type === "BinaryExpression") return written(source.left);
+  return undefined;
+}
+
+const measure = {
+  create(context) {
+    let functions = 0;
+    const count = (node) => {
+      if (isNamed(node)) functions++;
+    };
+    const imported = (node, source) => {
+      const path = written(source);
+      if (path === undefined || !context.filename.startsWith(SRC)) return;
+      // A leading slash is Vite's root, web/.
+      const to = path.startsWith("/")
+        ? resolve(import.meta.dirname, `.${path}`)
+        : resolve(dirname(context.filename), path);
+      if (path.startsWith(".") || path.startsWith("/")) {
+        if (to === TESTS || to.startsWith(TESTS + sep))
+          context.report({ node, message: `imports from tests: ${path}` });
+      }
+    };
+    const fromSource = (node) => imported(node, node.source);
+    return {
+      FunctionDeclaration: count,
+      FunctionExpression: count,
+      ArrowFunctionExpression: count,
+      // A computed value is how a component hides logic.
+      "CallExpression[callee.name='computed']": () => functions++,
+      ImportDeclaration: fromSource,
+      ExportNamedDeclaration: fromSource,
+      ExportAllDeclaration: fromSource,
+      ImportExpression: fromSource,
+      TSImportType: (node) => imported(node, node.source ?? node.argument?.literal),
+      // import.meta.glob("...") or a list of patterns.
+      "CallExpression[callee.object.type='MetaProperty']": (node) => {
+        const [first] = node.arguments;
+        for (const source of first?.type === "ArrayExpression" ? first.elements : [first])
+          imported(node, source);
+      },
+      "Program:exit": () =>
+        context.report({
+          loc: { line: 1, column: 0 },
+          // Every line of the file, the one after its last newline included.
+          message: `functions ${functions}, lines ${context.sourceCode.lines.length}`,
+        }),
+    };
+  },
+};
 
 export default defineConfigWithVueTs(
   {
@@ -46,6 +126,12 @@ export default defineConfigWithVueTs(
         ].map((rule) => [`vue/${rule}`, "off"]),
       ),
     },
+  },
+  {
+    files: ["**/*.{js,mjs,cjs,ts,mts,cts,vue}"],
+    ignores: ["tests/**"],
+    plugins: { size: { rules: { measure } } },
+    rules: { "size/measure": "warn" },
   },
   {
     files: ["src/**/*.{ts,vue}"],

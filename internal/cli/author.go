@@ -130,14 +130,19 @@ func withSave(c command, path string, e *env, do func(a *authorGame) int) int {
 	if status := do(a); status != exitOK {
 		return status
 	}
-	if err := a.write(); err != nil {
+	if err := a.write(); errors.Is(err, save.ErrTooLarge) {
+		// Written all the same: the command exits as it would without it.
+		fmt.Fprintf(e.stderr, "archgm %s: warning: %v\n", c.fullName(), err)
+	} else if err != nil {
 		fmt.Fprintf(e.stderr, "archgm %s: %v\n", c.fullName(), err)
 		return exitUsage
 	}
 	return exitOK
 }
 
-// write writes the save back, then the snapshot captured, if any.
+// write writes the save back, then the snapshot captured, if any. An error
+// wrapping save.ErrTooLarge says both are written, the snapshot over its
+// size limit.
 func (a *authorGame) write() error {
 	if err := save.WriteFile(a.path, a.s.Save()); err != nil {
 		return err

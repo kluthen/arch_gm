@@ -6,8 +6,9 @@ Read this first. Then [open-questions.md](open-questions.md).
 
 - **v0.6, observability and alerting: approved by the owner with its
   specimens** (2026-12-23; spec D689 to spec D691, ux D571; designed in ux
-  D547 to ux D570). Marked `v0.6` at the root. Not built: people play the
-  game as it is first (spec D688), and their notes may change it.
+  D547 to ux D570). Marked `v0.6` at the root. Being built. The player
+  sessions do not hold up the build (spec D699): held whenever people are
+  available, their notes change the waves not yet built.
   - **Written:** the strategy, the tokens and classes (ui_common.css 4.46
     to 4.54), motion; the window
     ([screens/observability](screens/observability/handoff.md)), its
@@ -40,7 +41,7 @@ Read this first. Then [open-questions.md](open-questions.md).
     every game (D560, [screens/game](screens/game/handoff.md#top-bar)),
     but ui_common.css 4.18 still unfolds it from 1440 px outside
     Projection mode, so the specimens do too. The game of today loads that
-    file: change it with v0.6's build, not before the player sessions.
+    file: change it during v0.6's build, before chunk 20.
   - **Waiting:** the figures' short names, units and groups,
     with chunk 7 (Q90); spec O103 (who listens with a screen reader).
   - **For documentalist:** the STABLE atom
@@ -190,11 +191,13 @@ None is left.
 
 ## Next Unit of Work
 
-- **v0.6, next:** apply what the player sessions change
+- **v0.6, next:** during the build, fold the top bar in ui_common.css
+  4.18 before chunk 20 (Status) and answer the gaps its chunks report.
+  Whenever a player session is held
   ([specs/versions/v0.6/player-sessions.md](../specs/versions/v0.6/player-sessions.md)),
-  then `ux-critic` on what moved. During
-  the build, fold the top bar in ui_common.css 4.18 (Status) and answer the gaps its chunks report. At the release, freeze the
-  version in `versions/v0.6/` with its `-v06` specimens.
+  apply what it teaches to the waves not yet built, then `ux-critic` on
+  what moved. At the release, freeze the version in `versions/v0.6/` with
+  its `-v06` specimens.
 
 0. v0.5, open at the freeze (Status above): as the owner rules, Q84 to Q86, ISS-007's
    shop groups and the global review's UI items, each applied at the

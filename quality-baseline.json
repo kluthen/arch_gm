@@ -826,7 +826,7 @@
       },
       "file_lines": {
         "limit": 600,
-        "total_excess": 4877,
+        "total_excess": 4894,
         "offenders": [
           {
             "file": "web/src/components/BackupPolicyDialog.vue",
@@ -1488,7 +1488,7 @@
       "better": "lower"
     },
     "web.shape.file_lines": {
-      "value": 4877,
+      "value": 4894,
       "better": "lower"
     },
     "web.shape.function_lines": {

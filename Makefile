@@ -103,7 +103,9 @@ lint-go: check-env-go
 # and jscpd, each at its pinned version, into quality-report.json; it fails
 # when a figure is worse than the committed quality-baseline.json, or a Go
 # type is over a per-type limit without a line in tools/quality/type-exceptions.txt,
-# or the ownership check (tools/quality/ownership, also in make test-go) fails.
+# or the ownership check (tools/quality/ownership, also in make test-go) fails,
+# or a Go package, a folder of web/ or sim.Game is over its planned size in
+# tools/quality/package-sizes.txt (quality-chunk too, over every row).
 # quality-baseline writes the baseline, only with a logged decision.
 quality: web-deps
 	tools/quality/quality.sh
