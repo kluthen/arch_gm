@@ -24,3 +24,19 @@ preflight found, each gate's results, what moved and why, the figures.
   never refused. At the sync: two older file-wide tags to report,
   `internal/live/store.go:3` and `internal/sim/flow_layout.go:6`.
 - **ux-writer:** spec D699 and D697 written into `ui_ux/` (4e100db1).
+- **M0 figures** (2026-12-24, 11:35 to 11:53 local; AMD Ryzen 5 PRO
+  8640HS, 12 threads, go1.27.5, `GOAMD64=v1`). **Busy machine** (load 4
+  to 15), the runs of one scenario up to 2.3 times apart: a rough mark,
+  not a baseline. M1 compares the kept binary with the wave's, alternated
+  in the same minutes, and G13 decides on an idle machine.
+
+  | Bench scenario | ns a tick, three runs | Best |
+  |---|---|---|
+  | first-server | 496, 562, 1117 | 496 (419 in an earlier run) |
+  | v03-reference | 1167, 1756, 1694 | 1167 |
+  | v04-reference | 1170, 2051, 1467 | 1170 |
+  | api-gateway | 1779, 3178, 1907 | 1779 |
+  | caps | 99546, 121662, 134070 | 99546 |
+
+  Go benchmarks, best of three: Tick 402, V03Reference 1456, V04Reference
+  1222, V05Reference 2231, SixBoxes 1742, Caps 83687, CapsRestoring 74612.
