@@ -273,3 +273,17 @@ preflight found, each gate's results, what moved and why, the figures.
     wait needs an alert's level to reach `live`.
   - Figures: 1 agents, 27 tool calls, 1.8M tokens in / 25k out, max context 103k, $0.68 at API prices
 - **Wave gate started.**
+- **Wave gate, 2026-12-24.** `make lint`, `make generate` without a diff,
+  `make check-reports` and the spec lints pass. `Game`'s ceiling in
+  `type-exceptions.txt` lowered from 58 to 56.
+  - **M1**, M0's binary and the wave's alternated, full scenarios (caps:
+    first 3 days), load 1.5 to 3.5, best run, ns a tick: first-server
+    347.9 / 347.6 (eight runs each), v03 1086.5 / 1103.0, v04 1100.0 /
+    1118.8, api-gateway 1693.2 / 1697.3 (four each), caps 76646 / 76560
+    (three each). v03 and v04 are 1.5 and 1.7 % slower, on every run.
+  - Traced on builds after each chunk, five runs of 5 days, best, v03 /
+    v04: M0's commit 1097.8 / 1097.3, chunk 31 1098.5 / 1095.6, chunk 4
+    1114.7 / 1122.7, chunk 5 1087.5 / 1108.1, chunk 6 1102.7 / 1113.7.
+    It comes and goes between builds (chunk 5, with the gate in it, is
+    under M0 on v03): no single chunk's lasting cost shown, and none ruled
+    out. G13 decides on an idle machine.

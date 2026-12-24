@@ -78,7 +78,7 @@ or a small interface does. A pointer may be handed before what it points
 at is built; it is read only afterwards. Many pointers go in a struct, as
 `durability.Lower`.
 
-**The field.** `Game` is at its ceiling of 25 fields and 58 methods, both
+**The field.** `Game` is at its ceiling of 25 fields and 56 methods, both
 over the limits by the owner's temporary lease until v0.8 (spec D647,
 D650), and a ceiling only falls. So a new subsystem adds **no field and no method** to `Game`'s
 count:
